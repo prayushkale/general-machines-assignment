@@ -1,0 +1,46 @@
+{
+  "schema_version": 2,
+  "project_name": "general-machines-assignment",
+  "project_mode": "new",
+  "environment": "auto",
+  "research_proxy": "treg",
+  "deploy_target": "",
+  "compute_profile": {
+    "needs_remote_cpu_vm": false,
+    "needs_remote_gpu": false,
+    "agent37_template": "",
+    "modal_gpu_tier": "",
+    "notes": "Likely browser-only (3D massing in WebGL); no GPU/VM expected. Confirm in Stage 2."
+  },
+  "current_stage": "00-init",
+  "phase_mode": "docs_only",
+  "active_ticket": "",
+  "active_story_title": "",
+  "linear_project": "https://linear.app/pk-projects/project/general-machines-assignment-313105404957",
+  "stage_tickets": {
+    "01a-domain-research": "PK-29",
+    "01b-grill-and-spec": "PK-30",
+    "02-tech-research": "PK-31",
+    "03-architecture": "PK-32",
+    "04a-ui-ux-opendesign": "PK-33",
+    "04b-ui-ux-stitch-and-assets": "PK-34",
+    "05-stories-and-linear": "PK-35"
+  },
+  "completed_stages": [],
+  "return_stage": "",
+  "return_phase_mode": "",
+  "return_ticket": "",
+  "return_story_title": "",
+  "revisit_history": [],
+  "allowed_write_paths": [
+    "docs/**",
+    "specs/**",
+    ".specify/**",
+    ".workflow/state.json",
+    "DESIGN.md",
+    "AI_USAGE.md",
+    "CLAUDE.md",
+    "task.txt"
+  ],
+  "notes": "Assignment STARTED 2026-12-05T13:43:07Z; DEADLINE 2026-12-07T13:43:07Z (19:13 IST). Brief: docs/research/domain/sources/01-assignment-brief.md. Access key stored in scratchpad start_response.json + user saving it privately. Submission email: candidate-provided (see brief header)."
+}

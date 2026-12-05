@@ -1,0 +1,10 @@
+.workflow/notifications.log
+.env.vm
+
+# Reference media: too large for git (~900 MB). Every file is listed, with its
+# source URL and how to re-create it, in docs/research/references/MEDIA_MANIFEST.md
+docs/research/references/**/*.mp4
+docs/research/references/**/*.webm
+docs/research/references/**/*.mov
+docs/research/references/**/*-frames/
+.DS_Store
