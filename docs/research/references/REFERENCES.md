@@ -50,6 +50,8 @@ Relevance key: ★★★ directly shows our tool · ★★ useful pattern or dom
 
 ### Facts the references claim (leads for Stage 1a; verify every one)
 
+> **Verified 2026-12-05:** see [`../domain/SOURCES.md`](../domain/SOURCES.md#the-10-rule-claims-from-sbs-film-referencesmd-checked-against-the-law). 9 of 10 confirmed against the primary law; parking rates are BMA **ข้อ 84**, not cl.85. Residential zone and FAR-bonus nuance in [`../domain/DOMAIN_PRIMER.md`](../domain/DOMAIN_PRIMER.md).
+
 | Parameter | SB's value for zone พ.5, Ratchadamri | Clause they cite |
 |---|---|---|
 | Land use zone | พ.5 commercial, main commercial centre | Bangkok Comprehensive Plan B.E. 2556 (2013), cl.7(4)(จ) |
