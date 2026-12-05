@@ -1,0 +1,2284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buildable Bangkok — General Machines assignment</title>
+<meta name="theme-color" content="#14181B">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&display=swap">
+<style>
+/* OD-LAYOUT-PRIMITIVES v1 — structure only: display, flex/grid, overflow, wrapping, ratio, geometry.
+   Put this @layer first; product CSS outside the layer wins ordinary layout rules.
+   Native hidden and closed-dialog states take precedence over component display rules. */
+@layer od-layout {
+  [hidden]:not([hidden="until-found" i]) { display: none !important; }
+  dialog:not([open]) { display: none !important; }
+
+  :where(.od-stack,.od-row,.od-row-top,.od-cluster,.od-grid,.od-field,.od-stat,.od-cell,.od-tile) > :where(*) { min-width: 0; }
+
+  /* containers */
+  .od-stack   { display: flex; flex-direction: column; gap: var(--od-gap, 8px); }
+  .od-row     { display: flex; align-items: center; gap: var(--od-gap, 8px); }
+  .od-row-top { display: flex; align-items: flex-start; gap: var(--od-gap, 8px); }
+  .od-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--od-gap, 8px); }
+  .od-fill    { flex: 1 1 0; min-width: 0; }
+  .od-fixed   { flex: none; }
+  .od-grid    { display: grid; gap: var(--od-gap, 12px); grid-template-columns: repeat(var(--od-cols, 3), minmax(0, 1fr)); }
+
+  /* stacked information: each piece is its own line — never sibling inline spans */
+  .od-stat, .od-field, .od-cell { display: grid; gap: var(--od-gap, 2px); }
+  :where(.od-stat,.od-field,.od-cell) > :where(*) { display: block; }
+  .od-tile { display: grid; grid-template-rows: auto 1fr; }
+  :where(.od-tile) > :where(*) { display: block; }
+
+  .od-media { display: block; width: 100%; height: auto; aspect-ratio: var(--od-ratio, auto); }
+  .od-media-cover { object-fit: cover; }
+
+  /* functional inline SVG icons opt into bounded geometry; content SVGs keep their own */
+  .od-icon { display: inline-block; inline-size: var(--od-icon-size, 1em); block-size: var(--od-icon-size, 1em); flex: none; }
+
+  .od-truncate { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .od-clamp-2, .od-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .od-clamp-2 { -webkit-line-clamp: 2; }
+  .od-clamp-3 { -webkit-line-clamp: 3; }
+  .od-lines-2 { min-height: calc(2 * 1.4em); }
+  .od-nowrap  { white-space: nowrap; }
+  .od-keep    { word-break: keep-all; overflow-wrap: anywhere; }
+
+  .od-screen { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; }
+  .od-scroll { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+
+  .od-rail { display: flex; gap: var(--od-gap, 8px); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+             padding-inline: var(--od-rail-pad, 16px); scroll-padding-inline: var(--od-rail-pad, 16px); }
+  .od-rail::-webkit-scrollbar { display: none; }
+  :where(.od-rail) > :where(*) { flex: none; scroll-snap-align: start; }
+  :where(.od-rail) > :where(:last-child) { margin-inline-end: var(--od-rail-pad, 16px); }
+
+  .od-spacer { flex: none; visibility: hidden; pointer-events: none; }
+  .od-touch  { min-width: 44px; min-height: 44px; }
+}
+:root [hidden]:where(:not([hidden="until-found" i])) { display: none; }
+/* /OD-LAYOUT-PRIMITIVES v1 */
+
+/* ========== 1 · Tokens (DESIGN.md §3–§5, §9) ========== */
+:root {
+  /* colour · light only */
+  --bg-stage: #E6EAE8;        /* Monsoon haze */
+  --surface: #F7F8F6;         /* Cast slab */
+  --surface-raised: #FFFFFF;  /* Fresh render */
+  --line: #D3D8D6;            /* Formwork seam */
+  --line-strong: #858D92;     /* Shutter edge */
+  --ink: #14181B;             /* Soot */
+  --ink-hover: #2A3035;
+  --ink-2: #475057;           /* Graphite */
+  --ink-3: #5F686F;           /* Pencil */
+  --limit: #C0182A;           /* Zoning red */
+  --limit-tint: #FBE7E8;
+  --limit-text: #A3121F;
+  --pass: #1D6B3E;
+  --pass-tint: #E3F1E8;
+  --settle: #8A5300;
+  --settle-text: #7A4900;
+  --settle-tint: #FBEFD9;
+  --later: #46566F;
+  --later-tint: #E8ECF2;
+  /* scene + use colours (fills only, never text) */
+  --city: #D5DAD8; --city-top: #ECEFED; --road: #F3F4F2;
+  --use-retail: #E2B65C; --use-parking: #A9AFB2; --use-hotel: #C9977A;
+  --use-residential: #9DBF9F; --use-office: #8FADCB;
+
+  /* type */
+  --font-sans: "IBM Plex Sans", "IBM Plex Sans Thai Looped", system-ui, sans-serif;
+  --font-cond: "IBM Plex Sans Condensed", "IBM Plex Sans Thai Looped", "IBM Plex Sans", system-ui, sans-serif;
+  --font-thai: "IBM Plex Sans Thai Looped", "IBM Plex Sans", system-ui, sans-serif;
+  --fs-result: clamp(2.25rem, 1.6rem + 1.6vw, 3rem);
+  --fs-h1: 1.5rem;  --fs-h2: 1.125rem; --fs-body: 1rem; --fs-row: .9375rem; --fs-cap: .8125rem;
+
+  /* space · shape · elevation */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+  --r-1: 2px; --r-2: 4px;
+  --shadow-float: 0 1px 2px rgb(20 24 27 / .08), 0 6px 16px rgb(20 24 27 / .10);
+  --hit: 44px;
+
+  /* layout */
+  --nav-h: 48px; --topbar-h: 56px; --rail-w: 380px; --drawer-w: 440px;
+  --frame-h: max(760px, calc(100vh - var(--nav-h)));
+
+  /* motion · cut, then settle */
+  --ease-cut: cubic-bezier(.2, .8, .2, 1);
+  --t-glow: 120ms; --t-flash: 160ms; --t-drawer: 220ms; --t-flip: 240ms; --t-camera: 400ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-glow: 0ms; --t-flash: 0ms; --t-drawer: 0ms; --t-flip: 0ms; --t-camera: 0ms; }
+}
+
+/* ========== 2 · Base ========== */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; color-scheme: light; }
+body {
+  margin: 0; background: var(--surface); color: var(--ink);
+  font: 400 var(--fs-body)/1.5 var(--font-sans);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, h3, h4, p, ol, ul, dl, dd, figure, blockquote { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+a { color: inherit; }
+table { border-collapse: collapse; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.on-haze :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
+
+.h1 { font: 600 var(--fs-h1)/1.2 var(--font-sans); text-wrap: balance; }
+.h2 { font: 600 var(--fs-h2)/1.3 var(--font-sans); text-wrap: balance; }
+.h3 { font: 600 var(--fs-row)/1.35 var(--font-sans); }
+.overline { font: 500 var(--fs-cap)/1.4 var(--font-sans); color: var(--ink-3); }
+.caption { font: 400 var(--fs-cap)/1.4 var(--font-sans); color: var(--ink-3); }
+.num { font-family: var(--font-cond); font-weight: 500; font-variant-numeric: tabular-nums; }
+.result-fig { font: 600 var(--fs-result)/1.05 var(--font-cond); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.thai { font-family: var(--font-thai); }
+.icon { --od-icon-size: 20px; }
+
+/* ========== 3 · Board navigation (presentation chrome, not app UI) ========== */
+.boardnav {
+  position: sticky; top: 0; z-index: 50; height: var(--nav-h);
+  display: flex; align-items: center; gap: var(--s-5);
+  padding-inline: var(--s-5); background: var(--ink); color: #fff;
+}
+.boardnav-title { font: 600 .9375rem/1 var(--font-cond); white-space: nowrap; color: #fff; }
+.boardnav-title span { color: #C3C9CD; font-weight: 500; }
+.tabs { display: flex; gap: var(--s-1); height: 100%; overflow-x: auto; scrollbar-width: none; }
+.tab {
+  position: relative; height: 100%; min-width: var(--hit); padding: 0 var(--s-4);
+  background: transparent; border: 0; color: #C3C9CD; white-space: nowrap;
+  font: 500 .9375rem/1 var(--font-sans);
+  transition: color var(--t-glow) var(--ease-cut), background-color var(--t-glow) var(--ease-cut);
+}
+.tab::after { content: ""; position: absolute; left: var(--s-4); right: var(--s-4); bottom: 0; height: 3px; background: transparent; }
+@media (hover: hover) { .tab:hover { color: #fff; background: #20262A; } }
+.tab[aria-selected="true"] { color: #fff; }
+.tab[aria-selected="true"]::after { background: #fff; }
+.tab:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.tab-num { font-family: var(--font-cond); color: #8E979D; margin-right: 6px; }
+.tab[aria-selected="true"] .tab-num { color: #C3C9CD; }
+
+.board { min-height: calc(100vh - var(--nav-h)); }
+.board-pad { padding: var(--s-6) var(--s-6) var(--s-8); display: grid; gap: var(--s-6); align-content: start; max-width: 1600px; margin-inline: auto; }
+.board-head { display: grid; gap: var(--s-2); max-width: 75ch; }
+.board-head .h1 { font-size: 1.75rem; }
+.board-head p { color: var(--ink-2); }
+.frame-label { display: flex; align-items: baseline; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
+.frame-label .h2 { font-size: 1rem; }
+.frame-wrap { overflow-x: auto; }
+.frame { border: 1px solid var(--line); border-radius: var(--r-2); overflow: hidden; background: var(--surface); }
+
+/* ========== 4 · Controls (state matrix §7.7) ========== */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  min-height: var(--hit); min-width: var(--hit); padding: 0 var(--s-4);
+  border: 1px solid transparent; border-radius: var(--r-2);
+  font: 500 var(--fs-row)/1 var(--font-sans); white-space: nowrap; text-decoration: none;
+  transition: background-color var(--t-glow) var(--ease-cut), border-color var(--t-glow) var(--ease-cut), box-shadow var(--t-glow) var(--ease-cut);
+}
+.btn-primary { background: var(--ink); color: #fff; }
+.btn-secondary { background: var(--surface-raised); color: var(--ink); border-color: var(--line-strong); }
+.btn-icon { padding: 0; width: var(--hit); }
+.btn-sm { min-height: 36px; padding: 0 var(--s-3); font-size: var(--fs-cap); }
+@media (hover: hover) {
+  .btn-primary:hover { background: var(--ink-hover); }
+  .btn-secondary:hover { background: var(--surface); }
+}
+.btn-primary.is-hover { background: var(--ink-hover); }
+.btn-secondary.is-hover { background: var(--surface); }
+.btn-primary:active, .btn-primary.is-active { background: #000; box-shadow: inset 0 1px 0 1px rgb(0 0 0 / .9), inset 0 0 0 1px rgb(255 255 255 / .18); }
+.btn-secondary:active, .btn-secondary.is-active { background: var(--line); }
+.btn-secondary[aria-pressed="true"], .btn-secondary.is-selected, .btn-secondary[aria-expanded="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.btn[aria-disabled="true"], .btn:disabled, .btn.is-disabled { opacity: .38; cursor: not-allowed; }
+.is-focus { outline: 2px solid var(--ink); outline-offset: 2px; }
+.on-haze .is-focus { box-shadow: 0 0 0 2px #fff; }
+
+.linkbtn {
+  display: inline-flex; align-items: center; gap: var(--s-1); min-height: var(--hit);
+  padding: 0; border: 0; background: none; color: var(--ink);
+  font: 500 var(--fs-cap)/1.4 var(--font-sans); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong);
+}
+@media (hover: hover) { .linkbtn:hover { text-decoration-color: var(--ink); } }
+.linkbtn .icon { --od-icon-size: 16px; }
+
+.field { display: grid; gap: var(--s-1); }
+.field-label { font: 500 var(--fs-cap)/1.4 var(--font-sans); color: var(--ink-2); }
+.input, .select {
+  width: 100%; min-height: var(--hit); padding: 0 var(--s-3);
+  background: var(--surface-raised); color: var(--ink);
+  border: 1px solid var(--line-strong); border-radius: var(--r-1);
+  font: 400 1rem/1.2 var(--font-sans);
+  transition: border-color var(--t-glow) var(--ease-cut);
+}
+.input::placeholder { color: var(--ink-3); }
+.input:focus-visible, .select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.input[aria-invalid="true"] { border-color: var(--limit); box-shadow: inset 0 0 0 1px var(--limit); }
+.field-error { display: flex; gap: var(--s-1); align-items: flex-start; color: var(--limit-text); font: 500 var(--fs-cap)/1.4 var(--font-sans); }
+
+.stepper { display: inline-flex; align-items: stretch; }
+.stepper .btn { border-radius: 0; }
+.stepper .btn:first-child { border-radius: var(--r-2) 0 0 var(--r-2); }
+.stepper .btn:last-child { border-radius: 0 var(--r-2) var(--r-2) 0; }
+.stepper-val { position: relative; display: flex; align-items: center; }
+.stepper-val input {
+  width: 76px; min-height: var(--hit); padding: 0 26px 0 8px; text-align: right;
+  border: 1px solid var(--line-strong); border-inline: 0; border-radius: 0; background: var(--surface-raised);
+  font: 500 1rem/1 var(--font-cond); font-variant-numeric: tabular-nums; -moz-appearance: textfield;
+}
+.stepper-val input::-webkit-inner-spin-button, .stepper-val input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper-val .unit { position: absolute; right: 8px; color: var(--ink-3); font: 500 1rem/1 var(--font-cond); pointer-events: none; }
+
+.choice { display: flex; align-items: center; gap: var(--s-2); min-height: var(--hit); padding: 0 var(--s-2); border-radius: var(--r-1); cursor: pointer; font-size: var(--fs-row); }
+@media (hover: hover) { .choice:hover { background: var(--surface-raised); } }
+.choice input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); flex: none; }
+
+.switch-row { display: flex; align-items: center; gap: var(--s-3); min-height: var(--hit); width: 100%; padding: 0; border: 0; background: none; text-align: left; font: 500 var(--fs-row)/1.35 var(--font-sans); color: var(--ink); }
+.switch { position: relative; flex: none; width: 36px; height: 20px; border: 1px solid var(--line-strong); border-radius: var(--r-1); background: var(--surface-raised); transition: background-color var(--t-glow) var(--ease-cut), border-color var(--t-glow) var(--ease-cut); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 1px; background: var(--ink-3); transition: transform var(--t-glow) var(--ease-cut), background-color var(--t-glow) var(--ease-cut); }
+.switch-row[aria-checked="true"] .switch { background: var(--ink); border-color: var(--ink); }
+.switch-row[aria-checked="true"] .switch::after { transform: translateX(16px); background: #fff; }
+
+.seg { display: inline-flex; background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: var(--r-2); box-shadow: var(--shadow-float); }
+.seg button { min-width: 52px; min-height: 42px; padding: 0 var(--s-3); border: 0; background: transparent; font: 500 var(--fs-row)/1 var(--font-sans); color: var(--ink); }
+.seg button + button { border-left: 1px solid var(--line-strong); }
+.seg button:first-child { border-radius: 3px 0 0 3px; } .seg button:last-child { border-radius: 0 3px 3px 0; }
+@media (hover: hover) { .seg button:hover { background: var(--surface); } }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+/* ========== 5 · Chips, tags, verdicts ========== */
+.clause {
+  display: inline-flex; align-items: center; min-height: 22px; padding: 1px 6px;
+  border: 1px solid var(--line-strong); border-radius: var(--r-1); background: var(--surface-raised);
+  font: 500 var(--fs-cap)/1.25 var(--font-cond); color: var(--ink-2); white-space: nowrap;
+}
+.governs {
+  display: inline-flex; align-items: center; min-height: 22px; padding: 1px 6px;
+  border: 1px solid var(--limit); border-radius: var(--r-1); color: var(--limit);
+  font: 600 var(--fs-cap)/1.25 var(--font-cond); white-space: nowrap;
+}
+.zone-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 2px 8px; border: 1px solid var(--line-strong); border-radius: var(--r-1); background: var(--surface-raised); font: 500 var(--fs-row)/1.2 var(--font-cond); }
+.sample-tag { display: inline-flex; align-items: center; min-height: 20px; padding: 0 5px; border: 1px dashed var(--line-strong); border-radius: var(--r-1); color: var(--ink-3); font: 500 var(--fs-cap)/1.2 var(--font-cond); white-space: nowrap; }
+
+.vg { --od-icon-size: 14px; }
+.vchip { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 2px 7px 2px 5px; border-radius: var(--r-1); font: 500 var(--fs-cap)/1.2 var(--font-sans); white-space: nowrap; }
+.v-pass { background: var(--pass-tint); color: var(--pass); }
+.v-fail { background: var(--limit-tint); color: var(--limit-text); }
+.v-settle { background: var(--settle-tint); color: var(--settle-text); }
+.v-later { background: var(--later-tint); color: var(--later); }
+.t-pass { color: var(--pass); } .t-fail { color: var(--limit-text); } .t-settle { color: var(--settle-text); } .t-later { color: var(--later); }
+
+.vbar { display: flex; gap: 2px; height: 6px; }
+.vbar-seg { flex: 1 1 0; min-width: 4px; }
+.s-pass { background: var(--pass); } .s-fail { background: var(--limit); } .s-settle { background: var(--settle); } .s-later { background: var(--later); }
+.vcounts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font: 500 var(--fs-cap)/1.4 var(--font-cond); font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.vcounts > span { display: inline-flex; align-items: center; gap: 3px; }
+.vcounts .vg { --od-icon-size: 12px; }
+
+/* chips over the stage (always raised — line-strong on haze is only 2.78:1) */
+.map-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; min-height: 26px;
+  background: var(--surface-raised); color: var(--ink); border-radius: var(--r-1); box-shadow: var(--shadow-float);
+  font: 600 var(--fs-cap)/1.2 var(--font-cond); white-space: nowrap;
+}
+.map-chip .sw { width: 10px; height: 10px; border-radius: 1px; flex: none; box-shadow: inset 0 0 0 1px rgb(20 24 27 / .25); }
+.map-chip.is-fail { color: var(--limit-text); box-shadow: var(--shadow-float), inset 0 0 0 1px var(--limit); }
+.map-chip .vg { --od-icon-size: 14px; }
+.map-chip.is-plain { font-weight: 500; }
+
+.peg { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; background: #fff; border: 1px solid var(--ink); box-shadow: inset 0 4px 0 var(--limit), 0 1px 2px rgb(20 24 27 / .25); }
+.peg-lg { position: static; display: inline-block; margin: 0; width: 24px; height: 24px; box-shadow: inset 0 8px 0 var(--limit), 0 1px 2px rgb(20 24 27 / .25); }
+
+.swatch-use { display: inline-block; width: 14px; height: 14px; border-radius: 1px; box-shadow: inset 0 0 0 1px rgb(20 24 27 / .2); flex: none; }
+
+/* ========== 6 · App shell (§6) ========== */
+.app {
+  position: relative; display: grid; overflow: hidden; isolation: isolate;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr);
+  height: var(--frame-h); min-width: 1024px; background: var(--surface);
+}
+.topbar {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: var(--s-3);
+  padding: 0 var(--s-4) 0 var(--s-5); background: var(--surface-raised); border-bottom: 1px solid var(--line); z-index: 3;
+}
+.wordmark { font: 600 1.0625rem/1 var(--font-cond); letter-spacing: .01em; white-space: nowrap; padding-right: var(--s-3); border-right: 1px solid var(--line); min-height: 24px; display: flex; align-items: baseline; gap: var(--s-2); }
+.wordmark-sub { font: 400 var(--fs-cap)/1 var(--font-sans); letter-spacing: 0; color: var(--ink-3); }
+.scenario {
+  display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--hit); padding: 0 var(--s-3);
+  background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: var(--r-2);
+  font: 500 var(--fs-row)/1 var(--font-cond); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+@media (hover: hover) { .scenario:hover { background: var(--surface); } }
+.scenario .icon { --od-icon-size: 16px; color: var(--limit); }
+.scenario-sep { color: var(--line-strong); }
+
+/* rail */
+.rail { grid-row: 2; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; min-height: 0; background: var(--surface); border-right: 1px solid var(--line); z-index: 2; }
+.rail-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.plot-card { margin: var(--s-3) var(--s-4) 0; padding: var(--s-3) var(--s-4) var(--s-4); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--r-2); }
+.plot-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.plot-card .h1 { font-size: 1.25rem; }
+.plot-sum { display: grid; gap: 2px; margin-top: 2px; color: var(--ink-2); font-size: var(--fs-row); line-height: 1.4; }
+.plot-sum .num { color: var(--ink); }
+.plot-form { display: grid; gap: var(--s-4); margin-top: var(--s-3); }
+.plot-form .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.plot-form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 0; }
+.plot-form legend { padding: 0; margin-bottom: var(--s-1); }
+.area-val { font: 500 1.25rem/1.2 var(--font-cond); font-variant-numeric: tabular-nums; }
+.note-inline { font-size: var(--fs-cap); color: var(--ink-2); line-height: 1.4; }
+
+.cuts-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); padding: var(--s-4) var(--s-4) var(--s-1) var(--s-5); }
+.cut-list { display: grid; padding-bottom: var(--s-2); }
+.cut-list > li + li { border-top: 1px solid var(--line); }
+.cut-list > li.grp-start { border-top: 0; margin-top: var(--s-3); }
+.grp-label { display: block; padding: var(--s-3) var(--s-4) var(--s-1) var(--s-5); border-top: 1px solid var(--line); }
+.cut-row {
+  position: relative; display: grid; gap: 2px; width: 100%; padding: 8px var(--s-4) 8px var(--s-5);
+  background: transparent; border: 0; text-align: left; color: var(--ink);
+  transition: background-color var(--t-glow) var(--ease-cut);
+}
+.cut-row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: transparent; transition: background-color var(--t-glow) var(--ease-cut); }
+.cut-row-l1 { display: flex; align-items: center; gap: var(--s-2); min-height: 24px; }
+.cut-row-l1 .icon { --od-icon-size: 18px; color: var(--ink-3); transition: color var(--t-glow) var(--ease-cut); }
+.cut-name { flex: 1 1 auto; min-width: 0; font: 500 var(--fs-row)/1.35 var(--font-sans); }
+.cut-val { flex: none; font: 500 1rem/1.2 var(--font-cond); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.cut-row-l2 { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px var(--s-2); padding-left: 26px; }
+.cut-eff { flex: 1 1 160px; min-width: 0; font-size: var(--fs-cap); line-height: 1.4; color: var(--ink-2); padding-top: 2px; }
+.cut-tags { flex: none; display: flex; gap: var(--s-1); align-items: center; }
+.cut-row.is-lit { background: var(--surface-raised); }
+.cut-row.is-lit .cut-row-l1 .icon { color: var(--limit); }
+@media (hover: hover) { .cut-row:hover { background: var(--surface-raised); } }
+.cut-row:active { background: var(--line); }
+.cut-row.is-selected, .cut-row[aria-expanded="true"] { background: var(--surface-raised); }
+.cut-row.is-selected::before, .cut-row[aria-expanded="true"]::before { background: var(--ink); }
+.cut-row:focus-visible { outline-offset: -2px; }
+.cut-row.is-fail .cut-eff { color: var(--limit-text); }
+.cut-row.flash { animation: flash var(--t-flash) var(--ease-cut); }
+@keyframes flash { from { background-color: var(--limit-tint); } to { background-color: var(--surface-raised); } }
+.ghost-row { opacity: .4; pointer-events: none; }
+.skel { display: block; height: 12px; border-radius: var(--r-1); background: var(--line); }
+
+.rail-scroll .cut-list { padding-bottom: var(--s-6); }
+.result {
+  position: relative; z-index: 1; box-shadow: 0 -8px 12px -10px rgb(20 24 27 / .18); display: grid; gap: var(--s-1);
+  padding: var(--s-4) var(--s-4) var(--s-2) var(--s-5); background: var(--surface); border-top: 1px solid var(--ink);
+}
+.result-sent { font-size: var(--fs-row); line-height: 1.4; color: var(--ink-2); max-width: 34ch; }
+.result-sent .num { color: var(--ink); font-size: 1rem; }
+.assumptions { padding: var(--s-3) var(--s-4) var(--s-3) var(--s-5); border-top: 1px solid var(--line); font: 400 var(--fs-cap)/1.45 var(--font-sans); color: var(--ink-3); }
+.assumptions b { font-weight: 600; color: var(--ink-2); }
+.assumptions .linkbtn { min-height: 24px; display: inline-flex; vertical-align: baseline; }
+
+.stripe-band { position: relative; }
+.stripe-band::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(135deg, rgb(95 104 111 / .22) 0 2px, transparent 2px 6px); }
+.ood-label { display: flex; align-items: center; gap: var(--s-2); margin: var(--s-2) var(--s-4) 0 var(--s-5); padding: var(--s-2) var(--s-3); background: var(--surface-raised); border: 1px solid var(--ink-3); border-radius: var(--r-1); font: 500 var(--fs-cap)/1.4 var(--font-sans); color: var(--ink); }
+.ood-label .icon { --od-icon-size: 16px; }
+
+/* stage column */
+.stagecol { grid-row: 2; position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; min-width: 0; }
+.stage { position: relative; min-height: 0; overflow: hidden; background: var(--bg-stage); }
+.scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage-ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.stage-labels { position: absolute; inset: 0; pointer-events: none; }
+.stage-labels .map-chip { position: absolute; max-width: 240px; white-space: normal; }
+.road-label { position: absolute; font: 500 var(--fs-cap)/1 var(--font-sans); letter-spacing: .02em; color: var(--ink-2); white-space: nowrap; transform-origin: 0 50%; }
+.stage-ctrl { position: absolute; top: var(--s-4); right: var(--s-4); display: flex; gap: var(--s-2); align-items: flex-start; z-index: 2; }
+.stage-ctrl .btn-secondary { box-shadow: var(--shadow-float); }
+.north { position: absolute; top: 76px; right: var(--s-4); display: grid; place-items: center; width: var(--hit); height: var(--hit); background: var(--surface-raised); border-radius: var(--r-2); box-shadow: var(--shadow-float); font: 600 11px/1 var(--font-cond); color: var(--ink); z-index: 2; }
+.north svg { --od-icon-size: 18px; }
+.north span { margin-top: -4px; }
+.stage-tl { position: absolute; top: var(--s-4); left: var(--s-4); display: grid; gap: var(--s-2); justify-items: start; z-index: 2; }
+.stage-foot { position: absolute; left: var(--s-4); bottom: var(--s-3); right: 120px; display: flex; flex-wrap: wrap; gap: var(--s-2); z-index: 2; pointer-events: none; }
+.stage-foot .map-chip { font-weight: 500; font-family: var(--font-sans); white-space: normal; flex-wrap: wrap; }
+.toast-wrap { position: absolute; left: 50%; bottom: var(--s-6); transform: translateX(-50%); z-index: 6; pointer-events: none; }
+.toast { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); background: var(--ink); color: #fff; border-radius: var(--r-2); box-shadow: var(--shadow-float); font: 400 var(--fs-row)/1.4 var(--font-sans); max-width: 520px; animation: toast-in var(--t-drawer) var(--ease-cut); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* scene layers */
+.scene .lit, .scene .rm { opacity: 0; transition: opacity var(--t-glow) var(--ease-cut); }
+.stage[data-hover="setback"] .scene .lit[data-rule="setback"],
+.stage[data-hover="height"]  .scene .lit[data-rule="height"],
+.stage[data-hover="far"]     .scene .lit[data-rule="far"],
+.stage[data-hover="osr"]     .scene .lit[data-rule="osr"] { opacity: 1; }
+/* removed air: all of it at 14 % while the toggle is on (default), the hovered rule's part at 28 % */
+.stage.show-removed .scene .rm { opacity: .14; }
+.stage[data-hover="setback"] .scene .rm[data-rule="setback"],
+.stage[data-hover="height"]  .scene .rm[data-rule="height"] { opacity: .28; }
+.stage.is-carving .g-env, .stage.is-carving .g-env-edges { animation: carve-in 420ms var(--ease-cut) 80ms both; }
+.stage.is-carving .g-design { animation: carve-rise 380ms var(--ease-cut) 500ms both; }
+@keyframes carve-in { from { opacity: 0; } }
+@keyframes carve-rise { from { opacity: 0; transform: translateY(14px); } }
+.leader-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 4; overflow: visible; }
+.leader-layer path { transition: opacity var(--t-glow) var(--ease-cut); }
+
+/* dock */
+.dock { position: relative; z-index: 3; display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-3) var(--s-4) var(--s-4); background: var(--surface); border-top: 1px solid var(--line); min-height: 0; }
+.dock-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.dock-head .h2 { font-size: 1rem; }
+.dock-head.is-allfail .h2 { color: var(--limit-text); }
+.dcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
+.dcard { position: relative; display: grid; grid-template-rows: 1fr auto; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--r-2); transition: border-color var(--t-glow) var(--ease-cut), box-shadow var(--t-glow) var(--ease-cut); }
+.dcard.is-selected { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.dcard-main { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: var(--s-3); padding: var(--s-3) var(--s-3) var(--s-2); background: none; border: 0; text-align: left; color: var(--ink); border-radius: var(--r-2) var(--r-2) 0 0; }
+@media (hover: hover) { .dcard:not(.is-selected) .dcard-main:hover { background: var(--surface); } }
+.dcard-main:focus-visible { outline-offset: -2px; }
+.dcard-glyph { display: block; width: 84px; height: 84px; background: var(--bg-stage); border-radius: var(--r-1); }
+.dcard-glyph svg { display: block; width: 100%; height: 100%; }
+.dcard-body { display: grid; gap: 2px; align-content: start; }
+.dcard-body > * { display: block; }
+.dcard-title { display: flex; align-items: center; gap: var(--s-2); min-height: 24px; }
+.dcard-key { font: 600 1rem/1 var(--font-cond); display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--ink); border-radius: var(--r-1); flex: none; }
+.dcard-name { font: 600 var(--fs-row)/1.3 var(--font-sans); flex: 1 1 auto; min-width: 0; }
+.dcard-fig { font: 500 .9375rem/1.35 var(--font-cond); font-variant-numeric: tabular-nums; color: var(--ink); }
+.dcard-fig.sub { color: var(--ink-2); }
+.dcard-reason { font: 500 var(--fs-cap)/1.4 var(--font-sans); color: var(--limit-text); margin-top: 2px; }
+.dcard-foot { display: flex; align-items: center; gap: var(--s-3); padding: 0 var(--s-2) var(--s-2) var(--s-3); }
+.dcard-foot .od-stack { flex: 1 1 auto; min-width: 0; --od-gap: 4px; }
+.dock-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.skel-card { display: grid; grid-template-columns: 84px 1fr; gap: var(--s-3); padding: var(--s-3); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--r-2); height: 150px; }
+.skel-card .blk { background: var(--line); border-radius: var(--r-1); }
+
+.stagecol.is-compare { grid-template-rows: 168px minmax(0, 1fr); }
+.stagecol.is-compare .stage-foot, .stagecol.is-compare .north { display: none; }
+.stagecol.is-compare .dock { box-shadow: 0 -6px 16px rgb(20 24 27 / .06); }
+
+/* compare table */
+.cmp { width: 100%; table-layout: fixed; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--r-2); font-size: var(--fs-row); }
+.cmp th, .cmp td { padding: 10px var(--s-4); border-bottom: 1px solid var(--line); text-align: right; vertical-align: middle; }
+.cmp thead th { vertical-align: bottom; background: var(--surface-raised); position: sticky; top: 0; z-index: 1; border-bottom: 1px solid var(--ink); }
+.cmp th[scope="row"], .cmp thead th:first-child { text-align: left; font-weight: 500; }
+.cmp col.c-measure { width: 22%; } .cmp col.c-law { width: 18%; } .cmp col.c-d { width: 20%; }
+.cmp td { font: 500 1rem/1.25 var(--font-cond); font-variant-numeric: tabular-nums; }
+.cmp td.law { color: var(--ink-2); background: var(--surface); }
+.cmp td.is-fail { color: var(--limit-text); }
+.cmp td.is-fail .vg { --od-icon-size: 13px; vertical-align: -1px; margin-right: 4px; }
+.cmp tbody tr:last-child th, .cmp tbody tr:last-child td { border-bottom: 0; }
+.cmp-head { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.cmp-head .dcard-glyph { width: 64px; height: 64px; }
+.cmp-head .ttl { display: flex; align-items: center; gap: var(--s-2); font: 600 var(--fs-row)/1.3 var(--font-sans); white-space: nowrap; }
+.cmp thead th:first-child .sample-tag { margin-left: var(--s-2); }
+.cmp-foot { margin-top: var(--s-2); }
+.cmp-col-sel { background: #FBFCFB; }
+
+/* drawer */
+.drawer {
+  position: absolute; top: var(--topbar-h); right: 0; bottom: 0; width: var(--drawer-w); z-index: 8;
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow-float);
+  opacity: 0; transform: translateX(24px);
+  transition: opacity var(--t-drawer) var(--ease-cut), transform var(--t-drawer) var(--ease-cut);
+}
+.drawer.is-open { opacity: 1; transform: none; }
+.drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); padding: var(--s-4) var(--s-4) var(--s-4) var(--s-5); border-bottom: 1px solid var(--line); background: var(--surface-raised); }
+.drawer-head .h1 { font-size: 1.375rem; }
+.drawer-body { overflow-y: auto; overscroll-behavior: contain; padding: var(--s-5) var(--s-5) var(--s-7); display: grid; gap: var(--s-5); align-content: start; }
+.drawer-body section { display: grid; gap: var(--s-2); max-width: 70ch; }
+.drawer-body p { line-height: 1.55; }
+.dr-value { display: grid; gap: 2px; padding-bottom: var(--s-4); border-bottom: 1px solid var(--line); }
+.working { display: grid; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--surface-raised); }
+.working > div { display: flex; justify-content: space-between; gap: var(--s-3); padding: 8px var(--s-3); border-top: 1px solid var(--line); font-size: var(--fs-row); }
+.working > div:first-child { border-top: 0; }
+.working dt { color: var(--ink-2); }
+.working dd { font: 500 1rem/1.35 var(--font-cond); font-variant-numeric: tabular-nums; text-align: right; }
+.working .is-key dd { font-weight: 600; }
+.quote { padding: var(--s-3) var(--s-4); border-left: 3px solid var(--limit); background: var(--surface-raised); font: 400 1rem/1.7 var(--font-thai); }
+.src-link { display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--hit); padding: 0 var(--s-4); justify-self: start; border: 1px solid var(--line-strong); border-radius: var(--r-2); background: var(--surface-raised); font: 500 var(--fs-row)/1 var(--font-sans); text-decoration: none; color: var(--ink); }
+@media (hover: hover) { .src-link:hover { background: var(--surface); } }
+.src-link .icon { --od-icon-size: 16px; }
+
+.ck-summary { display: grid; gap: var(--s-2); padding-bottom: var(--s-4); border-bottom: 1px solid var(--line); }
+.ck-group { display: grid; gap: var(--s-2); }
+.ck-group h3 { display: flex; align-items: center; gap: var(--s-2); }
+.ck { width: 100%; table-layout: fixed; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--r-2); font-size: var(--fs-cap); }
+.ck th, .ck td { padding: 8px 10px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+.ck thead th { border-top: 0; color: var(--ink-3); font-weight: 500; }
+.ck col.k-param { width: 46%; } .ck col.k-perm, .ck col.k-prop { width: 27%; }
+.ck td { font: 500 .875rem/1.35 var(--font-cond); font-variant-numeric: tabular-nums; }
+.ck th[scope="row"] { font: 500 .875rem/1.35 var(--font-sans); }
+.ck .gap { display: block; margin-top: 3px; font: 500 var(--fs-cap)/1.35 var(--font-sans); }
+.ck .pname { display: flex; gap: 6px; align-items: flex-start; }
+.ck .pname .vg { margin-top: 2px; }
+.ck-more summary { display: flex; align-items: center; gap: var(--s-2); min-height: var(--hit); cursor: pointer; font: 500 var(--fs-row)/1 var(--font-sans); list-style: none; }
+.ck-more summary::-webkit-details-marker { display: none; }
+.ck-more summary .icon { --od-icon-size: 16px; transition: transform var(--t-glow) var(--ease-cut); }
+.ck-more[open] summary .icon { transform: rotate(90deg); }
+.ck-more ul { display: grid; gap: 2px; padding: var(--s-1) 0 0 var(--s-1); font-size: var(--fs-cap); color: var(--ink-2); }
+.ck-more li { display: flex; gap: 6px; align-items: center; }
+.stack { width: 100%; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--r-2); font-size: var(--fs-row); }
+.stack th, .stack td { padding: 8px var(--s-3); border-top: 1px solid var(--line); text-align: left; }
+.stack thead th { border-top: 0; font: 500 var(--fs-cap)/1.3 var(--font-sans); color: var(--ink-3); }
+.stack td.r, .stack th.r { text-align: right; font: 500 1rem/1.3 var(--font-cond); font-variant-numeric: tabular-nums; }
+.stack tfoot th, .stack tfoot td { border-top: 1px solid var(--ink); font-weight: 600; }
+.stack .use { display: inline-flex; align-items: center; gap: 6px; }
+.def-grid { display: grid; gap: var(--s-3); }
+
+/* ========== 7 · States board ========== */
+.states-grid { --mini-w: 1240px; --mini-h: 836px; --mini-k: .55; display: grid; grid-template-columns: repeat(2, calc(var(--mini-w) * var(--mini-k))); justify-content: space-between; gap: var(--s-6) var(--s-5); }
+.states-grid .frame-wrap { width: calc(var(--mini-w) * var(--mini-k)); height: calc(var(--mini-h) * var(--mini-k)); overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--surface); }
+.states-grid .mini { width: var(--mini-w); height: var(--mini-h); min-width: 0; transform: scale(var(--mini-k)); transform-origin: 0 0; border: 0; border-radius: 0; }
+.mini { display: grid; grid-template-columns: 400px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; border: 1px solid var(--line); border-radius: var(--r-2); overflow: hidden; background: var(--surface); }
+.mini .rail { grid-row: 1 / -1; grid-template-rows: auto minmax(0, 1fr); align-content: start; overflow: hidden; }
+.mini .stage { grid-column: 2; grid-row: 1; }
+.mini .dock { grid-column: 2; grid-row: 2; padding: var(--s-2) var(--s-3) var(--s-3); gap: var(--s-2); }
+.mini .plot-card { margin: var(--s-3) var(--s-3) 0; padding: var(--s-3); }
+.mini .cuts-head { padding: var(--s-4) var(--s-3) var(--s-1) var(--s-4); }
+.mini .cut-row { padding: 8px var(--s-3) 8px var(--s-4); }
+.mini .cut-row-l2 { padding-left: 0; flex-wrap: wrap; }
+.mini .result { padding: var(--s-3) var(--s-3) var(--s-2) var(--s-4); }
+.mini .result-fig { font-size: 2rem; }
+.mini .assumptions { padding: var(--s-2) var(--s-3) var(--s-2) var(--s-4); }
+.mini-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+.mini-card { display: grid; gap: 4px; padding: var(--s-2); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--r-2); min-height: 72px; align-content: start; }
+.mini-card.is-selected { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.mini-card .dcard-title { min-height: 22px; }
+.center-card { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(380px, calc(100% - 32px)); display: grid; gap: var(--s-3); padding: var(--s-5); background: var(--surface-raised); border-radius: var(--r-2); box-shadow: var(--shadow-float); z-index: 3; }
+.center-card .h2 { font-size: 1.0625rem; }
+.preset-list { display: grid; gap: var(--s-2); }
+.preset-list .btn { justify-content: space-between; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-4); }
+.tile { display: grid; gap: var(--s-2); align-content: start; }
+.tile .stage { height: 300px; border: 1px solid var(--line); border-radius: var(--r-2); }
+.state-cap { display: grid; gap: 2px; margin-bottom: var(--s-3); }
+.state-cap .h2 { font-size: 1rem; }
+.msg-card { position: absolute; inset: auto var(--s-4) var(--s-4); display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) var(--s-4); background: var(--surface-raised); border-radius: var(--r-2); box-shadow: var(--shadow-float); font-size: var(--fs-row); line-height: 1.4; z-index: 3; }
+.msg-card .icon { --od-icon-size: 20px; margin-top: 1px; }
+.spin { --od-icon-size: 14px; animation: spin 900ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+.mini.no-dock .stage { grid-row: 1 / -1; }
+.cut-row.is-hover { background: var(--surface-raised); }
+.cut-row.is-active { background: var(--line); }
+.cut-row.is-disabled { opacity: .38; }
+.cut-row.is-focus { outline: 2px solid var(--ink); outline-offset: -2px; }
+.leader-layer path, .leader-layer circle, .leader-layer rect { animation: leader-in var(--t-glow) var(--ease-cut); }
+@keyframes leader-in { from { opacity: 0; } }
+.result-fig { margin: 0; }
+
+.mini .rail-scroll { overflow: hidden; }
+.mini .rail-scroll .cut-list { padding-bottom: var(--s-2); }
+.mini .result { position: static; box-shadow: none; }
+.dock-notice { display: flex; align-items: flex-start; gap: var(--s-2); margin: 0; padding: var(--s-2) var(--s-3); background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: var(--r-2); font: 500 var(--fs-row)/1.4 var(--font-sans); color: var(--ink); }
+.dock-notice .icon { --od-icon-size: 18px; color: var(--ink-2); margin-top: 1px; }
+.result-pre { font-size: .6em; font-weight: 500; margin-right: .25em; }
+.sample-note { color: var(--ink-3); font-weight: 400; margin-left: 6px; }
+.tile .stage-foot, .mini .stage-foot { left: 12px; right: 12px; bottom: 12px; }
+.tile .stage-foot .map-chip { font-size: 12px; }
+.mini .dock .dock-notice { font-size: var(--fs-cap); }
+.mini-card .dcard-reason, .mini-card .dcard-name { overflow-wrap: anywhere; }
+
+/* ========== 8 · System board ========== */
+.sys-sec { display: grid; gap: var(--s-4); padding-top: var(--s-5); border-top: 1px solid var(--line); }
+.sys-sec > header { display: flex; align-items: baseline; gap: var(--s-3); flex-wrap: wrap; }
+.sys-grid { display: grid; gap: var(--s-4); }
+.tok-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
+.tok { display: grid; grid-template-rows: 64px auto; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--r-2); overflow: hidden; }
+.tok-sw { border-bottom: 1px solid var(--line); }
+.tok-b { display: grid; gap: 2px; padding: var(--s-2) var(--s-3) var(--s-3); }
+.tok-b > * { display: block; }
+.tok-name { font: 600 var(--fs-row)/1.3 var(--font-sans); }
+.tok-code { font: 500 var(--fs-cap)/1.35 var(--font-cond); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tok-role { font-size: var(--fs-cap); line-height: 1.4; color: var(--ink-3); }
+.ctab { width: 100%; max-width: 860px; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--r-2); font-size: var(--fs-row); }
+.ctab th, .ctab td { padding: 8px var(--s-4); border-top: 1px solid var(--line); text-align: left; }
+.ctab thead th { border-top: 0; font: 500 var(--fs-cap)/1.3 var(--font-sans); color: var(--ink-3); }
+.ctab td.r { text-align: right; font: 500 1rem/1.3 var(--font-cond); font-variant-numeric: tabular-nums; }
+.ctab tr.is-warn td { background: var(--limit-tint); color: var(--limit-text); }
+.type-row { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: var(--s-5); align-items: baseline; padding: var(--s-3) 0; border-top: 1px solid var(--line); }
+.type-row:first-child { border-top: 0; }
+.type-meta { display: grid; gap: 2px; }
+.type-meta > * { display: block; }
+.space-row { display: grid; grid-template-columns: 80px 56px minmax(0, 1fr); gap: var(--s-3); align-items: center; font: 500 var(--fs-cap)/1.3 var(--font-cond); font-variant-numeric: tabular-nums; }
+.space-bar { height: 16px; background: var(--ink); }
+.radius-demo { display: flex; gap: var(--s-5); }
+.radius-demo figure { display: grid; gap: var(--s-2); justify-items: start; }
+.radius-demo .box { width: 96px; height: 64px; border: 1px solid var(--line-strong); background: var(--surface-raised); }
+.matrix { width: 100%; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--r-2); }
+.matrix th, .matrix td { padding: var(--s-3) var(--s-4); border-top: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.matrix thead th { border-top: 0; font: 500 var(--fs-cap)/1.3 var(--font-sans); color: var(--ink-3); }
+.matrix th[scope="row"] { font: 500 var(--fs-row)/1.3 var(--font-sans); width: 160px; }
+.matrix .cut-row { max-width: 320px; border: 1px dashed var(--line); }
+.matrix .na { color: var(--ink-3); font-size: var(--fs-cap); }
+.spec-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
+.spec-card { display: grid; gap: var(--s-3); align-content: start; padding: var(--s-4); background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--r-2); }
+.spec-card .demo { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; min-height: 48px; }
+.spec-card.on-stage .demo { background: var(--bg-stage); padding: var(--s-3); border-radius: var(--r-1); }
+.legend { display: grid; gap: var(--s-2); }
+.legend li { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-row); }
+.legend .tok-code { margin-left: auto; }
+
+/* ========== 9 · Breakpoints (§6) ========== */
+@media (max-width: 1279px) {
+  :root { --rail-w: 340px; }
+  .dcard-fig, .dcard-main .dcard-glyph { display: none; }
+  .dcard-main { grid-template-columns: minmax(0, 1fr); }
+  .tok-grid, .spec-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1023px) {
+  .states-grid { grid-template-columns: minmax(0, 1fr); }
+  .tok-grid, .spec-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .board-main { overflow-x: auto; }
+  .board-pad { padding: var(--s-5) var(--s-4) var(--s-7); }
+  .mini { min-width: 640px; }
+  .boardnav-title { display: none; }
+}
+@media (max-width: 767px) {
+  .tok-grid, .spec-cards, .tiles { grid-template-columns: minmax(0, 1fr); }
+  .type-row { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }
+  .narrow-note { display: block !important; }
+}
+.narrow-note { display: none; padding: var(--s-3) var(--s-4); background: var(--later-tint); color: var(--later); font-size: var(--fs-row); }
+
+@media (forced-colors: active) {
+  .stage { outline: 2px solid CanvasText; outline-offset: -2px; }
+  .vchip, .map-chip, .clause, .governs, .dcard, .btn { border: 1px solid CanvasText; }
+  .cut-row.is-selected::before, .cut-row.is-lit::before { background: CanvasText; }
+  .switch-row[aria-checked="true"] .switch::after { background: Highlight; }
+}
+</style>
+</head>
+<body>
+<header class="boardnav">
+  <h1 class="boardnav-title">Buildable Bangkok <span>— General Machines assignment</span></h1>
+  <div class="tabs" role="tablist" aria-label="Design boards">
+    <button type="button" class="tab" role="tab" id="tab-main" aria-controls="board-main" aria-selected="true"><span class="tab-num">1</span>Main screen</button>
+    <button type="button" class="tab" role="tab" id="tab-drawers" aria-controls="board-drawers" aria-selected="false" tabindex="-1"><span class="tab-num">2</span>Drawers</button>
+    <button type="button" class="tab" role="tab" id="tab-compare" aria-controls="board-compare" aria-selected="false" tabindex="-1"><span class="tab-num">3</span>Compare</button>
+    <button type="button" class="tab" role="tab" id="tab-states" aria-controls="board-states" aria-selected="false" tabindex="-1"><span class="tab-num">4</span>States</button>
+    <button type="button" class="tab" role="tab" id="tab-system" aria-controls="board-system" aria-selected="false" tabindex="-1"><span class="tab-num">5</span>System</button>
+  </div>
+</header>
+<p class="narrow-note">Best on a laptop: drawing a plot needs a mouse. These boards are laid out for 1440 × 900 and scroll sideways on small screens.</p>
+
+<main>
+  <section class="board board-main" id="board-main" role="tabpanel" aria-labelledby="tab-main" tabindex="-1">
+    <div data-app="main"></div>
+  </section>
+
+  <section class="board" id="board-drawers" role="tabpanel" aria-labelledby="tab-drawers" tabindex="-1" hidden>
+    <div class="board-pad">
+      <header class="board-head">
+        <h2 class="h1">Drawers</h2>
+        <p>A 440 px drawer slides over the right of the stage, so the camera keeps its place. Esc closes it and focus returns to the row or card that opened it.</p>
+      </header>
+      <div>
+        <div class="frame-label"><h3 class="h2">Frame 1 · Rule drawer: Height plane</h3><p class="caption">Opened from the Height plane row. Its faces stay lit and the leader stays drawn.</p></div>
+        <div class="frame-wrap"><div class="frame" data-app="drawer-rule"></div></div>
+      </div>
+      <div>
+        <div class="frame-label"><h3 class="h2">Frame 2 · Checklist drawer: Design C</h3><p class="caption">Opened from the Checklist button on card C. Fails first, then To settle, Pass and On drawings, then the floor stack.</p></div>
+        <div class="frame-wrap"><div class="frame" data-app="drawer-check"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="board" id="board-compare" role="tabpanel" aria-labelledby="tab-compare" tabindex="-1" hidden>
+    <div class="board-pad">
+      <header class="board-head">
+        <h2 class="h1">Compare</h2>
+        <p>Compare expands the dock into equal columns (FLIP, 240 ms). Same data, closer look. The stage stays visible above it. All design figures are sample content.</p>
+      </header>
+      <div class="frame-wrap"><div class="frame" data-app="compare"></div></div>
+    </div>
+  </section>
+
+  <section class="board" id="board-states" role="tabpanel" aria-labelledby="tab-states" tabindex="-1" hidden>
+    <div class="board-pad" data-board="states"></div>
+  </section>
+
+  <section class="board" id="board-system" role="tabpanel" aria-labelledby="tab-system" tabindex="-1" hidden>
+    <div class="board-pad" data-board="system"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+/* ================================================================
+   0 · Utilities
+   ================================================================ */
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const NF = new Intl.NumberFormat('en-US');
+const n = v => NF.format(Math.round(v));
+const n1 = v => new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v);
+const n2 = v => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const fl = c => `${c} floor${c === 1 ? '' : 's'}`;
+const DISCLAIMER = 'Concept feasibility only, not legal or architectural advice. Confirm with the district permit office and a licensed architect.';
+const footHTML = (counter = true) => `<div class="stage-foot"><span class="map-chip">${DISCLAIMER}</span>${counter ? '<span class="map-chip"><span><span class="num">1,983</span>&nbsp;of 8,789 heights measured; the rest estimated</span><span class="sample-note">Sample figures</span></span>' : ''}</div>`;
+const lowNoticeHTML = () => `<p class="dock-notice" role="note">${icon('warn')}<span>Road under 10 m: only low-rise buildings (under 23 m and 10,000 m²) are allowed. <span class="clause">MR 33 ข้อ 2</span></span></p>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const C = {
+  haze: '#E6EAE8', city: '#D5DAD8', cityEast: '#C8CECC', cityTop: '#ECEFED', road: '#F3F4F2',
+  line: '#D3D8D6', limit: '#C0182A', ink: '#14181B', ink2: '#475057', ink3: '#5F686F', plot: '#EEF1EF'
+};
+const USE = {
+  retail:  { base: '#E2B65C', label: 'Retail',   token: '--use-retail' },
+  parking: { base: '#A9AFB2', label: 'Car park', token: '--use-parking' },
+  hotel:   { base: '#C9977A', label: 'Hotel',    token: '--use-hotel' }
+};
+function hex2rgb(h) { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); }
+function mix(a, b, t) {
+  const A = hex2rgb(a), B = hex2rgb(b);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* one icon family: 24-unit grid, 1.6 stroke, square caps */
+const ICON = {
+  cut: '<circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8.3 7.8 20 16.5M8.3 16.2 20 7.5"/>',
+  test: '<circle cx="12" cy="12" r="8"/><path d="M6.6 17.4 17.4 6.6"/>',
+  link: '<path d="M10.5 13.5a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1"/><path d="M13.5 10.5a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1"/>',
+  help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.4 2.4 0 1 1 3.4 2.2c-.6.3-1 .8-1 1.5v.7"/><path d="M12 16.6v.2"/>',
+  recentre: '<circle cx="12" cy="12" r="5.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  ext: '<path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5"/>',
+  edit: '<path d="M4.5 19.5h4l10-10-4-4-10 10z"/><path d="M13 7l4 4"/>',
+  compare: '<path d="M12 3.5v17M8 7.5l4-4 4 4M8 16.5l4 4 4-4"/>',
+  chev: '<path d="M9.5 6l6 6-6 6"/>',
+  minus: '<path d="M5.5 12h13"/>',
+  plus: '<path d="M5.5 12h13M12 5.5v13"/>',
+  north: '<path d="M12 3.5l5 15-5-3.5-5 3.5z"/>',
+  warn: '<path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 16.8v.2"/>',
+  cube: '<path d="M12 3.5 4 8v8l8 4.5 8-4.5V8z"/><path d="M4 8l8 4.5L20 8M12 12.5v8"/>',
+  doc: '<path d="M6.5 3.5h7l4 4v13h-11z"/><path d="M13.5 3.5v4h4M9 12h6M9 15.5h6"/>',
+  pin: '<path d="M12 21s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/>',
+  spin: '<path d="M12 4a8 8 0 1 1-8 8"/>'
+};
+const icon = (name, cls = '') =>
+  `<svg class="od-icon icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true" focusable="false">${ICON[name]}</svg>`;
+
+/* verdict glyphs: never colour alone */
+const VG = {
+  pass: '<rect x="1" y="1" width="14" height="14" rx="1" fill="currentColor"/><path d="M4.4 8.3l2.5 2.5 4.8-5.3" fill="none" stroke="#fff" stroke-width="1.8"/>',
+  fail: '<rect x="1" y="1" width="14" height="14" rx="1" fill="currentColor"/><path d="M5 5l6 6M11 5l-6 6" fill="none" stroke="#fff" stroke-width="1.8"/>',
+  settle: '<circle cx="8" cy="8" r="6.1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.9a6.1 6.1 0 0 0 0 12.2z" fill="currentColor"/>',
+  later: '<circle cx="8" cy="8" r="6.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.4 2"/>'
+};
+const VWORD = { pass: 'Pass', fail: 'Fail', settle: 'To settle', later: 'On drawings' };
+const vglyph = k => `<svg class="od-icon vg" viewBox="0 0 16 16" aria-hidden="true" focusable="false">${VG[k]}</svg>`;
+const vchip = (k, text = VWORD[k]) => `<span class="vchip v-${k}">${vglyph(k)}<span>${text}</span></span>`;
+function vbar(c) {
+  const seg = k => c[k] ? `<span class="vbar-seg s-${k}" style="flex-grow:${c[k]}"></span>` : '';
+  return `<div class="vbar" role="img" aria-label="${c.pass} pass, ${c.fail} fail, ${c.settle} to settle, ${c.later} on drawings">${seg('pass')}${seg('fail')}${seg('settle')}${seg('later')}</div>
+  <div class="vcounts" aria-hidden="true"><span class="t-pass">${c.pass}&nbsp;${vglyph('pass')}</span><span>·</span><span class="${c.fail ? 't-fail' : ''}">${c.fail}&nbsp;${vglyph('fail')}</span><span>·</span><span class="t-settle">${c.settle}&nbsp;${vglyph('settle')}</span><span>·</span><span class="t-later">${c.later}&nbsp;${vglyph('later')}</span></div>`;
+}
+
+/* ================================================================
+   1 · Data: plot, rules, designs (sample figures beyond 64,000 / 72 / 208 / 6)
+   ================================================================ */
+const PLOT = { w: 80, d: 80, area: 6400, sb: 6 };
+const FAR_CAP = 64000;
+const OPEN_MIN = 1920;
+const H_AT = (road, y) => 2 * (road + y);
+
+const FH = { retail: 5, parking: 3.5, hotel: 3.2 };
+function makeDesign(key, name, raw) {
+  let z = 0;
+  const boxes = raw.map(b => {
+    const z0 = z, z1 = z0 + b.floors * FH[b.use];
+    z = z1;
+    return Object.assign({}, b, { z0, z1, plate: (b.x1 - b.x0) * (b.y1 - b.y0) });
+  });
+  const sumUse = u => boxes.filter(b => b.use === u).reduce((a, b) => a + b.plate * b.floors, 0);
+  const area = boxes.reduce((a, b) => a + b.plate * b.floors, 0);
+  const hotelArea = sumUse('hotel'), retailArea = sumUse('retail'), parkingArea = sumUse('parking');
+  const rooms = Math.round(hotelArea * 0.62 / 34);
+  const d = {
+    key, name, boxes, area, hotelArea, retailArea, parkingArea, rooms,
+    floors: boxes.reduce((a, b) => a + b.floors, 0),
+    hotelFloors: boxes.filter(b => b.use === 'hotel').reduce((a, b) => a + b.floors, 0),
+    parkingFloors: boxes.filter(b => b.use === 'parking').reduce((a, b) => a + b.floors, 0),
+    retailFloors: boxes.filter(b => b.use === 'retail').reduce((a, b) => a + b.floors, 0),
+    height: z, footprint: boxes[0].plate,
+    parkReq: Math.ceil(rooms / 5) + Math.ceil(retailArea / 120),
+    parkProv: Math.floor(parkingArea / 30)
+  };
+  d.openSpace = PLOT.area - d.footprint;
+  d.far = d.area / PLOT.area;
+  return d;
+}
+const DESIGNS = {
+  A: makeDesign('A', 'Slab', [
+    { use: 'retail', x0: 10, x1: 70, y0: 10, y1: 66, floors: 2 },
+    { use: 'parking', x0: 10, x1: 70, y0: 10, y1: 66, floors: 2 },
+    { use: 'hotel', x0: 10, x1: 70, y0: 28, y1: 66, floors: 19 }
+  ]),
+  B: makeDesign('B', 'Podium + tower', [
+    { use: 'retail', x0: 10, x1: 70, y0: 10, y1: 66, floors: 2 },
+    { use: 'parking', x0: 10, x1: 70, y0: 10, y1: 66, floors: 2 },
+    { use: 'hotel', x0: 20, x1: 60, y0: 30, y1: 64, floors: 32 }
+  ]),
+  C: makeDesign('C', 'Stepped terraces', [
+    { use: 'retail', x0: 6, x1: 74, y0: 6, y1: 74, floors: 2 },
+    { use: 'parking', x0: 6, x1: 74, y0: 6, y1: 74, floors: 2 },
+    { use: 'hotel', x0: 6, x1: 74, y0: 24, y1: 74, floors: 6 },
+    { use: 'hotel', x0: 6, x1: 74, y0: 40, y1: 74, floors: 8 },
+    { use: 'hotel', x0: 6, x1: 74, y0: 56, y1: 74, floors: 4 }
+  ])
+};
+/* road under 10 m: high-rise (23 m+) and extra-large (10,000 m²+) are not allowed (MR 33 ข้อ 2),
+   so the tool falls back to low-rise designs. Sample figures. */
+const LOW = {
+  A: makeDesign('A', 'Slab', [
+    { use: 'retail', x0: 10, x1: 70, y0: 10, y1: 46, floors: 1 },
+    { use: 'parking', x0: 10, x1: 70, y0: 10, y1: 46, floors: 1 },
+    { use: 'hotel', x0: 10, x1: 70, y0: 22, y1: 40, floors: 4 }
+  ]),
+  B: makeDesign('B', 'Podium + block', [
+    { use: 'retail', x0: 10, x1: 70, y0: 10, y1: 60, floors: 1 },
+    { use: 'parking', x0: 10, x1: 70, y0: 10, y1: 60, floors: 1 },
+    { use: 'hotel', x0: 25, x1: 55, y0: 25, y1: 55, floors: 4 }
+  ]),
+  C: makeDesign('C', 'Terraces', [
+    { use: 'retail', x0: 6, x1: 74, y0: 6, y1: 40, floors: 1 },
+    { use: 'parking', x0: 6, x1: 74, y0: 6, y1: 40, floors: 1 },
+    { use: 'hotel', x0: 6, x1: 74, y0: 16, y1: 40, floors: 2 },
+    { use: 'hotel', x0: 6, x1: 74, y0: 28, y1: 40, floors: 2 }
+  ])
+};
+const designSet = road => (road < 10 ? LOW : DESIGNS);
+const DKEYS = ['A', 'B', 'C'];
+
+const STATIC_PASS = ['Back setback', 'Side setbacks', 'Fire-truck access lane', 'Plot frontage on the road', 'Permeable green share',
+  'Loading bay', 'Building line on Ratchadamri Road', 'Height in the airport zone', 'Distance between blocks', 'Basement depth',
+  'Retail share of floor area', 'Hotel room minimum size', 'Drop-off on own land', 'Sign zone'];
+const LATER = ['Fire-escape stair distances', 'Lift and lobby sizes', 'Permeable green detail', 'Neighbour window distances'];
+
+function evaluate(d, road) {
+  let worst = -Infinity;
+  d.boxes.forEach(b => { worst = Math.max(worst, b.z1 - H_AT(road, b.y0)); });
+  const osr = d.openSpace / d.area;
+  const osrNeed = Math.ceil(d.area * 0.03);
+  const landNeed = PLOT.area * 0.10;
+  const big = d.height >= 23 || d.area >= 10000;
+  const rows = [
+    { id: 'setback', name: 'Setback from every edge', perm: '≥ 6 m', prop: '6 m', ok: true },
+    { id: 'plane', name: 'Height plane, 2:1 from the far road edge', perm: `${n(H_AT(road, 6))} → ${n(H_AT(road, 74))} m`, prop: `Top ${n(d.height)} m`, ok: worst <= 0.05,
+      gap: `Rises ${n1(worst)} m above the plane`, reason: `Rises ${n1(worst)} m above the height plane` },
+    { id: 'far', name: 'Floor-area cap, FAR 10:1', perm: '≤ 64,000 m²', prop: `${n(d.area)} m²`, ok: d.area <= FAR_CAP, note: `${n(FAR_CAP - d.area)} m² spare` },
+    { id: 'osr', name: 'Open space ratio (OSR 3 % of floor area)', perm: `≥ ${n(osrNeed)} m²`, prop: `${n(d.openSpace)} m² · ${n2(osr * 100)} %`, ok: d.openSpace >= osrNeed,
+      gap: `Short ${n(osrNeed - d.openSpace)} m²: 3 % of ${n(d.area)} m² needs ${n(osrNeed)} m²`, reason: `Open space ${n(d.openSpace)} m²; OSR 3 % needs ${n(osrNeed)} m²` },
+    { id: 'land', name: 'Land open space, non-residential 10 %', perm: '≥ 640 m²', prop: `${n(d.openSpace)} m²`, ok: d.openSpace >= landNeed,
+      gap: `Short ${n(landNeed - d.openSpace)} m²`, reason: `Ground open space ${n(d.openSpace)} m²; needs 640 m²` },
+    { id: 'class', name: 'Building class: high-rise (23 m+) or extra-large (10,000 m²+)', perm: 'Road ≥ 10 m', prop: `Road ${road} m`, ok: !(big && road < 10),
+      gap: `Needs road ≥ 10 m, has ${road} m`, reason: `High-rise or extra-large needs road ≥ 10 m; road is ${road} m` },
+    { id: 'use', name: 'Use in zone: hotel over 80 rooms', perm: 'Road ≥ 12 m', prop: `${n(d.rooms)} rooms · road ${road} m`, ok: !(d.rooms > 80 && road < 12),
+      gap: `${n(d.rooms)} rooms need road ≥ 12 m, has ${road} m`, reason: `Hotel > 80 rooms needs road ≥ 12 m; road is ${road} m` },
+    { id: 'park', name: 'Parking stalls', perm: `≥ ${d.parkReq}`, prop: `${d.parkProv}`, ok: d.parkProv >= d.parkReq, gap: `Short ${d.parkReq - d.parkProv} stalls`, reason: 'Not enough parking' }
+  ];
+  const order = ['class', 'use', 'plane', 'osr', 'land', 'far', 'setback', 'park'];
+  const fails = order.map(id => rows.find(r => r.id === id)).filter(r => !r.ok);
+  const settle = [{ name: 'FAR bonus +20 %', perm: '≤ 10:1 under MR 33', prop: 'Not claimed', gap: 'Needs a ruling: Plan bonus vs the MR 33 cap' }];
+  const pass = rows.filter(r => r.ok);
+  const counts = { pass: 27 - fails.length - settle.length - LATER.length, fail: fails.length, settle: settle.length, later: LATER.length };
+  return { rows, fails, pass, settle, counts, worst };
+}
+
+function rulesFor(road) {
+  const Hf = H_AT(road, 6), Hb = H_AT(road, 74);
+  const okClass = road >= 10, okUse = road >= 12;
+  const settle = [{ id: 'bonus', name: 'FAR bonus +20 %', eff: 'Plan bonus vs MR 33 10:1 cap', clause: 'Plan 2556 · MR 33' }];
+  if (!okClass) {
+    return {
+      Hf, Hb, low: true, cap: 23,
+      cuts: [
+        { id: 'setback', name: 'Setback', val: '6 m', eff: 'Footprint 6,400 → 4,624 m²', clause: 'MR 33 ข้อ 4' },
+        { id: 'height', name: 'Height plane', val: '< 23 m', eff: `Low-rise cap; the plane alone allows ${Hf} → ${Hb} m`, clause: 'MR 33 ข้อ 2' },
+        { id: 'far', name: 'Floor-area cap', val: '< 10,000 m²', eff: 'No extra-large; FAR 10:1 alone allows 64,000 m²', clause: 'MR 33 ข้อ 2' },
+        { id: 'osr', name: 'Open space', val: '≥ 640 m²', eff: 'Land open space ≥ 10 % (640 m²) · OSR 3 % of floor area', clause: 'BMA ข้อ 52(2) · MR 33 ข้อ 6' }
+      ],
+      tests: [
+        { id: 'class', name: 'Building class', governs: true, val: 'Low-rise', eff: `Road ${road} m is under 10 m: no high-rise (23 m+) or extra-large (10,000 m²+)`, clause: 'MR 33 ข้อ 2' },
+        { id: 'frontage', name: 'Road & frontage', val: `${road} m road`, eff: 'Towers need a public road ≥ 10 m along the frontage', clause: 'MR 33 ข้อ 2' },
+        { id: 'use', name: 'Use in zone', val: '≤ 80 rooms', eff: 'Hotel > 80 rooms needs road ≥ 12 m', clause: 'Plan 2556 ข้อ 22' }
+      ],
+      settle
+    };
+  }
+  return {
+    Hf, Hb, low: false, cap: null,
+    cuts: [
+      { id: 'setback', name: 'Setback', val: '6 m', eff: 'Footprint 6,400 → 4,624 m²', clause: 'MR 33 ข้อ 4' },
+      { id: 'height', name: 'Height plane', val: `${Hf} → ${Hb} m`, eff: 'Rises 2 m per metre back', clause: 'BMA ordinance ข้อ 49' },
+      { id: 'far', name: 'Floor-area cap', val: '64,000 m²', eff: 'FAR 10:1 on 6,400 m²', clause: 'Plan 2556 ข้อ 22', governs: true },
+      { id: 'osr', name: 'Open space', val: '≥ 1,920 m²', eff: 'OSR 3 % of floor area · land open space ≥ 10 % (640 m²)', clause: 'Plan 2556 ข้อ 22 · BMA ข้อ 52(2)' }
+    ],
+    tests: [
+      { id: 'class', name: 'Building class', ok: true, eff: 'High-rise (23 m+) · road ≥ 10 m', clause: 'MR 33 ข้อ 2' },
+      { id: 'frontage', name: 'Road & frontage', ok: true, eff: `Road ${road} m · frontage 80 m`, clause: 'MR 33 ข้อ 2' },
+      { id: 'use', name: 'Use in zone', ok: okUse, eff: okUse ? 'Hotel > 80 rooms · road ≥ 12 m' : `Hotel > 80 rooms: road ≥ 12 m, have ${road} m`, clause: 'Plan 2556 ข้อ 22' }
+    ],
+    settle
+  };
+}
+const GEOM_RULES = ['setback', 'height', 'far', 'osr'];
+
+/* rows for the cut list (shared by every frame) */
+function cutRowsHTML(R, o = {}) {
+  const cut = r => `<li><button type="button" class="cut-row" data-act="rule" data-rule="${r.id}" aria-haspopup="dialog">
+      <span class="cut-row-l1">${icon('cut')}<span class="cut-name">${r.name}</span>${r.governs ? '<span class="governs">Governs</span>' : ''}<span class="cut-val">${r.val}</span></span>
+      <span class="cut-row-l2"><span class="cut-eff">${r.eff}</span><span class="cut-tags"><span class="clause">${r.clause}</span></span></span>
+    </button></li>`;
+  const test = (r, first) => `<li class="${first ? 'grp-start' : ''}">${first ? '<span class="grp-label caption">Go / no-go tests · no geometry</span>' : ''}<button type="button" class="cut-row ${r.ok === false ? 'is-fail' : ''}" data-act="rule" data-rule="${r.id}" aria-haspopup="dialog">
+      <span class="cut-row-l1">${icon('test')}<span class="cut-name">${r.name}</span>${r.val != null ? `${r.governs ? '<span class="governs">Governs</span>' : ''}<span class="cut-val">${r.val}</span>` : (r.ok ? vchip('pass') : vchip('fail'))}</span>
+      <span class="cut-row-l2"><span class="cut-eff">${r.eff}</span><span class="cut-tags"><span class="clause">${r.clause}</span></span></span>
+    </button></li>`;
+  const settle = r => `<li class="grp-start"><span class="grp-label caption">To settle</span><button type="button" class="cut-row" data-act="rule" data-rule="${r.id}" aria-haspopup="dialog">
+      <span class="cut-row-l1"><span class="t-settle" style="display:inline-flex">${vglyph('settle')}</span><span class="cut-name">${r.name}</span>${vchip('settle')}</span>
+      <span class="cut-row-l2"><span class="cut-eff">${r.eff}</span><span class="cut-tags"><span class="clause">${r.clause}</span></span></span>
+    </button></li>`;
+  const parts = [];
+  if (!o.testsOnly) R.cuts.forEach(r => parts.push(cut(r)));
+  if (!o.cutsOnly) R.tests.filter(r => !o.tests || o.tests.includes(r.id)).forEach((r, i) => parts.push(test(r, i === 0 && !o.testsOnly)));
+  if (!o.cutsOnly && !o.noSettle) R.settle.forEach(r => parts.push(settle(r)));
+  return parts.join('');
+}
+function resultHTML(R, withToggle = true, removed = true) {
+  const head = R.low
+    ? `<p class="result-fig"><span class="result-pre">Under</span>10,000&nbsp;m²</p>
+    <p class="result-sent">of floor · below <span class="num od-nowrap">23&nbsp;m</span> (low-rise only)</p>`
+    : `<p class="result-fig">64,000&nbsp;m²</p>
+    <p class="result-sent">of floor allowed · up to <span class="num od-nowrap">${R.Hf}&nbsp;m</span> at the street, <span class="num od-nowrap">${R.Hb}&nbsp;m</span> at the back</p>`;
+  return `${head}
+    ${withToggle ? `<button type="button" class="switch-row" role="switch" aria-checked="${removed}" data-act="removed"><span class="switch" aria-hidden="true"></span><span>Show what the law removes</span></button>` : ''}`;
+}
+const ASSUMPTIONS = ['Plan 2556 in force', 'strictest rule wins', 'FAR bonus off', 'parking counts as floor area', 'one road only', 'site assumed cleared', 'road assumed straight', 'neighbour openings assumed on all sides'];
+const assumptionsHTML = (btn = true) => `<p><b>Assumptions:</b> ${ASSUMPTIONS.join(' · ')} · ${btn ? `<button type="button" class="linkbtn" data-act="defaults">editable defaults${icon('chev')}</button>` : 'editable defaults'}</p>`;
+
+/* ================================================================
+   2 · Axonometric scene engine (inline SVG; DESIGN.md §2, §10)
+   ================================================================ */
+const DEG = Math.PI / 180;
+function makeView(az, el) {
+  const ca = Math.cos(az * DEG), sa = Math.sin(az * DEG), ce = Math.cos(el * DEG), se = Math.sin(el * DEG);
+  return {
+    top: el >= 89,
+    p(x, y, z = 0) { const X = x * ca + y * sa; const D = -x * sa + y * ca; return [X, -(z * ce + D * se)]; },
+    depth(x, y) { return -x * sa + y * ca; }
+  };
+}
+
+const cityCache = new Map();
+function genCity(road) {
+  if (cityCache.has(road)) return cityCache.get(road);
+  const r = rng(20261205);
+  const back = [], front = [];
+  const add = (x0, x1, y0, y1, isFront) => {
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+    const d = Math.hypot(mx - 40, my - 40);
+    let h = 9 + r() * 26;
+    if (r() < 0.17) h = 42 + r() * (d > 220 ? 150 : d > 140 ? 70 : 24);
+    if (isFront && d < 190) h = Math.min(h, 7 + r() * 5);
+    if (!isFront && my > 80 && mx > -20 && mx < 110 && d < 130) h = Math.min(h, 28);
+    (isFront ? front : back).push({ x0, x1, y0, y1, h, d });
+  };
+  const cell = (gx, y0c, y1c, isFront) => {
+    const split = r() < 0.4 ? 2 : 1;
+    const startX = gx === 80 ? gx + 12 : gx;
+    const w = (gx + 40 - startX) / split;
+    for (let s = 0; s < split; s++) {
+      const x0 = startX + s * w + 3 + r() * 2, x1 = startX + (s + 1) * w - 3 - r() * 2;
+      const y0 = y0c + 3 + r() * 3, y1 = y1c - 3 - r() * 3;
+      if (x1 - x0 > 6 && y1 - y0 > 6) add(x0, x1, y0, y1, isFront);
+    }
+  };
+  for (let gx = -440; gx < 560; gx += 40) {
+    for (let gy = 0; gy < 560; gy += 40) {
+      if (gx >= 0 && gx < 80 && gy < 80) continue;
+      cell(gx, gy, gy + 40, gx >= 80 && gy < 80);
+    }
+    for (let gy = -road - 4; gy > -460; gy -= 40) cell(gx, gy - 38, gy, true);
+  }
+  const v = makeView(28, 32);
+  const byDepth = (a, b) => v.depth((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2) - v.depth((a.x0 + a.x1) / 2, (a.y0 + a.y1) / 2);
+  back.sort(byDepth); front.sort(byDepth);
+  const out = { back, front };
+  cityCache.set(road, out);
+  return out;
+}
+
+const NS = 'vector-effect="non-scaling-stroke"';
+function sceneKit(v) {
+  const pt = q => { const s = v.p(q[0], q[1], q[2] || 0); return s[0].toFixed(2) + ',' + s[1].toFixed(2); };
+  const pts = arr => arr.map(pt).join(' ');
+  return {
+    poly: (arr, a = '') => `<polygon points="${pts(arr)}" ${a}/>`,
+    pl: (arr, a = '') => `<polyline points="${pts(arr)}" fill="none" ${a}/>`,
+    path: (rings, a = '') => `<path d="${rings.map(r => 'M' + r.map(pt).join('L') + 'Z').join('')}" fill-rule="evenodd" ${a}/>`
+  };
+}
+function fogT(d) { return clamp((d - 120) / 300, 0, 0.9); }
+
+function cityBoxSVG(v, k, b) {
+  const t = fogT(b.d);
+  const top = mix(C.cityTop, C.haze, t);
+  if (v.top) return k.poly([[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [b.x0, b.y1]], `fill="${mix(C.city, C.haze, t * 0.85)}"`);
+  const { x0, x1, y0, y1, h } = b;
+  return k.poly([[x0, y0, 0], [x1, y0, 0], [x1, y0, h], [x0, y0, h]], `fill="${mix(C.city, C.haze, t)}"`) +
+    k.poly([[x1, y0, 0], [x1, y1, 0], [x1, y1, h], [x1, y0, h]], `fill="${mix(C.cityEast, C.haze, t)}"`) +
+    k.poly([[x0, y0, h], [x1, y0, h], [x1, y1, h], [x0, y1, h]], `fill="${top}"`);
+}
+
+function designBoxSVG(v, k, b, mini = false) {
+  const base = USE[b.use].base;
+  const edge = mix(base, C.ink, 0.42);
+  const sw = `stroke="${edge}" stroke-width="${mini ? 0.6 : 0.8}" stroke-opacity=".7" stroke-linejoin="round" ${NS}`;
+  const { x0, x1, y0, y1, z0, z1 } = b;
+  const topF = k.poly([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], `fill="${mix(base, '#FFFFFF', 0.34)}" ${sw}`);
+  if (v.top) return topF;
+  const out = [];
+  out.push(k.poly([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], `fill="${base}" ${sw}`));
+  out.push(k.poly([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], `fill="${mix(base, C.ink, 0.16)}" ${sw}`));
+  if (!mini) {
+    const fh = (z1 - z0) / b.floors;
+    const lines = [];
+    for (let i = 1; i < b.floors; i++) { const z = z0 + i * fh; lines.push(k.pl([[x0, y0, z], [x1, y0, z], [x1, y1, z]], `stroke="${edge}" stroke-width="1" stroke-opacity=".45" ${NS}`)); }
+    out.push(lines.join(''));
+    if (b.use === 'parking') {
+      const st = [];
+      for (let x = x0 + 4; x < x1 - 1; x += 4) st.push(k.pl([[x, y0, z0 + 0.6], [x, y0, z1 - 0.6]], `stroke="#FFFFFF" stroke-width="2" stroke-opacity=".5" ${NS}`));
+      for (let y = y0 + 4; y < y1 - 1; y += 4) st.push(k.pl([[x1, y, z0 + 0.6], [x1, y, z1 - 0.6]], `stroke="#FFFFFF" stroke-width="2" stroke-opacity=".35" ${NS}`));
+      out.push(st.join(''));
+    }
+  }
+  out.push(topF);
+  return out.join('');
+}
+
+/* opts: uid, plan, road, city, envelope, design, pegs, roadLabel, roadTag, callouts, labels, plot, plotShape, bandAlways, extra, pad */
+function buildScene(o) {
+  const v = o.plan ? makeView(0, 90) : makeView(28, 32);
+  const k = sceneKit(v);
+  const plot = o.plot || PLOT;
+  const SB = PLOT.sb;
+  const road = o.road == null ? null : o.road;
+  const roadForH = road == null ? 30 : road;
+  const out = [], anchors = [], roi = [], targets = {};
+  const P = q => v.p(q[0], q[1], q[2] || 0);
+  const addRoi = q => roi.push(P(q));
+  const uid = o.uid;
+  const hatch = `url(#${uid}-h)`;
+
+  out.push(`<defs><pattern id="${uid}-h" patternUnits="userSpaceOnUse" width="3.2" height="3.2" patternTransform="rotate(45)"><rect width="1.2" height="3.2" fill="${C.limit}"/></pattern></defs>`);
+
+  /* road */
+  if (road != null) {
+    out.push(k.poly([[-760, -road], [880, -road], [880, 0], [-760, 0]], `fill="${C.road}"`));
+    out.push(k.pl([[-760, 0], [880, 0]], `stroke="${C.line}" stroke-width="1" ${NS}`));
+    out.push(k.pl([[-760, -road], [880, -road]], `stroke="${C.line}" stroke-width="1" ${NS}`));
+    if (road >= 10) out.push(k.pl([[-760, -road / 2], [880, -road / 2]], `stroke="${C.line}" stroke-width="1" stroke-dasharray="10 10" ${NS}`));
+  }
+
+  /* city behind */
+  const city = o.city ? genCity(road == null ? 30 : road) : null;
+  if (city) out.push(`<g class="g-city">${city.back.map(b => cityBoxSVG(v, k, b)).join('')}</g>`);
+
+  /* plot ground */
+  const pc = o.plotShape === 'cross'
+    ? [[0, 0], [plot.w, 0], [0, plot.d], [plot.w, plot.d]]
+    : [[0, 0], [plot.w, 0], [plot.w, plot.d], [0, plot.d]];
+  const ex0 = SB, ex1 = plot.w - SB, ey0 = SB, ey1 = plot.d - SB;
+  const noPlot = !!o.noPlot;
+  const hasEnv = !noPlot && o.envelope && ex1 > ex0 && ey1 > ey0 && o.plotShape !== 'cross';
+  if (o.plotShape !== 'cross' && !noPlot) out.push(k.poly(pc, `fill="${C.plot}"`));
+  pc.forEach(q => addRoi([q[0], q[1], 0]));
+  if (road != null) { addRoi([0, -road, 0]); addRoi([plot.w, -road, 0]); }
+
+  /* setback band (cut-away ghost on the ground) */
+  if (o.plotShape !== 'cross' && !noPlot) {
+    const outer = [[0, 0], [plot.w, 0], [plot.w, plot.d], [0, plot.d]];
+    if (ex1 > ex0 && ey1 > ey0) {
+      const inner = [[ex0, ey0], [ex1, ey0], [ex1, ey1], [ex0, ey1]];
+      out.push(`<g class="rm" data-rule="setback">${k.path([outer, inner], `fill="${hatch}"`)}</g>`);
+    } else if (o.bandAlways) {
+      out.push(`<g opacity=".28">${k.path([outer], `fill="${hatch}"`)}</g>`);
+    }
+  }
+  const design = o.design ? designSet(road == null ? 30 : road)[o.design] : null;
+  if (design && o.plotShape !== 'cross') {
+    const f = design.boxes[0];
+    out.push(`<g class="lit" data-rule="osr">${k.path([[[0, 0], [plot.w, 0], [plot.w, plot.d], [0, plot.d]], [[f.x0, f.y0], [f.x1, f.y0], [f.x1, f.y1], [f.x0, f.y1]]], `fill="${C.limit}" fill-opacity=".10" stroke="${C.limit}" stroke-width="1" stroke-dasharray="4 3" ${NS}`)}</g>`);
+    targets.osr = [(f.x1 + plot.w) / 2, plot.d / 2, 0];
+  }
+
+  /* plot outline + road edge */
+  if (noPlot) {
+    /* empty state: no plot drawn */
+  } else if (o.plotShape === 'cross') {
+    out.push(k.poly(pc, `fill="${C.limit}" fill-opacity=".06" stroke="${C.limit}" stroke-width="2" stroke-dasharray="7 5" ${NS}`));
+  } else {
+    out.push(k.poly(pc, `fill="none" stroke="${C.limit}" stroke-width="2" stroke-linejoin="round" ${NS}`));
+    if (road != null) out.push(k.pl([[0, 0], [plot.w, 0]], `stroke="${C.ink}" stroke-width="4" stroke-dasharray="10 6" ${NS}`));
+  }
+  targets.setback = [plot.w / 2, SB / 2, 0];
+
+  /* block of air, envelope and the removed air
+     block  = plot outline extruded straight up to a flat top at Htop (the plane's height on the back setback line)
+     env    = plot inset 6 m, top = the 2:1 plane (capped at 23 m when the road is under 10 m)
+     removed = the setback ring (plot outline minus inset, full height) + the wedge between the top and Htop */
+  const Hy = y => H_AT(roadForH, y);
+  const Hf = Hy(ey0), Hb = Hy(ey1), Htop = Hb;
+  const cap = road != null && road < 10 ? 23 : null;
+  const zAt = y => (cap == null ? Hy(y) : Math.min(Hy(y), cap));
+  const prof = [ey0];
+  if (cap != null) { const yk = cap / 2 - roadForH; if (yk > ey0 && yk < ey1) prof.push(yk); }
+  prof.push(ey1);
+  const tf = zAt(ey0), tb = zAt(ey1);
+  const topQuads = [];
+  for (let i = 0; i < prof.length - 1; i++) { const a = prof[i], b = prof[i + 1]; topQuads.push([[ex0, a, zAt(a)], [ex1, a, zAt(a)], [ex1, b, zAt(b)], [ex0, b, zAt(b)]]); }
+  const eastProf = prof.slice().reverse().map(y => [ex1, y, zAt(y)]);
+  const W = plot.w, Dd = plot.d;
+  if (hasEnv) {
+    if (!v.top) {
+      const air = `stroke="${C.ink3}" stroke-width="1" stroke-dasharray="4 4" ${NS}`;
+      out.push(`<g class="g-air">${k.pl([[0, Dd, 0], [0, Dd, Htop]], `${air} stroke-opacity=".35"`)}${k.pl([[0, Dd, 0], [W, Dd, 0]], `${air} stroke-opacity=".35"`)}${k.pl([[0, Dd, 0], [0, 0, 0]], `${air} stroke-opacity=".35"`)}</g>`);
+    }
+    out.push(k.pl([[ex0, ey0, 0], [ex0, ey1, 0], [ex1, ey1, 0]], `stroke="${C.limit}" stroke-width="1" stroke-opacity=".4" stroke-dasharray="3 3" ${NS}`));
+    if (!v.top) out.push(k.pl([[ex0, ey1, 0], [ex0, ey1, tb]], `stroke="${C.limit}" stroke-width="1" stroke-opacity=".4" stroke-dasharray="3 3" ${NS}`));
+    [[ex0, ey0, tf], [ex1, ey0, tf], [ex1, ey1, tb], [ex0, ey1, tb]].forEach(addRoi);
+    if (!v.top) [[0, 0, Htop], [W, 0, Htop], [W, Dd, Htop], [0, Dd, Htop]].forEach(addRoi);
+  }
+
+  /* painter's order: envelope faces → lit fills → removed wedge → block outline → design massing → envelope edges.
+     The massing is always drawn over the hatch; the hatch never covers the building or the envelope body. */
+  const designSVG = design ? `<g class="g-design">${design.boxes.map(b => designBoxSVG(v, k, b)).join('')}</g>` : '';
+  if (design) design.boxes.forEach(b => { addRoi([b.x1, b.y1, b.z1]); addRoi([b.x0, b.y0, b.z1]); });
+  if (!hasEnv && design) out.push(designSVG);
+
+  if (hasEnv) {
+    const env = [], edges = [];
+    const faceA = `fill="#FFFFFF" fill-opacity=".3"`;
+    const edgeA = `stroke="${C.limit}" stroke-width="1.5" stroke-linejoin="round" ${NS}`;
+    const frontF = [[ex0, ey0, 0], [ex1, ey0, 0], [ex1, ey0, tf], [ex0, ey0, tf]];
+    const eastF = [[ex1, ey0, 0], [ex1, ey1, 0], ...eastProf];
+    if (!v.top) { env.push(k.poly(frontF, faceA)); env.push(k.poly(eastF, faceA)); }
+    topQuads.forEach(q => env.push(k.poly(q, faceA)));
+    /* 2:1 slope ticks on the sloped part of the plane */
+    for (let z = Math.ceil((tf + 1) / 20) * 20; z < tb; z += 20) {
+      const y = z / 2 - roadForH;
+      if (cap == null || z < cap) env.push(k.pl([[ex0, y, z], [ex1, y, z]], `stroke="${C.limit}" stroke-width="1" stroke-opacity=".2" ${NS}`));
+    }
+    if (!v.top) {
+      edges.push(k.pl([...frontF, frontF[0]], edgeA));
+      edges.push(k.pl([[ex1, ey0, 0], [ex1, ey1, 0], ...eastProf], edgeA));
+      edges.push(k.pl([[ex1, ey1, tb], [ex0, ey1, tb], ...prof.slice().reverse().slice(1).map(y => [ex0, y, zAt(y)])], edgeA));
+      prof.slice(1, -1).forEach(y => edges.push(k.pl([[ex0, y, zAt(y)], [ex1, y, zAt(y)]], edgeA)));
+    } else {
+      edges.push(k.poly([[ex0, ey0], [ex1, ey0], [ex1, ey1], [ex0, ey1]], `fill="none" ${edgeA}`));
+    }
+    out.push(`<g class="g-env">${env.join('')}</g>`);
+
+    /* lit: setback faces */
+    if (!v.top) {
+      out.push(`<g class="lit" data-rule="setback">${k.poly(frontF, `fill="${C.limit}" fill-opacity=".10" stroke="${C.limit}" stroke-width="2.5" ${NS}`)}${k.poly(eastF, `fill="${C.limit}" fill-opacity=".08" stroke="${C.limit}" stroke-width="2.5" ${NS}`)}</g>`);
+    }
+    /* lit: height plane (sky face) */
+    out.push(`<g class="lit" data-rule="height">${topQuads.map(q => k.poly(q, `fill="${C.limit}" fill-opacity=".16" stroke="${C.limit}" stroke-width="2.5" stroke-linejoin="round" ${NS}`)).join('')}</g>`);
+    targets.height = [(ex0 + ex1) / 2, (ey0 + ey1) / 2, zAt((ey0 + ey1) / 2)];
+
+    /* removed air: red 45° hatch, all inside the block of air */
+    if (!v.top) {
+      const dash = `stroke="${C.limit}" stroke-width="1" stroke-dasharray="4 3" ${NS}`;
+      /* wedge between the envelope's top and the flat top of the block */
+      out.push(`<g class="rm" data-rule="height">
+        ${k.poly([[ex0, ey0, tf], [ex1, ey0, tf], [ex1, ey0, Htop], [ex0, ey0, Htop]], `fill="${hatch}" ${dash}`)}
+        ${k.poly([...eastProf.slice().reverse(), [ex1, ey1, Htop], [ex1, ey0, Htop]], `fill="${hatch}" ${dash}`)}
+        ${k.poly([[ex0, ey0, Htop], [ex1, ey0, Htop], [ex1, ey1, Htop], [ex0, ey1, Htop]], `fill="${hatch}" ${dash}`)}
+      </g>`);
+      /* the 6 m setback ring is hatched at ground level only (drawn with the plot, above) */
+      /* block of air: thin dashed outline, no fill */
+      const air = `stroke="${C.ink3}" stroke-width="1" stroke-dasharray="4 4" ${NS}`;
+      out.push(`<g class="g-air">${k.pl([[0, 0, 0], [0, 0, Htop], [W, 0, Htop], [W, 0, 0]], air)}${k.pl([[W, 0, Htop], [W, Dd, Htop], [0, Dd, Htop], [0, 0, Htop]], air)}${k.pl([[W, Dd, 0], [W, Dd, Htop]], air)}</g>`);
+    }
+    /* the design massing, solid, on top of every hatch; then the envelope's red edges */
+    out.push(designSVG);
+    out.push(`<g class="g-env-edges">${edges.join('')}</g>`);
+    /* lit: floor-area cap settles as a dashed level */
+    const zF = FAR_CAP / ((ex1 - ex0) * (ey1 - ey0)) * 3.2;
+    if (!v.top && cap == null) {
+      out.push(`<g class="lit" data-rule="far">${k.poly([[ex0, ey0, zF], [ex1, ey0, zF], [ex1, ey1, zF], [ex0, ey1, zF]], `fill="${C.ink}" fill-opacity=".07" stroke="${C.ink}" stroke-width="1.5" stroke-dasharray="6 4" ${NS}`)}</g>`);
+      targets.far = [ex1, (ey0 + ey1) / 2, zF];
+    } else {
+      targets.far = [ex1, (ey0 + ey1) / 2, 0];
+    }
+  }
+
+  /* city in front of the plot */
+  if (city) out.push(`<g class="g-city">${city.front.map(b => cityBoxSVG(v, k, b)).join('')}</g>`);
+
+  /* screen-space annotations */
+  if (o.pegs) pc.forEach(q => anchors.push({ kind: 'peg', p: [q[0], q[1], 0] }));
+  if (o.roadLabel && road != null) {
+    const a = P([0, 0, 0]), b = P([1, 0, 0]);
+    anchors.push({ kind: 'road', y: -road / 2, angle: Math.atan2(b[1] - a[1], b[0] - a[0]) / DEG, text: `${o.roadName || 'Ratchadamri Road'} · ${road} m` });
+  }
+  if (o.roadTag && road != null && o.plotShape !== 'cross') anchors.push({ kind: 'chip', p: [plot.w / 2, 0, 0], side: 'c', dx: 0, dy: 20, html: 'Road', cls: 'is-plain', leader: false });
+  if (o.callouts && hasEnv) {
+    if (cap != null && cap <= Hy(ey0)) {
+      anchors.push({ kind: 'chip', p: [ex0, ey0, tf], side: 'l', dx: -40, dy: -6, html: `<span>Below</span><span class="num">${n(cap)}&nbsp;m</span><span>· low-rise only</span>` });
+    } else {
+      anchors.push({ kind: 'chip', p: [ex0, ey0, tf], side: 'l', dx: -40, dy: -6, html: `<span class="num">${n(tf)}&nbsp;m</span><span>at the street-side line</span>` });
+      anchors.push({ kind: 'chip', p: [ex1, ey1, tb], side: 'r', dx: 36, dy: -2, html: `<span class="num">${n(tb)}&nbsp;m</span><span>at the back</span>` });
+    }
+  }
+  if (o.labels && design && !v.top) {
+    const hotel = design.boxes.find(b => b.use === 'hotel');
+    const park = design.boxes.find(b => b.use === 'parking');
+    const retail = design.boxes.find(b => b.use === 'retail');
+    const sw = u => `<span class="sw" style="background:${USE[u].base}"></span>`;
+    const mid = b => [b.x1, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2];
+    anchors.push({ kind: 'chip', p: mid(hotel), side: 'r', dx: 70, dy: -16, html: `${sw('hotel')}<span>Hotel · ${fl(design.hotelFloors)}</span>` });
+    anchors.push({ kind: 'chip', p: mid(park), side: 'r', dx: 76, dy: -6, html: `${sw('parking')}<span>Car park · ${fl(design.parkingFloors)}</span>` });
+    anchors.push({ kind: 'chip', p: mid(retail), side: 'r', dx: 76, dy: 30, html: `${sw('retail')}<span>Retail · ${fl(design.retailFloors)}</span>` });
+  }
+  (o.extra || []).forEach(a => anchors.push(a));
+
+  const n0 = P([0, 0, 0]), n1p = P([0, 1, 0]);
+  const northDeg = Math.atan2(n1p[0] - n0[0], -(n1p[1] - n0[1])) / DEG;
+  return { svg: out.join(''), anchors, roi, targets, view: v, northDeg, Hf: tf, Hb: tb };
+}
+
+class Scene {
+  constructor(stage, opts) {
+    this.el = stage;
+    this.svg = stage.querySelector('.scene');
+    this.ov = stage.querySelector('.stage-ov');
+    this.lab = stage.querySelector('.stage-labels');
+    this.onLayout = null;
+    this.vb = null;
+    this.set(opts);
+    if ('ResizeObserver' in window) { this.ro = new ResizeObserver(() => this.layout()); this.ro.observe(stage); }
+  }
+  set(opts) {
+    this.o = opts;
+    this.data = buildScene(opts);
+    this.svg.setAttribute('preserveAspectRatio', 'none');
+    this.svg.innerHTML = this.data.svg;
+    this.layout();
+  }
+  layout() {
+    const w = this.el.clientWidth, h = this.el.clientHeight;
+    if (!w || !h) return;
+    const pad = Object.assign({ t: 24, r: 24, b: 24, l: 24 }, this.o.pad || {});
+    const xs = this.data.roi.map(p => p[0]), ys = this.data.roi.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const aw = Math.max(40, w - pad.l - pad.r), ah = Math.max(40, h - pad.t - pad.b);
+    const s = Math.min(aw / Math.max(1, x1 - x0), ah / Math.max(1, y1 - y0)) * (this.o.zoom || 1);
+    const vx = (x0 + x1) / 2 - (pad.l + aw / 2) / s;
+    const vy = (y0 + y1) / 2 - (pad.t + ah / 2) / s;
+    this.svg.setAttribute('viewBox', `${vx.toFixed(2)} ${vy.toFixed(2)} ${(w / s).toFixed(2)} ${(h / s).toFixed(2)}`);
+    this.vb = { vx, vy, s, w, h };
+    this.place();
+    if (this.onLayout) this.onLayout();
+  }
+  local(p) {
+    const q = this.data.view.p(p[0], p[1], p[2] || 0);
+    return [(q[0] - this.vb.vx) * this.vb.s, (q[1] - this.vb.vy) * this.vb.s];
+  }
+  place() {
+    const W = this.vb.w, H = this.vb.h, M = 8;
+    const foot = this.el.querySelector('.stage-foot');
+    const footH = foot ? foot.offsetHeight + 16 : 0;
+    const lab = [], items = [];
+    for (const a of this.data.anchors) {
+      if (a.kind === 'peg') {
+        const [x, y] = this.local(a.p);
+        lab.push(`<span class="peg" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"></span>`);
+      } else if (a.kind === 'road') {
+        const L0 = this.local([0, a.y, 0]), L1 = this.local([1, a.y, 0]);
+        const dx = L1[0] - L0[0], dy = L1[1] - L0[1];
+        let t = -78;
+        const at = tt => [L0[0] + dx * tt, L0[1] + dy * tt];
+        if (dx && at(t)[0] < 16) t = (16 - L0[0]) / dx;
+        if (dy && at(t)[1] > H - footH - 24) t = (H - footH - 24 - L0[1]) / dy;
+        if (dy && at(t)[1] < 24) t = (24 - L0[1]) / dy;
+        const [x, y] = at(t);
+        lab.push(`<span class="road-label" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;transform:translateY(-50%) rotate(${a.angle.toFixed(2)}deg)">${a.text}</span>`);
+      } else if (a.kind === 'chip') {
+        const [x, y] = this.local(a.p);
+        items.push({ a, x, y, i: lab.length });
+        lab.push(`<span class="map-chip ${a.cls || ''}" style="left:0;top:0;visibility:hidden">${a.html}</span>`);
+      }
+    }
+    this.lab.innerHTML = lab.join('');
+    const ov = [];
+    items.forEach(it => {
+      const { a, x, y } = it;
+      const el = this.lab.children[it.i];
+      const w = el.offsetWidth, h = el.offsetHeight;
+      let cx = x + (a.dx || 0), cy = y + (a.dy || 0);
+      let left = a.side === 'l' ? cx - w : a.side === 'c' ? cx - w / 2 : cx;
+      let top = cy - h / 2;
+      left = clamp(left, M, Math.max(M, W - M - w));
+      top = clamp(top, M, Math.max(M, H - M - h));
+      el.style.left = left.toFixed(1) + 'px';
+      el.style.top = top.toFixed(1) + 'px';
+      el.style.visibility = '';
+      if (a.leader !== false) {
+        const onLeft = left + w / 2 < x;
+        const ex = onLeft ? left + w : left;
+        const ey = top + h / 2;
+        const knee = onLeft ? ex + 12 : ex - 12;
+        ov.push(`<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${knee.toFixed(1)} ${ey.toFixed(1)}H${ex.toFixed(1)}" fill="none" stroke="${C.ink}" stroke-width="1"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.5" fill="${C.ink}" stroke="#fff" stroke-width="1.5"/>`);
+      }
+    });
+    this.ov.innerHTML = ov.join('');
+  }
+}
+
+/* SVG mini-axonometric glyph, drawn from the design's real massing */
+function glyphSVG(d) {
+  const v = makeView(28, 32), k = sceneKit(v);
+  const roi = [];
+  [[0, 0], [80, 0], [80, 80], [0, 80]].forEach(q => roi.push(v.p(q[0], q[1], 0)));
+  d.boxes.forEach(b => { roi.push(v.p(b.x0, b.y0, b.z1)); roi.push(v.p(b.x1, b.y1, b.z1)); roi.push(v.p(b.x0, b.y1, b.z1)); });
+  const xs = roi.map(p => p[0]), ys = roi.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const side = Math.max(x1 - x0, y1 - y0) * 1.14;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const body = k.poly([[0, 0], [80, 0], [80, 80], [0, 80]], `fill="${C.plot}" stroke="${C.limit}" stroke-width="1" ${NS}`) +
+    d.boxes.map(b => designBoxSVG(v, k, b, true)).join('');
+  return `<svg viewBox="${(cx - side / 2).toFixed(1)} ${(cy - side / 2).toFixed(1)} ${side.toFixed(1)} ${side.toFixed(1)}" aria-hidden="true" focusable="false">${body}</svg>`;
+}
+const glyphFor = d => d.glyph || (d.glyph = glyphSVG(d));
+
+const stageInner = (extra = '', label = '') => `<svg class="scene" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'} focusable="false"></svg><svg class="stage-ov" aria-hidden="true" focusable="false"></svg><div class="stage-labels" aria-hidden="true"></div>${extra}`;
+
+/* ================================================================
+   3 · Rule drawer content
+   ================================================================ */
+const THAI_HEIGHT = 'ความสูงของอาคารไม่ว่าจากจุดหนึ่งจุดใด ต้องไม่เกิน 2 เท่าของระยะราบ วัดจากจุดนั้นไปตั้งฉากกับแนวถนนด้านตรงข้ามของถนนสาธารณะที่อยู่ใกล้อาคารนั้นที่สุด';
+const RULE_INFO = {
+  setback: {
+    over: 'Cut 1 of 4', title: 'Setback', value: () => '6 m', cap: 'from every plot edge',
+    what: () => 'The building must stand at least 6 m back from every edge of the plot. That trims the footprint the law allows from 6,400 m² to 4,624 m². The 6 m strip all round stays open, for light, air and fire access.',
+    working: () => [['Plot', '80 m × 80 m = 6,400 m²'], ['Setback on each side', '6 m'], ['Buildable footprint', '68 m × 68 m = 4,624 m²', true]],
+    clause: 'MR 33 ข้อ 4', law: 'Ministerial Regulation No. 33 (B.E. 2535), high-rise and large buildings', page: 3
+  },
+  height: {
+    over: 'Cut 2 of 4', title: 'Height plane', value: r => `${H_AT(r, 6)} → ${H_AT(r, 74)} m`, cap: 'from the street-side line to the back line',
+    what: r => `No point of the building may stand taller than twice its distance to the far side of the road. On a ${r} m road the limit starts at ${H_AT(r, 6)} m on the street-side setback line and rises 2 m for every metre you move back, reaching ${H_AT(r, 74)} m on the back setback line. The air above that sloping plane is removed.`,
+    working: r => [['Road right-of-way', `${r} m`], ['Street-side setback', '6 m'], ['At the street-side line', `2 × (${r} + 6) = ${H_AT(r, 6)} m`, true], ['At the back line, 74 m in', `2 × (${r} + 74) = ${H_AT(r, 74)} m`, true], ['Slope', '2 m up per 1 m back']],
+    clause: 'BMA ordinance ข้อ 49', law: 'Bangkok Building Control Ordinance B.E. 2544 (ข้อบัญญัติกรุงเทพมหานคร เรื่อง ควบคุมอาคาร พ.ศ. 2544), ข้อ 49 paragraph 1', page: 21,
+    thai: THAI_HEIGHT,
+    gloss: 'The height of a building at any point must not exceed 2 times the horizontal distance measured from that point, at right angles, to the far side of the nearest public road.'
+  },
+  far: {
+    over: 'Cut 3 of 4 · governs', title: 'Floor-area cap', value: () => '64,000 m²', cap: 'of floor, all uses and parking included',
+    what: () => 'Total floor area may not exceed 10 times the plot area. Parking counts as floor area here. This is the rule that sets the answer: the envelope could hold more, but the cap stops the building at 64,000 m². In the drawer and checklist this is called gross floor area (GFA).',
+    working: () => [['Plot area', '6,400 m²'], ['FAR for zone พ.5', '10 : 1'], ['Floor-area cap', '6,400 × 10 = 64,000 m²', true]],
+    clause: 'Plan 2556 ข้อ 22', law: 'Bangkok Comprehensive Plan B.E. 2556 (ผังเมืองรวมกรุงเทพมหานคร พ.ศ. 2556)', page: 14
+  },
+  osr: {
+    over: 'Cut 4 of 4', title: 'Open space', value: () => '≥ 1,920 m²', cap: 'open to the sky, at ground level',
+    what: () => 'Two rules keep ground open to the sky. The zone’s open space ratio asks for open space of at least 3 % of the total floor area: at the full 64,000 m² that is 1,920 m². Separately, a non-residential building such as a hotel with retail must keep at least 10 % of the land open, 640 m² here. The larger of the two governs, so 1,920 m².',
+    working: () => [['OSR 3 % of floor area', '0.03 × 64,000 = 1,920 m²'], ['Land open space, non-residential 10 %', '0.10 × 6,400 = 640 m²'], ['Required open space', '1,920 m²', true]],
+    clause: 'Plan 2556 ข้อ 22 · BMA ข้อ 52(2)', law: 'Bangkok Comprehensive Plan B.E. 2556; BMA Building Control Ordinance B.E. 2544 ข้อ 52(2); MR 33 ข้อ 6', page: 14
+  },
+  class: {
+    over: 'Test · no geometry', title: 'Building class', value: r => r >= 10 ? 'Pass' : 'Low-rise only', cap: 'high-rise: 23 m or taller · extra-large: 10,000 m² or more',
+    what: r => `Any design 23 m or taller is a high-rise; any design of 10,000 m² of floor or more is extra-large. Both need a public road at least 10 m wide along the frontage. This road is ${r} m${r < 10 ? ', so only low-rise buildings under 23 m and under 10,000 m² are allowed, and the tool shows low-rise designs' : ''}.`,
+    working: r => [['High-rise threshold', '23 m'], ['Road needed', '≥ 10 m'], ['Road here', `${r} m`, true]],
+    clause: 'MR 33 ข้อ 2', law: 'Ministerial Regulation No. 33 (B.E. 2535)', page: 2
+  },
+  frontage: {
+    over: 'Test · no geometry', title: 'Road & frontage', value: r => r >= 10 ? 'Pass' : 'Fail', cap: 'road width and frontage length',
+    what: r => `The plot touches one public road, ${r} m wide, along an 80 m edge. The road must be at least 10 m wide for a high-rise.`,
+    working: r => [['Frontage', '80 m'], ['Road width', `${r} m`], ['Needed for a high-rise', '≥ 10 m', true]],
+    clause: 'MR 33 ข้อ 2', law: 'Ministerial Regulation No. 33 (B.E. 2535)', page: 2
+  },
+  use: {
+    over: 'Test · no geometry', title: 'Use in zone', value: r => r >= 12 ? 'Pass' : 'Fail', cap: 'hotel in zone พ.5',
+    what: r => `Hotels are allowed in zone พ.5. A hotel with more than 80 rooms needs a road at least 12 m wide. This road is ${r} m.`,
+    working: r => [['Zone', 'พ.5 Commercial'], ['Rooms in the designs', 'more than 80'], ['Road needed', '≥ 12 m'], ['Road here', `${r} m`, true]],
+    clause: 'Plan 2556 ข้อ 22', law: 'Bangkok Comprehensive Plan B.E. 2556', page: 14
+  },
+  bonus: {
+    over: 'To settle', title: 'FAR bonus +20 %', value: () => 'Off', cap: 'not used in the result',
+    what: () => 'The Plan offers up to 20 % more floor area for public benefits such as open space or affordable housing. MR 33 caps FAR at 10 : 1 for this building class. It is not settled which rule wins here, so the bonus stays off and the result uses 64,000 m².',
+    working: () => [['With the bonus', '64,000 × 1.2 = 76,800 m²'], ['MR 33 cap', '10 : 1 = 64,000 m²'], ['Used in the result', '64,000 m²', true]],
+    clause: 'Plan 2556 · MR 33', law: 'Bangkok Comprehensive Plan B.E. 2556 and Ministerial Regulation No. 33', page: 31
+  }
+};
+
+/* ================================================================
+   4 · App instance (Main, Drawers and Compare boards)
+   ================================================================ */
+let appSeq = 0;
+class App {
+  constructor(host, cfg) {
+    this.host = host;
+    this.cfg = Object.assign({ road: 30, selected: 'A', pin: 'height', drawer: null, compare: false, carve: false }, cfg);
+    this.id = 'a' + (++appSeq);
+    this.s = { road: this.cfg.road, selected: this.cfg.selected, hover: this.cfg.pin, view: '3d', removed: true, compare: this.cfg.compare, editing: false, type: 'hotel', station: 'yes', preset: 'ratchadamri', drawer: null };
+    this.modal = false;
+    this.opener = null;
+    host.innerHTML = this.shell();
+    this.root = host.querySelector('.app');
+    this.slot = k => this.root.querySelector(`[data-slot="${k}"]`);
+    this.renderAll();
+    this.scene = new Scene(this.slot('stage'), this.sceneOpts());
+    this.scene.onLayout = () => { this.updateNorth(); this.drawLeader(); };
+    this.updateNorth();
+    this.bind();
+    if (this.cfg.drawer) this.openDrawer(this.cfg.drawer.type, this.cfg.drawer.arg, null, false);
+    if (this.cfg.carve) this.carve();
+  }
+
+  shell() {
+    const id = this.id;
+    return `<div class="app">
+  <header class="topbar">
+    <p class="wordmark"><span translate="no">Buildable Bangkok</span><span class="wordmark-sub">General Machines assignment</span></p>
+    <button type="button" class="scenario" data-act="scenario" data-slot="scenario"></button>
+    <span class="od-fill"></span>
+    <button type="button" class="btn btn-secondary" data-act="copy">${icon('link')}<span>Copy link</span></button>
+    <button type="button" class="btn btn-secondary btn-icon" data-act="help" aria-label="Assumptions and method" aria-haspopup="dialog">${icon('help')}</button>
+  </header>
+  <aside class="rail" aria-label="Plot and the rules that shape it">
+    <div class="rail-scroll" data-slot="railscroll">
+      <section class="plot-card" data-slot="plot" aria-labelledby="${id}-plot-h"></section>
+      <section aria-labelledby="${id}-cuts-h">
+        <div class="cuts-head"><h3 class="h2" id="${id}-cuts-h">The cuts</h3><p class="caption">In the order the law carves</p></div>
+        <ol class="cut-list" data-slot="cuts"></ol>
+      </section>
+    </div>
+    <div class="result" data-slot="result" aria-live="polite"></div>
+    <div class="assumptions" data-slot="assump"></div>
+  </aside>
+  <div class="stagecol ${this.s.compare ? 'is-compare' : ''}" data-slot="stagecol">
+    <div class="stage on-haze ${this.s.removed ? 'show-removed' : ''}" data-slot="stage" data-hover="${this.s.hover || ''}">
+      ${stageInner(`
+      <div class="stage-ctrl">
+        <div class="seg" role="group" aria-label="Camera">
+          <button type="button" data-act="view" data-view="plan" aria-pressed="false">Plan</button>
+          <button type="button" data-act="view" data-view="3d" aria-pressed="true">3D</button>
+        </div>
+        <button type="button" class="btn btn-secondary btn-icon" data-act="recentre" aria-label="Recentre on the plot">${icon('recentre')}</button>
+      </div>
+      <div class="north" role="img" aria-label="North arrow"><svg class="od-icon" data-slot="north" viewBox="0 0 24 24" fill="none" stroke="${C.ink}" stroke-width="1.6" aria-hidden="true" focusable="false">${ICON.north}</svg><span>N</span></div>
+      ${footHTML()}
+      <div class="toast-wrap" data-slot="toast" aria-live="polite"></div>`, 'Axonometric view: the plot on Ratchadamri Road, the allowed envelope carved by the height plane, and the selected design inside it')}
+    </div>
+    <section class="dock" data-slot="dock" aria-label="Designs"></section>
+  </div>
+  <svg class="leader-layer" data-slot="leader" aria-hidden="true" focusable="false"></svg>
+  <aside class="drawer" data-slot="drawer" role="dialog" aria-labelledby="${id}-dr-h" hidden></aside>
+</div>`;
+  }
+
+  sceneOpts() {
+    const s = this.s;
+    return {
+      uid: this.id + 'sc', plan: s.view === 'plan', road: s.road, city: true, envelope: true, design: s.selected,
+      pegs: true, roadLabel: true, roadTag: true, callouts: true, labels: true,
+      pad: s.compare ? { t: 12, r: 140, b: 12, l: 140 } : { t: 64, r: 250, b: 76, l: 250 }
+    };
+  }
+
+  /* ---------- renderers ---------- */
+  renderAll() { this.renderScenario(); this.renderPlot(); this.renderCuts(); this.renderResult(); this.slot('assump').innerHTML = assumptionsHTML(); this.renderDock(); }
+  renderScenario() {
+    const r = this.s.road;
+    this.slot('scenario').innerHTML = `${icon('pin')}<span>Ratchadamri Rd</span><span class="scenario-sep" aria-hidden="true">·</span><span>6,400&nbsp;m²</span><span class="scenario-sep" aria-hidden="true">·</span><span>Zone พ.5 (commercial)</span><span class="scenario-sep" aria-hidden="true">·</span><span>road ${r}&nbsp;m</span>`;
+    this.slot('scenario').setAttribute('aria-label', `Scenario: Ratchadamri Road, 6,400 square metres, zone พ.5, road ${r} metres. Show the plot.`);
+  }
+  typeLabel(t) { return { office: 'Office over retail', condo: 'Residential condominium', hotel: 'Hotel with retail below', retail: 'Retail and leisure', mixed: 'Mixed use', recommend: 'Recommend one' }[t]; }
+  renderPlot() {
+    const s = this.s, id = this.id;
+    const el = this.slot('plot');
+    if (!s.editing) {
+      el.innerHTML = `<div class="plot-card-head"><p class="overline">Plot · confirmed</p><button type="button" class="btn btn-secondary" data-act="edit" aria-expanded="false" aria-controls="${id}-plot-h">${icon('edit')}<span>Edit</span></button></div>
+        <h2 class="h1" id="${id}-plot-h">${s.preset === 'narrow' ? 'Narrow-road plot' : 'Ratchadamri benchmark'}</h2>
+        <div class="plot-sum"><p><span class="num">6,400&nbsp;m²</span> · 4 rai · พ.5 Commercial</p><p>Road <span class="num">${s.road}&nbsp;m</span> · ${this.typeLabel(s.type)}</p></div>`;
+      return;
+    }
+    const types = ['office', 'condo', 'hotel', 'retail', 'mixed', 'recommend'];
+    el.innerHTML = `<div class="plot-card-head"><p class="overline">Plot · editing</p><button type="button" class="btn btn-primary" data-act="edit" aria-expanded="true">Done</button></div>
+      <h2 class="h1" id="${id}-plot-h">${s.preset === 'narrow' ? 'Narrow-road plot' : 'Ratchadamri benchmark'}</h2>
+      <div class="plot-form">
+        <div class="field"><label class="field-label" for="${id}-preset">Preset</label>
+          <select class="select" id="${id}-preset" name="preset" data-act="preset">
+            <option value="ratchadamri" ${s.preset === 'ratchadamri' ? 'selected' : ''}>Ratchadamri benchmark</option>
+            <option value="narrow" ${s.preset === 'narrow' ? 'selected' : ''}>Narrow-road plot (road 8 m)</option>
+            <option value="l" disabled>L-shaped plot (not in this mock)</option>
+          </select></div>
+        <div class="od-cluster"><button type="button" class="btn btn-secondary" data-act="corners">${icon('edit')}<span>Edit corners</span></button></div>
+        <div class="field"><label class="field-label" for="${id}-search">Find a place</label>
+          <input class="input" id="${id}-search" name="place" type="search" placeholder="Road, soi or landmark…" autocomplete="off" spellcheck="false" data-act="search">
+          <p class="field-error" data-slot="searchmsg" aria-live="polite" hidden></p></div>
+        <div class="row-2">
+          <div class="od-stat"><span class="field-label">Area</span><span class="area-val">6,400 m²</span><span class="caption">4 rai 0 ngan 0 wah</span></div>
+          <div class="od-stat"><span class="field-label">Zone</span><span><span class="zone-chip">พ.5 Commercial</span></span><span class="caption">detected from the BMA plan map · <button type="button" class="linkbtn" data-act="zone" style="min-height:24px">Change</button></span></div>
+        </div>
+        <div class="field"><span class="field-label" id="${id}-road-l">Road width · Ratchadamri Road</span>
+          <div class="stepper" role="group" aria-labelledby="${id}-road-l">
+            <button type="button" class="btn btn-secondary btn-icon" data-act="road-dec" aria-label="Narrower road, 1 m">${icon('minus')}</button>
+            <label class="stepper-val"><span class="sr-only">Road width in metres</span><input type="number" inputmode="numeric" min="4" max="60" step="1" value="${s.road}" name="road-width" autocomplete="off" data-act="road-input"><span class="unit" aria-hidden="true">m</span></label>
+            <button type="button" class="btn btn-secondary btn-icon" data-act="road-inc" aria-label="Wider road, 1 m">${icon('plus')}</button>
+          </div>
+          <p class="note-inline">Right-of-way from BMA road data; lower value used. Correct it if you know the registered width.</p>
+          <p class="note-inline">Edge 2 faces the road · <button type="button" class="linkbtn" data-act="pick-edge" style="min-height:24px">Pick another edge</button></p>
+        </div>
+        <fieldset><legend class="field-label">Station within 500 m</legend>
+          <div class="od-cluster" style="--od-gap:4px">
+            <label class="choice"><input type="radio" name="${id}-station" value="yes" data-act="station" ${s.station === 'yes' ? 'checked' : ''}>Yes</label>
+            <label class="choice"><input type="radio" name="${id}-station" value="no" data-act="station" ${s.station === 'no' ? 'checked' : ''}>No</label>
+          </div></fieldset>
+        <fieldset><legend class="field-label">Building type</legend>
+          ${types.map(t => `<label class="choice"><input type="radio" name="${id}-type" value="${t}" data-act="type" ${s.type === t ? 'checked' : ''}>${this.typeLabel(t)}</label>`).join('')}
+          <p class="note-inline" data-slot="typenote" aria-live="polite">${this.typeNote()}</p>
+        </fieldset>
+      </div>`;
+  }
+  typeNote() {
+    const t = this.s.type;
+    if (t === 'recommend') return 'Hotel with retail below allows the most floor area here: it can use the full 64,000 m² cap.';
+    if (t !== 'hotel') return 'Designs for this type are not in this mock; the dock keeps Hotel with retail below.';
+    return '';
+  }
+  renderCuts() {
+    this.slot('cuts').innerHTML = cutRowsHTML(rulesFor(this.s.road));
+    this.markRows();
+  }
+  renderResult() { this.slot('result').innerHTML = resultHTML(rulesFor(this.s.road), true, this.s.removed); }
+  markRows() {
+    const open = this.s.drawer && this.s.drawer.type === 'rule' ? this.s.drawer.arg : null;
+    this.root.querySelectorAll('.cut-row').forEach(b => {
+      const r = b.dataset.rule;
+      b.classList.toggle('is-lit', r === this.s.hover);
+      b.classList.toggle('is-selected', r === open);
+      b.setAttribute('aria-expanded', String(r === open));
+    });
+    this.root.querySelectorAll('[data-act="checklist"]').forEach(b => {
+      b.setAttribute('aria-expanded', String(!!(this.s.drawer && this.s.drawer.type === 'checklist' && this.s.drawer.arg === b.dataset.design)));
+    });
+  }
+
+  renderDock() {
+    const s = this.s;
+    const set = designSet(s.road), low = s.road < 10;
+    const ev = {}; DKEYS.forEach(k => { ev[k] = evaluate(set[k], s.road); });
+    const allFail = DKEYS.every(k => ev[k].fails.length);
+    const head = `${low ? lowNoticeHTML() : ''}<div class="dock-head ${allFail ? 'is-allfail' : ''}">
+        <div class="od-stack" style="--od-gap:2px"><h3 class="h2">${allFail ? 'No design fits these rules. The checklist says why.' : low ? 'Three low-rise designs inside what is left' : 'Three designs inside what is left'}</h3>
+        <p class="caption">Figures are sample content until the engine computes them.</p></div>
+        <button type="button" class="btn btn-secondary" data-act="compare" aria-expanded="${s.compare}">${s.compare ? 'Close compare' : 'Compare'}${icon('compare')}</button>
+      </div>`;
+    const body = s.compare ? this.compareHTML(ev) : `<ul class="dcards">${DKEYS.map(k => this.cardHTML(set[k], ev[k])).join('')}</ul>`;
+    this.slot('dock').innerHTML = head + `<div class="dock-body">${body}</div>`;
+    this.markRows();
+  }
+  cardHTML(d, e) {
+    const sel = this.s.selected === d.key;
+    const f = e.fails.length;
+    const verdict = f ? vchip('fail', `${f} fail`) : vchip('pass');
+    return `<li class="dcard ${sel ? 'is-selected' : ''}">
+      <button type="button" class="dcard-main" data-act="select" data-design="${d.key}" aria-pressed="${sel}">
+        <span class="dcard-glyph">${glyphFor(d)}</span>
+        <span class="dcard-body">
+          <span class="dcard-title"><span class="dcard-key">${d.key}</span><span class="dcard-name">${d.name}</span>${verdict}</span>
+          <span class="dcard-fig">${n(d.area)}&nbsp;m² · FAR&nbsp;${n2(d.far)}</span>
+          <span class="dcard-fig sub">${d.floors} floors · ${n(d.height)}&nbsp;m</span>
+          ${f ? `<span class="dcard-reason">${e.fails[0].reason}</span>` : '<span class="caption">Sample figures</span>'}
+        </span>
+      </button>
+      <div class="dcard-foot"><div class="od-stack">${vbar(e.counts)}</div>
+        <button type="button" class="btn btn-secondary" data-act="checklist" data-design="${d.key}" aria-haspopup="dialog" aria-expanded="false">Checklist</button></div>
+    </li>`;
+  }
+  compareHTML(ev) {
+    const sel = this.s.selected, set = designSet(this.s.road), low = this.s.road < 10;
+    const cls = k => k === sel ? 'cmp-col-sel' : '';
+    const failCell = (k, ok, txt) => ok ? `<td class="${cls(k)}">${txt}</td>` : `<td class="is-fail ${cls(k)}">${vglyph('fail')}${txt}</td>`;
+    const okRow = (k, id) => ev[k].rows.find(r => r.id === id).ok;
+    const R = rulesFor(this.s.road);
+    const rows = [
+      ['Total floor area', low ? '< 10,000 m²' : '≤ 64,000 m²', k => failCell(k, okRow(k, 'far') && okRow(k, 'class'), `${n(set[k].area)} m²`)],
+      ['FAR used', low ? '< 1.56' : '≤ 10.00', k => failCell(k, okRow(k, 'far') && okRow(k, 'class'), n2(set[k].far))],
+      ['Floors', 'No cap', k => `<td class="${cls(k)}">${set[k].floors}</td>`],
+      ['Height', low ? '< 23 m' : `Plane ${R.Hf} → ${R.Hb} m`, k => failCell(k, okRow(k, 'plane') && okRow(k, 'class'), `${n1(set[k].height)} m`)],
+      ['Hotel rooms', this.s.road < 12 ? '≤ 80' : 'No cap', k => failCell(k, okRow(k, 'use'), n(set[k].rooms))],
+      ['Parking: required vs provided', 'Provided ≥ required', k => failCell(k, okRow(k, 'park'), `${set[k].parkReq} / ${set[k].parkProv}`)],
+      ['Parking levels', 'No cap', k => `<td class="${cls(k)}">${set[k].parkingFloors}</td>`],
+      ['Open space (OSR 3 % of floor)', '≥ 3 % of floor', k => failCell(k, okRow(k, 'osr'), `${n(set[k].openSpace)} m²`)],
+      ['Land open space', '≥ 10 % · 640 m²', k => failCell(k, okRow(k, 'land'), `${n1(set[k].openSpace / PLOT.area * 100)} %`)]
+    ];
+    return `<table class="cmp"><caption class="sr-only">Designs compared, sample figures</caption>
+      <colgroup><col class="c-measure"><col class="c-law"><col class="c-d"><col class="c-d"><col class="c-d"></colgroup>
+      <thead><tr><th scope="col">Measure <span class="sample-tag">Sample content</span></th><th scope="col">What the law allows</th>
+      ${DKEYS.map(k => { const d = set[k], f = ev[k].fails.length; return `<th scope="col" class="${cls(k)}"><div class="cmp-head"><span class="dcard-glyph">${glyphFor(d)}</span><span class="ttl"><span class="dcard-key">${k}</span><span>${d.name}</span></span>${f ? vchip('fail', `${f} fail`) : vchip('pass')}</div></th>`; }).join('')}
+      </tr></thead>
+      <tbody>${rows.map(r => `<tr><th scope="row">${r[0]}</th><td class="law">${r[1]}</td>${DKEYS.map(k => r[2](k)).join('')}</tr>`).join('')}</tbody></table>
+      <p class="caption cmp-foot">Parking rule used for the sample: 1 stall per 5 rooms plus 1 per 120 m² of retail. Rooms assume 62 % efficiency and 34 m² per room.</p>`;
+  }
+
+  /* ---------- drawers ---------- */
+  ruleDrawerHTML(id) {
+    const r = this.s.road, info = RULE_INFO[id];
+    const quote = info.thai
+      ? `<section><h3 class="h3">In the law's words</h3><blockquote class="quote" lang="th">“${info.thai}”</blockquote>
+         <p class="caption">${info.gloss}</p><p class="caption">BMA Building Control Ordinance B.E. 2544, ข้อ 49, paragraph 1.</p></section>`
+      : `<section><h3 class="h3">In the law's words</h3><p class="caption">The quoted Thai sentence for this clause is not in this mock yet.</p></section>`;
+    return `<div class="drawer-head"><div class="od-stack" style="--od-gap:2px"><p class="overline">Rule · ${info.over}</p><h2 class="h1" id="${this.id}-dr-h" tabindex="-1">${info.title}</h2></div>
+      <button type="button" class="btn btn-secondary btn-icon" data-act="close" aria-label="Close the rule drawer">${icon('close')}</button></div>
+      <div class="drawer-body">
+        <div class="dr-value"><p class="result-fig">${info.value(r)}</p><p class="caption">${info.cap}</p></div>
+        <section><h3 class="h3">What this means</h3><p>${info.what(r)}</p></section>
+        <section><h3 class="h3">Value and how it was worked out</h3>
+          <dl class="working">${info.working(r).map(w => `<div class="${w[2] ? 'is-key' : ''}"><dt>${w[0]}</dt><dd>${w[1]}</dd></div>`).join('')}</dl></section>
+        <section><h3 class="h3">Clause</h3><p class="od-cluster"><span class="clause">${info.clause}</span><span class="caption">${info.law}</span></p></section>
+        ${quote}
+        <button type="button" class="src-link" data-act="source">${icon('doc')}<span>Open source document, page ${info.page}</span>${icon('ext')}</button>
+      </div>`;
+  }
+  checklistDrawerHTML(key) {
+    const d = designSet(this.s.road)[key], e = evaluate(d, this.s.road), c = e.counts;
+    const table = (rows, k) => `<table class="ck"><colgroup><col class="k-param"><col class="k-perm"><col class="k-prop"></colgroup>
+      <thead><tr><th scope="col">Parameter</th><th scope="col">Permitted</th><th scope="col">Proposed</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><th scope="row"><span class="pname"><span class="t-${k}" style="display:inline-flex">${vglyph(k)}</span><span>${r.name}${(k !== 'pass' && r.gap) ? `<span class="gap t-${k}">${r.gap}</span>` : ''}${(k === 'pass' && r.note) ? `<span class="gap caption">${r.note}</span>` : ''}</span></span></th><td>${r.perm}</td><td>${r.prop}</td></tr>`).join('')}</tbody></table>`;
+    const groups = [];
+    if (e.fails.length) groups.push(`<section class="ck-group"><h3 class="h3"><span class="t-fail" style="display:inline-flex">${vglyph('fail')}</span>Fail · ${e.fails.length}</h3>${table(e.fails, 'fail')}</section>`);
+    groups.push(`<section class="ck-group"><h3 class="h3"><span class="t-settle" style="display:inline-flex">${vglyph('settle')}</span>To settle · ${e.settle.length}</h3>${table(e.settle, 'settle')}</section>`);
+    groups.push(`<section class="ck-group"><h3 class="h3"><span class="t-pass" style="display:inline-flex">${vglyph('pass')}</span>Pass · ${c.pass}</h3>${table(e.pass, 'pass')}
+      <details class="ck-more"><summary>${icon('chev')}Show ${STATIC_PASS.length} more passes</summary><ul>${STATIC_PASS.map(p => `<li><span class="t-pass" style="display:inline-flex">${vglyph('pass')}</span>${p}</li>`).join('')}</ul></details></section>`);
+    groups.push(`<section class="ck-group"><h3 class="h3"><span class="t-later" style="display:inline-flex">${vglyph('later')}</span>On drawings · ${LATER.length}</h3>
+      <ul class="ck-more" style="display:grid;gap:4px">${LATER.map(p => `<li class="od-row" style="--od-gap:6px;font-size:.875rem"><span class="t-later" style="display:inline-flex">${vglyph('later')}</span><span>${p}</span><span class="caption" style="margin-left:auto">Checked later, on drawings</span></li>`).join('')}</ul></section>`);
+    const rows = []; let lvl = 1;
+    d.boxes.forEach(b => {
+      if (b.floors <= 2) { for (let i = 0; i < b.floors; i++) { rows.push([`L${lvl}`, b.use, `1 × ${n(b.plate)}`, b.plate]); lvl++; } }
+      else { rows.push([`L${lvl}–L${lvl + b.floors - 1}`, b.use, `${b.floors} × ${n(b.plate)}`, b.plate * b.floors]); lvl += b.floors; }
+    });
+    const total = rows.reduce((a, r) => a + r[3], 0);
+    const stack = `<section class="ck-group"><h3 class="h3">Floor stack</h3>
+      <table class="stack"><thead><tr><th scope="col">Level</th><th scope="col">Use</th><th scope="col" class="r">Floors × m²</th><th scope="col" class="r">Area m²</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td class="num">${r[0]}</td><td><span class="use"><span class="swatch-use" style="background:${USE[r[1]].base}"></span>${USE[r[1]].label}</span></td><td class="r">${r[2]}</td><td class="r">${n(r[3])}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><th scope="row" colspan="3">Total floor area · ${d.floors} floors</th><td class="r">${n(total)}</td></tr></tfoot></table>
+      <p class="caption">The total equals the reported ${n(d.area)} m². Sample content.</p></section>`;
+    return `<div class="drawer-head"><div class="od-stack" style="--od-gap:2px"><p class="overline">Checklist · design ${key}</p><h2 class="h1" id="${this.id}-dr-h" tabindex="-1">${d.name}</h2></div>
+      <button type="button" class="btn btn-secondary btn-icon" data-act="close" aria-label="Close the checklist">${icon('close')}</button></div>
+      <div class="drawer-body">
+        <div class="ck-summary"><div class="od-cluster" style="--od-gap:6px">${vchip('fail', `${c.fail} Fail`)}${vchip('settle', `${c.settle} To settle`)}${vchip('pass', `${c.pass} Pass`)}${vchip('later', `${c.later} On drawings`)}</div>
+          ${vbar(c)}<p class="caption">Fails first. Each row: parameter, permitted, proposed, verdict and gap. Figures are sample content.</p></div>
+        ${groups.join('')}
+        ${stack}
+      </div>`;
+  }
+  defaultsDrawerHTML() {
+    const id = this.id;
+    const f = (key, label, val, min, max, unit, step = 1) => `<div class="field"><label class="field-label" for="${id}-def-${key}">${label} <span class="caption">(${min}–${max} ${unit})</span></label>
+      <input class="input num" id="${id}-def-${key}" name="${key}" type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" value="${val}" data-last="${val}" data-unit="${unit}" data-act="def" autocomplete="off" aria-describedby="${id}-def-${key}-err" style="max-width:160px">
+      <p class="field-error" id="${id}-def-${key}-err" aria-live="polite" hidden></p></div>`;
+    return `<div class="drawer-head"><div class="od-stack" style="--od-gap:2px"><p class="overline">Method</p><h2 class="h1" id="${id}-dr-h" tabindex="-1">Assumptions and defaults</h2></div>
+      <button type="button" class="btn btn-secondary btn-icon" data-act="close" aria-label="Close assumptions">${icon('close')}</button></div>
+      <div class="drawer-body">
+        <section><h3 class="h3">What the result assumes</h3><ul style="display:grid;gap:4px;padding-left:0">${ASSUMPTIONS.map(a => `<li class="od-row" style="--od-gap:8px;align-items:flex-start"><span class="t-later" style="display:inline-flex;margin-top:4px">${vglyph('later')}</span><span>${a[0].toUpperCase() + a.slice(1)}</span></li>`).join('')}</ul></section>
+        <section><h3 class="h3">Editable defaults</h3><p class="caption">Values outside the range are rejected in place. Changes apply when the engine runs; this mock keeps the sample figures.</p>
+          <div class="def-grid">
+            ${f('eff', 'Efficiency', 62, 50, 85, '%')}
+            ${f('room', 'Room size', 34, 24, 60, 'm²')}
+            ${f('fh', 'Hotel floor height', 3.2, 3, 4, 'm', 0.1)}
+            ${f('podium', 'Podium floors', 4, 0, 6, 'floors')}
+            ${f('base', 'Basement levels', 0, 0, 4, 'levels')}
+          </div></section>
+        <section><h3 class="h3">Method</h3><p>Each rule is drawn as the cut it makes. The strictest rule wins at every point, and the result is the floor area left after every cut.</p></section>
+      </div>`;
+  }
+  drawerHTML(type, arg) {
+    if (type === 'rule') return this.ruleDrawerHTML(arg);
+    if (type === 'checklist') return this.checklistDrawerHTML(arg);
+    return this.defaultsDrawerHTML();
+  }
+  openerSelector(type, arg) {
+    if (type === 'rule') return `.cut-row[data-rule="${arg}"]`;
+    if (type === 'checklist') return `[data-act="checklist"][data-design="${arg}"]`;
+    return '[data-act="help"]';
+  }
+  openDrawer(type, arg, opener, modal = true) {
+    const dr = this.slot('drawer');
+    this.s.drawer = { type, arg };
+    this.openerSel = this.openerSelector(type, arg);
+    this.modal = modal;
+    dr.innerHTML = this.drawerHTML(type, arg);
+    dr.setAttribute('aria-modal', modal ? 'true' : 'false');
+    dr.hidden = false;
+    this.markRows();
+    if (reduceMotion.matches) {
+      dr.classList.add('is-open');
+      if (modal) dr.querySelector('h2').focus({ preventScroll: true });
+    } else {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        dr.classList.add('is-open');
+        if (modal) dr.querySelector('h2').focus({ preventScroll: true });
+      }));
+    }
+    this.drawLeader();
+  }
+  closeDrawer() {
+    const dr = this.slot('drawer');
+    if (dr.hidden) return;
+    const wasModal = this.modal;
+    dr.classList.remove('is-open');
+    this.s.drawer = null;
+    this.modal = false;
+    this.markRows();
+    const finish = () => { if (!this.s.drawer) { dr.hidden = true; dr.innerHTML = ''; } };
+    if (reduceMotion.matches) finish(); else setTimeout(finish, 160);
+    const back = this.root.querySelector(this.openerSel) || this.slot('scenario');
+    if (wasModal || this.root.contains(document.activeElement) || document.activeElement === document.body) back.focus({ preventScroll: true });
+    this.drawLeader();
+  }
+
+  /* ---------- stage ---------- */
+  updateNorth() {
+    const a = this.slot('north');
+    if (a && this.scene) a.style.transform = `rotate(${this.scene.data.northDeg.toFixed(1)}deg)`;
+  }
+  setHover(k) {
+    this.s.hover = k;
+    this.slot('stage').dataset.hover = k || '';
+    this.markRows();
+    this.drawLeader();
+  }
+  drawLeader() {
+    const L = this.slot('leader');
+    if (!L || !this.scene || !this.scene.vb) return;
+    const k = this.s.hover;
+    const t = k && this.scene.data.targets[k];
+    const row = k && this.root.querySelector(`.cut-row[data-rule="${k}"]`);
+    if (!t || !row || this.s.compare) { L.innerHTML = ''; return; }
+    const ar = this.root.getBoundingClientRect(), rr = row.getBoundingClientRect();
+    const sc = this.slot('railscroll').getBoundingClientRect(), st = this.slot('stage').getBoundingClientRect();
+    if (!ar.width || !st.width || !rr.height) { L.innerHTML = ''; return; }
+    const [lx, ly] = this.scene.local(t);
+    if (lx < 0 || ly < 0 || lx > st.width || ly > st.height) { L.innerHTML = ''; return; }
+    const dr = this.slot('drawer');
+    const tx = st.left - ar.left + lx, ty = st.top - ar.top + ly;
+    if (!dr.hidden && tx > ar.width - dr.offsetWidth) { L.innerHTML = ''; return; }
+    let y0 = clamp(rr.top + rr.height / 2, sc.top + 10, sc.bottom - 10) - ar.top;
+    const x0 = sc.right - ar.left - 10;
+    const x1 = sc.right - ar.left + 24;
+    L.innerHTML = `<rect x="${x0 - 3}" y="${y0 - 3}" width="6" height="6" fill="${C.ink}"/>
+      <path d="M${x0} ${y0}H${x1}L${tx.toFixed(1)} ${ty.toFixed(1)}" fill="none" stroke="${C.ink}" stroke-width="1"/>
+      <circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="4" fill="${C.ink}" stroke="#fff" stroke-width="1.5"/>`;
+  }
+  refreshScene() { this.scene.set(this.sceneOpts()); }
+  carve() {
+    if (reduceMotion.matches) return;
+    const st = this.slot('stage');
+    st.classList.add('is-carving');
+    const stop = () => { st.classList.remove('is-carving'); this.root.removeEventListener('pointerdown', stop); this.root.removeEventListener('keydown', stop); };
+    this.root.addEventListener('pointerdown', stop);
+    this.root.addEventListener('keydown', stop);
+    setTimeout(stop, 900);
+  }
+  toast(msg) {
+    const w = this.slot('toast');
+    w.innerHTML = `<div class="toast" role="status">${esc(msg)}</div>`;
+    clearTimeout(this.toastT);
+    this.toastT = setTimeout(() => { w.innerHTML = ''; }, 3600);
+  }
+
+  /* ---------- state changes ---------- */
+  setRoad(v) {
+    const road = clamp(Math.round(Number(v)) || this.s.road, 4, 60);
+    const input = this.root.querySelector('[data-act="road-input"]');
+    if (input) input.value = road;
+    if (road === this.s.road) return;
+    this.s.road = road;
+    this.renderScenario();
+    this.renderCuts();
+    this.renderResult();
+    this.renderDock();
+    if (!this.s.editing) this.renderPlot();
+    this.refreshScene();
+    if (this.s.drawer) { const d = this.s.drawer; this.slot('drawer').innerHTML = this.drawerHTML(d.type, d.arg); }
+    const row = this.root.querySelector('.cut-row[data-rule="height"]');
+    if (row && !reduceMotion.matches) { row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash'); }
+  }
+  toggleCompare() {
+    const dock = this.slot('dock');
+    const before = dock.getBoundingClientRect().top;
+    this.s.compare = !this.s.compare;
+    this.slot('stagecol').classList.toggle('is-compare', this.s.compare);
+    this.renderDock();
+    this.refreshScene();
+    const after = dock.getBoundingClientRect().top;
+    const dy = before - after;
+    if (dy && !reduceMotion.matches && dock.animate) {
+      dock.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+    const btn = this.root.querySelector('[data-act="compare"]');
+    if (btn) btn.focus({ preventScroll: true });
+    this.drawLeader();
+  }
+
+  /* ---------- events ---------- */
+  bind() {
+    const root = this.root;
+    root.addEventListener('click', e => {
+      const b = e.target.closest('[data-act]');
+      if (!b || !root.contains(b)) return;
+      const act = b.dataset.act;
+      switch (act) {
+        case 'scenario': {
+          this.slot('railscroll').scrollTo({ top: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+          const ed = this.slot('plot').querySelector('[data-act="edit"]'); if (ed) ed.focus({ preventScroll: true });
+          break;
+        }
+        case 'copy': {
+          const ok = () => this.toast('Link copied. It opens this scenario.');
+          const fail = () => this.toast('Copy is blocked here. Select the address bar to copy the link.');
+          try { navigator.clipboard ? navigator.clipboard.writeText(location.href).then(ok, fail) : fail(); } catch (err) { fail(); }
+          break;
+        }
+        case 'help': case 'defaults': this.openDrawer('defaults', null, b); break;
+        case 'edit': {
+          this.s.editing = !this.s.editing;
+          this.renderPlot();
+          const t = this.slot('plot').querySelector('[data-act="edit"]'); if (t) t.focus({ preventScroll: true });
+          break;
+        }
+        case 'rule': this.openDrawer('rule', b.dataset.rule, b); break;
+        case 'close': this.closeDrawer(); break;
+        case 'view': {
+          this.s.view = b.dataset.view;
+          root.querySelectorAll('[data-act="view"]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+          this.refreshScene();
+          break;
+        }
+        case 'recentre': {
+          this.s.view = '3d';
+          root.querySelectorAll('[data-act="view"]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.view === '3d')));
+          this.refreshScene();
+          break;
+        }
+        case 'removed': {
+          this.s.removed = !this.s.removed;
+          b.setAttribute('aria-checked', String(this.s.removed));
+          this.slot('stage').classList.toggle('show-removed', this.s.removed);
+          break;
+        }
+        case 'select': {
+          this.s.selected = b.dataset.design;
+          this.renderDock();
+          this.refreshScene();
+          const nb = root.querySelector(`[data-act="select"][data-design="${this.s.selected}"]`); if (nb) nb.focus({ preventScroll: true });
+          if (this.s.drawer && this.s.drawer.type === 'checklist') { this.s.drawer.arg = this.s.selected; this.openerSel = this.openerSelector('checklist', this.s.selected); this.slot('drawer').innerHTML = this.drawerHTML('checklist', this.s.selected); this.markRows(); }
+          break;
+        }
+        case 'checklist': this.openDrawer('checklist', b.dataset.design, b); break;
+        case 'compare': this.toggleCompare(); break;
+        case 'road-dec': this.setRoad(this.s.road - 1); break;
+        case 'road-inc': this.setRoad(this.s.road + 1); break;
+        case 'source': this.toast('Source documents are not bundled with this mock.'); break;
+        case 'pick-edge': this.toast('Edge picking needs the live map. This mock keeps edge 2 on Ratchadamri Road.'); break;
+        case 'zone': this.toast('Zone override needs the plan data. This mock shows พ.5 rules.'); break;
+        case 'corners': this.toast('Corner editing needs the live map. Drag the survey pegs there.'); break;
+      }
+    });
+    root.addEventListener('change', e => {
+      const t = e.target, act = t.dataset && t.dataset.act;
+      if (act === 'road-input') this.setRoad(t.value);
+      else if (act === 'preset') { this.s.preset = t.value; this.setRoad(t.value === 'narrow' ? 8 : 30); this.slot('plot').querySelector('.h1').textContent = t.value === 'narrow' ? 'Narrow-road plot' : 'Ratchadamri benchmark'; }
+      else if (act === 'station') this.s.station = t.value;
+      else if (act === 'type') { this.s.type = t.value; const nt = this.slot('typenote'); if (nt) nt.textContent = this.typeNote(); }
+    });
+    root.addEventListener('focusout', e => {
+      const t = e.target;
+      if (!t.dataset || t.dataset.act !== 'def') return;
+      const v = Number(t.value), min = Number(t.min), max = Number(t.max);
+      const err = document.getElementById(t.getAttribute('aria-describedby'));
+      if (t.value === '' || Number.isNaN(v) || v < min || v > max) {
+        t.setAttribute('aria-invalid', 'true');
+        if (err) { err.hidden = false; err.textContent = `Use ${min} to ${max} ${t.dataset.unit}. Kept ${t.dataset.last}.`; }
+        t.value = t.dataset.last;
+      } else {
+        t.removeAttribute('aria-invalid');
+        if (err) { err.hidden = true; err.textContent = ''; }
+        t.dataset.last = t.value;
+      }
+    });
+    root.addEventListener('keydown', e => {
+      const t = e.target;
+      if (e.key === 'Escape' && !this.slot('drawer').hidden) { e.preventDefault(); this.closeDrawer(); return; }
+      if (e.key === 'Enter' && t.dataset && t.dataset.act === 'search') {
+        e.preventDefault();
+        const m = this.slot('searchmsg');
+        if (m) { m.hidden = false; m.innerHTML = `${vglyph('fail')}<span>Search unavailable, use a preset or pan the map</span>`; }
+      }
+      if (e.key === 'Enter' && t.dataset && t.dataset.act === 'road-input') { e.preventDefault(); this.setRoad(t.value); }
+      if (e.key === 'Tab' && this.modal && !this.slot('drawer').hidden) {
+        const dr = this.slot('drawer');
+        const f = Array.from(dr.querySelectorAll('button, [href], input, select, summary, [tabindex]:not([tabindex="-1"])')).filter(x => !x.disabled && x.offsetParent !== null);
+        if (!f.length) return;
+        const first = f[0], last = f[f.length - 1];
+        if (!dr.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+        else if (e.shiftKey && (document.activeElement === first || document.activeElement === dr.querySelector('h2'))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+    const list = this.slot('cuts');
+    const hoverFrom = el => { const row = el && el.closest && el.closest('.cut-row'); return row ? row.dataset.rule : null; };
+    list.addEventListener('pointerover', e => { const r = hoverFrom(e.target); if (r) this.setHover(GEOM_RULES.includes(r) ? r : null); });
+    list.addEventListener('pointerleave', () => { if (!list.contains(document.activeElement)) this.setHover(this.cfg.pin); });
+    list.addEventListener('focusin', e => { const r = hoverFrom(e.target); if (r) this.setHover(GEOM_RULES.includes(r) ? r : null); });
+    list.addEventListener('focusout', e => { if (!list.contains(e.relatedTarget)) this.setHover(this.cfg.pin); });
+    this.slot('railscroll').addEventListener('scroll', () => this.drawLeader(), { passive: true });
+  }
+}
+
+/* ================================================================
+   5 · States board (DESIGN.md §8)
+   ================================================================ */
+const miniStage = (key, extra = '', label = '') => `<div class="stage on-haze show-removed" data-mini="${key}">${stageInner(extra + footHTML(false), label)}</div>`;
+const skelCard = () => `<div class="mini-card" aria-hidden="true"><span class="skel" style="width:45%"></span><span class="skel" style="width:85%"></span><span class="skel" style="width:70%"></span><span class="skel" style="height:6px;margin-top:4px"></span></div>`;
+
+function buildStates(host, goMain) {
+  const R30 = rulesFor(30), R8 = rulesFor(8);
+  const scenes = [];
+  const ghost = ['Setback', 'Height plane', 'Floor-area cap', 'Open space', 'Use-in-zone tests'].map((nm, i) =>
+    `<li class="ghost-row"><div class="cut-row"><span class="cut-row-l1">${icon(i < 4 ? 'cut' : 'test')}<span class="cut-name">${nm}</span><span class="cut-val">—</span></span><span class="cut-row-l2"><span class="skel" style="width:${[62, 48, 56, 40, 52][i]}%"></span></span></div></li>`).join('');
+
+  scenes.push({ key: 'empty', opts: { uid: 'st-e', plan: true, road: 30, city: true, envelope: false, design: null, roadLabel: true, plot: { w: 80, d: 80 }, noPlot: true, pad: { t: 8, r: 8, b: 8, l: 8 }, zoom: 0.45 } });
+  scenes.push({ key: 'loading', opts: { uid: 'st-l', road: null, city: false, envelope: true, design: null, callouts: true, pad: { t: 64, r: 170, b: 84, l: 170 } } });
+  scenes.push({ key: 'error', opts: { uid: 'st-x', road: 30, city: true, envelope: false, design: null, pegs: true, roadLabel: true, plotShape: 'cross',
+    extra: [{ kind: 'chip', p: [40, 40, 0], side: 'c', dx: 0, dy: -44, cls: 'is-fail', leader: false, html: `${vglyph('fail')}<span>Plot edges cross; drag a corner to fix</span>` }],
+    pad: { t: 90, r: 40, b: 84, l: 40 }, zoom: 0.8 } });
+  scenes.push({ key: 'narrow', opts: { uid: 'st-n', road: 8, city: true, envelope: true, design: 'A', pegs: true, roadLabel: true, roadName: 'Narrow road', callouts: true, labels: true,
+    pad: { t: 40, r: 230, b: 84, l: 200 } } });
+  scenes.push({ key: 'tile-city', opts: { uid: 'st-c', road: 30, city: false, envelope: true, design: 'A', pad: { t: 84, r: 24, b: 96, l: 24 } } });
+  scenes.push({ key: 'tile-link', opts: { uid: 'st-k', road: 30, city: true, envelope: true, design: 'A', pad: { t: 84, r: 24, b: 96, l: 24 } } });
+  scenes.push({ key: 'tile-none', opts: { uid: 'st-0', plan: true, road: 8, city: false, envelope: true, design: null, pegs: true, plot: { w: 10, d: 40 }, bandAlways: true, pad: { t: 104, r: 24, b: 96, l: 24 } } });
+
+  const miniCard = (k, sel) => {
+    const d = designSet(8)[k], e = evaluate(d, 8), f = e.fails.length;
+    return `<div class="mini-card ${sel ? 'is-selected' : ''}"><span class="dcard-title"><span class="dcard-key">${k}</span><span class="dcard-name">${d.name}</span>${f ? vchip('fail', `${f} fail`) : vchip('pass')}</span>
+      <span class="dcard-fig sub">${n(d.area)}&nbsp;m² · ${fl(d.floors)} · ${n(Math.round(d.height))}&nbsp;m</span>${f ? `<span class="dcard-reason">${e.fails[0].reason}</span>` : '<span class="caption">Sample figures</span>'}</div>`;
+  };
+
+  host.innerHTML = `
+  <header class="board-head">
+    <h2 class="h1">States</h2>
+    <p>Every view has a default, loading, empty and error state. Reduced frames below; the default state is the Main screen. Nothing blocks input: no preloaders, the last valid answer stays visible while something is wrong.</p>
+  </header>
+  <div class="states-grid">
+    <article>
+      <div class="state-cap"><h3 class="h2">Empty · no plot yet</h3><p class="caption">Top-down map, no plot. Ghost cut rows wait at 40 % opacity. The dock stays hidden until a plot exists.</p></div>
+      <div class="frame-wrap"><div class="mini no-dock">
+        <aside class="rail" aria-label="Rail, empty state">
+          <div class="plot-card"><p class="overline">Plot</p><p class="h2">No plot yet</p>
+            <div class="od-cluster" style="margin-top:8px"><button type="button" class="btn btn-primary" data-st="draw" aria-pressed="false">Draw a plot</button><button type="button" class="btn btn-secondary" data-st="preset">Use a preset</button></div></div>
+          <div class="rail-scroll"><div class="cuts-head"><p class="h2">The cuts</p></div>
+            <p class="note-inline" style="padding:0 12px 8px 16px">Draw a plot to see what the law allows</p>
+            <ol class="cut-list" aria-hidden="true">${ghost}</ol></div>
+        </aside>
+        ${miniStage('empty', `<div class="center-card" role="group" aria-labelledby="st-empty-h">
+            <p class="h2" id="st-empty-h" data-st="msg">Click the corners of your plot. Or start from a preset.</p>
+            <div class="preset-list">
+              <button type="button" class="btn btn-secondary" data-st="go" data-road="30"><span>Ratchadamri benchmark</span>${icon('chev')}</button>
+              <button type="button" class="btn btn-secondary" data-st="go" data-road="8"><span>Narrow-road plot</span>${icon('chev')}</button>
+              <button type="button" class="btn btn-secondary" aria-disabled="true" data-st="l"><span>L-shaped plot</span><span class="caption">Not in this mock</span></button>
+            </div></div>`, 'Top-down map of the area around Ratchadamri Road, no plot drawn')}
+      </div></div>
+    </article>
+
+    <article>
+      <div class="state-cap"><h3 class="h2">Loading · city still arriving</h3><p class="caption">Plot and envelope render at once on plain haze ground; the city fades in (200 ms) when its data lands. Dock skeletons show only at boot.</p></div>
+      <div class="frame-wrap"><div class="mini" role="group" aria-label="Loading state">
+        <aside class="rail" inert>
+          <div class="plot-card"><p class="overline">Plot · confirmed</p><p class="h2">Ratchadamri benchmark</p><div class="plot-sum"><p><span class="num">6,400&nbsp;m²</span> · 4 rai · พ.5 Commercial</p><p>Road <span class="num">30&nbsp;m</span> · Hotel with retail below</p></div></div>
+          <div class="rail-scroll"><div class="cuts-head"><p class="h2">The cuts</p></div><ol class="cut-list">${cutRowsHTML(R30, { cutsOnly: true })}</ol><div class="result">${resultHTML(R30)}</div></div>
+        </aside>
+        ${miniStage('loading', `<div class="stage-tl"><span class="map-chip is-plain">${icon('spin', 'spin')}<span>Loading surrounding city…</span></span></div>`, 'Plot and envelope on plain haze while the surrounding city loads')}
+        <section class="dock" inert aria-label="Designs loading"><div class="dock-head"><p class="h2">Designs</p><span class="caption">Computing…</span></div><div class="mini-cards">${skelCard()}${skelCard()}${skelCard()}</div></section>
+      </div></div>
+    </article>
+
+    <article>
+      <div class="state-cap"><h3 class="h2">Error · plot edges cross</h3><p class="caption">The outline turns to a red dash. The last valid result stays in the rail under a diagonal stripe band, labelled out of date.</p></div>
+      <div class="frame-wrap"><div class="mini no-dock" role="group" aria-label="Error state: plot edges cross">
+        <aside class="rail" inert>
+          <div class="plot-card"><p class="overline">Plot · editing</p><p class="h2">Ratchadamri benchmark</p>
+            <p class="field-error" style="margin-top:8px">${vglyph('fail')}<span>Plot edges cross; drag a corner to fix</span></p>
+            <div style="margin-top:8px"><span class="btn btn-primary is-disabled" aria-hidden="true">Confirm plot</span></div></div>
+          <div class="rail-scroll">
+            <p class="ood-label">${icon('warn')}<span>Out of date: fix the plot to update</span></p>
+            <div class="stripe-band"><ol class="cut-list" style="margin-top:8px">${cutRowsHTML(R30, { cutsOnly: true })}</ol><div class="result" style="position:static">${resultHTML(R30)}</div></div>
+          </div>
+        </aside>
+        ${miniStage('error', '', 'Plot outline drawn with crossing edges, dashed red, with survey pegs at the corners')}
+      </div></div>
+    </article>
+
+    <article>
+      <div class="state-cap"><h3 class="h2">Narrow road · road set to 8 m</h3><p class="caption">The same plot on an 8 m road. Under 10 m, high-rise (23 m+) and extra-large (10,000 m²+) buildings are not allowed, so Building class governs and the dock falls back to three low-rise designs. Sample content.</p></div>
+      <div class="frame-wrap"><div class="mini" role="group" aria-label="Narrow-road case">
+        <aside class="rail" inert>
+          <div class="plot-card"><p class="overline">Plot · confirmed</p><p class="h2">Narrow-road plot</p><div class="plot-sum"><p><span class="num">6,400&nbsp;m²</span> · พ.5 Commercial</p><p>Road <span class="num">8&nbsp;m</span> · Hotel with retail below</p></div></div>
+          <div class="rail-scroll"><div class="cuts-head"><p class="h2">The cuts</p></div><ol class="cut-list">${cutRowsHTML(R8, { noSettle: true, tests: ['class', 'frontage'] })}</ol><div class="result">${resultHTML(R8)}</div></div>
+        </aside>
+        ${miniStage('narrow', '', 'Envelope over the plot on an 8 metre road, capped below 23 metres; low-rise design A sits inside it')}
+        <section class="dock" inert aria-label="Low-rise designs">${lowNoticeHTML()}<div class="dock-head"><p class="h2">Three low-rise designs inside what is left</p></div>
+          <div class="mini-cards">${miniCard('A', true)}${miniCard('B', false)}${miniCard('C', false)}</div></section>
+      </div></div>
+    </article>
+  </div>
+
+  <div class="tiles">
+    <div class="tile"><div class="state-cap"><h3 class="h2">No WebGL2</h3><p class="caption">Stage message; rail and dock keep working.</p></div>
+      <div class="stage on-haze"><div class="msg-card" style="top:12px;bottom:auto;left:12px;right:12px">${icon('cube')}<span>3D isn’t available in this browser. Results are still shown.</span></div>${footHTML(false)}</div></div>
+    <div class="tile"><div class="state-cap"><h3 class="h2">City failed to load</h3><p class="caption">Chip only; plot, envelope and results stay.</p></div>
+      ${miniStage('tile-city', `<div class="stage-tl" style="right:16px"><span class="map-chip is-plain" style="white-space:normal">${icon('warn')}<span>The surrounding city could not load; plot and results still work.</span></span></div>`, 'Envelope and design A without the surrounding city')}</div>
+    <div class="tile"><div class="state-cap"><h3 class="h2">Bad shared link</h3><p class="caption">Toast, then the example scenario.</p></div>
+      ${miniStage('tile-link', `<div class="toast-wrap" style="left:12px;right:12px;top:12px;bottom:auto;transform:none"><div class="toast" role="status">This link could not be read. Showing the Ratchadamri example instead.</div></div>`, 'Ratchadamri example loaded after a bad link')}</div>
+    <div class="tile"><div class="state-cap"><h3 class="h2">No buildable area</h3><p class="caption">The inset is drawn empty on the stage.</p></div>
+      ${miniStage('tile-none', `<div class="msg-card" style="top:12px;bottom:auto;left:12px;right:12px">${vglyph('fail')}<span><strong>Setbacks leave no buildable area</strong><br><span class="caption">6 m from each edge meets inside this 10 m-wide sample plot.</span></span></div>`, 'A 10 metre wide plot fully covered by its setbacks')}</div>
+  </div>`;
+
+  scenes.forEach(sc => { const el = host.querySelector(`[data-mini="${sc.key}"]`); if (el) new Scene(el, sc.opts); });
+
+  /* empty-state controls */
+  host.addEventListener('click', e => {
+    const b = e.target.closest('[data-st]');
+    if (!b) return;
+    const st = b.dataset.st;
+    if (st === 'go') goMain(Number(b.dataset.road));
+    if (st === 'preset') { const f = host.querySelector('[data-st="go"]'); if (f) f.focus(); }
+    if (st === 'draw') {
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', String(on));
+      host.querySelector('[data-st="msg"]').textContent = on ? 'Click the first corner on the map. Esc cancels.' : 'Click the corners of your plot. Or start from a preset.';
+    }
+  });
+  host.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const d = host.querySelector('[data-st="draw"]');
+    if (d && d.getAttribute('aria-pressed') === 'true') { d.click(); d.focus(); }
+  });
+}
+
+/* ================================================================
+   6 · System board
+   ================================================================ */
+const TOKENS = [
+  ['--bg-stage', 'Monsoon haze', '#E6EAE8', '3D sky and fog colour, stage background'],
+  ['--surface', 'Cast slab', '#F7F8F6', 'Rail, dock, drawer'],
+  ['--surface-raised', 'Fresh render', '#FFFFFF', 'Inputs, cards, chips over the stage'],
+  ['--line', 'Formwork seam', '#D3D8D6', 'Decorative hairlines, row dividers'],
+  ['--line-strong', 'Shutter edge', '#858D92', 'Input and control borders (3.17 : 1 on surface)'],
+  ['--ink', 'Soot', '#14181B', 'Primary text, primary button fill, focus ring'],
+  ['--ink-2', 'Graphite', '#475057', 'Secondary text'],
+  ['--ink-3', 'Pencil', '#5F686F', 'Captions, units, source notes'],
+  ['--limit', 'Zoning red', '#C0182A', 'Plot outline, envelope edges, cut hatch, Fail'],
+  ['--limit-tint', 'Red wash', '#FBE7E8', 'Fail chip fill (text #A3121F)'],
+  ['--pass', 'Paddy green', '#1D6B3E', 'Pass'],
+  ['--pass-tint', 'Rice-leaf wash', '#E3F1E8', 'Pass chip fill'],
+  ['--settle', 'Monsoon ochre', '#8A5300', 'To settle (text on tint #7A4900)'],
+  ['--settle-tint', 'Ochre wash', '#FBEFD9', 'To settle chip fill'],
+  ['--later', 'Drawing slate', '#46566F', 'Checked later, on drawings'],
+  ['--later-tint', 'Slate wash', '#E8ECF2', 'Later chip fill']
+];
+const SCENE_TOKENS = [
+  ['--city', 'City walls', '#D5DAD8', 'Neighbour walls, fogged into haze'],
+  ['--city-top', 'City roofs', '#ECEFED', 'Neighbour roofs'],
+  ['--road', 'Road', '#F3F4F2', 'Road surfaces; road names in ink-2'],
+  ['--use-retail', 'Retail', '#E2B65C', 'Retail podium'],
+  ['--use-parking', 'Car park', '#A9AFB2', 'Parking floors, with 2 px stall stripes'],
+  ['--use-hotel', 'Hotel', '#C9977A', 'Hotel'],
+  ['--use-residential', 'Condominium', '#9DBF9F', 'Condominium'],
+  ['--use-office', 'Office', '#8FADCB', 'Office']
+];
+const CONTRAST = [
+  ['ink on surface / raised / haze', '16.76 / 17.85 / 14.71', 'AA, AAA'],
+  ['ink-2 on surface / haze', '7.72 / 6.78', 'AA, AAA'],
+  ['ink-3 on surface / raised / haze', '5.33 / 5.68 / 4.68', 'AA'],
+  ['limit on surface / haze', '5.79 / 5.08', 'AA'],
+  ['pass · settle · later on surface', '6.11 · 5.94 · 6.99', 'AA'],
+  ['verdict text on its tint (pass / fail / settle / later)', '5.59 / 6.64 / 6.64 / 6.28', 'AA'],
+  ['white on ink button / on limit', '17.85 / 6.17', 'AA'],
+  ['line-strong (UI border) on surface / raised', '3.17 / 3.37', '≥ 3 : 1'],
+  ['line-strong on haze', '2.78', 'Fails 3 : 1 → controls over the stage always sit on raised chips', true]
+];
+
+function buildSystem(host) {
+  const tok = t => `<div class="tok"><div class="tok-sw" style="background:${t[2]}"></div><div class="tok-b"><span class="tok-name">${t[1]}</span><span class="tok-code">${t[0]} · ${t[2]}</span><span class="tok-role">${t[3]}</span></div></div>`;
+  const typeRow = (meta, spec, sample) => `<div class="type-row"><div class="type-meta"><span class="h3">${meta}</span><span class="caption">${spec}</span></div><div>${sample}</div></div>`;
+  const states = [
+    ['default', '', '', ''],
+    ['hover', 'is-hover', 'is-hover', 'is-hover'],
+    ['active (pressed)', 'is-active', 'is-active', 'is-active'],
+    ['selected', null, 'is-selected', 'is-selected'],
+    ['disabled', 'is-disabled', 'is-disabled', 'is-disabled'],
+    ['focus-visible', 'is-focus', 'is-focus', 'is-focus']
+  ];
+  const rowSpec = cls => `<span class="cut-row ${cls}" style="display:grid"><span class="cut-row-l1">${icon('cut')}<span class="cut-name">Setback</span><span class="cut-val">6 m</span></span></span>`;
+  const space = [['--s-1', 4], ['--s-2', 8], ['--s-3', 12], ['--s-4', 16], ['--s-5', 24], ['--s-6', 32], ['--s-7', 48], ['--s-8', 64]];
+
+  host.innerHTML = `
+  <header class="board-head">
+    <h2 class="h1">System</h2>
+    <p>Cool Bangkok concrete and monsoon haze. Neutrals take about 85 % of the screen, use colours about 12 % (3D and legend only), red about 3 %. Red means only the law’s line.</p>
+  </header>
+
+  <section class="sys-sec" aria-labelledby="sys-c">
+    <header><h3 class="h2" id="sys-c">Colour · interface</h3><p class="caption">Swatch, gloss name, token and hex, role</p></header>
+    <div class="tok-grid">${TOKENS.map(tok).join('')}</div>
+    <header><h3 class="h2">Colour · 3D scene and uses</h3><p class="caption">Fills in 3D and legend swatches only, never text</p></header>
+    <div class="tok-grid">${SCENE_TOKENS.map(tok).join('')}
+      <div class="tok"><div class="tok-sw" style="background:${C.haze};display:grid;place-items:center"><span style="display:block;width:64px;height:40px;background:rgb(255 255 255 / .3);border:1.5px solid ${C.limit}"></span></div><div class="tok-b"><span class="tok-name">Envelope</span><span class="tok-code">#FFFFFF at 30 % + --limit 1.5 px edges</span><span class="tok-role">The allowed volume</span></div></div>
+    </div>
+    <header><h3 class="h2">Measured contrast</h3><p class="caption">WCAG 2.x relative luminance, measured 2026-12-05 (DESIGN.md §3)</p></header>
+    <table class="ctab"><thead><tr><th scope="col">Pair</th><th scope="col" class="r" style="text-align:right">Ratio</th><th scope="col">Result</th></tr></thead>
+      <tbody>${CONTRAST.map(c => `<tr class="${c[3] ? 'is-warn' : ''}"><th scope="row" style="font-weight:400">${c[0]}</th><td class="r">${c[1]}</td><td>${c[3] ? vglyph('fail') + ' ' : vglyph('pass') + ' '}${c[2]}</td></tr>`).join('')}</tbody></table>
+  </section>
+
+  <section class="sys-sec" aria-labelledby="sys-v">
+    <header><h3 class="h2" id="sys-v">Verdicts</h3><p class="caption">Status is never colour alone: every verdict has a glyph and a word</p></header>
+    <div class="spec-cards">
+      <div class="spec-card"><div class="demo">${vchip('pass')}</div><p class="caption">✓ in a filled square · --pass on --pass-tint</p></div>
+      <div class="spec-card"><div class="demo">${vchip('fail')}<span class="caption t-fail">needs road ≥ 10 m, have 8 m</span></div><p class="caption">✕ in a filled square + the numeric gap · --limit</p></div>
+      <div class="spec-card"><div class="demo">${vchip('settle')}</div><p class="caption">◐ half-filled circle · --settle</p></div>
+      <div class="spec-card"><div class="demo">${vchip('later')}</div><p class="caption">○ dashed circle · checked later, on drawings · --later</p></div>
+    </div>
+    <div class="spec-card" style="max-width:420px"><p class="h3">Verdict bar</p>${vbar({ pass: 22, fail: 0, settle: 1, later: 4 })}${vbar({ pass: 21, fail: 1, settle: 1, later: 4 })}<p class="caption">Segmented 4-colour bar with counts, in every dock card</p></div>
+  </section>
+
+  <section class="sys-sec" aria-labelledby="sys-t">
+    <header><h3 class="h2" id="sys-t">Type</h3><p class="caption">IBM Plex superfamily: Sans, Sans Condensed, Sans Thai (OFL)</p></header>
+    <div>
+      ${typeRow('Result figure', 'Plex Sans Condensed 600 · clamp(2.25rem, 1.6rem + 1.6vw, 3rem) / 1.05', '<p class="result-fig">64,000&nbsp;m²</p>')}
+      ${typeRow('H1 · view title', 'Plex Sans 600 · 1.5rem / 1.2', '<p class="h1">Ratchadamri benchmark</p>')}
+      ${typeRow('H2 · section', 'Plex Sans 600 · 1.125rem / 1.3', '<p class="h2">The cuts</p>')}
+      ${typeRow('Body', 'Plex Sans 400 · 1rem / 1.5', '<p style="max-width:65ch">The law is a sculptor; the plot is a block of air. Each rule is shown as the cut it makes, so the developer sees the shape of the law before any design.</p>')}
+      ${typeRow('Rule row name', 'Plex Sans 500 · 0.9375rem / 1.35', '<p class="cut-name">Height plane</p>')}
+      ${typeRow('Values and dimensions', 'Plex Sans Condensed 500 · 1rem / 1.2 · tabular-nums', '<p class="num" style="font-size:1rem">72 → 208 m · 64,000 m² · FAR 10 : 1 · 1,983 of 8,789</p>')}
+      ${typeRow('Caption, source note', 'Plex Sans 400 · 0.8125rem / 1.4 · ink-3', '<p class="caption">Right-of-way from BMA road data; lower value used. Correct it if you know the registered width.</p>')}
+      ${typeRow('3D label', 'Plex Sans Condensed 600 · 0.8125rem', `<span class="map-chip"><span class="sw" style="background:${USE.hotel.base}"></span>Hotel · 19 floors</span>`)}
+      ${typeRow('Thai legal quote', 'Plex Sans Thai 400 · 1rem / 1.7', `<blockquote class="quote" lang="th" style="max-width:70ch">“${THAI_HEIGHT}”</blockquote>`)}
+      ${typeRow('Clause chip', 'Plex Sans Condensed 500 + Plex Sans Thai · 0.8125rem', '<span class="od-cluster"><span class="clause">MR 33 ข้อ 4</span><span class="clause">BMA ordinance ข้อ 49</span><span class="clause">Plan 2556 ข้อ 22</span></span>')}
+    </div>
+  </section>
+
+  <section class="sys-sec" aria-labelledby="sys-s">
+    <header><h3 class="h2" id="sys-s">Space, shape, elevation</h3><p class="caption">4 px base · two radii, no pills · one float shadow</p></header>
+    <div class="sys-grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px">
+      <div class="sys-grid" style="gap:8px">${space.map(s => `<div class="space-row"><span>${s[0]}</span><span>${s[1]} px</span><span class="space-bar" style="width:${s[1] * 3}px"></span></div>`).join('')}</div>
+      <div class="sys-grid" style="gap:24px;align-content:start">
+        <div class="radius-demo">
+          <figure><span class="box" style="border-radius:2px"></span><figcaption class="caption">--r-1 · 2 px · chips, inputs</figcaption></figure>
+          <figure><span class="box" style="border-radius:4px"></span><figcaption class="caption">--r-2 · 4 px · cards, buttons, drawer</figcaption></figure>
+          <figure><span class="box" style="border-radius:4px;border-color:transparent;box-shadow:var(--shadow-float)"></span><figcaption class="caption">--shadow-float · over the stage</figcaption></figure>
+        </div>
+        <p class="caption">Hit targets ≥ 44 × 44 px for every control; the −/+ stepper buttons are 44 px squares.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sys-sec" aria-labelledby="sys-m">
+    <header><h3 class="h2" id="sys-m">Buttons and inputs · state matrix</h3><p class="caption">Specimens, not live controls</p></header>
+    <table class="matrix"><thead><tr><th scope="col">State</th><th scope="col">Primary (ink fill)</th><th scope="col">Secondary (raised, line-strong border)</th><th scope="col">Row / chip</th><th scope="col">Input</th></tr></thead>
+      <tbody>${states.map(s => `<tr><th scope="row">${s[0]}</th>
+        <td>${s[1] === null ? '<span class="na">n/a</span>' : `<span class="btn btn-primary ${s[1]}">Done</span>`}</td>
+        <td><span class="${s[0] === 'focus-visible' ? 'on-haze' : ''}" style="${s[0] === 'focus-visible' ? 'display:inline-flex;gap:16px;padding:10px;background:var(--bg-stage);border-radius:2px' : ''}"><span class="btn btn-secondary ${s[2]}">${icon('link')}Copy link</span>${s[0] === 'focus-visible' ? '<span class="caption" style="align-self:center">on haze: white halo inside the ring</span>' : ''}</span></td>
+        <td>${rowSpec(s[3])}</td>
+        <td>${s[0] === 'selected' ? '<span class="na">n/a</span>' : `<span class="input ${s[0] === 'focus-visible' ? 'is-focus' : ''} ${s[0] === 'disabled' ? 'is-disabled' : ''}" style="display:flex;align-items:center;max-width:160px;${s[0] === 'hover' ? 'border-color:var(--ink-2);' : ''}${s[0] === 'disabled' ? 'opacity:.38;' : ''}${s[0] === 'active (pressed)' ? 'border-color:var(--ink);' : ''}"><span class="num">30</span>&nbsp;<span class="caption">m</span></span>`}</td></tr>`).join('')}
+        <tr><th scope="row">error</th><td><span class="na">n/a</span></td><td><span class="na">n/a</span></td><td>${rowSpec('is-fail')}</td><td><span class="input" aria-invalid="true" style="display:flex;align-items:center;max-width:160px;border-color:var(--limit);box-shadow:inset 0 0 0 1px var(--limit)"><span class="caption">Road width</span></span><span class="field-error" style="margin-top:4px">${vglyph('fail')}Enter the road width</span></td></tr>
+      </tbody></table>
+    <p class="caption">Hover: primary #2A3035, secondary --surface, row --surface-raised. Active: #000 + 1 px inset, --line fill. Selected: ink border 2 px, or a 3 px ink left bar. Disabled: 38 % opacity + aria-disabled. Focus-visible: 2 px ink ring, 2 px offset.</p>
+  </section>
+
+  <section class="sys-sec" aria-labelledby="sys-k">
+    <header><h3 class="h2" id="sys-k">Components</h3></header>
+    <div class="spec-cards">
+      <div class="spec-card on-stage"><p class="h3">Survey-peg handle</p><div class="demo"><span class="peg peg-lg"></span><span class="peg" style="position:static;margin:0"></span></div><p class="caption">หมุดหลักเขต: 12 px white square with a red top, on each plot corner in edit mode.</p></div>
+      <div class="spec-card"><p class="h3">Clause chip</p><div class="demo"><span class="clause">MR 33 ข้อ 4</span><span class="clause">Plan 2556 ข้อ 22</span></div><p class="caption">Names the law in every rule row and drawer.</p></div>
+      <div class="spec-card"><p class="h3">Governs tag</p><div class="demo"><span class="governs">Governs</span><span class="cut-val">64,000 m²</span></div><p class="caption">Red outline on the binding rule only.</p></div>
+      <div class="spec-card on-stage"><p class="h3">Stage chips</p><div class="demo"><span class="map-chip"><span class="num">72&nbsp;m</span>at the street-side line</span><span class="map-chip is-fail">${vglyph('fail')}Plot edges cross</span></div><p class="caption">Always on raised white over the haze, with 1 px ink leaders.</p></div>
+      <div class="spec-card"><p class="h3">Use-colour legend</p><ul class="legend">${['retail', 'parking', 'hotel'].map(u => `<li><span class="swatch-use" style="background:${USE[u].base}"></span>${USE[u].label}<span class="tok-code">${USE[u].token}</span></li>`).join('')}
+        <li><span class="swatch-use" style="background:#9DBF9F"></span>Condominium<span class="tok-code">--use-residential</span></li>
+        <li><span class="swatch-use" style="background:#8FADCB"></span>Office<span class="tok-code">--use-office</span></li></ul></div>
+      <div class="spec-card"><p class="h3">Road stepper</p><div class="demo"><span class="stepper"><span class="btn btn-secondary btn-icon">${icon('minus')}</span><span class="stepper-val"><span class="input num" style="width:76px;display:flex;align-items:center;justify-content:flex-end;border-radius:0;border-inline:0">30&nbsp;<span class="caption">m</span></span></span><span class="btn btn-secondary btn-icon">${icon('plus')}</span></span></div><p class="caption">44 px squares, whole metres.</p></div>
+      <div class="spec-card"><p class="h3">Toggle and camera</p><div class="demo"><span class="switch-row" style="width:auto" aria-checked="true"><span class="switch"></span>On</span><span class="seg" style="box-shadow:none"><span style="display:inline-grid;place-items:center;min-width:52px;min-height:42px;padding:0 12px">Plan</span><span style="display:inline-grid;place-items:center;min-width:52px;min-height:42px;padding:0 12px;background:var(--ink);color:#fff;border-left:1px solid var(--line-strong)">3D</span></span></div><p class="caption">Square shoulders; no pills.</p></div>
+      <div class="spec-card"><p class="h3">Design glyphs</p><div class="demo">${DKEYS.map(k => `<span class="dcard-glyph" style="width:64px;height:64px">${glyphFor(DESIGNS[k])}</span>`).join('')}</div><p class="caption">Mini axonometrics drawn from each design’s real massing.</p></div>
+    </div>
+  </section>`;
+}
+
+/* ================================================================
+   7 · Boards, tabs, boot
+   ================================================================ */
+const mainApp = new App(document.querySelector('[data-app="main"]'), { carve: true });
+const built = { 'board-main': true };
+const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+function goMain(road) {
+  selectTab(tabs[0], true);
+  mainApp.s.preset = road === 8 ? 'narrow' : 'ratchadamri';
+  mainApp.setRoad(road);
+  mainApp.renderPlot();
+}
+function ensureBoard(id) {
+  if (built[id]) return;
+  built[id] = true;
+  if (id === 'board-drawers') {
+    new App(document.querySelector('[data-app="drawer-rule"]'), { drawer: { type: 'rule', arg: 'height' } });
+    new App(document.querySelector('[data-app="drawer-check"]'), { selected: 'C', pin: null, drawer: { type: 'checklist', arg: 'C' } });
+  } else if (id === 'board-compare') {
+    new App(document.querySelector('[data-app="compare"]'), { compare: true, pin: null });
+  } else if (id === 'board-states') {
+    buildStates(document.querySelector('[data-board="states"]'), goMain);
+  } else if (id === 'board-system') {
+    buildSystem(document.querySelector('[data-board="system"]'));
+  }
+}
+function selectTab(tab, focus) {
+  tabs.forEach(t => {
+    const on = t === tab;
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+  });
+  const id = tab.getAttribute('aria-controls');
+  ensureBoard(id);
+  if (focus) tab.focus();
+  window.scrollTo(0, 0);
+  try { history.replaceState(null, '', '#' + id.replace('board-', '')); } catch (e) { /* sandboxed preview: URL is optional */ }
+}
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => selectTab(t, false));
+  t.addEventListener('keydown', e => {
+    let j = null;
+    if (e.key === 'ArrowRight') j = (i + 1) % tabs.length;
+    if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+    if (e.key === 'Home') j = 0;
+    if (e.key === 'End') j = tabs.length - 1;
+    if (j !== null) { e.preventDefault(); selectTab(tabs[j], true); }
+  });
+});
+const start = tabs.find(t => '#' + t.getAttribute('aria-controls').replace('board-', '') === location.hash);
+if (start && start !== tabs[0]) selectTab(start, false);
+})();
+</script>
+</body>
+</html>
