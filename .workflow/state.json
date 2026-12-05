@@ -12,7 +12,7 @@
     "modal_gpu_tier": "",
     "notes": "Confirmed Stage 2: browser-only. MapLibre 6 + Three.js; all geometry procedural in browser; no Modal / Agent 37 / fal.ai / forma."
   },
-  "current_stage": "02-tech-research",
+  "current_stage": "03-architecture",
   "phase_mode": "docs_only",
   "active_ticket": "",
   "active_story_title": "",
@@ -29,7 +29,8 @@
   "completed_stages": [
     "00-init",
     "01a-domain-research",
-    "01b-grill-and-spec"
+    "01b-grill-and-spec",
+    "02-tech-research"
   ],
   "return_stage": "",
   "return_phase_mode": "",
