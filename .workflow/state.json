@@ -4,13 +4,13 @@
   "project_mode": "new",
   "environment": "auto",
   "research_proxy": "treg",
-  "deploy_target": "",
+  "deploy_target": "cloudflare",
   "compute_profile": {
     "needs_remote_cpu_vm": false,
     "needs_remote_gpu": false,
     "agent37_template": "",
     "modal_gpu_tier": "",
-    "notes": "Likely browser-only (3D massing in WebGL); no GPU/VM expected. Confirm in Stage 2."
+    "notes": "Confirmed Stage 2: browser-only. MapLibre 6 + Three.js; all geometry procedural in browser; no Modal / Agent 37 / fal.ai / forma."
   },
   "current_stage": "02-tech-research",
   "phase_mode": "docs_only",

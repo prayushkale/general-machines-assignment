@@ -1,0 +1,4 @@
+round	timestamp	candidate_label	judge_verdict	convergence_count	description
+1	2026-12-05T16:45:07Z	Candidate-AB	winner 3/3 (Y>X>Z all judges; AB=42,B=38,A=22 /50)	1	Synthesis: signed-d plane, results-first load, SPA-200 data trap + schema check, feature-state hiding, lazy citywide zones, kill criteria; GO with changes
+2	2026-12-05T17:03:47Z	Candidate-AB	winner 3/3 (Y>X>Z all judges; AB=42/43/43, B=40/39/40, A=37/36/38 /50)	1	New synthesis beats incumbent (count reset): signed-d to infinite frontage line + cut at h<=0, per-edge setback strips, two envelopes, 384 m2 fixture, ~12 h ranked proof plan with p95 kills
+3	2026-12-05T17:21:05Z	Candidate-B	winner 2/3 (J1,J3: B>AB>A; J2: AB>B>A; B=44/41/42, AB=42/43/41, A=36/37/35 /50)	1	Author-B beats new synthesis (AB had a wrong 440 m2 figure; true 476): square-ended per-edge setbacks never lenient, MR33 class = >=23 m OR >=10000 m2, honest Apple M4 30 fps claim, 2.5 MB byte kill; BOUNDED

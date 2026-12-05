@@ -1,0 +1,15 @@
+{
+  "version": "2.1.0",
+  "source": "reason",
+  "timestamp": "2026-12-05T17:21:36Z",
+  "status": "BOUNDED",
+  "results_tsv": "docs/research/tech/reason-261205-1627/reason-results.tsv",
+  "findings": [
+    {
+      "id": "reason-261205-1627-winner",
+      "type": "recommendation",
+      "summary": "GO with changes: keep MapLibre 6 + Three.js, BMA snapshot, Cloudflare, TS 6.0.3; must-fix §5 (signed-distance plane cut at h<=0, square-ended per-edge setbacks, MR 33 class = >=23 m or >=10,000 m2); results-first load; per-frame updates with feature-state hiding; schema checks; kill criteria in §7.3; 30 fps Medium until measured off-Apple."
+    }
+  ],
+  "config": {"task": "Stress-test Stage 2 stack verdict; replace TECH_RESEARCH.md §7", "domain": "software", "mode": "convergent", "judges": 3, "iterations": 3}
+}
