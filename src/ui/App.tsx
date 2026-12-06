@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { LimitRow, TypologyId } from "../domain/index.ts";
 import type { AppStore } from "../state/store.ts";
@@ -32,11 +32,12 @@ export function App({ store }: { store: AppStore }) {
   const opener = useRef<HTMLButtonElement | null>(null);
   const checklistDesign = lastValid?.designs.find((d) => d.typology === openChecklist);
 
-  function closeDrawer() {
+  // Stable, so the drawer's key listener is attached once, not on every render.
+  const closeDrawer = useCallback(() => {
     setOpenRow(null);
     setOpenChecklist(null);
     opener.current?.focus();
-  }
+  }, []);
 
   return (
     <div className={styles["app"]}>

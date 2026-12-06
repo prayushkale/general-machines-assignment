@@ -64,3 +64,6 @@ export interface Design {
   /** One verdict per applicable rule (FR-034). */
   checklist: ChecklistItem[];
 }
+
+/** A design before its checklist is attached (the solver's output, the checklist's input). */
+export type Sized = Omit<Design, "checklist">;

@@ -13,10 +13,12 @@ import { DEFAULT_ASSUMPTIONS } from "../scenario/assumptions.ts";
 import type { BuildingType } from "../scenario/scenario.ts";
 import type { Design } from "../design/types.ts";
 import type { LngLat } from "../types.ts";
+import { CITES } from "../rules/data/citations.ts";
 import {
   buildChecklist,
-  sortChecklist,
+  VERDICT_ORDER,
   verdictCounts,
+  type ChecklistContext,
   type ChecklistItem,
   type Verdict,
 } from "./checklist.ts";
@@ -60,6 +62,19 @@ function run(id: string, roadWidthM: number, buildingType: BuildingType, nearSta
   return result;
 }
 
+/** The checklist context evaluate() builds for a preset on its own road. */
+function ctxOf(id: string): ChecklistContext {
+  const p = preset(id);
+  const { plot } = run(id, p.roadWidthM, "condo");
+  return {
+    plotAreaM2: plot.areaM2,
+    roadWidthM: p.roadWidthM,
+    frontageLengthM: plot.frontageLengthM,
+    zone: PA5,
+    nearStation: false,
+  };
+}
+
 const byKey = (d: Design, key: ChecklistItem["key"]) => d.checklist.find((i) => i.key === key);
 
 /** Every preset × its own road, 12 m and 8 m × five building types × three designs. */
@@ -101,7 +116,13 @@ describe("every design carries a checklist (FR-034)", () => {
         expect(item.citations.length, where).toBeGreaterThan(0);
         item.citations.forEach(checkCitation);
 
-        // G10: Pass only after a numeric comparison that holds.
+        // G10: Pass only after a numeric comparison that holds. The one exception is the
+        // "fits" Fail, which carries the solver's reason (it is never a Pass).
+        if (item.key === "fits") {
+          expect(item.verdict, where).toBe("fail");
+          expect(item.gap, where).toBe(d.failReason);
+          continue;
+        }
         if (item.verdict === "pass" || item.verdict === "fail") {
           expect(Number.isFinite(item.permitted), where).toBe(true);
           expect(Number.isFinite(item.proposed), where).toBe(true);
@@ -242,6 +263,24 @@ describe("Story 4 acceptance examples", () => {
     }
   });
 
+  it("AC1: a use under its ข้อ 22 threshold with a station ticked is not called capped", () => {
+    // With a station within 500 m the generator applies no cap (useCaps), so "Capped" is false.
+    const slab = run("ratchadamri", 8, "hotel-retail", true).designs[0];
+    const items = buildChecklist(
+      { ...slab, rooms: 50 },
+      { ...ctxOf("ratchadamri"), roadWidthM: 8, nearStation: true },
+    );
+    const row = items.find((i) => i.key === "use-hotel");
+    expect(row?.verdict).toBe("pass");
+    expect(row?.note).not.toMatch(/capped/i);
+    expect(row?.note).toMatch(/station/i);
+  });
+
+  it("AC6: the EIA row cites only the Building Control Act's 'other laws' certification", () => {
+    const eia = byKey(run("ratchadamri", 30, "condo").designs[0], "eia");
+    expect(eia?.citations.map((c) => c.clause)).toEqual([CITES.bcaS39bis6.clause]);
+  });
+
   it("AC2: an empty design (no floors) passes nothing it did not measure", () => {
     const tiny = evaluate({
       plotLocal: [
@@ -261,38 +300,151 @@ describe("Story 4 acceptance examples", () => {
     if (tiny.status !== "ok") throw new Error("invalid");
     for (const d of tiny.designs) {
       expect(d.floors).toHaveLength(0);
-      for (const item of d.checklist) {
-        if (item.verdict === "pass") expect(Number.isFinite(item.proposed)).toBe(true);
-      }
+      expect(d.feasible).toBe(false);
+      const keys = d.checklist.map((i) => i.key);
+      expect(keys.some((k) => k.startsWith("use-"))).toBe(false);
+      expect(keys).not.toContain("parking");
+      const fits = byKey(d, "fits");
+      expect(fits?.verdict).toBe("fail");
+      expect(fits?.gap).toBe(d.failReason);
     }
   });
 });
 
-describe("drawer order and verdict bar counts", () => {
-  const item = (key: ChecklistItem["key"], verdict: Verdict): ChecklistItem => ({
-    key,
-    label: key,
-    verdict,
-    citations: [PA5.citations[0]],
+describe("a design that fails always shows a Fail (no all-green failing card)", () => {
+  // Review finding: podium designs with "No room is left for offices…" showed 0 Fail.
+  const SWEEP = PRESETS.flatMap((p) =>
+    [...new Set([p.roadWidthM, 12, 8, 6, 4])].flatMap((road) =>
+      TYPES.flatMap((buildingType) =>
+        [false, true].map((nearStation) => ({ id: p.id, road, buildingType, nearStation })),
+      ),
+    ),
+  );
+
+  it("!feasible ⇔ at least one Fail; the fits row appears only when nothing else fails", () => {
+    let sawFits = false;
+    for (const { id, road, buildingType, nearStation } of SWEEP) {
+      for (const d of run(id, road, buildingType, nearStation).designs) {
+        const where = `${id} ${String(road)} ${buildingType} ${d.typology}`;
+        const fails = d.checklist.filter((i) => i.verdict === "fail");
+        expect(fails.length > 0, where).toBe(!d.feasible);
+        const fits = fails.find((i) => i.key === "fits");
+        if (fits) {
+          sawFits = true;
+          expect(fails, where).toHaveLength(1);
+          expect(fits.gap, where).toBe(d.failReason);
+        }
+      }
+    }
+    expect(sawFits).toBe(true);
   });
 
-  it("AC4: sorts Fail → To settle → Pass → On drawings, keeping order within a group", () => {
-    const items = [
-      item("setback", "pass"),
-      item("fire", "checked-later"),
-      item("parking", "fail"),
-      item("far-bonus", "to-settle"),
-      item("height-plane", "pass"),
-      item("open-space", "fail"),
-    ];
-    expect(sortChecklist(items).map((i) => i.key)).toEqual([
-      "parking",
-      "open-space",
-      "far-bonus",
-      "setback",
-      "height-plane",
-      "fire",
-    ]);
+  it("the podium case from the review: Ratchadamri, 6 m road, office-retail", () => {
+    const podium = run("ratchadamri", 6, "office-retail").designs[1];
+    expect(podium.feasible).toBe(false);
+    expect(verdictCounts(podium.checklist).fail).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe("limits hold exactly at their boundaries", () => {
+  const big = () => run("ratchadamri", 30, "office-retail").designs[0];
+  const low = () => {
+    const d = run("narrow-soi", 8, "condo").designs.find((x) => x.class === "low");
+    if (!d) throw new Error("no low-rise design");
+    return d;
+  };
+  const row = (items: ChecklistItem[], key: ChecklistItem["key"]) => {
+    const r = items.find((i) => i.key === key);
+    if (!r) throw new Error(`no ${key} row`);
+    return r;
+  };
+
+  it("exactly 30,000 m² (plus float noise) needs only a 10 m road", () => {
+    for (const gfa of [30_000, 30_000 + 1e-9]) {
+      const items = buildChecklist(
+        { ...big(), totalGfaM2: gfa },
+        { ...ctxOf("ratchadamri"), roadWidthM: 12 },
+      );
+      expect(row(items, "road").permitted, String(gfa)).toBe(10);
+      expect(row(items, "road").verdict, String(gfa)).toBe("pass");
+    }
+  });
+
+  it("over 30,000 m²: an 18 m road passes, 17.99 m fails", () => {
+    const d = big();
+    expect(d.totalGfaM2).toBeGreaterThan(30_000);
+    const at = (roadWidthM: number) =>
+      row(buildChecklist(d, { ...ctxOf("ratchadamri"), roadWidthM }), "road");
+    expect(at(18).verdict).toBe("pass");
+    expect(at(17.99).verdict).toBe("fail");
+    expect(at(17.99).gap).toBe("needs road ≥ 18 m, have 17.99 m");
+  });
+
+  it("low-rise: 22.999 m passes, exactly 23 m fails; the gap never reads as equal", () => {
+    const at = (heightM: number) =>
+      row(buildChecklist({ ...low(), heightM }, ctxOf("narrow-soi")), "low-rise-height");
+    expect(at(22.999).verdict).toBe("pass");
+    expect(at(23).verdict).toBe("fail");
+    expect(at(23.02).gap).toBe("needs height < 23 m, have 23.02 m");
+  });
+
+  it("frontage: the plot's own frontage is the proposed value; 12 m passes, 11.99 m fails", () => {
+    const { designs, plot } = run("ratchadamri", 30, "office-retail");
+    expect(byKey(designs[0], "frontage")?.proposed).toBe(plot.frontageLengthM);
+    const at = (frontageLengthM: number) =>
+      row(buildChecklist(designs[0], { ...ctxOf("ratchadamri"), frontageLengthM }), "frontage");
+    expect(at(12).verdict).toBe("pass");
+    expect(at(11.99).verdict).toBe("fail");
+  });
+});
+
+describe("ข้อ 22 use tests, every branch", () => {
+  const hotel = () => run("ratchadamri", 30, "hotel-retail").designs[0];
+  const useRow = (items: ChecklistItem[], key: ChecklistItem["key"]) =>
+    items.find((i) => i.key === key);
+
+  it("over 80 rooms on a narrow road with no station fails with the road gap", () => {
+    const items = buildChecklist(
+      { ...hotel(), rooms: 120 },
+      { ...ctxOf("ratchadamri"), roadWidthM: 8 },
+    );
+    const r = useRow(items, "use-hotel");
+    expect(r?.verdict).toBe("fail");
+    expect(r?.gap).toBe("needs road ≥ 12 m, have 8 m");
+  });
+
+  it("exactly 80 rooms on exactly 12 m passes as under the threshold", () => {
+    const items = buildChecklist(
+      { ...hotel(), rooms: 80 },
+      { ...ctxOf("ratchadamri"), roadWidthM: 12 },
+    );
+    expect(useRow(items, "use-hotel")?.verdict).toBe("pass");
+    expect(useRow(items, "use-hotel")?.op).toBe("≤");
+  });
+
+  it("retail over 10,000 m² needs a 16 m road (offices and hotels need 12 m)", () => {
+    const d = run("ratchadamri", 30, "retail-leisure").designs[0];
+    const retailM2 = d.floors.filter((f) => f.use === "retail").reduce((s, f) => s + f.areaM2, 0);
+    expect(retailM2).toBeGreaterThan(10_000);
+    const at = (roadWidthM: number) =>
+      useRow(buildChecklist(d, { ...ctxOf("ratchadamri"), roadWidthM }), "use-retail");
+    expect(at(16)?.verdict).toBe("pass");
+    expect(at(15.99)?.verdict).toBe("fail");
+    expect(at(15.99)?.gap).toBe("needs road ≥ 16 m, have 15.99 m");
+  });
+
+  it("a hotel design without a room count is a data error, not a Pass", () => {
+    const noRooms: Design = { ...hotel() };
+    delete noRooms.rooms;
+    expect(() => buildChecklist(noRooms, ctxOf("ratchadamri"))).toThrow(/rooms/);
+  });
+});
+
+describe("drawer order and verdict bar counts", () => {
+  it("AC4: the drawer order is Fail → To settle → Pass → On drawings, every verdict once", () => {
+    expect(VERDICT_ORDER).toEqual(["fail", "to-settle", "pass", "checked-later"]);
+    const all: Verdict[] = ["pass", "fail", "to-settle", "checked-later"];
+    expect([...VERDICT_ORDER].sort()).toEqual(all.sort());
   });
 
   it("AC5: counts each verdict, summing to the number of items", () => {

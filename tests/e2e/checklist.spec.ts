@@ -57,7 +57,8 @@ test.describe("a checklist for every design", () => {
     await page.getByRole("radio", { name: "Mixed use" }).check();
     const slab = dock(page).getByRole("button", { name: /^A / });
     await expect(slab).toContainText("✕ Fails");
-    await expect(slab.getByRole("img", { name: /pass, [1-9]\d* fail/ })).toBeVisible();
+    // A failing card leads with its fails (DESIGN §7.5).
+    await expect(slab.getByRole("img", { name: /^[1-9]\d* fail, \d+ pass/ })).toBeVisible();
 
     await dock(page).getByRole("button", { name: "Checklist for A Slab" }).click();
     const drawer = page.getByRole("dialog", { name: "Checklist: A Slab" });

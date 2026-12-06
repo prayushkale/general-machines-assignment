@@ -131,8 +131,9 @@ export function useCaps(
   for (const t of zone.useTests) {
     if (roadWidthM >= t.minRoadM) continue;
     caps[t.use] = {
-      ...(t.threshold.rooms === undefined ? {} : { maxRooms: t.threshold.rooms }),
-      ...(t.threshold.gfaM2 === undefined ? {} : { maxGfaM2: t.threshold.gfaM2 }),
+      ...("rooms" in t.threshold
+        ? { maxRooms: t.threshold.rooms }
+        : { maxGfaM2: t.threshold.gfaM2 }),
       minRoadM: t.minRoadM,
       citation: t.citation,
     };

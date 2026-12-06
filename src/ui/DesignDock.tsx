@@ -10,6 +10,7 @@ import { fmtHeight } from "./format.ts";
 import { glyphPolygons } from "./glyph.ts";
 import { TYPOLOGY_NAMES } from "./typologyNames.ts";
 import { VerdictBar } from "./VerdictBar.tsx";
+import { verdictSummary } from "./verdicts.ts";
 
 const EMPTY = "Designs appear once the plot and road are set";
 const ALL_FAIL = "No design fits these rules. Each card says why.";
@@ -68,9 +69,10 @@ export function DesignDock({ evaluation, selected, onSelect, onOpenChecklist }: 
         <div className={styles["cards"]}>
           {designs.map((d) => {
             const { letter, name } = TYPOLOGY_NAMES[d.typology];
+            // The card's name replaces its content for screen readers, so it carries the counts.
             const label = d.feasible
-              ? `${letter} ${name}: ${gfaText(d)}, ${sizeText(d)}`
-              : `${letter} ${name}: fails. ${d.failReason ?? ""}`;
+              ? `${letter} ${name}: ${gfaText(d)}, ${sizeText(d)}. ${verdictSummary(d.checklist)}`
+              : `${letter} ${name}: fails. ${d.failReason ?? ""} ${verdictSummary(d.checklist)}`;
             return (
               <div key={d.typology} className={styles["slot"]}>
                 <button

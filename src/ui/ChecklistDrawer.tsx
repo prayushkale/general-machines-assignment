@@ -5,12 +5,11 @@
 import { useEffect, useRef } from "react";
 import {
   citationLabel,
-  sortChecklist,
   sourcePageUrl,
+  VERDICT_ORDER,
   type ChecklistItem,
   type Design,
   type Floor,
-  type Verdict,
 } from "../domain/index.ts";
 import styles from "./ChecklistDrawer.module.css";
 import { fmtNumber } from "./format.ts";
@@ -26,8 +25,6 @@ interface Props {
   stale: boolean;
   onClose: () => void;
 }
-
-const GROUP_ORDER: readonly Verdict[] = ["fail", "to-settle", "pass", "checked-later"];
 
 const withUnit = (text: string, unit?: string) => (unit ? `${text} ${unit}` : text);
 
@@ -65,8 +62,8 @@ function CellLabel({ children }: { children: string }) {
 
 function Row({ item }: { item: ChecklistItem }) {
   return (
-    <tr>
-      <th scope="row" className={styles["rule"]}>
+    <tr role="row">
+      <th scope="row" role="rowheader" className={styles["rule"]}>
         <span className={styles["label"]}>{item.label}</span>
         {item.knownGap && <span className={styles["gapTag"]}>Known gap</span>}
         {item.readings && (
@@ -90,17 +87,20 @@ function Row({ item }: { item: ChecklistItem }) {
           ))}
         </span>
       </th>
-      <td className={styles["num"]}>
+      <td role="cell" className={styles["num"]}>
         <CellLabel>Permitted</CellLabel>
         {permittedText(item)}
       </td>
-      <td className={styles["num"]}>
+      <td role="cell" className={styles["num"]}>
         <CellLabel>Proposed</CellLabel>
         {proposedText(item)}
       </td>
-      <td>
+      <td role="cell">
         <span className={styles["verdict"]} data-verdict={item.verdict}>
-          <span aria-hidden="true">{VERDICT_GLYPH[item.verdict]}</span> {VERDICT_WORD[item.verdict]}
+          <span className={styles["glyph"]} aria-hidden="true">
+            {VERDICT_GLYPH[item.verdict]}
+          </span>{" "}
+          {VERDICT_WORD[item.verdict]}
         </span>
         {item.gap && <span className={styles["gap"]}>{item.gap}</span>}
       </td>
@@ -117,7 +117,6 @@ export function ChecklistDrawer({ design, stale, onClose }: Props) {
   useDrawerKeys(panel, onClose);
 
   const { letter, name } = TYPOLOGY_NAMES[design.typology];
-  const sorted = sortChecklist(design.checklist);
   const floors = [...design.floors].sort((a, b) => b.level - a.level);
   const titleId = `checklist-${design.typology}-title`;
 
@@ -148,32 +147,45 @@ export function ChecklistDrawer({ design, stale, onClose }: Props) {
             <strong>Out of date: fix the plot to update</strong>
           </div>
         )}
-        <div className={stale ? styles["stale"] : undefined}>
+        {/* DESIGN §8: the stripe alone marks it out of date; the text keeps full contrast. */}
+        <div>
           <VerdictBar items={design.checklist} />
-          {!design.feasible && design.failReason && (
-            <p className={styles["failNote"]}>{design.failReason}</p>
-          )}
+          {/* The reason, unless the Fits row already gives it as its gap. */}
+          {!design.feasible &&
+            design.failReason &&
+            !design.checklist.some((i) => i.key === "fits") && (
+              <p className={styles["failNote"]}>{design.failReason}</p>
+            )}
 
-          {GROUP_ORDER.map((v) => {
-            const rows = sorted.filter((i) => i.verdict === v);
+          {VERDICT_ORDER.map((v) => {
+            const rows = design.checklist.filter((i) => i.verdict === v);
             if (rows.length === 0) return null;
             const heading = `${VERDICT_WORD[v]} (${String(rows.length)})`;
             return (
               <section key={v}>
                 <h3 className={rail["drawerSection"]}>{heading}</h3>
                 <table
+                  role="table"
                   className={`${styles["table"] ?? ""} ${styles["checks"] ?? ""}`}
                   aria-label={VERDICT_WORD[v]}
                 >
-                  <thead>
-                    <tr>
-                      <th scope="col">Rule</th>
-                      <th scope="col">Permitted</th>
-                      <th scope="col">Proposed</th>
-                      <th scope="col">Verdict</th>
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">
+                        Rule
+                      </th>
+                      <th scope="col" role="columnheader">
+                        Permitted
+                      </th>
+                      <th scope="col" role="columnheader">
+                        Proposed
+                      </th>
+                      <th scope="col" role="columnheader">
+                        Verdict
+                      </th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup">
                     {rows.map((item) => (
                       <Row key={item.key} item={item} />
                     ))}

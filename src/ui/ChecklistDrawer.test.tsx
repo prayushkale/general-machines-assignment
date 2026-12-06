@@ -1,6 +1,6 @@
 // T052–T053: the Checklist drawer and the dock verdict bar (DESIGN §7.5, §7.6, §8 Checklist drawer
 // row; Story 4 AC1, AC4, AC5, AC6).
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_ASSUMPTIONS,
@@ -40,6 +40,27 @@ function ok(): OkEvaluation {
 }
 const evaluation = ok();
 const slab = evaluation.designs[0];
+
+/** A real failing design whose reason no measured row shows: an 8 m square fits no floor. */
+function noFloorFits(): Design {
+  const r = evaluate({
+    plotLocal: [
+      [-4, -4],
+      [4, -4],
+      [4, 4],
+      [-4, 4],
+    ],
+    frontageEdge: 0,
+    roadWidthM: 8,
+    zone: RULESETS["พ.5"],
+    zoneIsWhatIf: false,
+    nearStation: false,
+    buildingType: "condo",
+    assumptions: DEFAULT_ASSUMPTIONS,
+  });
+  if (r.status !== "ok") throw new Error("expected ok");
+  return r.designs[0];
+}
 
 /** The slab with its parking row turned into a Fail, to exercise the Fail group. */
 function withFail(d: Design): Design {
@@ -141,6 +162,32 @@ describe("ChecklistDrawer: default state", () => {
     expect(screen.getByText("Needs 72 parking spaces, but only 70 fit.")).toBeTruthy();
   });
 
+  it("a failing design with no failing rule shows the Fits row, its reason said once", () => {
+    const d = noFloorFits();
+    expect(d.feasible).toBe(false);
+    render(<ChecklistDrawer design={d} stale={false} onClose={vi.fn()} />);
+    const fail = screen.getByRole("table", { name: "Fail" });
+    expect(within(fail).getByText("Fits inside the allowed space")).toBeTruthy();
+    expect(screen.getAllByText(d.failReason ?? "")).toHaveLength(1);
+  });
+
+  it("keeps Tab focus inside the drawer, both ways", () => {
+    render(<ChecklistDrawer design={slab} stale={false} onClose={vi.fn()} />);
+    const drawer = screen.getByRole("dialog");
+    const close = within(drawer).getByRole("button", { name: "Close" });
+    const links = within(drawer).getAllByRole("link");
+    const last = links[links.length - 1];
+    last?.focus();
+    act(() => {
+      fireEvent.keyDown(drawer, { key: "Tab" });
+    });
+    expect(document.activeElement).toBe(close);
+    act(() => {
+      fireEvent.keyDown(drawer, { key: "Tab", shiftKey: true });
+    });
+    expect(document.activeElement).toBe(last);
+  });
+
   it("Esc closes", () => {
     const onClose = vi.fn();
     render(<ChecklistDrawer design={slab} stale={false} onClose={onClose} />);
@@ -157,18 +204,36 @@ describe("ChecklistDrawer: error state", () => {
 });
 
 describe("VerdictBar (AC5)", () => {
-  it("counts each verdict with a glyph and a word, not colour alone", () => {
-    const d = withFail(slab);
-    render(<VerdictBar items={d.checklist} />);
+  const countsOf = (items: readonly ChecklistItem[]) => {
     const c = { pass: 0, fail: 0, "to-settle": 0, "checked-later": 0 };
-    for (const i of d.checklist) c[i.verdict]++;
-    const bar = screen.getByRole("img");
-    expect(bar.getAttribute("aria-label")).toBe(
-      `${String(c.pass)} pass, ${String(c.fail)} fail, ${String(c["to-settle"])} to settle, ${String(c["checked-later"])} on drawings`,
+    for (const i of items) c[i.verdict]++;
+    return c;
+  };
+
+  it("counts each verdict with a glyph and a word, not colour alone", () => {
+    render(<VerdictBar items={slab.checklist} />);
+    const c = countsOf(slab.checklist);
+    expect(c.fail).toBe(0);
+    expect(screen.getByRole("img").getAttribute("aria-label")).toBe(
+      `${String(c.pass)} pass, 0 fail, ${String(c["to-settle"])} to settle, ${String(c["checked-later"])} on drawings`,
     );
     expect(
       screen.getByText(
-        `${String(c.pass)} ✓ · ${String(c.fail)} ✕ · ${String(c["to-settle"])} ◐ · ${String(c["checked-later"])} ○`,
+        `${String(c.pass)} ✓ · 0 ✕ · ${String(c["to-settle"])} ◐ · ${String(c["checked-later"])} ○`,
+      ),
+    ).toBeTruthy();
+  });
+
+  it("DESIGN §7.5: a failing design leads with its fail count, in words", () => {
+    const d = withFail(slab);
+    render(<VerdictBar items={d.checklist} />);
+    const c = countsOf(d.checklist);
+    expect(screen.getByRole("img").getAttribute("aria-label")).toBe(
+      `${String(c.fail)} fail, ${String(c.pass)} pass, ${String(c["to-settle"])} to settle, ${String(c["checked-later"])} on drawings`,
+    );
+    expect(
+      screen.getByText(
+        `✕ ${String(c.fail)} fail · ${String(c.pass)} ✓ · ${String(c["to-settle"])} ◐ · ${String(c["checked-later"])} ○`,
       ),
     ).toBeTruthy();
   });
@@ -187,6 +252,14 @@ describe("DesignDock: verdict bar and Checklist button", () => {
     for (const letter of ["A", "B", "C"]) {
       const card = screen.getByRole("button", { name: new RegExp(`^${letter} `) });
       expect(within(card).getByRole("img", { name: /pass, .* fail/ })).toBeTruthy();
+    }
+  });
+
+  it("AC5: screen readers hear each card's verdict counts in its name", () => {
+    render(<DesignDock evaluation={evaluation} selected="slab" onSelect={vi.fn()} />);
+    for (const letter of ["A", "B", "C"]) {
+      const card = screen.getByRole("button", { name: new RegExp(`^${letter} `) });
+      expect(card.getAttribute("aria-label")).toMatch(/\d+ pass, \d+ fail, \d+ to settle/);
     }
   });
 

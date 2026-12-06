@@ -1,8 +1,9 @@
 /* Checklist drawer (DESIGN §7.6): grouped verdict rows and the floor stack. */
+/* DESIGN §4: body text ≥ 16 px; rule names at row size; clause chips at caption size. */
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--text-caption);
+  font-size: var(--text-body);
 }
 
 .table th,
@@ -26,6 +27,7 @@
 }
 
 .label {
+  font-size: var(--text-row);
   font-weight: var(--weight-semibold);
 }
 
@@ -43,6 +45,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-1) var(--s-2);
+  font-size: var(--text-caption);
+}
+
+/* WCAG 2.5.8: standalone links get at least a 24 px tap target. */
+.clauses a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
 }
 
 .num {
@@ -78,6 +88,34 @@
   color: var(--later);
 }
 
+/* DESIGN §3 glyphs: ✓ and ✕ in a filled square, ○ as a dashed circle. */
+.glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15em;
+  height: 1.15em;
+  border-radius: 2px;
+  line-height: 1;
+}
+
+.verdict[data-verdict="pass"] .glyph {
+  background: var(--pass);
+  color: var(--on-ink);
+}
+
+.verdict[data-verdict="fail"] .glyph {
+  background: var(--limit);
+  color: var(--on-ink);
+}
+
+.verdict[data-verdict="checked-later"] .glyph {
+  width: 0.9em;
+  height: 0.9em;
+  border: 1.5px dashed currentColor;
+  border-radius: 50%;
+  color: transparent;
+}
+
 .gap {
   display: block;
   margin-top: var(--s-1);
@@ -104,11 +142,6 @@
 .total td {
   border-top: 2px solid var(--ink);
   font-weight: var(--weight-semibold);
-}
-
-/* DESIGN §8: the last valid result stays readable under the out-of-date stripe. */
-.stale {
-  opacity: 0.6;
 }
 
 /* The floor rows are rounded one by one, so they may not add up to the exact total. */

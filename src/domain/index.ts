@@ -18,7 +18,7 @@ export type {
   PlotMetrics,
 } from "./evaluate.ts";
 export type { Design, Floor, FloorUse, OpenSpaceSummary, ParkingSummary } from "./design/types.ts";
-export { sortChecklist, verdictCounts } from "./checklist/checklist.ts";
+export { VERDICT_ORDER, verdictCounts } from "./checklist/checklist.ts";
 export type { ChecklistItem, ChecklistKey, Verdict } from "./checklist/checklist.ts";
 export { SLAB_DEPTH_M } from "./design/slab.ts";
 export { TOWER_PLATE_SHARE } from "./design/podiumTower.ts";

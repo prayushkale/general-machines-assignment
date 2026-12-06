@@ -27,7 +27,7 @@ import {
 import { slab } from "./slab.ts";
 import { useStack, type PrimaryUse } from "./stack.ts";
 import { stepped } from "./stepped.ts";
-import type { Design, Floor, FloorUse } from "./types.ts";
+import type { Design, Floor, FloorUse, Sized } from "./types.ts";
 
 export interface SolveInput {
   plotAreaM2: number;
@@ -74,9 +74,6 @@ export function solveDesigns(input: SolveInput): [Design, Design, Design] {
   });
   return [a as Design, b as Design, c as Design];
 }
-
-/** A design before its checklist is attached. */
-type Sized = Omit<Design, "checklist">;
 
 function bestVariant(typology: TypologyId, input: SolveInput): Sized {
   const { high, low } = input.envelopes;

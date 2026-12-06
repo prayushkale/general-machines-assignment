@@ -1,11 +1,13 @@
 // The checklist for a design (FR-034, FR-035; data-model.md ChecklistItem). One row per
 // applicable rule, each with exactly one verdict:
-// - pass / fail: a numeric comparison of the design against the limit (G10); a fail says the gap;
+// - pass / fail: a numeric comparison of the design against the limit (G10); a fail says the gap.
+//   One Fail is not numeric: "fits", added when the solver rejects a design and no measured row
+//   fails, so a failing design never shows an all-green checklist (it carries the solver's reason);
 // - to-settle: the law reads two ways; both readings are shown and the stricter one applied;
 // - checked-later: not measurable on a concept massing (fire, accessibility, energy code), plus
 //   the EIA, listed as a known gap because its trigger source is not archived (FR-035).
 // Every row cites at least one clause that resolves in SOURCES (G9).
-import type { Design, FloorUse } from "../design/types.ts";
+import type { FloorUse, Sized } from "../design/types.ts";
 import { subtract, totalArea } from "../geometry/clip.ts";
 import { heightAt } from "../geometry/skyPlane.ts";
 import { CITES } from "../rules/data/citations.ts";
@@ -21,7 +23,9 @@ import {
 } from "../rules/limits.ts";
 import type { Citation, RuleId, UseKind, ZoneRules } from "../rules/types.ts";
 
-export type Verdict = "pass" | "fail" | "to-settle" | "checked-later";
+/** Every verdict, in drawer order (DESIGN §7.6): Fail → To settle → Pass → On drawings. */
+export const VERDICT_ORDER = ["fail", "to-settle", "pass", "checked-later"] as const;
+export type Verdict = (typeof VERDICT_ORDER)[number];
 
 export type ChecklistKey =
   | "setback"
@@ -40,7 +44,8 @@ export type ChecklistKey =
   | "fire"
   | "accessibility"
   | "energy"
-  | "eia";
+  | "eia"
+  | "fits";
 
 type Op = "≤" | "≥" | "<";
 
@@ -72,7 +77,13 @@ export interface ChecklistContext {
 }
 
 const EPS = 1e-6;
-const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
+const fmt = (n: number, digits = 1) => n.toLocaleString("en-US", { maximumFractionDigits: digits });
+/** Fail gap numbers: one decimal, or three when one decimal would make them read as equal. */
+function fmtPair(permitted: number, proposed: number): [string, string] {
+  const a = fmt(permitted);
+  const b = fmt(proposed);
+  return a === b ? [fmt(permitted, 3), fmt(proposed, 3)] : [a, b];
+}
 
 function holds(proposed: number, op: Op, permitted: number): boolean {
   if (op === "≤") return proposed <= permitted + EPS;
@@ -108,23 +119,24 @@ function measured(m: Measured): ChecklistItem {
   const pass = holds(m.proposed, m.op, m.permitted);
   const u = m.unit ? ` ${m.unit}` : "";
   const what = subject ? `${subject} ` : "";
+  const [permitted, proposed] = fmtPair(m.permitted, m.proposed);
   return {
     ...row,
     verdict: pass ? "pass" : "fail",
-    ...(pass
-      ? {}
-      : { gap: `needs ${what}${m.op} ${fmt(m.permitted)}${u}, have ${fmt(m.proposed)}${u}` }),
+    ...(pass ? {} : { gap: `needs ${what}${m.op} ${permitted}${u}, have ${proposed}${u}` }),
   };
 }
 
-type Sized = Omit<Design, "checklist">;
+/** Below this, floor area "outside" the setback line is polygon-clipping noise. */
+const CLIP_NOISE_M2 = 0.01;
 
 /** Floor area outside the setback line, summed over every floor, basements included. */
 function outsideSetbackM2(d: Sized): number {
-  return d.floors.reduce(
+  const m2 = d.floors.reduce(
     (s, f) => s + totalArea(subtract(f.footprint, d.envelope.insetPolygon)),
     0,
   );
+  return m2 < CLIP_NOISE_M2 ? 0 : m2;
 }
 
 /** The floor corner that comes closest to (or furthest through) the height plane. */
@@ -136,6 +148,8 @@ function worstPlanePoint(d: Sized): { planeM: number; topM: number } {
     for (const ring of f.footprint) {
       for (const v of ring) {
         const planeM = heightAt(d.envelope.plane, v);
+        // A plane that cannot be measured must fail the row, never pass it at a default 0 m.
+        if (!Number.isFinite(planeM)) return { planeM: NaN, topM: f.topM };
         if (planeM - f.topM < margin) {
           margin = planeM - f.topM;
           worst = { planeM, topM: f.topM };
@@ -160,9 +174,12 @@ function useRows(d: Sized, ctx: ChecklistContext): ChecklistItem[] {
   return ctx.zone.useTests.flatMap((t): ChecklistItem[] => {
     if (!d.floors.some((f) => f.use === t.use)) return [];
     const key: ChecklistKey = `use-${t.use}`;
-    const isRooms = t.threshold.rooms !== undefined;
-    const value = isRooms ? (d.rooms ?? 0) : useArea(d, t.use);
-    const threshold = t.threshold.rooms ?? t.threshold.gfaM2 ?? 0;
+    const isRooms = "rooms" in t.threshold;
+    const threshold = "rooms" in t.threshold ? t.threshold.rooms : t.threshold.gfaM2;
+    if (isRooms && d.rooms === undefined) {
+      throw new Error(`checklist: a design with ${t.use} floors has no rooms count`);
+    }
+    const value = isRooms ? (d.rooms ?? NaN) : useArea(d, t.use);
     const unit = isRooms ? "rooms" : "m²";
     const base = { key, label: USE_LABEL[t.use], citations: cites([t.citation]) };
     const roadOk = ctx.roadWidthM >= t.minRoadM - EPS;
@@ -170,7 +187,9 @@ function useRows(d: Sized, ctx: ChecklistContext): ChecklistItem[] {
     if (value <= threshold + EPS) {
       const note = roadOk
         ? `At or under ${fmt(threshold)} ${unit}, so the road test does not apply.`
-        : `Capped at ${fmt(threshold)} ${unit} by ข้อ 22: the road is under ${fmt(t.minRoadM)} m${ctx.nearStation ? "" : " and no station is within 500 m"}.`;
+        : ctx.nearStation
+          ? `At or under ${fmt(threshold)} ${unit}. Above that, the road (under ${fmt(t.minRoadM)} m) would need the station within 500 m.`
+          : `Capped at ${fmt(threshold)} ${unit} by ข้อ 22: the road is under ${fmt(t.minRoadM)} m and no station is within 500 m.`;
       return [measured({ ...base, op: "≤", permitted: threshold, proposed: value, unit, note })];
     }
     if (roadOk || !ctx.nearStation) {
@@ -286,7 +305,7 @@ export function buildChecklist(d: Sized, ctx: ChecklistContext): ChecklistItem[]
   );
 
   if (high) {
-    const big = d.totalGfaM2 > ROAD_CAP_M2;
+    const big = d.totalGfaM2 > ROAD_CAP_M2 + EPS;
     items.push(
       measured({
         key: "road",
@@ -401,18 +420,28 @@ export function buildChecklist(d: Sized, ctx: ChecklistContext): ChecklistItem[]
       verdict: "checked-later",
       knownGap: true,
       note: "Known gap: the EIA trigger thresholds are not archived, so this tool cannot say whether a report is required.",
-      citations: cites([CITES.bcaS39bis6, CITES.bcaS8Fire]),
+      citations: cites([CITES.bcaS39bis6]),
     },
   );
 
+  // The solver rejected the design for a reason no measured row shows ("No room is left for
+  // offices above the podium", "No floor fits"): say so, so the checklist never reads all green.
+  if (!d.feasible && !items.some((i) => i.verdict === "fail")) {
+    items.push({
+      key: "fits",
+      label: "Fits inside the allowed space",
+      verdict: "fail",
+      gap: d.failReason ?? "The design does not fit inside the allowed space.",
+      note: "The building's uses must fit inside the setbacks, the height plane and the floor-area cap.",
+      citations: cites(
+        rule(high ? "setback-high" : "setback-low"),
+        rule("height-plane"),
+        rule("far"),
+      ),
+    });
+  }
+
   return items;
-}
-
-const ORDER: Record<Verdict, number> = { fail: 0, "to-settle": 1, pass: 2, "checked-later": 3 };
-
-/** Drawer order (DESIGN §7.6): Fail → To settle → Pass → On drawings, stable within a group. */
-export function sortChecklist(items: readonly ChecklistItem[]): ChecklistItem[] {
-  return [...items].sort((a, b) => ORDER[a.verdict] - ORDER[b.verdict]);
 }
 
 export function verdictCounts(items: readonly ChecklistItem[]): Record<Verdict, number> {
