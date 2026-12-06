@@ -1,0 +1,10 @@
+.fallback {
+  margin: var(--s-4);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--limit);
+  border-radius: var(--r-2);
+  background: var(--limit-tint);
+  color: var(--limit-text-on-tint);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}

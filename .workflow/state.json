@@ -14,8 +14,8 @@
   },
   "current_stage": "06-story-0-foundation",
   "phase_mode": "code_locked_to_ticket",
-  "active_ticket": "",
-  "active_story_title": "",
+  "active_ticket": "PK-36",
+  "active_story_title": "Story 0: Foundation & CI/CD",
   "linear_project": "https://linear.app/pk-projects/project/general-machines-assignment-313105404957",
   "stage_tickets": {
     "01a-domain-research": "PK-29",

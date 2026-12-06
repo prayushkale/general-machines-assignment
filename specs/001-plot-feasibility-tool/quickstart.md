@@ -22,7 +22,7 @@ into `CLAUDE.md` §7 then; they are listed here as the contract Story 0 must sat
 | E2E | `pnpm e2e` (Playwright against `vite preview`) | all green |
 | Data snapshot (manual, Thai IP) | `pnpm snapshot` | writes `public/data/*` + `manifest.json` |
 | Local Cloudflare preview | `pnpm preview:cf` (`wrangler dev`) | serves `dist/`; unknown path → 404 |
-| Deploy | `pnpm deploy` | **only after explicit human confirmation** (constitution) |
+| Deploy | `pnpm run deploy` (not `pnpm deploy`, which is a pnpm built-in) | **only after explicit human confirmation** (constitution); the script asks you to type DEPLOY |
 
 ## Validation scenarios
 

@@ -1,0 +1,12 @@
+// Cloudflare Workers static assets only: no Worker script (ADR-001).
+// Deploy only via `pnpm run deploy` (asks for confirmation) or the manual-approval GitHub workflow.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "buildable-bangkok",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths return a real 404; the app is one page and keeps its state in the URL fragment.
+    "not_found_handling": "none",
+  },
+}
