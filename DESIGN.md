@@ -281,6 +281,7 @@ There is no login, so there is no access-denied state (spec: no accounts).
 ## 10. 3D scene look
 - Fog colour = `--bg-stage`, starting 350 m from the plot, so the city fades into monsoon haze rather than ending at a hard edge.
 - Neighbours: `--city` walls, `--city-top` roofs, no outlines. Buildings inside the plot are hidden.
+- Zone (PK-61): the พ.5 boundary as a 1.5–2.5 px dashed `--limit` line at 70 % opacity on the ground, above the city and under the plot and envelope. The map opens framed on it; it cannot be zoomed out past or panned off screen; the camera tilts to 85°.
 - Plot: a 2 px `--limit` outline on the ground; survey-peg handles in edit mode; the road edge marked by a 4 px `--ink` dash along that edge with a "Road" tag.
 - Envelope: white at 30 % opacity, 1.5 px `--limit` edges; the sky plane gets a faint 2:1 slope tick pattern.
 - Designs: use colours, a 1 px darker line at each floor, parking floors striped, basements drawn below ground in an 8 % ink section cut when "Show basements" is on.
