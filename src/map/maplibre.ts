@@ -2,6 +2,7 @@
 // recentre, DPR ≤ 2 and context lost/restored handling. Loaded lazily after the first result (AC7).
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
+  LngLat as MapLngLat,
   LngLatBounds,
   Map as MapLibreMap,
   setWorkerUrl,
@@ -14,6 +15,7 @@ import { createDrawControl, type DrawHandlers, type DrawView } from "./draw.ts";
 import { stagePixelRatio } from "./pixelRatio.ts";
 import { syncSiteLayers, type SiteLayerData } from "./siteLayers.ts";
 import { createThreeLayer, type EnvelopeScene, type Projector } from "./threeLayer.ts";
+import { clampToZone, syncZoneOutline, ZONE_BBOX, ZONE_OUTLINE_LAYER, zoneLimits } from "./zone.ts";
 
 /** Camera moves on screen use a strong ease-in-out (PK-54 Emil pass; MapLibre defaults to CSS
  *  `ease`, which drifts at the end). Cubic in-out, close to --ease-in-out. */
@@ -109,15 +111,16 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   // also waits for tiles, so a city arriving mid-load would be dropped.)
   let styleReady = false;
   const three = createThreeLayer();
-  // Clicks with no corners yet (empty stage) need a starting view: central Bangkok.
-  const startBounds = plot.length > 0 ? boundsOf(plot) : boundsOf([[100.5408, 13.7453]]);
+  // No plot yet (the empty first load): the whole พ.5 zone, top-down (PK-61).
+  const startBounds = plot.length > 0 ? boundsOf(plot) : new LngLatBounds([...ZONE_BBOX]);
   const cameraMs = (ms: number) =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms;
   // The city is context: a failure drawing it is logged and must not stop the basemap or the
   // envelope (it runs inside MapLibre's "style.load" handler below).
   const drawSite = () => {
     try {
-      syncSiteLayers(map, site, { beforeId: three.layer.id, fadeMs: cameraMs(200) });
+      // Under the zone outline: zone lines mostly run along roads, which would hide them.
+      syncSiteLayers(map, site, { beforeId: ZONE_OUTLINE_LAYER, fadeMs: cameraMs(200) });
     } catch (error) {
       console.error(error);
     }
@@ -140,6 +143,9 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   });
   ratioWatch.observe(opts.container);
 
+  // The camera cannot zoom out past the zone or pan away from it (PK-61). The limits follow the
+  // container's shape, so they are set again on every resize.
+  const limits = zoneLimits(opts.container.clientWidth, opts.container.clientHeight);
   const map = new MapLibreMap({
     container: opts.container,
     style: BASEMAP_URL,
@@ -151,12 +157,39 @@ export function createStageMap(opts: StageMapOptions): StageMap {
           pitch: opts.initialCamera.pitch,
         }
       : { bounds: startBounds, fitBoundsOptions: { padding: 40 }, ...CAMERA[mode] }),
-    maxPitch: 70,
+    ...(limits && { minZoom: limits.minZoom, maxBounds: limits.maxBounds }),
+    transformCameraUpdate: ({ center }) => ({
+      center: new MapLngLat(...clampToZone([center.lng, center.lat])),
+    }),
+    // Near road level (PK-61). The envelope uses MapLibre's own projection matrix, whose near
+    // plane follows the camera, so it does not clip at this tilt.
+    maxPitch: 85,
     pixelRatio: ratioFor(),
     attributionControl: { compact: true },
   });
 
   const draw = createDrawControl(map, opts.draw);
+
+  map.on("resize", () => {
+    const next = zoneLimits(opts.container.clientWidth, opts.container.clientHeight);
+    if (!next) return;
+    map.setMinZoom(next.minZoom);
+    map.setMaxBounds(next.maxBounds);
+  });
+  // The camera, readable by the E2E tests (and devtools) without reaching into MapLibre.
+  const writeCamera = () => {
+    const b = map.getBounds();
+    const el = opts.container;
+    el.dataset["zoom"] = map.getZoom().toFixed(3);
+    el.dataset["minZoom"] = map.getMinZoom().toFixed(3);
+    el.dataset["pitch"] = map.getPitch().toFixed(1);
+    el.dataset["viewBounds"] = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]
+      .map((v) => v.toFixed(5))
+      .join(",");
+  };
+  writeCamera();
+  map.on("moveend", writeCamera);
+  map.on("resize", writeCamera);
 
   let basemap: "loading" | "loaded" | "fallback" = "loading";
   const fallback = () => {
@@ -183,6 +216,8 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   // layer on top.
   map.on("style.load", () => {
     if (!map.getLayer(three.layer.id)) map.addLayer(three.layer);
+    // Above the basemap and the city, under the plot outline and the envelope (PK-61).
+    syncZoneOutline(map, three.layer.id);
     // The outline and its pick lines sit under the 3D layer, so the envelope stays on top.
     draw.restyle(three.layer.id);
     styleReady = true;
