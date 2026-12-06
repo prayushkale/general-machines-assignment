@@ -6,10 +6,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useStore } from "zustand";
 import { toLocal, validatePlot } from "../domain/index.ts";
 import type { StageMap } from "../map/maplibre.ts";
+import { esriKey, type BaseLayer } from "../map/satellite.ts";
 import { parallelogramCorner } from "../state/parallelogram.ts";
 import { drawingIssues, type AppStore } from "../state/store.ts";
+import { Segmented } from "./craft/primitives.tsx";
 import { EmptyStage } from "./EmptyStage.tsx";
 import { LotFinderCard } from "./LotFinder.tsx";
+import { MapLinks } from "./MapLinks.tsx";
 import { selectedLot, type LotFinder, type LotFinderState } from "./lotFinder.ts";
 import styles from "./Stage.module.css";
 import { useShown } from "./useShown.ts";
@@ -78,6 +81,10 @@ export function Stage({
   const mode = useStore(store, (s) => s.view);
   // Neighbours Solid / Ghost / Off in 3D (PK-62), saved with the session too.
   const neighbours = useStore(store, (s) => s.neighbours);
+  // Map / Satellite (PK-65): only with an Esri key in the build. Not saved with the session.
+  const [satelliteKey] = useState(() => esriKey());
+  const [baseLayer, setBaseLayer] = useState<BaseLayer>("map");
+  const [satelliteFailed, setSatelliteFailed] = useState(false);
 
   const showRemoved = useStore(store, (s) => s.scenario.showRemoved);
   const roadWidthM = useStore(store, (s) => s.scenario.roadWidthM);
@@ -135,6 +142,11 @@ export function Stage({
             setStatus("ready");
           },
           onBasemap: setBasemap,
+          satelliteKey,
+          onSatelliteError: () => {
+            setSatelliteFailed(true);
+            setBaseLayer("map");
+          },
           draw: {
             onAddCorner: (c) => {
               store.getState().addCorner(c);
@@ -168,7 +180,7 @@ export function Stage({
       window.clearTimeout(timeout);
       created?.destroy();
     };
-  }, [store, webgl2]);
+  }, [store, webgl2, satelliteKey]);
 
   useEffect(() => {
     if (!stageMap) return;
@@ -227,6 +239,10 @@ export function Stage({
     stageMap?.setNeighbours(neighbours);
   }, [stageMap, neighbours]);
 
+  useEffect(() => {
+    stageMap?.setBaseLayer(baseLayer);
+  }, [stageMap, baseLayer]);
+
   // PK-64: the possibly vacant lots. Loaded once the map is up, highlighted when zoomed in; a
   // click on one opens the empty-lots card on it (not while drawing, where a click is a corner).
   useEffect(() => {
@@ -272,6 +288,36 @@ export function Stage({
   }, [store, stageMap]);
 
   const hidden = status === "no-webgl" || status === "load-failed";
+
+  // Map / Satellite, Esri's credit while the imagery shows (MapLibre's compact credit folds away
+  // on the first drag, and the design dock covers it on wide screens), and a status line that is
+  // always mounted, so "unavailable" is announced when it appears (PK-65 Stage 9).
+  const baseToggle =
+    satelliteKey === null ? null : (
+      <div className={styles["baseLayer"]}>
+        {!satelliteFailed && (
+          <Segmented
+            label="Base map"
+            value={baseLayer}
+            options={[
+              { value: "map", label: "Map" },
+              { value: "satellite", label: "Satellite" },
+            ]}
+            onChange={setBaseLayer}
+          />
+        )}
+        {!satelliteFailed && baseLayer === "satellite" && (
+          <p className={styles["credit"]}>Powered by Esri</p>
+        )}
+        <p
+          className={satelliteFailed ? styles["chip"] : styles["visuallyHidden"]}
+          role="status"
+          data-testid="satellite-status"
+        >
+          {satelliteFailed ? "Satellite imagery is unavailable." : ""}
+        </p>
+      </div>
+    );
   const env = shown?.envelope;
 
   // The site-data chip shares the status column with the design note (inside the overlays), or
@@ -289,6 +335,7 @@ export function Stage({
       data-envelope-area={env ? Math.round(env.insetAreaM2) : undefined}
       data-view={mode}
       data-neighbours={neighbours}
+      data-base-layer={baseLayer}
       data-plot-corners={shown ? shown.plot.ccwLocal.length : undefined}
       data-frontage-edge={shown ? shown.plot.frontageEdge : undefined}
       data-mesh-tris={env ? env.mesh.indices.length / 3 : undefined}
@@ -349,11 +396,25 @@ export function Stage({
             store.getState().setNeighbours(m);
           }}
           chip={chip}
+          baseToggle={baseToggle}
+          links={
+            origin && (
+              <MapLinks
+                origin={origin}
+                plot={shown.plot.ccwLocal}
+                frontageEdge={shown.plot.frontageEdge}
+                roadWidthM={roadWidthM ?? 0}
+              />
+            )
+          }
         />
       ) : (
         chip && (
           <div className={styles["topBar"]}>
             <div className={styles["topLeft"]}>{chip}</div>
+            {status === "ready" && baseToggle && (
+              <div className={styles["controls"]}>{baseToggle}</div>
+            )}
           </div>
         )
       )}

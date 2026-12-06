@@ -18,6 +18,7 @@ const spies = {
   setDraw: vi.fn(),
   setView: vi.fn(),
   setNeighbours: vi.fn(),
+  setBaseLayer: vi.fn(),
   setLots: vi.fn(),
   showLot: vi.fn(),
   lotClick: null as ((id: number) => void) | null,
@@ -36,6 +37,7 @@ function fakeStageMap(): StageMap {
     setSite: vi.fn(),
     setView: spies.setView,
     setNeighbours: spies.setNeighbours,
+    setBaseLayer: spies.setBaseLayer,
     setLots: spies.setLots,
     showLot: spies.showLot,
     onLotClick: (listener) => {
@@ -62,11 +64,13 @@ beforeEach(() => {
   spies.setDraw.mockReset();
   spies.setView.mockReset();
   spies.setNeighbours.mockReset();
+  spies.setBaseLayer.mockReset();
   stageMap.current = fakeStageMap();
 });
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 const ORIGIN: LngLat = [100.5408, 13.7453];
@@ -277,4 +281,109 @@ it("PK-64: the lots reach the map, and each lot chosen (Find, Next, a click) is 
   });
   expect(spies.showLot).toHaveBeenLastCalledWith(lots.features[1], expect.anything());
   expect(screen.getByRole("region", { name: "Empty lots" })).toBeTruthy();
+});
+
+it("PK-65: with no Esri key there is no Satellite toggle, and the map gets no key", async () => {
+  vi.stubEnv("VITE_ESRI_KEY", "");
+  await mount();
+  expect(screen.queryByRole("group", { name: "Base map" })).toBeNull();
+  expect(stageMap.opts?.satelliteKey).toBeNull();
+});
+
+it("PK-65: with an Esri key, Map / Satellite drives the map's base layer", async () => {
+  vi.stubEnv("VITE_ESRI_KEY", "TESTKEY");
+  await mount();
+  expect(stageMap.opts?.satelliteKey).toBe("TESTKEY");
+  const group = screen.getByRole("group", { name: "Base map" });
+  expect([...group.querySelectorAll("button")].map((b) => b.textContent)).toEqual([
+    "Map",
+    "Satellite",
+  ]);
+  expect(spies.setBaseLayer).toHaveBeenLastCalledWith("map");
+  act(() => {
+    screen.getByRole("button", { name: "Satellite" }).click();
+  });
+  expect(spies.setBaseLayer).toHaveBeenLastCalledWith("satellite");
+  expect(screen.getByRole("button", { name: "Satellite" }).getAttribute("aria-pressed")).toBe(
+    "true",
+  );
+});
+
+it("PK-65: imagery that fails to load goes back to the map and says so", async () => {
+  vi.stubEnv("VITE_ESRI_KEY", "BADKEY");
+  await mount();
+  act(() => {
+    screen.getByRole("button", { name: "Satellite" }).click();
+  });
+  act(() => {
+    stageMap.opts?.onSatelliteError();
+  });
+  expect(spies.setBaseLayer).toHaveBeenLastCalledWith("map");
+  expect(screen.queryByRole("group", { name: "Base map" })).toBeNull();
+  expect(screen.getByText("Satellite imagery is unavailable.")).toBeTruthy();
+});
+
+it("PK-65: the Satellite toggle is there before any plot, to look for empty lots", async () => {
+  vi.stubEnv("VITE_ESRI_KEY", "TESTKEY");
+  const store = createAppStore((cb) => {
+    cb();
+  });
+  render(<Stage store={store} site={{ status: "loading" }} />);
+  expect(await screen.findByRole("group", { name: "Base map" })).toBeTruthy();
+  // The link-outs need a plot to point at.
+  expect(screen.queryByRole("link", { name: /Street View/ })).toBeNull();
+});
+
+it("PK-65: Google Maps and Street View open in a new tab at the plot, with no key", async () => {
+  vi.stubEnv("VITE_ESRI_KEY", "");
+  await mount();
+  const maps = screen.getByRole("link", { name: /Google Maps/ });
+  const street = screen.getByRole("link", { name: /Street View/ });
+  expect(maps.getAttribute("href")).toMatch(
+    /^https:\/\/www\.google\.com\/maps\/@\?api=1&map_action=map&center=13\.\d+,100\.\d+&zoom=19&basemap=satellite$/,
+  );
+  expect(street.getAttribute("href")).toMatch(
+    /^https:\/\/www\.google\.com\/maps\/@\?api=1&map_action=pano&viewpoint=13\.\d+,100\.\d+&heading=\d+&pitch=0&fov=90$/,
+  );
+  for (const link of [maps, street]) {
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(link.getAttribute("href")).not.toMatch(/key=/);
+  }
+});
+
+it("PK-65 Stage 9: 'Powered by Esri' stays on screen while the imagery shows", async () => {
+  vi.stubEnv("VITE_ESRI_KEY", "TESTKEY");
+  await mount();
+  expect(screen.queryByText("Powered by Esri")).toBeNull();
+  act(() => {
+    screen.getByRole("button", { name: "Satellite" }).click();
+  });
+  expect(screen.getByText("Powered by Esri")).toBeTruthy();
+  act(() => {
+    screen.getByRole("button", { name: "Map" }).click();
+  });
+  expect(screen.queryByText("Powered by Esri")).toBeNull();
+});
+
+it("PK-65 Stage 9: the 'unavailable' message lands in a status region that was already there", async () => {
+  vi.stubEnv("VITE_ESRI_KEY", "BADKEY");
+  await mount();
+  const status = screen.getByTestId("satellite-status");
+  expect(status.getAttribute("role")).toBe("status");
+  expect(status.textContent).toBe("");
+  act(() => {
+    stageMap.opts?.onSatelliteError();
+  });
+  expect(screen.getByTestId("satellite-status")).toBe(status);
+  expect(status.textContent).toBe("Satellite imagery is unavailable.");
+});
+
+it("PK-65 Stage 9: the link-outs say they open a new tab", async () => {
+  vi.stubEnv("VITE_ESRI_KEY", "");
+  await mount();
+  expect(
+    screen.getByRole("link", { name: "Open in Google Maps (opens in a new tab)" }),
+  ).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Street View (opens in a new tab)" })).toBeTruthy();
 });

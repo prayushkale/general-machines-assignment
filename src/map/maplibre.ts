@@ -19,6 +19,7 @@ import { stagePixelRatio } from "./pixelRatio.ts";
 import {
   neighboursLook,
   readNeighboursLook,
+  setCityOverImagery,
   setNeighboursLook,
   SITE_CITY_LAYERS,
   syncSiteLayers,
@@ -26,6 +27,15 @@ import {
   type SiteLayerData,
 } from "./siteLayers.ts";
 import { lotClickOpens, syncVacantLots, VACANT_FILL_LAYER } from "./vacantLayers.ts";
+import {
+  isSatelliteError,
+  readBaseLayer,
+  SATELLITE_SOURCE,
+  satelliteHealth,
+  satellitePlacement,
+  syncSatellite,
+  type BaseLayer,
+} from "./satellite.ts";
 import { createThreeLayer, type EnvelopeScene, type Projector } from "./threeLayer.ts";
 import {
   clampToZone,
@@ -48,6 +58,8 @@ export const BASEMAP_URL = "https://tiles.openfreemap.org/styles/positron";
 const BASEMAP_TIMEOUT_MS = 8_000;
 /** Tile/source errors after the basemap loaded before the stage says the city could not load. */
 const BASEMAP_MAX_ERRORS = 3;
+/** Imagery tile errors before the stage gives up on satellite (one bad tile is not a bad key). */
+const SATELLITE_MAX_ERRORS = 3;
 
 const HAZE_STYLE: StyleSpecification = {
   version: 8,
@@ -83,6 +95,8 @@ export interface StageMap {
   setView(mode: ViewMode): void;
   /** Plan shows flat footprints; this picks how 3D shows neighbours (PK-62). */
   setNeighbours(mode: NeighboursMode): void;
+  /** The street map or Esri's satellite imagery under the city (PK-65; needs `satelliteKey`). */
+  setBaseLayer(layer: BaseLayer): void;
   recentre(): void;
   onFrame(listener: (project: Projector) => void): () => void;
   onRotate(listener: (bearing: number) => void): () => void;
@@ -113,6 +127,10 @@ export interface StageMapOptions {
   /** The context is back and the scene is drawn again. */
   onContextRestored: () => void;
   onBasemap: (status: "loaded" | "fallback") => void;
+  /** The Esri key (PK-65), or null: then there is no satellite layer at all. */
+  satelliteKey: string | null;
+  /** The imagery would not load (bad or expired key, Esri down): the map is back on screen. */
+  onSatelliteError: () => void;
   draw: DrawHandlers;
 }
 
@@ -140,6 +158,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   let carveKey: string | null = null;
   let site: SiteLayerData | null = null;
   let neighbours: NeighboursMode = "solid";
+  let baseLayer: BaseLayer = "map";
   let lots: VacantLotCollection | null = null;
   let selectedLot: number | null = null;
   let drawMode: DrawView["mode"] = "idle";
@@ -177,6 +196,20 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       intro = "error";
     }
     opts.container.dataset["zoneIntro"] = intro;
+    // The imagery's place: under the city, the zone layers and the envelope (PK-65).
+    let imagery: string;
+    try {
+      imagery = styleReady
+        ? satellitePlacement(
+            map.getStyle().layers.map((l) => l.id),
+            [...SITE_CITY_LAYERS, ZONE_INTRO_BOTTOM_LAYER, ZONE_OUTLINE_LAYER, three.layer.id],
+          )
+        : "none";
+    } catch (error) {
+      console.error(error);
+      imagery = "error";
+    }
+    opts.container.dataset["satellite"] = imagery;
   };
   const applyLook = () => {
     try {
@@ -185,6 +218,17 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       console.error(error);
     }
     writeLook();
+  };
+  // Satellite imagery (PK-65) sits under the city and the zone intro, over the basemap's own
+  // layers. Added on every style load, before the city, so the city always lands above it.
+  const drawSatellite = () => {
+    try {
+      syncSatellite(map, opts.satelliteKey, baseLayer, ZONE_INTRO_BOTTOM_LAYER);
+      setCityOverImagery(map, readBaseLayer(map) === "satellite");
+    } catch (error) {
+      console.error(error);
+    }
+    opts.container.dataset["baseLayer"] = styleReady ? readBaseLayer(map) : "map";
   };
   // The city is context: a failure drawing it is logged and must not stop the basemap or the
   // envelope (it runs inside MapLibre's "style.load" handler below).
@@ -199,6 +243,8 @@ export function createStageMap(opts: StageMapOptions): StageMap {
         fadeMs: cameraMs(200),
         look: neighboursLook(mode, neighbours),
       });
+      // A city drawn while the imagery is on fades like the one already there (PK-65).
+      setCityOverImagery(map, readBaseLayer(map) === "satellite");
     } catch (error) {
       console.error(error);
     }
@@ -320,7 +366,23 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   // any error means the haze fallback; after it loaded, repeated tile/source errors mean the
   // basemap is not coming (the city itself comes from our own files, Story 5).
   let laterErrors = 0;
+  const satellite = satelliteHealth(SATELLITE_MAX_ERRORS);
+  let satelliteLogged = 0;
+  map.on("sourcedata", (e) => {
+    if (e.sourceId === SATELLITE_SOURCE && e.tile) satellite.loaded();
+  });
   map.on("error", (e) => {
+    // The imagery is optional: its errors never count against the basemap (PK-65). A bad key
+    // fails every tile; only the first few are logged.
+    if (isSatelliteError(e)) {
+      if (++satelliteLogged <= SATELLITE_MAX_ERRORS) console.error(e.error);
+      if (satellite.error(baseLayer)) {
+        baseLayer = "map";
+        if (styleReady) drawSatellite();
+        opts.onSatelliteError();
+      }
+      return;
+    }
     console.error(e.error);
     if (basemap === "loading") fallback();
     else if (basemap === "loaded" && ++laterErrors >= BASEMAP_MAX_ERRORS) {
@@ -341,6 +403,8 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     // The outline and its pick lines sit under the 3D layer, so the envelope stays on top.
     draw.restyle(three.layer.id);
     styleReady = true;
+    // Satellite under the zone intro, before the city is drawn above it (PK-65).
+    drawSatellite();
     if (basemap === "loading") {
       basemap = "loaded";
       window.clearTimeout(timer);
@@ -423,6 +487,10 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     setNeighbours(next) {
       neighbours = next;
       if (styleReady) applyLook();
+    },
+    setBaseLayer(next) {
+      baseLayer = next;
+      if (styleReady) drawSatellite();
     },
     recentre() {
       map.fitBounds(boundsOf(plot), {

@@ -7,7 +7,9 @@ answer Thai internet addresses and are slow.
 
 - **Status:** Accepted · 2026-12-05 · Linear PK-32 · **Amended** 2026-12-06 by
   [ADR-006](006-ai-worker-for-ask-about-this-plot.md): one Worker route, `/api/ai`, runs before the
-  assets; everything else below still holds.
+  assets; everything else below still holds. **Amended** 2026-12-07 by
+  [ADR-007](007-public-referrer-locked-esri-key-for-satellite.md): one public, referrer-locked
+  browser key (Esri satellite imagery) + one server-side AI secret; no other keys.
 - **Context:** All maths is small and instant (Stage 2 §5). The official BMA GIS answers only from a
   Thai IP; Overpass took 37–48 s. Reviewers need a public link with no sign-in.
 

@@ -176,10 +176,8 @@
   outline-offset: 2px;
 }
 
+/* Last in the controls column (PK-65): it follows whatever rows show above it. */
 .north {
-  position: absolute;
-  top: calc(var(--s-4) + 48px);
-  right: var(--s-4);
   display: grid;
   justify-items: center;
   padding: var(--s-1) var(--s-2);
@@ -191,9 +189,60 @@
   font-size: var(--text-caption);
 }
 
-/* 3D: under the Neighbours row (36 px pill + the 8 px gap) as well (PK-62). */
-.north[data-low] {
-  top: calc(var(--s-4) + 48px + 44px);
+/* Map / Satellite, with Esri's credit under it while the imagery shows (PK-65). */
+.baseLayer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--s-1);
+}
+
+.credit {
+  margin: 0;
+  padding: 1px var(--s-2);
+  border-radius: var(--r-1);
+  background: var(--surface-raised);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Google Maps / Street View link-outs (PK-65): small raised text links, one row. */
+.mapLinks {
+  display: flex;
+  gap: var(--s-1);
+}
+
+.mapLinks a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 32px;
+  padding: 0 var(--s-2);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  font-size: var(--text-caption);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mapLinks a:hover {
+  text-decoration: underline;
+}
+
+.mapLinks a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
 .chip {
