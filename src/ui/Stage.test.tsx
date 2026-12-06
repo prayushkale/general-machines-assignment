@@ -117,3 +117,17 @@ it("an empty first load waits top-down; the example then shows in 3D (PK-57 AC1)
   const view = await screen.findByRole("button", { name: "3D" });
   expect(view.getAttribute("aria-pressed")).toBe("true");
 });
+
+it("the example clicked while the map is still loading shows 3D once it is ready (Stage 9)", async () => {
+  const store = createAppStore((cb) => {
+    cb();
+  });
+  render(<Stage store={store} site={{ status: "loading" }} />);
+  // Before the map chunk resolves: no store subscription yet.
+  act(() => {
+    store.getState().setPreset("ratchadamri");
+  });
+  const view = await screen.findByRole("button", { name: "3D" });
+  expect(view.getAttribute("aria-pressed")).toBe("true");
+  expect(document.querySelector("[data-status]")?.getAttribute("data-view")).toBe("3d");
+});

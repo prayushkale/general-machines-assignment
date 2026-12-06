@@ -53,6 +53,23 @@ describe("app store", () => {
     expect(s.lastValid && floorArea(s.lastValid.limits)?.permitted).toBe(64_000);
   });
 
+  it("with no plot, settings evaluate nothing: no plot errors before there is a plot (Stage 9)", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request);
+    store.getState().setBuildingType("condo");
+    store.getState().setNearStation(true);
+    frames.flush();
+    expect(store.getState().evaluation).toBeNull();
+    store.getState().setBuildingType("recommend");
+    frames.flush();
+    expect(store.getState().evaluation).toBeNull();
+    expect(store.getState().comparing).toBe(false);
+    // The kept settings apply to the next plot.
+    store.getState().setPreset("ratchadamri");
+    frames.flush();
+    expect(store.getState().evaluation?.status).toBe("ok");
+  });
+
   it("can boot on the Ratchadamri preset with its result already computed", () => {
     const store = createAppStore(manualFrames().request, "ratchadamri");
     const s = store.getState();

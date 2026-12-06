@@ -16,7 +16,7 @@
     "scripts/snapshot/**"
   ],
   "ui": true,
-  "attempts": 1,
+  "attempts": 2,
   "started": "2026-12-06T21:13:46",
   "history": [
     {

@@ -105,6 +105,19 @@ export function PlotCard({
     (drawing ? instructions.current : drawButton.current)?.focus();
   }, [drawing]);
 
+  // The example buttons (here and on the empty stage card) go away once it loads: keep keyboard
+  // focus in the card, again only when it was lost (PK-57 Stage 9).
+  const hadPreset = useRef(presetId !== null);
+  useEffect(() => {
+    const has = presetId !== null;
+    if (hadPreset.current === has) return;
+    hadPreset.current = has;
+    const active = document.activeElement;
+    if (!has || (active !== null && active !== document.body)) return;
+    // No scroll: below 768 px the rail sits under the stage, and the example is meant to be seen.
+    drawButton.current?.focus({ preventScroll: true });
+  }, [presetId]);
+
   const shapeIssues =
     evaluation?.status === "invalid"
       ? evaluation.issues.filter((i) => i.code.startsWith("PLOT_"))
@@ -190,8 +203,6 @@ export function PlotCard({
                 className={styles["secondaryButton"]}
                 onClick={() => {
                   st.setPreset(EXAMPLE_PRESET_ID);
-                  // This button goes away with the plot loaded: keep focus in the card.
-                  drawButton.current?.focus();
                 }}
               >
                 {EXAMPLE_LABEL}

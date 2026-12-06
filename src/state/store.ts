@@ -212,7 +212,7 @@ function presetPlace(
 
 const NO_PLOT = { evaluation: null, lastValid: null, lastValidInput: null } as const;
 
-/** The scenario before any plot (PK-57 AC1): the same as after "Clear plot". */
+/** The scenario before any plot (PK-57 AC1): no corners, no road width, no zone override. */
 const EMPTY_SCENARIO: Scenario = {
   plot: [],
   frontageEdge: 0,
@@ -477,6 +477,9 @@ export function createAppStore(
 
   const frame = createFrameScheduler(() => {
     const current = store.getState();
+    // No plot yet (first load, cleared, or still being drawn): nothing to evaluate. Settings
+    // changed meanwhile are kept for the next plot, without plot errors (PK-57 Stage 9).
+    if (current.scenario.plot.length === 0) return;
     if (current.scenario.buildingType === "recommend") compare(current, run, []);
     else show(evaluateScenario(current.scenario, current.zone), current);
   }, requestFrame);

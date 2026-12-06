@@ -108,6 +108,32 @@ describe("no plot yet (PK-57)", () => {
   });
 });
 
+describe("keyboard focus after the empty card's example (Stage 9)", () => {
+  it("moves to the Plot card instead of dropping to the page", () => {
+    const store = createAppStore((cb) => {
+      cb();
+    });
+    function Both() {
+      const empty = useStore(store, (s) => s.scenario.plot.length === 0);
+      return (
+        <>
+          <PlotCard store={store} search={() => Promise.resolve([])} />
+          {empty && <EmptyStage store={store} />}
+        </>
+      );
+    }
+    render(<Both />);
+    const example = within(screen.getByRole("region", { name: "No plot yet" })).getByRole(
+      "button",
+      { name: "Try the Ratchadamri example" },
+    );
+    example.focus();
+    fireEvent.click(example);
+    expect(screen.queryByRole("region", { name: "No plot yet" })).toBeNull();
+    expect(document.activeElement).toBe(card().getByRole("button", { name: "Draw a plot" }));
+  });
+});
+
 describe("zone (AC2, AC7)", () => {
   const estimate = {
     roadWidthM: 20,

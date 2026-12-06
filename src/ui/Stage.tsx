@@ -111,6 +111,9 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
             },
           },
         });
+        // The map starts top-down only with no plot (maplibre.ts); the example may have been
+        // loaded while the map chunk was still on its way (Stage 9).
+        setMode(store.getState().scenario.plot.length === 0 ? "plan" : "3d");
         setStageMap(created);
         setStatus("ready");
       })
@@ -167,7 +170,7 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
         setMode("plan");
         stageMap.setView("plan");
       }
-      // The example (from the empty card) is there to show the massing: in 3D (PK-57).
+      // The example (from the empty card, or restored by Cancel) shows the massing: in 3D (PK-57).
       if (next.presetId !== null && next.presetId !== prev.presetId) {
         setMode("3d");
         stageMap.setView("3d");
