@@ -17,6 +17,7 @@ import { createSfx, type Sfx } from "../audio/sfx.ts";
 import styles from "./App.module.css";
 import { askAi, aiEnabled, type Ask } from "./askApi.ts";
 import { AskDrawer } from "./AskDrawer.tsx";
+import { describeAi, type Describe } from "./describeApi.ts";
 import { AssumptionsLine } from "./AssumptionsLine.tsx";
 import { ChecklistDrawer } from "./ChecklistDrawer.tsx";
 import { CutList } from "./CutList.tsx";
@@ -76,6 +77,7 @@ export function App({
   onStartOver,
   aiCheck = aiEnabled,
   ask = askAi,
+  describe = describeAi,
   narrator: givenNarrator,
   sfx: givenSfx,
   missions: givenMissions,
@@ -95,6 +97,8 @@ export function App({
   aiCheck?: () => Promise<boolean>;
   /** Sends one question to /api/ai; tests pass a stand-in. */
   ask?: Ask;
+  /** "Describe it in words" (PK-71): /api/ai/parse, shown with the same key check as Ask. */
+  describe?: Describe;
   /** Speaks and captions the plot, prompts and the finished building (PK-68). */
   narrator?: Narrator;
   /** Corner click, floor thunks and the pass chime (PK-69); tests pass a stand-in. */
@@ -165,7 +169,12 @@ export function App({
             <BlurIn text="Your plot" />
           </h1>
           <Missions store={store} finder={finder} missions={missions} />
-          <PlotCard store={store} search={search} finder={finder} />
+          <PlotCard
+            store={store}
+            search={search}
+            finder={finder}
+            describe={canAsk ? describe : undefined}
+          />
           <h2 className={styles["sectionTitle"]}>
             <BlurIn text="The cuts" />
           </h2>
