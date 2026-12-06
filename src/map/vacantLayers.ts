@@ -93,3 +93,33 @@ export function syncVacantLots(
   }
   map.setFilter(VACANT_SELECTED_LAYER, selectedFilter(selectedId));
 }
+
+type Pos = readonly [number, number];
+
+function inRing(p: Pos, ring: readonly Pos[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i] ?? [0, 0];
+    const [xj, yj] = ring[j] ?? [0, 0];
+    if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+/**
+ * Whether a click on a lot should open it. Not while drawing (the click places a corner), not on
+ * a corner peg or a plot edge (they drag or pick the road edge), and not inside the plot being
+ * edited (the user is working on their plot, not looking for another).
+ */
+export function lotClickOpens(click: {
+  drawMode: "idle" | "drawing" | "editing";
+  onPeg: boolean;
+  onEdge: boolean;
+  at: Pos;
+  plot: readonly Pos[];
+}): boolean {
+  if (click.drawMode === "drawing" || click.onPeg || click.onEdge) return false;
+  return !(click.drawMode === "editing" && click.plot.length >= 3 && inRing(click.at, click.plot));
+}

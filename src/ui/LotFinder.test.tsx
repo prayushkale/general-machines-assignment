@@ -158,3 +158,48 @@ describe("Find an empty lot", () => {
     expect(screen.getByRole("button", { name: "Find an empty lot" })).toBeTruthy();
   });
 });
+
+describe("focus and state (Stage 9)", () => {
+  it("moves focus into the card on open, and back to a Find button on close", async () => {
+    await openFinder();
+    expect(document.activeElement?.textContent).toBe("Empty lots");
+    fireEvent.click(screen.getByRole("button", { name: "Use this lot as my plot" }));
+    expect(document.activeElement?.textContent).toBe("Find an empty lot");
+  });
+
+  it("announces the lot, not only its number", async () => {
+    await openFinder();
+    fireEvent.click(screen.getByRole("button", { name: "Next lot" }));
+    expect(screen.getByRole("status").textContent).toBe("Lot 2 of 3: Disused land (brownfield)");
+  });
+
+  it("closed while loading stays closed", async () => {
+    let resolve: (r: VacantLoad) => void = () => undefined;
+    const finder = createLotFinder(
+      () =>
+        new Promise<VacantLoad>((r) => {
+          resolve = r;
+        }),
+    );
+    const finding = finder.getState().find(ORIGIN);
+    finder.getState().close();
+    resolve({ status: "ok", lots: LOTS });
+    await finding;
+    expect(finder.getState().open).toBe(false);
+    expect(finder.getState().load).toBe("ok");
+  });
+
+  it("tries the load again after it failed", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const load = vi
+      .fn<() => Promise<VacantLoad>>()
+      .mockResolvedValueOnce({ status: "unavailable", reason: "offline" })
+      .mockResolvedValueOnce({ status: "ok", lots: LOTS });
+    const finder = createLotFinder(load);
+    await finder.getState().ensureLoaded();
+    expect(finder.getState().load).toBe("unavailable");
+    await finder.getState().ensureLoaded();
+    expect(finder.getState().load).toBe("ok");
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+});

@@ -8,6 +8,7 @@ import {
   VACANT_LINE_LAYER,
   VACANT_MIN_ZOOM,
   VACANT_SELECTED_LAYER,
+  lotClickOpens,
   syncVacantLots,
 } from "./vacantLayers.ts";
 
@@ -91,5 +92,38 @@ describe("syncVacantLots", () => {
     syncVacantLots(map, LOTS, null, undefined);
     expect(layers).toHaveLength(3);
     expect([...sources.values()][0]?.data).toBe(LOTS);
+  });
+});
+
+describe("lotClickOpens (Stage 9: a click meant for the plot never opens a lot)", () => {
+  const plot: [number, number][] = [
+    [0, 0],
+    [10, 0],
+    [10, 10],
+    [0, 10],
+  ];
+  const click = {
+    drawMode: "idle" as const,
+    onPeg: false,
+    onEdge: false,
+    at: [5, 5] as const,
+    plot,
+  };
+
+  it("opens the lot on a plain click", () => {
+    expect(lotClickOpens(click)).toBe(true);
+    // No plot being edited: inside its old corners does not matter.
+    expect(lotClickOpens({ ...click, plot: [] })).toBe(true);
+  });
+
+  it("not while drawing, on a peg, or on a plot edge", () => {
+    expect(lotClickOpens({ ...click, drawMode: "drawing" })).toBe(false);
+    expect(lotClickOpens({ ...click, onPeg: true })).toBe(false);
+    expect(lotClickOpens({ ...click, onEdge: true })).toBe(false);
+  });
+
+  it("not inside the plot being edited, but yes outside it", () => {
+    expect(lotClickOpens({ ...click, drawMode: "editing" })).toBe(false);
+    expect(lotClickOpens({ ...click, drawMode: "editing", at: [20, 5] })).toBe(true);
   });
 });

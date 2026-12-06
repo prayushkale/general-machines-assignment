@@ -24,6 +24,8 @@ export function FindLotButton({
     <button
       type="button"
       className={className}
+      // Where focus goes back to when the card closes and its own button is gone (Stage 9).
+      data-lot-opener=""
       onClick={() => {
         // The map centre when the camera last settled; the start view before that.
         void finder.getState().find(store.getState().camera?.center ?? START_CENTER);
@@ -43,6 +45,23 @@ export function LotFinderCard({ store, finder }: { store: AppStore; finder: LotF
   const lot = useStore(finder, selectedLot);
   const { next, previous, close } = finder.getState();
   const card = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  // Focus follows the card (DESIGN §7.6): into its heading when it opens (the button that opened
+  // it may have gone, with the "No plot yet" card), and back to a "Find an empty lot" button when
+  // it closes and the focused control went with it (×, Use this lot, Escape).
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (wasOpen.current === open) return;
+    wasOpen.current = open;
+    if (open) {
+      heading.current?.focus({ preventScroll: true });
+      return;
+    }
+    const active = document.activeElement;
+    if (active !== null && active !== document.body) return;
+    document.querySelector<HTMLElement>("[data-lot-opener]")?.focus({ preventScroll: true });
+  }, [open]);
 
   // Below 768 px the stage sits above the rail: opened from the rail's button, the card would be
   // off screen. Scroll the page (only the page: scrollIntoView would also scroll the stage's own
@@ -59,7 +78,7 @@ export function LotFinderCard({ store, finder }: { store: AppStore; finder: LotF
     window.scrollBy({ top: stageTop, behavior: reduced ? "auto" : "smooth" });
   }, [open]);
 
-  // Escape closes the card, unless something above it (a drawer) handles the key first.
+  // Escape closes the card (a drawer open over it closes on the same key; both are dismissals).
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -81,7 +100,11 @@ export function LotFinderCard({ store, finder }: { store: AppStore; finder: LotF
 
   let body: React.ReactNode;
   if (load === "unavailable") {
-    body = <p className={styles["message"]}>Empty lots could not load.</p>;
+    body = (
+      <p className={styles["message"]} role="status">
+        Empty lots could not load.
+      </p>
+    );
   } else if (load !== "ok") {
     body = (
       <p className={styles["message"]} role="status">
@@ -90,20 +113,24 @@ export function LotFinderCard({ store, finder }: { store: AppStore; finder: LotF
     );
   } else if (count === 0 || !lot) {
     body = (
-      <p className={styles["message"]}>
+      <p className={styles["message"]} role="status">
         No possibly vacant lots are mapped in OpenStreetMap for this zone.
       </p>
     );
   } else {
     const corners = lotCorners(lot);
-    const problem = lotProblem(lot);
+    const problem = corners ? null : lotProblem(lot);
     const kind = lotKindLabel(lot.properties.kind);
     const name = lot.properties.name;
     const area = corners ? plotArea(corners).m2 : null;
     body = (
       <>
-        <p className={styles["position"]} aria-live="polite">
+        <p className={styles["position"]}>
           Lot {index + 1} of {count}, nearest first
+        </p>
+        {/* Next / Previous are announced with the lot, not only its number. */}
+        <p className={styles["visuallyHidden"]} role="status">
+          Lot {index + 1} of {count}: {name ?? kind}
         </p>
         <h3 className={styles["title"]}>{name ?? kind}</h3>
         <p className={styles["meta"]}>
@@ -158,7 +185,9 @@ export function LotFinderCard({ store, finder }: { store: AppStore; finder: LotF
   return (
     <section ref={card} className={styles["card"]} role="region" aria-label="Empty lots">
       <div className={styles["head"]}>
-        <h2 className={styles["heading"]}>Empty lots</h2>
+        <h2 ref={heading} className={styles["heading"]} tabIndex={-1}>
+          Empty lots
+        </h2>
         {closeButton}
       </div>
       {body}

@@ -108,9 +108,15 @@ const ROAD_SEARCH_M = 100;
  * named road is preferred; unnamed ones count only when no named road is near. */
 const isNamed = (p: RoadProps) => p.name !== undefined || p.nameTh !== undefined;
 
-/** A road whose centreline is this close to an edge (on average along it) borders the plot: half
- * a six-lane road plus its footpath is about 15 m. */
-const ADJACENT_M = 25;
+/** Lanes assumed for a road with no lane count when comparing widths: a typical soi. */
+const UNKNOWN_LANES = 2;
+const LANE_M = 3.5;
+/** Footpath, setback and mapping slack between a road's kerb and the plot edge. */
+const KERB_TO_EDGE_M = 8;
+/** A road borders the plot when its centreline runs (on average along an edge) within half its
+ * width plus a footpath of that edge: 15 m for a 4-lane road, 11.5 m for a 2-lane soi. A wide road
+ * behind another lot is farther than that, so it never takes the frontage from the soi in front. */
+const borderingM = (lanes: number) => (lanes * LANE_M) / 2 + KERB_TO_EDGE_M;
 
 /** How closely the road runs along the plot's best-matching edge: the mean distance from the
  * edge's two ends and midpoint to the road (as `suggestFrontage` scores edges). */
@@ -156,12 +162,19 @@ export function suggestRoad(roads: RoadCollection, plot: readonly LngLat[]): Roa
   const named = nearby.filter((r) => isNamed(r.props));
   const candidates = named.length > 0 ? named : nearby;
   // A corner plot faces the widest road that borders it (PK-64, spec 002 §S10 AC2), by mapped lane
-  // count; with no lane counts, the nearest road as before.
+  // count. A road with no count is taken as a 2-lane soi, so it is never passed over for a mapped
+  // road no wider. If the widest bordering road has no count, the nearest road as before.
   const widest = candidates
-    .map((r) => ({ r, lanes: r.props.lanes ?? 0, score: edgeScore(frame.local, r.lines) }))
-    .filter((c) => c.lanes > 0 && c.score <= ADJACENT_M)
+    .map((r) => ({
+      r,
+      lanes: r.props.lanes ?? UNKNOWN_LANES,
+      score: edgeScore(frame.local, r.lines),
+    }))
+    .filter((c) => c.score <= borderingM(c.lanes))
     .sort((a, b) => b.lanes - a.lanes || a.score - b.score)[0];
-  if (widest) return { edge: suggestFrontage(frame.local, widest.r.lines), road: widest.r.props };
+  if (widest?.r.props.lanes !== undefined) {
+    return { edge: suggestFrontage(frame.local, widest.r.lines), road: widest.r.props };
+  }
   const edge = suggestFrontage(
     frame.local,
     candidates.flatMap((r) => r.lines),

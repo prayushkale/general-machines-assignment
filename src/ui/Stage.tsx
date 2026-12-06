@@ -2,7 +2,7 @@
 // map chunk (MapLibre + Three) with import() from an effect, i.e. after the rail has rendered
 // (AC7). Without WebGL2, if the chunk fails to load, or while the 3D context is lost, it shows a
 // message and the rail keeps working.
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useStore } from "zustand";
 import { toLocal, validatePlot } from "../domain/index.ts";
 import type { StageMap } from "../map/maplibre.ts";
@@ -39,10 +39,11 @@ function lotPadding() {
 
 /** Whether the empty-lots card is open; false without a finder. */
 function useFinderOpen(finder: LotFinder | undefined): boolean {
-  return useSyncExternalStore(
-    (onChange) => finder?.subscribe(onChange) ?? (() => undefined),
-    () => finder?.getState().open ?? false,
+  const subscribe = useCallback(
+    (onChange: () => void) => finder?.subscribe(onChange) ?? (() => undefined),
+    [finder],
   );
+  return useSyncExternalStore(subscribe, () => finder?.getState().open ?? false);
 }
 
 function hasWebGL2(): boolean {

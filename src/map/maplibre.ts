@@ -25,7 +25,7 @@ import {
   type NeighboursMode,
   type SiteLayerData,
 } from "./siteLayers.ts";
-import { syncVacantLots, VACANT_FILL_LAYER } from "./vacantLayers.ts";
+import { lotClickOpens, syncVacantLots, VACANT_FILL_LAYER } from "./vacantLayers.ts";
 import { createThreeLayer, type EnvelopeScene, type Projector } from "./threeLayer.ts";
 import {
   clampToZone,
@@ -143,6 +143,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   let lots: VacantLotCollection | null = null;
   let selectedLot: number | null = null;
   let drawMode: DrawView["mode"] = "idle";
+  let drawCorners: DrawView["corners"] = [];
   // Sources can be added only between a "style.load" and the next setStyle. (isStyleLoaded()
   // also waits for tiles, so a city arriving mid-load would be dropped.)
   let styleReady = false;
@@ -261,11 +262,17 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   };
   const lotListeners = new Set<(id: number) => void>();
   map.on("click", VACANT_FILL_LAYER, (e) => {
-    // A click while drawing places a corner; one on a plot edge picks the road edge.
-    if (drawMode === "drawing") return;
-    if (map.getLayer("draw-edge-hit")) {
-      if (map.queryRenderedFeatures(e.point, { layers: ["draw-edge-hit"] }).length > 0) return;
-    }
+    const target = e.originalEvent.target;
+    const opens = lotClickOpens({
+      drawMode,
+      onPeg: target instanceof Element && target.closest(".survey-peg") !== null,
+      onEdge:
+        map.getLayer("draw-edge-hit") !== undefined &&
+        map.queryRenderedFeatures(e.point, { layers: ["draw-edge-hit"] }).length > 0,
+      at: [e.lngLat.lng, e.lngLat.lat],
+      plot: drawCorners,
+    });
+    if (!opens) return;
     const id: unknown = e.features?.[0]?.properties["id"];
     if (typeof id !== "number") return;
     for (const listener of lotListeners) listener(id);
@@ -274,7 +281,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     if (drawMode !== "drawing") map.getCanvas().style.cursor = "pointer";
   });
   map.on("mouseleave", VACANT_FILL_LAYER, () => {
-    map.getCanvas().style.cursor = "";
+    map.getCanvas().style.cursor = drawMode === "drawing" ? "crosshair" : "";
   });
 
   map.on("resize", () => {
@@ -365,6 +372,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     },
     setDraw(view) {
       drawMode = view.mode;
+      drawCorners = view.corners;
       draw.set(view);
     },
     setLots(next) {

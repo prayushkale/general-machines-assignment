@@ -227,6 +227,54 @@ describe("suggestRoad", () => {
     expect(suggestRoad(r, PLOT)).toMatchObject({ edge: 0, road: { id: 2, name: "Main Road" } });
   });
 
+  it("keeps the soi in front when a wider road runs behind another lot (Stage 9)", () => {
+    const r = roads([
+      {
+        id: 1,
+        name: "Soi",
+        lanes: 2,
+        line: [
+          [-300, -25],
+          [300, -25],
+        ],
+      },
+      {
+        id: 2,
+        name: "Main Road",
+        lanes: 4,
+        line: [
+          [-300, 40],
+          [300, 40],
+        ],
+      },
+    ]);
+    // The soi is 5 m off the south edge; the 4-lane road is 20 m behind the north edge.
+    expect(suggestRoad(r, PLOT)).toMatchObject({ edge: 0, road: { id: 1 } });
+  });
+
+  it("a nearer road with no lane count is not passed over for a mapped road no wider", () => {
+    const r = roads([
+      {
+        id: 1,
+        name: "Unmapped Lanes Road",
+        line: [
+          [-300, -25],
+          [300, -25],
+        ],
+      },
+      {
+        id: 2,
+        name: "Two Lane Road",
+        lanes: 2,
+        line: [
+          [29, -300],
+          [29, 300],
+        ],
+      },
+    ]);
+    expect(suggestRoad(r, PLOT)).toMatchObject({ edge: 0, road: { id: 1 } });
+  });
+
   it("ignores roads more than 100 m away: no suggestion", () => {
     const r = roads([
       {

@@ -258,15 +258,17 @@ async function vacantStep(zones: { properties: { code: string }; geometry: Geome
 function writeAll(written: Written[], fetchedAt: string) {
   mkdirSync(OUT, { recursive: true });
   for (const w of written) writeFileSync(new URL(w.path, OUT), w.bytes);
+  // Only a missing manifest starts a new one; a broken one stops the run, so a partial run can
+  // never drop the other files' entries (Stage 9).
   let existing: Manifest["files"] = [];
+  let text: string | null = null;
   try {
-    existing = v.parse(
-      ManifestSchema,
-      JSON.parse(readFileSync(new URL("manifest.json", OUT), "utf8")),
-    ).files;
-  } catch {
-    log("  No readable manifest.json yet; writing a new one.");
+    text = readFileSync(new URL("manifest.json", OUT), "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    log("  No manifest.json yet; writing a new one.");
   }
+  if (text !== null) existing = v.parse(ManifestSchema, JSON.parse(text)).files;
   const manifest = {
     files: mergeManifest(
       existing,
