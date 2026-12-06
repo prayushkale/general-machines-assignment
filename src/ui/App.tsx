@@ -11,6 +11,7 @@ import {
 } from "../data/loaders.ts";
 import { searchPlaces, type Place } from "../data/photon.ts";
 import type { AppStore } from "../state/store.ts";
+import { createNarrator, type Narrator } from "../audio/narrator.ts";
 import styles from "./App.module.css";
 import { askAi, aiEnabled, type Ask } from "./askApi.ts";
 import { AskDrawer } from "./AskDrawer.tsx";
@@ -20,6 +21,7 @@ import { CutList } from "./CutList.tsx";
 import { DesignDock } from "./DesignDock.tsx";
 import { Disclaimer } from "./Disclaimer.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
+import { Captions, MuteButton } from "./Narration.tsx";
 import { createLotFinder } from "./lotFinder.ts";
 import { PlotCard } from "./PlotCard.tsx";
 import { RuleDrawer } from "./RuleDrawer.tsx";
@@ -28,6 +30,7 @@ import { Stage } from "./Stage.tsx";
 import { StartOver } from "./StartOver.tsx";
 import { useShown } from "./useShown.ts";
 import { usePlotAnswers } from "./usePlotAnswers.ts";
+import { useNarration } from "./useNarration.ts";
 import { useUndoKeys } from "./useUndoKeys.ts";
 import { useSite } from "./useSite.ts";
 import { BlurIn, SetSquareMark } from "./craft/primitives.tsx";
@@ -37,6 +40,15 @@ const loadCommittedSite = (signal: AbortSignal) => loadSiteData({ signal });
 const loadCommittedPlan = () => loadPlanData();
 const loadCommittedLots = () => loadVacantLots();
 const photonSearch = (query: string, signal: AbortSignal) => searchPlaces(query, { signal });
+
+/** The browser's narrator (PK-68): speech where the browser has it, captions always. It lives as
+ * long as the page (StrictMode remounts must not dispose it), so it is never disposed. */
+const browserNarrator = () =>
+  createNarrator({
+    synth: "speechSynthesis" in window ? window.speechSynthesis : null,
+    storage: localStorage,
+    gestureTarget: window,
+  });
 
 /**
  * App shell (DESIGN.md §6). The rail holds the Plot card, The Cuts and the assumptions; the
@@ -51,6 +63,7 @@ export function App({
   onStartOver,
   aiCheck = aiEnabled,
   ask = askAi,
+  narrator: givenNarrator,
 }: {
   store: AppStore;
   /** "Start over" (PK-58): also clears the saved session; without one, only the store resets. */
@@ -67,9 +80,12 @@ export function App({
   aiCheck?: () => Promise<boolean>;
   /** Sends one question to /api/ai; tests pass a stand-in. */
   ask?: Ask;
+  /** Speaks and captions the plot, prompts and the finished building (PK-68). */
+  narrator?: Narrator;
 }) {
   // "Find an empty lot" (PK-64), shared by the Plot card and the stage. Made once per mount.
   const [finder] = useState(() => createLotFinder(loadLots));
+  const [narrator] = useState(() => givenNarrator ?? browserNarrator());
   const evaluation = useStore(store, (s) => s.evaluation);
   const noPlot = useStore(store, (s) => s.scenario.plot.length === 0);
   const lastValid = useStore(store, (s) => s.lastValid);
@@ -88,6 +104,7 @@ export function App({
   const site = useSite(store, loadSite);
   usePlotAnswers(store, site, loadPlan);
   useUndoKeys(store);
+  useNarration(store, narrator);
 
   useEffect(() => {
     let live = true;
@@ -114,7 +131,10 @@ export function App({
           <SetSquareMark />
           Buildable Bangkok <span className={styles["byline"]}>· GM assignment</span>
         </p>
-        <StartOver onStartOver={onStartOver ?? store.getState().startOver} />
+        <div className={styles["actions"]}>
+          <MuteButton narrator={narrator} />
+          <StartOver onStartOver={onStartOver ?? store.getState().startOver} />
+        </div>
       </header>
 
       <aside className={styles["rail"]} aria-label="Plot and rules">
@@ -162,6 +182,7 @@ export function App({
             })}
           />
         </ErrorBoundary>
+        <Captions narrator={narrator} />
       </section>
 
       {openRow && (
