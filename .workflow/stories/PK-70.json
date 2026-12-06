@@ -2,7 +2,7 @@
   "ticket": "PK-70",
   "title": "AI: Worker /api/ai and Ask about this plot",
   "branch": "feat/pk-70-ai-ask",
-  "stage": "09-review-and-security",
+  "stage": "10-commit-pr-merge",
   "status": "in_progress",
   "port": 5174,
   "depends_on": [
@@ -31,6 +31,10 @@
     {
       "at": "2026-12-06T22:32:37",
       "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-06T22:39:24",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
     }
   ]
 }
