@@ -2,8 +2,8 @@
   "ticket": "PK-59",
   "title": "Drawing: circle corners and three points make a parallelogram",
   "branch": "feat/pk-59-draw-circles-parallelogram",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [
     "PK-57"
@@ -33,6 +33,11 @@
     {
       "at": "2026-12-06T23:03:46",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-06T23:07:52",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-06T23:07:52"
 }
