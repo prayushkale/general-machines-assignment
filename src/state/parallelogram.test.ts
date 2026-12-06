@@ -26,7 +26,7 @@ describe("parallelogramCorner", () => {
     expect(gap(d as LngLat, at(10, 20))).toBeLessThan(1e-6);
   });
 
-  it("works in metres, not degrees: far from the equator the result still closes the shape", () => {
+  it("far from the equator (60° N) opposite sides still match in metres", () => {
     // At 60° N a degree of longitude is half a degree of latitude in metres; a naive lng/lat sum
     // happens to agree for D = A + C − B, so check the side lengths are a true parallelogram's
     // (to 1 cm: each pair is measured about its own centre).

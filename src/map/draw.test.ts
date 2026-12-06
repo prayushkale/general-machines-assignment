@@ -175,6 +175,13 @@ describe("survey pegs (Stage 9 nit)", () => {
     expect(peg(0, "editing").classList.contains("survey-peg--first")).toBe(false);
   });
 
+  it("with 3 corners, corner 1 says closing completes the parallelogram (PK-59 review)", () => {
+    expect(peg(0, "drawing", 3).getAttribute("aria-label")).toBe(
+      "Corner 1, complete the parallelogram",
+    );
+    expect(peg(0, "drawing", 5).getAttribute("aria-label")).toBe("Corner 1, close the plot");
+  });
+
   it("while editing, pegs drag with the mouse and are not tab stops", () => {
     const p = peg(2, "editing");
     expect(p.getAttribute("aria-label")).toBe("Corner 3");

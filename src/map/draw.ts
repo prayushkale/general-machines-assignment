@@ -112,12 +112,18 @@ const PEG_CLASS = "survey-peg";
 /** A corner's survey peg. Only corner 1 while drawing does anything from the keyboard (it closes
  * the plot), so only it is a tab stop, drawn larger with a gentle pulse; the rest are mouse
  * handles. */
-export function peg(index: number, mode: "drawing" | "editing"): HTMLButtonElement {
+export function peg(
+  index: number,
+  mode: "drawing" | "editing",
+  /** Corners placed so far: with 3, closing completes the parallelogram (PK-59). */
+  count = 0,
+): HTMLButtonElement {
   const el = document.createElement("button");
   el.type = "button";
   const closes = mode === "drawing" && index === 0;
   el.className = closes ? `${PEG_CLASS} ${PEG_CLASS}--first` : PEG_CLASS;
-  el.setAttribute("aria-label", `Corner ${String(index + 1)}${closes ? ", close the plot" : ""}`);
+  const action = count === 3 ? ", complete the parallelogram" : ", close the plot";
+  el.setAttribute("aria-label", `Corner ${String(index + 1)}${closes ? action : ""}`);
   el.tabIndex = closes ? 0 : -1;
   return el;
 }
@@ -143,7 +149,7 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
     if (view.mode === "idle") return;
     const editing = view.mode === "editing";
     view.corners.forEach((c, i) => {
-      const el = peg(i, editing ? "editing" : "drawing");
+      const el = peg(i, editing ? "editing" : "drawing", view.corners.length);
       const m = new Marker({ element: el, draggable: editing }).setLngLat([c[0], c[1]]).addTo(map);
       if (editing) {
         // MapLibre marks no marker as being dragged; the peg grows while it is (PK-59 AC1).

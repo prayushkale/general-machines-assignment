@@ -107,7 +107,6 @@ button {
 
 /* Corner 1 while drawing: the close target. */
 .survey-peg--first {
-  position: relative;
   cursor: pointer;
 }
 
