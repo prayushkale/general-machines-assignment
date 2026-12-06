@@ -2,7 +2,7 @@
   "ticket": "PK-55",
   "title": "Bug: office-over-retail podium bigger than the office",
   "branch": "feat/pk-55-podium-office-share",
-  "stage": "07-implement-story",
+  "stage": "08-verify-and-browser",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [],
@@ -16,6 +16,10 @@
     {
       "at": "2026-12-06T21:13:40",
       "event": "start"
+    },
+    {
+      "at": "2026-12-06T21:18:28",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
     }
   ]
 }
