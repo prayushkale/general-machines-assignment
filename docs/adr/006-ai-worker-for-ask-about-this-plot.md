@@ -16,10 +16,20 @@ and the clauses behind them. With no key set, the app hides the "Ask ✦" button
   `not_found_handling: "none"`, so ADR-001's routing and real 404s are unchanged.
 - `GET /api/ai` → `{ enabled }` (is `ANTHROPIC_API_KEY` set?). The app shows **Ask ✦** only on
   `true`; the plain Vite dev server has no Worker, so it reads as off.
-- `POST /api/ai` `{ question, facts }` → `{ answer }`. Checks in order: key set (else 503), the
-  Workers Rate Limiting binding `AI_RATE_LIMITER` keyed by `CF-Connecting-IP` (10 per 60 s, per
-  Cloudflare location; else 429), question 1–500 chars and facts ≤ 16 kB (else 400). Upstream
-  failures return a plain 502 with no detail.
+- `POST /api/ai` `{ question, facts }` → `{ answer }`. Checks in order, cheapest first:
+  - The key is set (503 if not).
+  - `content-type: application/json` (415 if not). Another site's page would then need a CORS
+    preflight, which this route never grants.
+  - An `Origin` header, if sent, is this site (403 if not).
+  - The body is at most 20 kB (413 if larger).
+  - The Workers Rate Limiting bindings allow it (429 if not):
+    - `AI_RATE_LIMITER`: 10 per 60 s per visitor, keyed by `CF-Connecting-IP`. IPv6 is keyed by its
+      /64, so one connection cannot rotate addresses.
+    - `AI_GLOBAL_LIMITER`: 60 per 60 s site-wide, key `"global"`.
+    - Both count per Cloudflare location.
+  - The question is 1–500 characters, and `facts` has exactly the six keys `buildFacts` sends (400
+    if not).
+  - Upstream failures return a plain 502 with no detail.
 - Claude call (`worker/claude.ts`): `@anthropic-ai/sdk`, model `claude-sonnet-5-5`,
   `max_tokens` 2048, effort `low`, no tools, one user turn, server-side refusal fallback
   (`fallbacks: "default"`). The system prompt asks for current numbers and clause labels copied
@@ -45,5 +55,8 @@ and the clauses behind them. With no key set, the app hides the "Ask ✦" button
 
 - (+) The key stays server-side; per-visitor and per-answer cost is capped.
 - (−) There is now server code to secure and a paid API behind it (spend cap in the key guide).
-- (−) The rate limit is per Cloudflare location and per IP, so it is a brake, not a quota.
+- (−) The limits are per Cloudflare location, so they are brakes, not quotas. Inside the
+  facts' six keys a script can still write its own text, so `/api/ai` can be used as a small,
+  rate-limited Claude proxy. The Anthropic monthly spend limit is the real backstop, and the
+  key guide makes it a required step. If abuse shows up, add Turnstile (a bot check) next.
 - (−) Answers depend on Claude reading the facts well; the drawer says it is a concept check.

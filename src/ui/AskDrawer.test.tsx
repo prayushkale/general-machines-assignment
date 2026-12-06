@@ -1,5 +1,7 @@
 // PK-70: "Ask about this plot" (AC2, AC3). Claude is a stand-in; the facts are a real evaluation.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createAppStore } from "../state/store.ts";
+import { App } from "./App.tsx";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_ASSUMPTIONS,
@@ -64,6 +66,34 @@ describe("buildFacts (AC1: only the current scenario facts and cited clauses)", 
       if (c.proposed !== undefined) expect(Number.isInteger(c.proposed)).toBe(true);
   });
 
+  it("never rounds a number across its limit: the facts agree with the verdict", () => {
+    const [a, b, c] = evaluation.designs;
+    const item = a.checklist[0];
+    if (!item) throw new Error("no checklist row");
+    const nearLimits: OkEvaluation = {
+      ...evaluation,
+      designs: [
+        {
+          ...a,
+          heightM: 22.999,
+          checklist: [
+            { ...item, op: "<", permitted: 23, proposed: 22.999, unit: "m", verdict: "pass" },
+            { ...item, op: "≥", permitted: 1000, proposed: 999.6, unit: "m²", verdict: "fail" },
+            { ...item, op: "≤", permitted: 64000, proposed: 63999.9, unit: "m²", verdict: "pass" },
+          ],
+        },
+        b,
+        c,
+      ],
+    };
+    const d = buildFacts(nearLimits).designs[0];
+    expect(d?.heightM).toBe(22.9);
+    expect(d?.checklist[0]?.proposed).toBeLessThan(23);
+    expect(d?.checklist[1]?.proposed).toBeLessThan(1000);
+    // Rounding that keeps the verdict is still to the nearest whole m², as the dock shows it.
+    expect(d?.checklist[2]?.proposed).toBe(64000);
+  });
+
   it("names each rule's clauses by their label", () => {
     expect(json).toContain(citationLabel(farCitation));
   });
@@ -79,6 +109,11 @@ describe("citedClauses", () => {
     const label = citationLabel(farCitation);
     const found = citedClauses(`Floor area is capped by ${label}, see ${label}.`, evaluation);
     expect(found.map(citationLabel)).toEqual([label]);
+  });
+
+  it("does not read a longer clause number as a shorter one", () => {
+    const labels = citedClauses("Plan 2556 ข้อ 40 does not apply.", evaluation).map(citationLabel);
+    expect(labels).not.toContain("Plan 2556 ข้อ 4");
   });
 
   it("finds nothing in an answer that cites nothing", () => {
@@ -103,7 +138,7 @@ describe("askApi", () => {
       Promise.resolve(Response.json({ answer: "Seven." })),
     );
     const facts = buildFacts(evaluation);
-    expect(await askAi("FAR?", facts, f)).toEqual({ ok: true, answer: "Seven." });
+    expect(await askAi("FAR?", facts, undefined, f)).toEqual({ ok: true, answer: "Seven." });
     const init = f.mock.calls[0]?.[1];
     expect(init?.method).toBe("POST");
     expect(typeof init?.body).toBe("string");
@@ -112,12 +147,12 @@ describe("askApi", () => {
 
   it("askAi explains a rate limit and other failures in plain words", async () => {
     const facts = buildFacts(evaluation);
-    const limited = await askAi("q", facts, () =>
+    const limited = await askAi("q", facts, undefined, () =>
       Promise.resolve(Response.json({ error: "x" }, { status: 429 })),
     );
     expect(limited.ok).toBe(false);
     expect(!limited.ok && limited.error).toMatch(/wait a minute/i);
-    const down = await askAi("q", facts, () => Promise.reject(new Error("offline")));
+    const down = await askAi("q", facts, undefined, () => Promise.reject(new Error("offline")));
     expect(down.ok).toBe(false);
   });
 });
@@ -140,7 +175,11 @@ describe("Ask drawer (AC2)", () => {
       target: { value: "What caps floor area?" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
-    expect(ask).toHaveBeenCalledWith("What caps floor area?", buildFacts(evaluation));
+    expect(ask).toHaveBeenCalledWith(
+      "What caps floor area?",
+      buildFacts(evaluation),
+      expect.any(AbortSignal),
+    );
     await screen.findByText(/capped at FAR 7/);
     const cited = screen.getByRole("list", { name: /Clauses cited/ });
     const link = within(cited).getByRole("link", { name: `${label} ↗` });
@@ -157,6 +196,23 @@ describe("Ask drawer (AC2)", () => {
     fireEvent.click(first);
     expect(ask).toHaveBeenCalledTimes(1);
     await screen.findByText("Because.");
+    // The suggestion button is gone; focus goes back to the question box, not the page.
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: /question/i }));
+  });
+
+  it("cancels a pending question when the drawer closes", () => {
+    let signal: AbortSignal | undefined;
+    const ask = vi.fn((_q: string, _f: unknown, s?: AbortSignal) => {
+      signal = s;
+      return new Promise<never>(() => undefined);
+    });
+    const { unmount } = render(
+      <AskDrawer evaluation={evaluation} stale={false} ask={ask} onClose={vi.fn()} />,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: /\?$/ })[0] as HTMLElement);
+    expect(signal?.aborted).toBe(false);
+    unmount();
+    expect(signal?.aborted).toBe(true);
   });
 
   it("shows a working state, then the error in plain words", async () => {
@@ -177,9 +233,9 @@ describe("Ask drawer (AC2)", () => {
     act(() => {
       fail({ ok: false, error: "Too many questions: wait a minute and try again." });
     });
-    await waitFor(() => {
-      expect(screen.getByRole("alert").textContent).toMatch(/wait a minute/);
-    });
+    // Announced once, by the polite live region around the thread (no nested alert).
+    await screen.findByText(/wait a minute/);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("ignores an empty question", () => {
@@ -222,5 +278,31 @@ describe("Ask ✦ in the design dock (AC2, AC3)", () => {
     expect(button.textContent).toBe("Ask ✦");
     fireEvent.click(button);
     expect(onOpenAsk).toHaveBeenCalledWith(button);
+  });
+});
+
+describe("App wiring (AC3)", () => {
+  const store = () =>
+    createAppStore((cb) => {
+      cb();
+    }, "ratchadamri");
+
+  it("hides Ask ✦ when the Worker reports no key", async () => {
+    const aiCheck = vi.fn(() => Promise.resolve(false));
+    render(<App store={store()} aiCheck={aiCheck} />);
+    await waitFor(() => {
+      expect(aiCheck).toHaveBeenCalled();
+    });
+    expect(screen.queryByRole("button", { name: "Ask about this plot" })).toBeNull();
+  });
+
+  it("shows it with a key; it opens the drawer, and Close returns focus to it", async () => {
+    render(<App store={store()} aiCheck={() => Promise.resolve(true)} ask={vi.fn()} />);
+    const button = await screen.findByRole("button", { name: "Ask about this plot" });
+    fireEvent.click(button);
+    expect(screen.getByRole("dialog", { name: "Ask about this plot" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(button);
   });
 });

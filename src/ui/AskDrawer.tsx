@@ -2,7 +2,7 @@
 // question at a time goes to Claude with the current results; each answer lists the clauses it
 // quotes, linked to their source pages.
 import { useEffect, useMemo, useRef, useState, type SyntheticEvent } from "react";
-import { citationLabel, sourcePageUrl } from "../domain/index.ts";
+import { citationLabel, sourcePageUrl, type Citation } from "../domain/index.ts";
 import type { OkEvaluation } from "../state/store.ts";
 import { buildFacts, citedClauses } from "./aiFacts.ts";
 import styles from "./AskDrawer.module.css";
@@ -28,10 +28,11 @@ interface Props {
 interface Exchange {
   question: string;
   result: AskResult;
+  /** Found when the answer arrived, so its links stay put if the results change later. */
+  cited: Citation[];
 }
 
-function Answer({ text, evaluation }: { text: string; evaluation: OkEvaluation }) {
-  const cited = citedClauses(text, evaluation);
+function Answer({ text, cited }: { text: string; cited: Citation[] }) {
   return (
     <>
       {text.split(/\n{2,}/).map((p, i) => (
@@ -61,8 +62,13 @@ export function AskDrawer({ evaluation, stale, ask, onClose }: Props) {
   const [pending, setPending] = useState<string | null>(null);
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const facts = useMemo(() => buildFacts(evaluation), [evaluation]);
+  const inFlight = useRef<AbortController | null>(null);
   useEffect(() => {
     input.current?.focus();
+    // Closing the drawer cancels a question still on its way.
+    return () => {
+      inFlight.current?.abort();
+    };
   }, []);
   useDrawerKeys(panel, onClose);
 
@@ -71,9 +77,16 @@ export function AskDrawer({ evaluation, stale, ask, onClose }: Props) {
     if (!text || pending) return;
     setPending(text);
     setQuestion("");
-    const result = await ask(text, facts);
-    setExchanges((xs) => [...xs, { question: text, result }]);
+    // A clicked suggestion disappears: keep focus in the drawer, not on the page.
+    input.current?.focus();
+    const controller = new AbortController();
+    inFlight.current = controller;
+    const result = await ask(text, facts, controller.signal);
+    if (controller.signal.aborted) return;
+    const cited = result.ok ? citedClauses(result.answer, evaluation) : [];
+    setExchanges((xs) => [...xs, { question: text, result, cited }]);
     setPending(null);
+    input.current?.focus();
   }
 
   function onSubmit(e: SyntheticEvent) {
@@ -119,11 +132,10 @@ export function AskDrawer({ evaluation, stale, ask, onClose }: Props) {
             <section key={i} className={styles["exchange"]}>
               <h3 className={styles["question"]}>{x.question}</h3>
               {x.result.ok ? (
-                <Answer text={x.result.answer} evaluation={evaluation} />
+                <Answer text={x.result.answer} cited={x.cited} />
               ) : (
-                <p className={styles["error"]} role="alert">
-                  {x.result.error}
-                </p>
+                // The thread is a polite live region, so this is announced once, without an alert.
+                <p className={styles["error"]}>{x.result.error}</p>
               )}
             </section>
           ))}

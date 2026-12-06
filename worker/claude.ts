@@ -42,14 +42,17 @@ interface Reply {
 }
 
 const REFUSED = "Sorry, I can't answer that one. Try asking about this plot's rules or designs.";
+const TOO_LONG = "That needs a longer answer than I can give here. Try a narrower question.";
 
-/** The reply's text blocks joined; a refusal becomes a plain sentence. */
+/** The reply's text blocks joined; a refusal or an empty reply becomes a plain sentence, and an
+ * answer cut short by MAX_TOKENS says so. */
 export function readAnswer(reply: Reply): string {
   if (reply.stop_reason === "refusal") return REFUSED;
   const text = reply.content
     .map((b) => (b.type === "text" ? (b.text ?? "") : ""))
     .join("")
     .trim();
+  if (reply.stop_reason === "max_tokens") return text ? `${text} … (cut short)` : TOO_LONG;
   return text || REFUSED;
 }
 

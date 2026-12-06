@@ -5,7 +5,7 @@ import type { AiFacts } from "./aiFacts.ts";
 const ENDPOINT = "/api/ai";
 
 export type AskResult = { ok: true; answer: string } | { ok: false; error: string };
-export type Ask = (question: string, facts: AiFacts) => Promise<AskResult>;
+export type Ask = (question: string, facts: AiFacts, signal?: AbortSignal) => Promise<AskResult>;
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** True only when the Worker answers { enabled: true }. The plain Vite dev server has no Worker:
@@ -26,6 +26,7 @@ const FAILED = "Claude did not answer. Try again in a moment.";
 export async function askAi(
   question: string,
   facts: AiFacts,
+  signal?: AbortSignal,
   fetchFn: Fetch = fetch,
 ): Promise<AskResult> {
   try {
@@ -33,6 +34,7 @@ export async function askAi(
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ question, facts }),
+      ...(signal && { signal }),
     });
     if (res.status === 429) {
       return { ok: false, error: "Too many questions: wait a minute and try again." };
@@ -40,7 +42,8 @@ export async function askAi(
     const body = (await res.json()) as { answer?: unknown; error?: unknown };
     if (res.ok && typeof body.answer === "string") return { ok: true, answer: body.answer };
     return { ok: false, error: typeof body.error === "string" ? body.error : FAILED };
-  } catch {
+  } catch (e) {
+    if (!signal?.aborted) console.warn("Ask about this plot: request failed", e);
     return { ok: false, error: FAILED };
   }
 }
