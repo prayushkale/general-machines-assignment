@@ -2,7 +2,7 @@
   "ticket": "PK-57",
   "title": "Start empty, Ratchadamri example button, remove two presets",
   "branch": "feat/pk-57-start-empty",
-  "stage": "07-implement-story",
+  "stage": "08-verify-and-browser",
   "status": "in_progress",
   "port": 5174,
   "depends_on": [
@@ -22,6 +22,10 @@
     {
       "at": "2026-12-06T21:13:46",
       "event": "start"
+    },
+    {
+      "at": "2026-12-06T21:24:56",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
     }
   ]
 }
