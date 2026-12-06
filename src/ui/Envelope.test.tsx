@@ -138,6 +138,10 @@ function fakeStageMap(update = vi.fn()): StageMap {
     clear: vi.fn(),
     setDraw: vi.fn(),
     goTo: vi.fn(),
+    startWalk: vi.fn(),
+    holdWalk: vi.fn(),
+    exitWalk: vi.fn(),
+    onWalk: () => off,
     camera: () => ({ center: [100.54, 13.745], zoom: 16, bearing: 0, pitch: 0 }),
   };
 }

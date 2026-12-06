@@ -103,6 +103,8 @@ interface Props {
   baseToggle?: ReactNode;
   /** Google Maps / Street View link-outs (PK-65), under the controls. */
   links?: ReactNode;
+  /** The "Street level" button (PK-66), after recentre on the first row. */
+  streetLevel?: ReactNode;
 }
 
 export function StageOverlays({
@@ -119,6 +121,7 @@ export function StageOverlays({
   chip,
   baseToggle,
   links,
+  streetLevel,
 }: Props) {
   const list = useMemo(
     () => anchors(evaluation, roadName, roadWidthM, design),
@@ -256,6 +259,7 @@ export function StageOverlays({
                 </svg>
               </button>
             </Tooltip>
+            {streetLevel}
           </div>
           {mode === "3d" && (
             <div className={styles["neighbours"]}>

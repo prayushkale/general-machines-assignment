@@ -1,0 +1,113 @@
+/* Street-level walk mode (PK-66). Raised chips like the other stage controls (Stage.module.css). */
+.streetButton,
+.padButton,
+.exitButton {
+  min-height: 36px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.streetButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 0 var(--s-3);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}
+
+.streetButton[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--surface-raised);
+}
+
+.streetButton:active,
+.padButton:active,
+.exitButton:active {
+  transform: scale(0.97);
+}
+
+.streetButton:focus-visible,
+.padButton:focus-visible,
+.exitButton:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Bottom centre of the stage, over the road; above the callouts and the top bar's chips. */
+.pad {
+  position: absolute;
+  bottom: var(--s-4);
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+  transform: translateX(-50%);
+}
+
+.hint {
+  margin: 0;
+  padding: 2px var(--s-2);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}
+
+.touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .keys {
+    display: none;
+  }
+
+  .touch {
+    display: inline;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-3);
+}
+
+/* ↶ ↑ ↷ on top, ↓ under ↑. */
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-auto-rows: 44px;
+  gap: var(--s-1);
+}
+
+.padButton {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 1.25rem;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.padButton[data-control="back"] {
+  grid-column: 2;
+}
+
+.exitButton {
+  min-height: 44px;
+  padding: 0 var(--s-3);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}

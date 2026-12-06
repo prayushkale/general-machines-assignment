@@ -7,6 +7,7 @@ import { useStore } from "zustand";
 import { toLocal, validatePlot } from "../domain/index.ts";
 import type { StageMap } from "../map/maplibre.ts";
 import { esriKey, type BaseLayer } from "../map/satellite.ts";
+import { walkStart, type WalkControl } from "../map/walk.ts";
 import { parallelogramCorner } from "../state/parallelogram.ts";
 import { drawingIssues, type AppStore } from "../state/store.ts";
 import { Segmented } from "./craft/primitives.tsx";
@@ -16,6 +17,7 @@ import { MapLinks } from "./MapLinks.tsx";
 import { selectedLot, type LotFinder, type LotFinderState } from "./lotFinder.ts";
 import styles from "./Stage.module.css";
 import { useShown } from "./useShown.ts";
+import { StreetLevelButton, WalkPad } from "./WalkPad.tsx";
 import { SiteChip } from "./SiteStatus.tsx";
 import { StageOverlays } from "./StageOverlays.tsx";
 import { ZoneIntro } from "./ZoneIntro.tsx";
@@ -85,6 +87,8 @@ export function Stage({
   const [satelliteKey] = useState(() => esriKey());
   const [baseLayer, setBaseLayer] = useState<BaseLayer>("map");
   const [satelliteFailed, setSatelliteFailed] = useState(false);
+  // Street level (PK-66): the map says when it starts and ends (a new place or view ends it too).
+  const [walking, setWalking] = useState(false);
 
   const showRemoved = useStore(store, (s) => s.scenario.showRemoved);
   const roadWidthM = useStore(store, (s) => s.scenario.roadWidthM);
@@ -235,6 +239,17 @@ export function Stage({
     });
   }, [store, stageMap]);
 
+  useEffect(() => stageMap?.onWalk(setWalking), [stageMap]);
+  const holdWalk = useCallback(
+    (control: WalkControl, down: boolean) => {
+      stageMap?.holdWalk(control, down);
+    },
+    [stageMap],
+  );
+  const exitWalk = useCallback(() => {
+    stageMap?.exitWalk();
+  }, [stageMap]);
+
   useEffect(() => {
     stageMap?.setNeighbours(neighbours);
   }, [stageMap, neighbours]);
@@ -336,6 +351,7 @@ export function Stage({
       data-view={mode}
       data-neighbours={neighbours}
       data-base-layer={baseLayer}
+      data-walking={walking}
       data-plot-corners={shown ? shown.plot.ccwLocal.length : undefined}
       data-frontage-edge={shown ? shown.plot.frontageEdge : undefined}
       data-mesh-tris={env ? env.mesh.indices.length / 3 : undefined}
@@ -397,6 +413,27 @@ export function Stage({
           }}
           chip={chip}
           baseToggle={baseToggle}
+          streetLevel={
+            origin && (
+              <StreetLevelButton
+                walking={walking}
+                onClick={() => {
+                  if (walking) {
+                    stageMap.exitWalk();
+                    return;
+                  }
+                  stageMap.startWalk(
+                    walkStart(
+                      origin,
+                      shown.plot.ccwLocal,
+                      shown.plot.frontageEdge,
+                      roadWidthM ?? 0,
+                    ),
+                  );
+                }}
+              />
+            )
+          }
           links={
             origin && (
               <MapLinks
@@ -418,6 +455,7 @@ export function Stage({
           </div>
         )
       )}
+      {walking && stageMap && <WalkPad onHold={holdWalk} onExit={exitWalk} />}
     </div>
   );
 }
