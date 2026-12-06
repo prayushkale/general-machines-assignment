@@ -134,10 +134,10 @@ describe("largestPodium: drops only the floors it must (PK-55)", () => {
   const shops = (d: Sized) => d.floors.filter((f) => f.use === "retail").length;
 
   it("keeps the podium when the offices already hold", () => {
-    expect(shops(largestPodium(fake, 2))).toBe(2);
+    expect(shops(largestPodium(fake, 2, "office"))).toBe(2);
   });
   it("stops at the largest podium whose offices are at least as large", () => {
-    expect(shops(largestPodium(fake, 6))).toBe(2);
+    expect(shops(largestPodium(fake, 6, "office"))).toBe(2);
   });
   it("stops at one floor when none holds, and never solves below it", () => {
     const tried: number[] = [];
@@ -145,7 +145,7 @@ describe("largestPodium: drops only the floors it must (PK-55)", () => {
       tried.push(n);
       return { floors: [{ use: "retail", areaM2: 9000 * n }] } as unknown as Sized;
     };
-    expect(shops(largestPodium(big, 3))).toBe(1);
+    expect(shops(largestPodium(big, 3, "office"))).toBe(1);
     expect(tried).toEqual([3, 2, 1]);
   });
 });

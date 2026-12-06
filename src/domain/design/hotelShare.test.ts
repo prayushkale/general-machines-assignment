@@ -104,11 +104,12 @@ describe("hotel over retail on a 12 m road (PK-56)", () => {
     for (const d of designs(SQUARE_80, 3, 11)) {
       expect(d.feasible).toBe(true);
       expect(d.rooms).toBe(80);
-      if (d.note)
-        expect(d.note).toBe(
-          "Mostly retail on an 11 m road: over 80 hotel rooms needs a 12 m road.",
-        );
     }
+    const note = (t: string) => byType(11)[t]?.note;
+    // The slab's hotel out-sizes its shops; the other two keep one shop floor and say why.
+    expect(note("slab")).toBeUndefined();
+    for (const t of ["podium-tower", "stepped"])
+      expect(note(t)).toBe("Mostly retail on an 11 m road: over 80 hotel rooms needs a 12 m road.");
   });
 
   it("property: every plot, road 6–40 m, podium 0–6 floors and typology holds the hotel share", () => {

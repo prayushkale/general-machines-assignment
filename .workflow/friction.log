@@ -2,3 +2,4 @@
 2026-12-06 | 10-commit-pr-merge PK-55 | PK-55: vitest config silences console.log, so a quick repro script needed --silent=false to show output; worth a note in CLAUDE.md §8.
 2026-12-06 | 10-commit-pr-merge PK-57 | PK-57: a domain property test (envelope.test.ts 'larger setbacks never add area') failed once in the full unit run and could not be reproduced in 25 isolated runs; no seed was printed, so the flake cannot be replayed
 2026-12-06 | 10-commit-pr-merge PK-57 | PK-57: Testing Library's getByRole('region', {name: 'Plot'}) also matches the empty card 'No plot yet' (substring match); e2e helpers that scope to the Plot card should pass exact: true
+2026-12-06 | 10-commit-pr-merge PK-56 | pnpm e2e in a parallel story lane reused another lane's vite preview on :4173 (reuseExistingServer) which vanished mid-run: all 40 specs failed with nothing wrong in the code; rerun passed. Give each lane its own e2e port (e.g. story port + 1000).

@@ -123,14 +123,14 @@ function aRoad(m: number): string {
 }
 
 /**
- * The design with the most podium floors, from `floors` down to 1, whose `use` (offices by
- * default) is at least as large as its shops; the 1-floor design when none is. `floors` itself is
- * solved first and kept when it already holds, so a design that was fine never changes.
+ * The design with the most podium floors, from `floors` down to 1, whose `use` is at least as
+ * large as its shops; the 1-floor design when none is. `floors` itself is solved first and kept
+ * when it already holds, so a design that was fine never changes.
  */
 export function largestPodium(
   solve: (floors: number) => Sized,
   floors: number,
-  use: TowerUse = "office",
+  use: TowerUse,
 ): Sized {
   let d = solve(floors);
   for (let n = floors - 1; n >= 1 && mostlyRetail(d, use); n--) d = solve(n);
@@ -167,7 +167,7 @@ function solveOne(typology: TypologyId, env: Envelope, input: SolveInput): Sized
 function roadTestReason(d: Sized, use: TowerUse, input: SolveInput): string | undefined {
   const cap = useCaps(input.zone, input.roadWidthM, input.nearStation)[use];
   if (cap === undefined) return undefined;
-  const road = `needs a ${cap.minRoadM.toLocaleString("en-US")} m road`;
+  const road = `needs ${aRoad(cap.minRoadM)}`;
   if (cap.maxRooms !== undefined && (d.rooms ?? 0) >= cap.maxRooms)
     return `over ${cap.maxRooms.toLocaleString("en-US")} ${TOWER_LABEL[use]} ${road}`;
   if (cap.maxGfaM2 !== undefined && useM2(d, use) >= cap.maxGfaM2 - 1)
