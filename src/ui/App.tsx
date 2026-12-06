@@ -13,6 +13,7 @@ import { searchPlaces, type Place } from "../data/photon.ts";
 import { browserStorage } from "../state/session.ts";
 import type { AppStore } from "../state/store.ts";
 import { createNarrator, type Narrator } from "../audio/narrator.ts";
+import { createSfx, type Sfx } from "../audio/sfx.ts";
 import styles from "./App.module.css";
 import { askAi, aiEnabled, type Ask } from "./askApi.ts";
 import { AskDrawer } from "./AskDrawer.tsx";
@@ -22,6 +23,9 @@ import { CutList } from "./CutList.tsx";
 import { DesignDock } from "./DesignDock.tsx";
 import { Disclaimer } from "./Disclaimer.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
+import { Juice } from "./Juice.tsx";
+import { createMissions, type Missions as MissionsStore } from "./missions.ts";
+import { Missions } from "./Missions.tsx";
 import { Captions, MuteButton } from "./Narration.tsx";
 import { createLotFinder } from "./lotFinder.ts";
 import { PlotCard } from "./PlotCard.tsx";
@@ -52,6 +56,13 @@ const browserNarrator = () =>
     gestureTarget: window,
   });
 
+/** Sound effects (PK-69) share narration's mute: one Mute button silences both. */
+const browserSfx = (narrator: Narrator) =>
+  createSfx({
+    AudioContext: "AudioContext" in window ? window.AudioContext : undefined,
+    muted: () => narrator.get().muted,
+  });
+
 /**
  * App shell (DESIGN.md §6). The rail holds the Plot card, The Cuts and the assumptions; the
  * stage loads the map chunk after the rail has rendered (results first, SC-007).
@@ -66,6 +77,8 @@ export function App({
   aiCheck = aiEnabled,
   ask = askAi,
   narrator: givenNarrator,
+  sfx: givenSfx,
+  missions: givenMissions,
 }: {
   store: AppStore;
   /** "Start over" (PK-58): also clears the saved session; without one, only the store resets. */
@@ -84,10 +97,16 @@ export function App({
   ask?: Ask;
   /** Speaks and captions the plot, prompts and the finished building (PK-68). */
   narrator?: Narrator;
+  /** Corner click, floor thunks and the pass chime (PK-69); tests pass a stand-in. */
+  sfx?: Sfx;
+  /** The first-use steps (PK-69), saved in localStorage; tests pass their own. */
+  missions?: MissionsStore;
 }) {
   // "Find an empty lot" (PK-64), shared by the Plot card and the stage. Made once per mount.
   const [finder] = useState(() => createLotFinder(loadLots));
   const [narrator] = useState(() => givenNarrator ?? browserNarrator());
+  const [sfx] = useState(() => givenSfx ?? browserSfx(narrator));
+  const [missions] = useState(() => givenMissions ?? createMissions(browserStorage()));
   const stageSection = useRef<HTMLElement>(null);
   const evaluation = useStore(store, (s) => s.evaluation);
   const noPlot = useStore(store, (s) => s.scenario.plot.length === 0);
@@ -145,6 +164,7 @@ export function App({
           <h1 className={styles["title"]}>
             <BlurIn text="Your plot" />
           </h1>
+          <Missions store={store} finder={finder} missions={missions} />
           <PlotCard store={store} search={search} finder={finder} />
           <h2 className={styles["sectionTitle"]}>
             <BlurIn text="The cuts" />
@@ -187,6 +207,7 @@ export function App({
         </ErrorBoundary>
       </section>
       <Captions narrator={narrator} stage={stageSection} />
+      <Juice store={store} sfx={sfx} />
 
       {openRow && (
         <ErrorBoundary panel="Rule drawer">
