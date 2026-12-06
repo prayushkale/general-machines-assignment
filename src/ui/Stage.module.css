@@ -7,6 +7,14 @@
   background: var(--bg-stage);
 }
 
+/* Below 768 px the stage section grows with the dock list under it (DESIGN.md §6). */
+@media (width < 768px) {
+  .stage {
+    position: relative;
+    height: 52svh;
+  }
+}
+
 /* Two classes: MapLibre's own CSS (loaded later with the map chunk) sets
    .maplibregl-map { position: relative }, which would otherwise win and collapse the height. */
 .stage > .map {

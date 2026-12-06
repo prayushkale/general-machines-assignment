@@ -59,6 +59,21 @@ test.describe("three concept designs", () => {
     await expect(label).toHaveText(new RegExp(`^${floors ?? "?"} floors · \\d+ m$`));
   });
 
+  // Stage 8 defect D5: below 768 px the stacked dock sat over the 52svh stage, hiding the
+  // massing and the Plan|3D control. DESIGN §6: stage, then the dock as a vertical list.
+  test("375 px: the dock is a list below the 3D view, not over it", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-status", "ready");
+    const view = await stage(page).locator("[data-status]").boundingBox();
+    const list = await dock(page).boundingBox();
+    if (!view || !list) throw new Error("view or dock has no box");
+    expect(list.y).toBeGreaterThanOrEqual(view.y + view.height - 1);
+    await expect(stage(page).getByRole("group", { name: "View" })).toBeInViewport();
+    const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(scrollWidth).toBeLessThanOrEqual(375);
+  });
+
   test("AC6: on the small preset a failing design stays listed with its reason", async ({
     page,
   }) => {

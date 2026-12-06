@@ -184,8 +184,13 @@
   }
 }
 
-/* DESIGN §6: below 768 px the dock becomes a vertical list. */
+/* DESIGN §6: below 768 px the dock becomes a vertical list under the 3D view, not over it. */
 @media (width < 768px) {
+  .dock {
+    position: static;
+    margin: var(--s-3);
+  }
+
   .row {
     flex-direction: column;
   }
