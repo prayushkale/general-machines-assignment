@@ -1,0 +1,24 @@
+{
+  "ticket": "PK-68",
+  "title": "Narration with captions and mute",
+  "branch": "feat/pk-68-narration",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5173,
+  "depends_on": [
+    "PK-67"
+  ],
+  "touches": [
+    "src/audio/**",
+    "src/ui/**"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T02:42:18",
+  "history": [
+    {
+      "at": "2026-12-07T02:42:18",
+      "event": "start"
+    }
+  ]
+}
