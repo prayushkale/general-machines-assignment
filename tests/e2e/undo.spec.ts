@@ -94,6 +94,10 @@ test.describe("undo / redo the plot shape (PK-60)", () => {
     const area = card.getByText(/^[\d,]+ m²$/);
     await expect(area).toBeVisible();
     const before = await area.textContent();
+    // The road width gives the drawn plot its first result: its build plays (PK-67) and the
+    // camera eases to 3D. Grab a peg once it has landed and the camera is still.
+    await expect(stageState(page)).toHaveAttribute("data-build", "ready");
+    await expect(stageState(page)).toHaveAttribute("data-camera-idle", "true");
 
     // A drag is one step: undo puts the peg and the area back.
     const peg = stage(page).getByRole("button", { name: "Corner 3" });

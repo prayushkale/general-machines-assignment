@@ -548,10 +548,14 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     buildCamera = { ...fit, bearing, pitch };
     map.easeTo({ ...buildCamera, duration: cameraMs(BUILD_MS), easing: easeOut });
   };
-  /** Any click, drag, wheel or key while the build plays lands it at once (AC3). */
-  const skipBuild = () => {
+  /** Any click, drag, wheel or key while the build plays lands it at once (AC3). A key also
+   *  lands the camera; a pointer stops it where it is, so what was grabbed stays under it. */
+  const skipBuild = (e: Event) => {
     const playing = three.skip();
-    if (playing && buildCamera) map.jumpTo(buildCamera);
+    if (playing && buildCamera) {
+      if (e.type === "keydown") map.jumpTo(buildCamera);
+      else map.stop();
+    }
     buildCamera = null;
   };
   window.addEventListener("pointerdown", skipBuild, true);
