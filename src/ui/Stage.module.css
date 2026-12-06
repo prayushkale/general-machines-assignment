@@ -440,25 +440,26 @@
   transform: translate(-50%, -50%);
 }
 
-/* With the "No plot yet" card in the centre, the label sits in the upper part of the stage. */
-.zoneLabel[data-above-card] {
+/* No confirmed plot (the "No plot yet" card, or corners being placed): the upper part. */
+.zoneLabel[data-at-top] {
   top: 18%;
 }
 
-/* The short phone stage (52svh): with the card, a compact label pinned to the top edge. */
-@media (width < 768px) {
-  .zoneLabel[data-above-card] {
+/* The short single-column stage (52svh below 1024 px, App.module.css): a compact label pinned
+   to the top edge, so it is neither clipped nor under the card. */
+@media (width < 1024px) {
+  .zoneLabel[data-at-top] {
     top: var(--s-2);
     gap: 0;
     padding: var(--s-2) var(--s-3);
     transform: translateX(-50%);
   }
 
-  .zoneLabel[data-above-card] .zoneName {
+  .zoneLabel[data-at-top] .zoneName {
     font-size: var(--text-h1);
   }
 
-  .zoneLabel[data-above-card] .zonePlace {
+  .zoneLabel[data-at-top] .zonePlace {
     font-size: var(--text-caption);
   }
 }

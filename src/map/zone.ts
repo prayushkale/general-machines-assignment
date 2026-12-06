@@ -3,7 +3,7 @@
 // `public/data/zones-2556.geojson` into `zone-p5.json` (≈ 7 kB gzipped), so the outline and the
 // limits are ready with the map, without the 2.9 MB city-wide zone map. `zone.test.ts` fails
 // if the two ever drift apart.
-import type { Map as MapLibreMap } from "maplibre-gl";
+import type { ExpressionSpecification, Map as MapLibreMap } from "maplibre-gl";
 import zoneP5 from "./zone-p5.json";
 import { ZONE_INTRO_FULL_ZOOM, ZONE_INTRO_GONE_ZOOM } from "./zoneIntro.ts";
 
@@ -111,8 +111,8 @@ export function syncZoneOutline(map: MapLibreMap, beforeId: string | undefined):
 }
 
 // PK-63 (spec 002 §S9): the zone intro. Zoomed out, the zone is tinted and the rest of the city
-// dimmed (the label is `ui/ZoneIntro.tsx`); both fade out with the zoom, leaving the outline.
-export { ZONE_INTRO_FULL_ZOOM, ZONE_INTRO_GONE_ZOOM, zoneIntroOpacity } from "./zoneIntro.ts";
+// dimmed (the label is `ui/ZoneIntro.tsx`); both fade out with the zoom (`zoneIntro.ts`),
+// leaving the outline.
 
 /**
  * Everything but the zone: a world-sized ring with the พ.5 polygons cut out as holes. MapLibre
@@ -160,16 +160,37 @@ export const ZONE_DIM_LAYER = "zone-p5-dim";
 export const ZONE_TINT_LAYER = "zone-p5-tint";
 
 /** A fill opacity of `full` at zoom ≤ 14, fading linearly to 0 at zoom 15. */
-const fading = (full: number) =>
-  ["interpolate", ["linear"], ["zoom"], ZONE_INTRO_FULL_ZOOM, full, ZONE_INTRO_GONE_ZOOM, 0] as [
-    "interpolate",
-    ["linear"],
-    ["zoom"],
-    number,
-    number,
-    number,
-    number,
-  ];
+const fading = (full: number): ExpressionSpecification => [
+  "interpolate",
+  ["linear"],
+  ["zoom"],
+  ZONE_INTRO_FULL_ZOOM,
+  full,
+  ZONE_INTRO_GONE_ZOOM,
+  0,
+];
+
+/** Insert anything the intro must cover (the city) before this layer: the lower of its two fills. */
+export const ZONE_INTRO_BOTTOM_LAYER = ZONE_DIM_LAYER;
+
+/**
+ * Where the intro sits in the map's layer stack (`layerIds`, bottom first), for the E2E tests:
+ * "over-city" when its fills lie above every `cityIds` layer on the map and under the outline,
+ * "under-city" otherwise, and "none" before the fills exist.
+ */
+export function zoneIntroPlacement(
+  layerIds: readonly string[],
+  cityIds: readonly string[],
+): "over-city" | "under-city" | "none" {
+  const dim = layerIds.indexOf(ZONE_DIM_LAYER);
+  const tint = layerIds.indexOf(ZONE_TINT_LAYER);
+  if (dim < 0 || tint < 0) return "none";
+  const outline = layerIds.indexOf(ZONE_OUTLINE_LAYER);
+  const city = Math.max(-1, ...cityIds.map((id) => layerIds.indexOf(id)));
+  const bottom = Math.min(dim, tint);
+  const top = Math.max(dim, tint);
+  return city < bottom && (outline < 0 || top < outline) ? "over-city" : "under-city";
+}
 
 /**
  * Draw the zone intro fills: the city outside dimmed with soot (`--ink`) and the zone washed in
@@ -177,6 +198,7 @@ const fading = (full: number) =>
  * Safe to call after every style load; `beforeId` keeps both under the zone outline.
  */
 export function syncZoneIntro(map: MapLibreMap, beforeId: string | undefined): void {
+  // Shared with the outline; added here too so the intro does not depend on call order.
   if (!map.getSource(SOURCE)) map.addSource(SOURCE, { type: "geojson", data: ZONE_OUTLINE });
   if (!map.getSource(DIM_SOURCE)) {
     map.addSource(DIM_SOURCE, { type: "geojson", data: ZONE_DIM_MASK });

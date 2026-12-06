@@ -16,6 +16,9 @@ const FOOTPRINTS = "site-footprints";
 const OUTLINES = "site-outlines";
 const ROADS = "site-roads";
 const ROAD_NAMES = "site-road-names";
+/** The city's layers on and above the ground, without the road names (those stay readable on
+ * top). The zone intro's dim and tint must cover them (PK-63). */
+export const SITE_CITY_LAYERS: readonly string[] = [ROADS, FOOTPRINTS, OUTLINES, BUILDINGS];
 /** DESIGN §3 `--city` (walls). MapLibre's lighting already lifts the roofs toward `--city-top`. */
 const CITY = "#D5DAD8";
 /** See-through neighbours, so tall buildings in front never hide the envelope (user decision,

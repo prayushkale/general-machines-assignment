@@ -266,7 +266,9 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
         </div>
       )}
       {/* The zone's name while zoomed out (PK-63). */}
-      {status === "ready" && stageMap && <ZoneIntro stageMap={stageMap} aboveCard={empty} />}
+      {status === "ready" && stageMap && (
+        <ZoneIntro stageMap={stageMap} atTop={corners.length === 0 || draw.mode !== "idle"} />
+      )}
       {/* Not over a "could not load" message: the Plot card offers the same choices. */}
       {empty && (status === "loading" || status === "ready") && <EmptyStage store={store} />}
       {status === "ready" && stageMap && shown ? (

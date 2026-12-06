@@ -17,6 +17,7 @@ import {
   neighboursLook,
   readNeighboursLook,
   setNeighboursLook,
+  SITE_CITY_LAYERS,
   syncSiteLayers,
   type NeighboursMode,
   type SiteLayerData,
@@ -27,7 +28,9 @@ import {
   syncZoneIntro,
   syncZoneOutline,
   ZONE_BBOX,
+  ZONE_INTRO_BOTTOM_LAYER,
   ZONE_OUTLINE_LAYER,
+  zoneIntroPlacement,
   zoneLimits,
 } from "./zone.ts";
 
@@ -145,6 +148,20 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       look = "error";
     }
     opts.container.dataset["neighboursLook"] = look;
+    // The zone intro's place in the layer stack (PK-63), for the same tests.
+    let intro: string;
+    try {
+      intro = styleReady
+        ? zoneIntroPlacement(
+            map.getStyle().layers.map((l) => l.id),
+            SITE_CITY_LAYERS,
+          )
+        : "none";
+    } catch (error) {
+      console.error(error);
+      intro = "error";
+    }
+    opts.container.dataset["zoneIntro"] = intro;
   };
   const applyLook = () => {
     try {
@@ -158,10 +175,11 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   // envelope (it runs inside MapLibre's "style.load" handler below).
   const drawSite = () => {
     try {
-      // Under the zone outline: zone lines mostly run along roads, which would hide them. The
-      // road names stay above it, so the dashed line never runs through them.
+      // Under the zone outline: zone lines mostly run along roads, which would hide them. And
+      // under the zone intro (PK-63), whose dim and tint must cover the city. The road names stay
+      // above both, so the dashed line never runs through them and they stay readable.
       syncSiteLayers(map, site, {
-        beforeId: ZONE_OUTLINE_LAYER,
+        beforeId: ZONE_INTRO_BOTTOM_LAYER,
         labelBeforeId: three.layer.id,
         fadeMs: cameraMs(200),
         look: neighboursLook(mode, neighbours),

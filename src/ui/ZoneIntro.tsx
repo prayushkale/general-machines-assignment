@@ -16,13 +16,17 @@ const step = (opacity: number) => Math.round(opacity * 50) / 50;
 
 export function ZoneIntro({
   stageMap,
-  aboveCard = false,
+  atTop = false,
 }: {
   stageMap: StageMap;
-  /** The "No plot yet" card holds the centre: sit above it instead. */
-  aboveCard?: boolean;
+  /**
+   * No confirmed plot yet: the centre belongs to the "No plot yet" card or to the corners being
+   * placed, so the label sits towards the top instead.
+   */
+  atTop?: boolean;
 }) {
-  const [opacity, setOpacity] = useState(1);
+  // From the map's zoom at once: a restored session opens zoomed in, with no intro to flash.
+  const [opacity, setOpacity] = useState(() => step(zoneIntroOpacity(stageMap.camera().zoom)));
   useEffect(
     () =>
       stageMap.onZoom((zoom) => {
@@ -33,7 +37,7 @@ export function ZoneIntro({
   return (
     <p
       className={styles["zoneLabel"]}
-      data-above-card={aboveCard || undefined}
+      data-at-top={atTop || undefined}
       style={{ opacity }}
       aria-hidden={opacity === 0 || undefined}
     >

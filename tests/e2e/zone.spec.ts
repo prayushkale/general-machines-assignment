@@ -196,6 +196,37 @@ test.describe("PK-63 zone intro", () => {
     await expect(label).toHaveCSS("pointer-events", "none");
   });
 
+  test("AC1: the dim and tint lie over the city (so it is dimmed too), under the outline", async ({
+    page,
+  }) => {
+    // The city loads on the empty first load too; wait until its layers are on the map.
+    await expect(mapEl(page)).not.toHaveAttribute("data-neighbours-look", "none");
+    await expect(mapEl(page)).toHaveAttribute("data-zone-intro", "over-city");
+  });
+
+  test("the label stays at the top while a plot is being drawn, clear of the corners", async ({
+    page,
+  }) => {
+    const label = stage(page).getByText("พ.5 Commercial", { exact: true }).locator("..");
+    await page
+      .getByRole("region", { name: "No plot yet" })
+      .getByRole("button", { name: "Draw a plot" })
+      .click();
+    await expect(page.getByRole("region", { name: "No plot yet" })).toHaveCount(0);
+    await expect(label).toHaveAttribute("data-at-top", "true");
+    await expect(label).toHaveCSS("opacity", "1");
+    // The label's centre stays in the top third of the stage, clear of the middle where the
+    // corners go (centred, it would sit at one half).
+    await expect
+      .poll(async () => {
+        const s = await stage(page).boundingBox();
+        const l = await label.boundingBox();
+        if (!s || !l) return NaN;
+        return (l.y + l.height / 2 - s.y) / s.height;
+      })
+      .toBeLessThan(1 / 3);
+  });
+
   test("AC2: zooming in fades the label out; zooming back out brings it back", async ({ page }) => {
     const label = stage(page).getByText("พ.5 Commercial", { exact: true }).locator("..");
     const { x, y } = await canvasPoint(page);

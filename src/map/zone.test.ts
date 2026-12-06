@@ -8,14 +8,14 @@ import {
   ZONE_BBOX,
   ZONE_DIM_LAYER,
   ZONE_DIM_MASK,
-  ZONE_INTRO_FULL_ZOOM,
-  ZONE_INTRO_GONE_ZOOM,
+  ZONE_INTRO_BOTTOM_LAYER,
   ZONE_OUTLINE,
   ZONE_OUTLINE_LAYER,
   ZONE_TINT_LAYER,
-  zoneIntroOpacity,
+  zoneIntroPlacement,
   zoneLimits,
 } from "./zone.ts";
+import { ZONE_INTRO_FULL_ZOOM, ZONE_INTRO_GONE_ZOOM, zoneIntroOpacity } from "./zoneIntro.ts";
 
 // PK-61 (spec 002 §S7): the พ.5 outline, the zoom-out and pan limits, and the framing.
 
@@ -258,5 +258,45 @@ describe("syncZoneIntro", () => {
     syncZoneIntro(asMap, undefined);
     expect(map.addSource).toHaveBeenCalledTimes(2);
     expect(map.addLayer).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("zoneIntroPlacement", () => {
+  const city = ["site-roads", "site-footprints", "site-buildings"];
+
+  it("AC1: the city added before ZONE_INTRO_BOTTOM_LAYER lies under both fills", () => {
+    const layers: string[] = ["basemap", "envelope"];
+    const insert = (id: string, beforeId?: string) => {
+      const at = beforeId ? layers.indexOf(beforeId) : -1;
+      layers.splice(at < 0 ? layers.length : at, 0, id);
+    };
+    const map = {
+      getSource: () => undefined,
+      addSource: () => undefined,
+      getLayer: (id: string) => (layers.includes(id) ? {} : undefined),
+      addLayer: (spec: { id: string }, beforeId?: string) => {
+        insert(spec.id, beforeId);
+      },
+    };
+    const asMap = map as unknown as MapLibreMap;
+    // The style.load order in maplibre.ts: envelope, outline, intro, then the city.
+    syncZoneOutline(asMap, "envelope");
+    syncZoneIntro(asMap, ZONE_OUTLINE_LAYER);
+    for (const id of city) insert(id, ZONE_INTRO_BOTTOM_LAYER);
+    expect(zoneIntroPlacement(layers, city)).toBe("over-city");
+  });
+
+  it("reports a city drawn over the fills, and fills not there yet", () => {
+    const fills = [ZONE_DIM_LAYER, ZONE_TINT_LAYER];
+    expect(zoneIntroPlacement(["basemap", ...fills, ...city, ZONE_OUTLINE_LAYER], city)).toBe(
+      "under-city",
+    );
+    expect(zoneIntroPlacement(["basemap", ...city, ZONE_OUTLINE_LAYER, ...fills], city)).toBe(
+      "under-city",
+    );
+    expect(zoneIntroPlacement(["basemap", ...city, ...fills, ZONE_OUTLINE_LAYER], city)).toBe(
+      "over-city",
+    );
+    expect(zoneIntroPlacement(["basemap", ...city, ZONE_OUTLINE_LAYER], city)).toBe("none");
   });
 });
