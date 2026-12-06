@@ -115,6 +115,19 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The typeable road width (Stage 9 nit): a plain number field sized like the old readout. */
+.widthInput {
+  width: 4.5rem;
+  height: var(--hit-min);
+  padding: 0 var(--s-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+}
+
 .required {
   color: var(--limit-text-on-tint);
   outline: 2px solid var(--limit);
@@ -137,11 +150,17 @@
   list-style: none;
 }
 
-.skeleton {
+.skeleton,
+.ghost {
   height: 4.5rem;
   border-radius: var(--r-1);
   background: var(--line);
   opacity: 0.5;
+}
+
+/* DESIGN §8 Cut List Empty: 5 ghost rows at 40 % opacity under the prompt. */
+.ghost {
+  opacity: 0.4;
 }
 
 .row {
@@ -342,8 +361,10 @@
 }
 
 /* DESIGN §8 Cut List Error "Out of date": 6 px diagonal ink-3 stripe band. */
+/* The Result line is sticky over the scrolling rail: fade its contents, not its background
+   (Stage 8 defect D2), or the rows scrolling under it show through. */
 .stale .cuts,
-.stale .result {
+.stale .result > * {
   opacity: 0.6;
 }
 
@@ -499,4 +520,105 @@
 
 .missing {
   color: var(--settle-text-on-tint);
+}
+
+/* Story 6: draw controls, plot errors, zone notices and place search (DESIGN §7.2, §8). */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.primaryButton,
+.secondaryButton {
+  min-height: var(--hit-min);
+  padding: 0 var(--s-3);
+  border-radius: var(--r-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.primaryButton {
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.secondaryButton {
+  border: 1px solid var(--ink);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+.primaryButton:disabled,
+.secondaryButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.primaryButton:focus-visible,
+.secondaryButton:focus-visible,
+.place[aria-selected="true"] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.hint {
+  display: block;
+  color: var(--limit-text-on-tint);
+}
+
+/* Crossing edges, too few corners: in place, on the red wash (DESIGN §8 Plot card Error). */
+.fieldError {
+  margin-bottom: var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border-left: 3px solid var(--limit);
+  border-radius: var(--r-1);
+  background: var(--limit-tint);
+  color: var(--limit-text-on-tint);
+}
+
+.fieldError p {
+  margin: 0;
+}
+
+/* Zone what-if and outside Bangkok: results still show, clearly labelled. */
+.notice {
+  margin: 0 0 var(--s-3);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-1);
+  background: var(--settle-tint);
+  color: var(--settle-text-on-tint);
+}
+
+.places {
+  margin: var(--s-1) 0 0;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  background: var(--surface-raised);
+  list-style: none;
+}
+
+.place {
+  min-height: var(--hit-min);
+  padding: var(--s-2) var(--s-3);
+  cursor: pointer;
+}
+
+.place:hover {
+  background: var(--surface);
+}
+
+/* DESIGN §6: phones get a note that drawing needs a mouse; hidden from 768 px up. */
+.mobileNote {
+  display: none;
+}
+
+@media (width < 768px) {
+  .mobileNote {
+    display: block;
+    margin-bottom: var(--s-2);
+    color: var(--ink-2);
+  }
 }

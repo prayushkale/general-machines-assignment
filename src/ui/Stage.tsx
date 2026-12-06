@@ -4,10 +4,10 @@
 // message and the rail keeps working.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
-import { toLocal } from "../domain/index.ts";
+import { toLocal, validatePlot } from "../domain/index.ts";
 import type { StageMap, ViewMode } from "../map/maplibre.ts";
-import { PRESETS } from "../state/presets.ts";
 import type { AppStore } from "../state/store.ts";
+import { EmptyStage } from "./EmptyStage.tsx";
 import styles from "./Stage.module.css";
 import { useShown } from "./useShown.ts";
 import { SiteChip } from "./SiteStatus.tsx";
@@ -51,7 +51,20 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
   const { design, shown, lowRiseByChoice } = useShown(store);
   const input = useStore(store, (s) => s.lastValidInput);
   const origin = useMemo(() => (input ? toLocal(input.plot).origin : null), [input]);
-  const roadName = PRESETS.find((p) => p.id === input?.presetId)?.roadName ?? "Road";
+  const roadName = input?.roadName ?? "Road";
+  const draw = useStore(store, (s) => s.draw);
+  const corners = useStore(store, (s) => s.scenario.plot);
+  const frontageEdge = useStore(store, (s) => s.scenario.frontageEdge);
+  // Crossing edges are drawn red (AC4): from the evaluation once confirmed, and from the corners
+  // themselves while they are still being placed (no evaluation exists yet).
+  const invalid = useStore(store, (s) =>
+    s.draw.mode === "drawing"
+      ? s.draw.corners.length >= 3 &&
+        validatePlot(s.draw.corners).some((i) => i.code === "PLOT_SELF_INTERSECTS")
+      : s.evaluation?.status === "invalid" &&
+        s.evaluation.issues.some((i) => i.code === "PLOT_SELF_INTERSECTS"),
+  );
+  const empty = draw.mode === "idle" && corners.length === 0;
 
   // Create the map once; input changes only update it (keeps the camera, US3-6).
   useEffect(() => {
@@ -80,6 +93,20 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
             setStatus("ready");
           },
           onBasemap: setBasemap,
+          draw: {
+            onAddCorner: (c) => {
+              store.getState().addCorner(c);
+            },
+            onConfirm: () => {
+              store.getState().confirmDrawing();
+            },
+            onMoveCorner: (i, c) => {
+              store.getState().moveCorner(i, c);
+            },
+            onPickEdge: (edge) => {
+              store.getState().setFrontageEdge(edge);
+            },
+          },
         });
         setStageMap(created);
         setStatus("ready");
@@ -96,7 +123,11 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
   }, [store, webgl2]);
 
   useEffect(() => {
-    if (!stageMap || !shown || !input || !origin) return;
+    if (!stageMap) return;
+    if (!shown || !input || !origin) {
+      stageMap.clear();
+      return;
+    }
     stageMap.update(
       {
         origin,
@@ -105,11 +136,40 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
         envelope: shown.envelope,
         design,
         showRemoved,
-        carveKey: input.presetId,
+        carveKey: input.placeKey,
       },
       input.plot,
     );
   }, [stageMap, shown, design, input, origin, showRemoved]);
+
+  // Corners being drawn or edited (Story 6). Drawing is done top-down.
+  useEffect(() => {
+    if (!stageMap) return;
+    stageMap.setDraw({
+      mode: draw.mode,
+      corners: draw.mode === "drawing" ? draw.corners : corners,
+      invalid,
+      frontageEdge,
+    });
+  }, [stageMap, draw, corners, invalid, frontageEdge]);
+  // Drawing starts top-down, a cleared plot waits top-down for the next drawing, and a searched
+  // place is shown top-down (AC3). Store events, not render state, so the Plan|3D toggle follows
+  // without an effect-driven re-render.
+  useEffect(() => {
+    if (!stageMap) return;
+    return store.subscribe((next, prev) => {
+      const startedDrawing = next.draw.mode === "drawing" && prev.draw.mode !== "drawing";
+      const cleared = next.scenario.plot.length === 0 && prev.scenario.plot.length > 0;
+      if (startedDrawing || cleared) {
+        setMode("plan");
+        stageMap.setView("plan");
+      }
+      if (next.viewTarget && next.viewTarget !== prev.viewTarget) {
+        setMode("plan");
+        stageMap.goTo(next.viewTarget.center);
+      }
+    });
+  }, [store, stageMap]);
 
   // The surrounding city (Story 5): drawn once loaded, with the plot's buildings hidden.
   const siteLayer = site.status === "ok" ? site.layer : null;
@@ -142,6 +202,8 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
       className={styles["stage"]}
       data-status={status}
       data-envelope-area={env ? Math.round(env.insetAreaM2) : undefined}
+      data-plot-corners={shown ? shown.plot.ccwLocal.length : undefined}
+      data-frontage-edge={shown ? shown.plot.frontageEdge : undefined}
       data-mesh-tris={env ? env.mesh.indices.length / 3 : undefined}
       data-inset-empty={env ? String(env.insetPolygon.length === 0) : undefined}
       data-design={design?.typology}
@@ -174,6 +236,7 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
           {PAUSED}
         </div>
       )}
+      {empty && status !== "no-webgl" && <EmptyStage store={store} />}
       {status === "ready" && stageMap && shown ? (
         <StageOverlays
           stageMap={stageMap}

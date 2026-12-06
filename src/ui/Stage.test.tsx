@@ -1,0 +1,78 @@
+// Story 6 on the stage (Stage 9 nits): crossing edges show red while corners are still being
+// placed, and clearing the plot returns the camera to the top-down view for the next drawing.
+import { act, cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { toLngLat, type LngLat, type Vec2 } from "../domain/index.ts";
+import type { StageMap } from "../map/maplibre.ts";
+import { createAppStore, type AppStore } from "../state/store.ts";
+import { Stage } from "./Stage.tsx";
+
+const stageMap = vi.hoisted(() => ({ current: null as StageMap | null }));
+/** The stand-in map's spies, kept apart so tests never pull methods off the map object. */
+const spies = { setDraw: vi.fn(), setView: vi.fn() };
+vi.mock("../map/maplibre.ts", () => ({
+  createStageMap: () => stageMap.current,
+}));
+
+function fakeStageMap(): StageMap {
+  const off = () => undefined;
+  return {
+    update: vi.fn(),
+    setSite: vi.fn(),
+    setView: spies.setView,
+    recentre: vi.fn(),
+    onFrame: () => off,
+    onRotate: () => off,
+    onCameraIdle: () => off,
+    destroy: vi.fn(),
+    clear: vi.fn(),
+    setDraw: spies.setDraw,
+    goTo: vi.fn(),
+  };
+}
+
+beforeEach(() => {
+  const gl = { getExtension: () => ({ loseContext: () => undefined }) };
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(((id: string) =>
+    id === "webgl2" ? gl : null) as never);
+  spies.setDraw.mockReset();
+  spies.setView.mockReset();
+  stageMap.current = fakeStageMap();
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+const ORIGIN: LngLat = [100.5408, 13.7453];
+const at = (x: number, y: number): LngLat => toLngLat(ORIGIN, [x, y] as Vec2);
+
+async function mount(): Promise<{ store: AppStore }> {
+  const store = createAppStore((cb) => {
+    cb();
+  });
+  render(<Stage store={store} site={{ status: "loading" }} />);
+  await screen.findByRole("button", { name: "Recentre on the plot" });
+  return { store };
+}
+
+it("a bow-tie being drawn is marked invalid before it is confirmed", async () => {
+  const { store } = await mount();
+  act(() => {
+    store.getState().startDrawing();
+    for (const c of [at(-20, -20), at(20, 20), at(20, -20), at(-20, 20)])
+      store.getState().addCorner(c);
+  });
+  expect(spies.setDraw).toHaveBeenLastCalledWith(
+    expect.objectContaining({ mode: "drawing", invalid: true }),
+  );
+});
+
+it("clearing the plot switches the map to top-down", async () => {
+  const { store } = await mount();
+  spies.setView.mockClear();
+  act(() => {
+    store.getState().clearPlot();
+  });
+  expect(spies.setView).toHaveBeenCalledWith("plan");
+});

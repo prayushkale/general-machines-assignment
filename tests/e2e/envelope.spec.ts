@@ -77,7 +77,7 @@ test.describe("envelope in 3D", () => {
       "3D isn't available in this browser. Results are still shown.",
     );
     await page.getByRole("button", { name: "Narrower road" }).click();
-    await expect(page.getByRole("region", { name: "Plot" })).toContainText("29 m");
+    await expect(page.getByRole("spinbutton", { name: "Road width (m)" })).toHaveValue("29");
   });
 
   test("AC7: the map chunk loads after the cut list has rendered", async ({ page }) => {
@@ -127,7 +127,7 @@ test.describe("envelope in 3D", () => {
     await expect(stage(page).getByText(/isn't available in this browser/)).toHaveCount(0);
     expect(errors.length).toBeGreaterThan(0); // logged, not swallowed
     await page.getByRole("button", { name: "Narrower road" }).click();
-    await expect(page.getByRole("region", { name: "Plot" })).toContainText("29 m");
+    await expect(page.getByRole("spinbutton", { name: "Road width (m)" })).toHaveValue("29");
   });
 
   test("a lost WebGL context pauses the stage, the rail keeps working, and it comes back", async ({
@@ -148,7 +148,7 @@ test.describe("envelope in 3D", () => {
     await expect(stage(page).getByRole("status")).toHaveText("3D view paused; restoring…");
     await expect(stage(page).getByText(/isn't available in this browser/)).toHaveCount(0);
     await page.getByRole("button", { name: "Narrower road" }).click();
-    await expect(page.getByRole("region", { name: "Plot" })).toContainText("29 m");
+    await expect(page.getByRole("spinbutton", { name: "Road width (m)" })).toHaveValue("29");
 
     await page.evaluate(() => {
       (window as unknown as { __lose: WEBGL_lose_context }).__lose.restoreContext();

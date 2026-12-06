@@ -46,7 +46,9 @@ describe("Plot card (DESIGN §7.2)", () => {
       fireEvent.click(minus);
     });
     expect(store.getState().scenario.roadWidthM).toBe(29);
-    expect(screen.getByRole("region", { name: "Plot" }).textContent).toContain("29 m");
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Road width (m)" }).value).toBe(
+      "29",
+    );
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: "Wider road" }));
     });
@@ -108,6 +110,7 @@ describe("The Cuts (DESIGN §7.3)", () => {
       <CutList
         evaluation={null}
         lastValid={null}
+        noPlot={false}
         onOpenRule={() => undefined}
         showRemoved
         onToggleRemoved={() => undefined}
@@ -124,6 +127,7 @@ describe("The Cuts (DESIGN §7.3)", () => {
           issues: [{ code: "PLOT_ZERO_AREA", message: "The plot has no area; move a corner" }],
         }}
         lastValid={null}
+        noPlot={false}
         onOpenRule={() => undefined}
         showRemoved
         onToggleRemoved={() => undefined}
@@ -157,6 +161,7 @@ describe("The Cuts (DESIGN §7.3)", () => {
       <CutList
         evaluation={result}
         lastValid={result}
+        noPlot={false}
         onOpenRule={() => undefined}
         showRemoved
         onToggleRemoved={() => undefined}

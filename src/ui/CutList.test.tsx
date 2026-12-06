@@ -25,6 +25,7 @@ function renderCuts(r: OkEvaluation) {
     <CutList
       evaluation={r}
       lastValid={r}
+      noPlot={false}
       onOpenRule={vi.fn()}
       showRemoved
       onToggleRemoved={vi.fn()}
@@ -71,5 +72,48 @@ describe("Result line with buildable area", () => {
     expect(result.textContent).toContain("of floor allowed");
     expect(result.textContent).toContain("at the street");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("states before any result (DESIGN §8 Cut List row)", () => {
+  const props = { onOpenRule: vi.fn(), showRemoved: true, onToggleRemoved: vi.fn() };
+
+  it("no plot: 5 ghost rows and 'Draw a plot to see what the law allows', not a loading skeleton (Stage 8 defect D4)", () => {
+    const { container } = render(<CutList evaluation={null} lastValid={null} noPlot {...props} />);
+    expect(screen.getByText("Draw a plot to see what the law allows")).toBeTruthy();
+    expect(container.querySelectorAll("[class*=ghost]")).toHaveLength(5);
+    expect(container.querySelector("[aria-busy=true]")).toBeNull();
+  });
+
+  it("a good plot waiting for its road width asks for the road, not to fix the plot (Stage 8 defect D1)", () => {
+    render(
+      <CutList
+        evaluation={{
+          status: "invalid",
+          issues: [{ code: "ROAD_WIDTH_MISSING", message: "Enter the road's right-of-way width" }],
+        }}
+        lastValid={null}
+        noPlot={false}
+        {...props}
+      />,
+    );
+    expect(screen.getByText("Set the road width to see its limits")).toBeTruthy();
+    expect(screen.queryByText("Fix the plot to see its limits")).toBeNull();
+  });
+
+  it("a plot waiting only for the zone map says so, not to set the road (Stage 9 A4)", () => {
+    render(
+      <CutList
+        evaluation={{
+          status: "invalid",
+          issues: [{ code: "ZONE_READING", message: "Reading the zone map for this plot" }],
+        }}
+        lastValid={null}
+        noPlot={false}
+        {...props}
+      />,
+    );
+    expect(screen.getByText("Reading the zone to see its limits…")).toBeTruthy();
+    expect(screen.queryByText("Set the road width to see its limits")).toBeNull();
   });
 });

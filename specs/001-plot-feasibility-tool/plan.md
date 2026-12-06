@@ -20,7 +20,7 @@ serves the app and committed data snapshots.
 
 **Language/Version**: TypeScript 6.0.3 (pinned, Stage 2 §4.2), ES2023 target, ESM only. `tsconfig`: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `verbatimModuleSyntax`, `isolatedModules`.
 
-**Primary Dependencies**: React 19.3 + react-dom; zustand 5.1 (vanilla store); MapLibre GL JS 6.21; three 0.187; terra-draw 1.40 + terra-draw-maplibre-gl-adapter 1.5; clipper2-ts 3.0; earcut 3.2; valibot 1.6. Build: Vite 8.4. Styling: CSS Modules + CSS custom properties from `DESIGN.md` (no CSS framework; tokens set in Stage 4a).
+**Primary Dependencies**: React 19.3 + react-dom; zustand 5.1 (vanilla store); MapLibre GL JS 6.21; three 0.187; plot drawing in-house on MapLibre (no Terra Draw: ADR-002 amendment, 2026-12-06); clipper2-ts 3.0; earcut 3.2; valibot 1.6. Build: Vite 8.4. Styling: CSS Modules + CSS custom properties from `DESIGN.md` (no CSS framework; tokens set in Stage 4a).
 
 **Storage**: None at runtime. State = the URL fragment (`contracts/scenario-link.md`). Static data snapshots in `public/data/` (`contracts/site-data.md`).
 
@@ -62,7 +62,7 @@ No violations → Complexity Tracking is empty.
             │   │  subscribe (rAF-coalesced)                     ▲                        │
             │   ▼                                               │ Evaluation             │
             │ evaluate(input) ─────────── pure ───────────▶ Evaluation ─▶ map/ (MapLibre, │
-            │   ▲ ZoneRules, presets                                  Terra Draw, Three) │
+            │   ▲ ZoneRules, presets                                     drawing, Three) │
             │ data/ loaders (fetch + Valibot) ◀── public/data/*.geojson (static, CDN)    │
             └────────────────────────────────────────────────────────────────────────────┘
                              src/domain/ = no imports from the shell, no DOM, no I/O
@@ -129,7 +129,7 @@ src/
 │   └── index.ts                 # public API = contracts/domain-api.md
 ├── data/                        # loaders: fetch + schema check for public/data/*
 ├── state/                       # zustand vanilla store, rAF scheduler, URL sync
-├── map/                         # maplibre.ts, draw.ts (Terra Draw), siteLayers.ts,
+├── map/                         # maplibre.ts, draw.ts (in-house drawing), siteLayers.ts,
 │                                # threeLayer.ts (custom layer: envelope + designs)
 ├── ui/                          # React: App, panels (Inputs, Rules, Designs, Checklist,
 │                                # Assumptions, Disclaimer), RuleDrawer, ErrorBoundary
@@ -145,7 +145,7 @@ wrangler.jsonc                   # assets only: directory ./dist, not_found_hand
 ```
 
 **Structure Decision**: single client project; `src/domain` is the testable core, everything
-else is a thin shell. The map chunk (MapLibre + Three + Terra Draw) is code-split and loaded
+else is a thin shell. The map chunk (MapLibre + Three + the drawing) is code-split and loaded
 after the first result renders (SC-007).
 
 ## Testing Strategy

@@ -8,9 +8,13 @@ import {
   BuildingsSchema,
   ManifestSchema,
   RoadsSchema,
+  StationsSchema,
+  ZonesSchema,
   type BuildingCollection,
   type RoadCollection,
   type SiteBBox,
+  type StationCollection,
+  type ZoneCollection,
 } from "./schemas.ts";
 
 export interface SiteData {
@@ -109,4 +113,32 @@ export function siteForPlot(load: SiteLoad, plot: readonly LngLat[]): SiteLoad {
   return covers(load.data.bbox, plot, SITE_MARGIN_M)
     ? load
     : unavailable("The site data does not reach 500 m around this plot.", "SITE_OUT_OF_EXTENT");
+}
+
+export type PlanLoad =
+  | { status: "ok"; zones: ZoneCollection; stations: StationCollection }
+  | { status: "unavailable"; reason: string };
+
+/** The city-wide zone map and station buffers (Story 6). About 1 MB gzipped, so they load only
+ * once a plot is drawn. A failure leaves the zone "unknown" (a พ.5 what-if) and the station
+ * flag for the user to set. */
+export async function loadPlanData({
+  fetchFn = (input, init) => fetch(input, init),
+  base = `${import.meta.env.BASE_URL}data/`,
+  timeoutMs = SITE_TIMEOUT_MS,
+}: { fetchFn?: typeof fetch; base?: string; timeoutMs?: number } = {}): Promise<PlanLoad> {
+  const stop = AbortSignal.timeout(timeoutMs);
+  try {
+    const [zones, stations] = await Promise.all([
+      fetchChecked(fetchFn, `${base}zones-2556.geojson`, ZonesSchema, stop),
+      fetchChecked(fetchFn, `${base}stations-500m.geojson`, StationsSchema, stop),
+    ]);
+    return { status: "ok", zones, stations };
+  } catch (error) {
+    console.error("[plan data] zone map or station buffers failed to load", error);
+    return {
+      status: "unavailable",
+      reason: error instanceof Error ? error.message : String(error),
+    };
+  }
 }

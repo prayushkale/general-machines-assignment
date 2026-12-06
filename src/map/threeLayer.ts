@@ -61,6 +61,8 @@ export type Projector = (p: readonly [number, number, number]) => { x: number; y
 export interface ThreeLayer {
   layer: CustomLayerInterface;
   update(scene: EnvelopeScene): void;
+  /** No plot (empty stage, or a new plot being drawn): draw nothing. */
+  clear(): void;
   /** Called after every frame the layer draws, with a projector for overlay labels. */
   onFrame(listener: (project: Projector) => void): () => void;
 }
@@ -321,6 +323,16 @@ export function createThreeLayer(): ThreeLayer {
       // Any input during the carve skips to the end (DESIGN §2).
       current = next;
       rebuild(next, playCarve);
+      map?.triggerRepaint();
+    },
+    clear() {
+      disposeTree(root);
+      root.clear();
+      current = null;
+      envelopeMesh = null;
+      massing = null;
+      finalZ = null;
+      carving = false;
       map?.triggerRepaint();
     },
     onFrame(listener) {

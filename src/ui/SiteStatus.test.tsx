@@ -29,6 +29,9 @@ vi.mock("../map/maplibre.ts", () => ({
       onRotate: () => off,
       onCameraIdle: () => off,
       destroy: () => undefined,
+      clear: () => undefined,
+      setDraw: () => undefined,
+      goTo: () => undefined,
     };
   },
 }));

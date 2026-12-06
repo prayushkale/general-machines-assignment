@@ -6,10 +6,13 @@ import styles from "./Rail.module.css";
 
 const GLYPH: Record<LimitRow["kind"], string> = { cut: "✂", test: "⊘", settle: "◐" };
 const SKELETON_ROWS = 8;
+const GHOST_ROWS = 5;
 
 interface Props {
   evaluation: Evaluation | null;
   lastValid: OkEvaluation | null;
+  /** No plot at all (cleared, or corners not yet confirmed): the Empty state, not loading. */
+  noPlot: boolean;
   onOpenRule: (row: LimitRow, opener: HTMLButtonElement) => void;
   showRemoved: boolean;
   onToggleRemoved: (show: boolean) => void;
@@ -64,15 +67,37 @@ function IssueList({ issues }: { issues: readonly InputIssue[] }) {
 export function CutList({
   evaluation,
   lastValid,
+  noPlot,
   onOpenRule,
   showRemoved,
   onToggleRemoved,
 }: Props) {
+  if (noPlot) {
+    // DESIGN §8 Cut List Empty (Stage 8 defect D4): a prompt over ghost rows, not a skeleton.
+    return (
+      <div>
+        <p className={styles["sub"]}>Draw a plot to see what the law allows</p>
+        <ol className={styles["cuts"]} aria-hidden="true">
+          {Array.from({ length: GHOST_ROWS }, (_, i) => (
+            <li key={i} className={styles["ghost"]} />
+          ))}
+        </ol>
+      </div>
+    );
+  }
   if (!lastValid && evaluation?.status === "invalid") {
     // Invalid before any valid result: nothing to keep on screen, so show only the problem.
+    // A good shape that only lacks its road width asks for the road (Stage 8 defect D1).
+    const has = (prefix: string) => evaluation.issues.some((i) => i.code.startsWith(prefix));
+    // Results held only while the zone map is read (Stage 9 A4) are a wait, not a fix.
+    const heading = has("PLOT_")
+      ? "Fix the plot to see its limits"
+      : has("ROAD_WIDTH_") || has("FRONTAGE_")
+        ? "Set the road width to see its limits"
+        : "Reading the zone to see its limits…";
     return (
       <div className={styles["staleBanner"]} role="alert">
-        <strong>Fix the plot to see its limits</strong>
+        <strong>{heading}</strong>
         <IssueList issues={evaluation.issues} />
       </div>
     );

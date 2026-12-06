@@ -89,6 +89,7 @@ describe("no buildable area (DESIGN §8, AC5)", () => {
       <CutList
         evaluation={r}
         lastValid={r}
+        noPlot={false}
         onOpenRule={vi.fn()}
         showRemoved
         onToggleRemoved={vi.fn()}
@@ -128,6 +129,9 @@ function fakeStageMap(update = vi.fn()): StageMap {
     onRotate: () => off,
     onCameraIdle: () => off,
     destroy: vi.fn(),
+    clear: vi.fn(),
+    setDraw: vi.fn(),
+    goTo: vi.fn(),
   };
 }
 

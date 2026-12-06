@@ -8,7 +8,8 @@ export type BuildingType =
 
 export type TypologyId = "slab" | "podium-tower" | "stepped";
 
-export type RoadWidthSource = "preset" | "estimate" | "user";
+/** "unset": no width yet, the field is empty and required (spec Edge Cases). */
+export type RoadWidthSource = "preset" | "estimate" | "user" | "unset";
 
 export interface Scenario {
   plot: readonly LngLat[];

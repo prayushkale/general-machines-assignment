@@ -11,7 +11,7 @@
 
 - **Decision:** React 19.3 + zustand 5.1 (vanilla `createStore` from `zustand/vanilla`, bound to
   React with `useStore`; selectors returning arrays/objects wrapped in `useShallow`).
-- **Rationale:** The map layer (MapLibre, Terra Draw, Three) must read and write the same scenario
+- **Rationale:** The map layer (MapLibre and its drawing, Three) must read and write the same scenario
   outside React; a zustand vanilla store has `getState/setState/subscribe` usable from both
   sides (verified, Context7 `/pmndrs/zustand`). React is the most familiar target for agents and
   testing tools. The UI is mostly forms and tables; React's ~60 kB gz is small next to MapLibre,

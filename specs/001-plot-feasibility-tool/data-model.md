@@ -12,7 +12,7 @@ Names follow the spec glossary (envelope, GFA, FAR, OSR, setback, right-of-way, 
 | `plot` | `LngLat[]` | 3–100 corners, simple (no crossing edges), area > 0 | FR-001 |
 | `frontageEdge` | `number` | integer, `0 ≤ i < plot.length` (edge i = corner i → i+1) | FR-006 |
 | `roadWidthM` | `number \| null` | integer 1–200; `null` blocks results ("required") | FR-007 |
-| `roadWidthSource` | `"preset" \| "estimate" \| "user"` | shown next to the value | FR-007 |
+| `roadWidthSource` | `"preset" \| "estimate" \| "user" \| "unset"` | shown next to the value; `"unset"`: no width yet (Stage 9) | FR-007 |
 | `zoneOverride` | `ZoneCode \| null` | `null` = use detected zone | FR-005 |
 | `nearStation` | `boolean` | default `false` (stricter) unless data prefills | FR-008 |
 | `buildingType` | `BuildingType` | one of 6 | FR-031, US3 |
@@ -124,7 +124,9 @@ Invariant: `insetPolygon` ⊆ plot; `streetLineHeightM = 2 × (setback + W)` for
 ```
 
 ### InputIssue / Notice codes (FR-054, Edge Cases)
-`PLOT_TOO_FEW_CORNERS`, `PLOT_ZERO_AREA`, `PLOT_SELF_INTERSECTS`, `ROAD_WIDTH_MISSING`,
+`PLOT_TOO_FEW_CORNERS`, `PLOT_TOO_MANY_CORNERS`, `PLOT_ZERO_AREA`, `PLOT_SELF_INTERSECTS`,
+`PLOT_REPEATED_CORNER`, `PLOT_OUT_OF_RANGE` (a coordinate beyond 10,000 km; Stage 9), `ROAD_WIDTH_MISSING`,
+shell-only (set by the store, never by `evaluate()`): `ROAD_WIDTH_UNCONFIRMED`, `ZONE_READING`;
 `ASSUMPTION_OUT_OF_RANGE` (with field + allowed range), `NO_BUILDABLE_AREA`;
 notices: `ZONE_WHATIF`, `OUTSIDE_PLAN_AREA` (spec Edge Cases, outside Bangkok), `ONE_ROAD_ONLY`, `LARGE_PLOT_PARTIAL`, `FAR_BONUS_OFF`. Shell-only notices
 (not from the domain): `SITE_DATA_UNAVAILABLE`, `LINK_UNREADABLE`, `WEBGL_UNAVAILABLE`, `WEBGL_CONTEXT_LOST`.

@@ -1,9 +1,28 @@
-// Rail: Plot card (DESIGN §7.2). Preset, area, zone, road stepper, station, building type.
+// Rail: Plot card (DESIGN §7.2, §8 Plot card row). Place search, preset, draw / edit corners,
+// area, zone (detected, with an override), road edge and width, station, building type.
+import { useEffect, useId, useRef, useState } from "react";
 import { useStore } from "zustand";
-import type { BuildingType } from "../domain/index.ts";
+import type { Place } from "../data/photon.ts";
+import { hasRules } from "../data/siteQueries.ts";
+import {
+  MAX_CORNERS,
+  RULESETS,
+  issue,
+  plotArea,
+  validatePlot,
+  type BuildingType,
+} from "../domain/index.ts";
 import { PRESETS } from "../state/presets.ts";
-import type { AppStore } from "../state/store.ts";
+import {
+  ROAD_MAX_M,
+  ROAD_MIN_M,
+  drawingIssues,
+  resolvedZoneOf,
+  type AppStore,
+  type ZoneDetection,
+} from "../state/store.ts";
 import { fmtNumber } from "./format.ts";
+import { PlaceSearch } from "./PlaceSearch.tsx";
 import styles from "./Rail.module.css";
 
 const BUILDING_TYPES: readonly { id: BuildingType; label: string }[] = [
@@ -15,28 +34,107 @@ const BUILDING_TYPES: readonly { id: BuildingType; label: string }[] = [
   { id: "recommend", label: "Recommend one" },
 ];
 
-export function PlotCard({ store }: { store: AppStore }) {
+const ZONE_WHATIF = "This zone's rules aren't loaded; showing พ.5 rules as a what-if.";
+const OUTSIDE = "This plot is outside the Bangkok plan area; showing พ.5 rules as a what-if.";
+
+function zoneSource(zone: ZoneDetection): string {
+  switch (zone.status) {
+    case "known":
+      return "From the BMA zone map (Comprehensive Plan 2556).";
+    case "reading":
+      return "Reading zone…";
+    case "outside":
+      return "No zone on the BMA map here.";
+    case "unavailable":
+      return "The zone map could not load; set the zone below.";
+  }
+}
+
+export function PlotCard({
+  store,
+  search,
+}: {
+  store: AppStore;
+  search: (query: string, signal: AbortSignal) => Promise<Place[]>;
+}) {
   const presetId = useStore(store, (s) => s.presetId);
   const scenario = useStore(store, (s) => s.scenario);
-  const plot = useStore(store, (s) => s.lastValid?.plot ?? null);
-  const zone = useStore(store, (s) => s.lastValid?.zone ?? null);
-  const { setPreset, setRoadWidth, setNearStation, setBuildingType } = store.getState();
-  const preset = PRESETS.find((p) => p.id === presetId);
+  const draw = useStore(store, (s) => s.draw);
+  const zone = useStore(store, (s) => s.zone);
+  const roadName = useStore(store, (s) => s.roadName);
+  const roadNote = useStore(store, (s) => s.roadNote);
+  const evaluation = useStore(store, (s) => s.evaluation);
+  const lastPlot = useStore(store, (s) => s.lastValid?.plot ?? null);
+  const zoneRules = useStore(store, (s) => s.lastValid?.zone ?? null);
+  const st = store.getState();
+  const roadLabelId = useId();
+  const hintId = useId();
+  const instructions = useRef<HTMLParagraphElement>(null);
+  const drawButton = useRef<HTMLButtonElement>(null);
+  /** The width as typed, while the field has focus; null shows the stored width. */
+  const [widthDraft, setWidthDraft] = useState<string | null>(null);
   const road = scenario.roadWidthM;
+  const drawn = presetId === null;
+  const corners = scenario.plot.length;
+  // The area is the shape's alone, so it shows as soon as the shape is good, before the road
+  // width (Stage 8 defect D1); a broken shape keeps the last good area, marked out of date.
+  const area =
+    corners > 0 && validatePlot(scenario.plot).length === 0
+      ? plotArea(scenario.plot)
+      : lastPlot && { m2: lastPlot.areaM2, ...lastPlot.areaRaiNganWah };
+  const drawing = draw.mode === "drawing";
+  const resolved = resolvedZoneOf(zone, scenario.zoneOverride);
+  // While the zone is read, results wait (ZONE_READING), so there is nothing to label yet.
+  const zoneHeld = zone.status === "reading" && scenario.zoneOverride === null;
+  const drawHints = drawing
+    ? [
+        ...drawingIssues(draw.corners),
+        ...(draw.corners.length >= MAX_CORNERS ? [issue("PLOT_TOO_MANY_CORNERS")] : []),
+      ]
+    : [];
+  const canConfirm = drawing && drawingIssues(draw.corners).length === 0;
+
+  // Start, Confirm and Cancel remove the button that was pressed; keep keyboard focus in the
+  // card instead of dropping it to the page (Stage 9 D1). Only when focus was actually lost.
+  const wasDrawing = useRef(drawing);
+  useEffect(() => {
+    if (wasDrawing.current === drawing) return;
+    wasDrawing.current = drawing;
+    const active = document.activeElement;
+    if (active !== null && active !== document.body) return;
+    (drawing ? instructions.current : drawButton.current)?.focus();
+  }, [drawing]);
+
+  const shapeIssues =
+    evaluation?.status === "invalid"
+      ? evaluation.issues.filter((i) => i.code.startsWith("PLOT_"))
+      : [];
 
   return (
     <section className={styles["card"]} aria-label="Plot">
       <h2 className={styles["cardTitle"]}>Plot</h2>
 
+      <PlaceSearch
+        search={search}
+        onPick={(place) => {
+          st.goTo(place.lngLat);
+        }}
+      />
+
       <label className={styles["field"]}>
         <span className={styles["fieldLabel"]}>Preset</span>
         <select
           className={styles["select"]}
-          value={presetId}
+          value={presetId ?? ""}
           onChange={(e) => {
-            setPreset(e.target.value);
+            if (e.target.value) st.setPreset(e.target.value);
           }}
         >
+          {drawn && (
+            <option value="" disabled>
+              {corners > 0 ? "Drawn plot" : "No plot yet"}
+            </option>
+          )}
           {PRESETS.map((p) => (
             <option key={p.id} value={p.id}>
               {p.label}
@@ -45,74 +143,237 @@ export function PlotCard({ store }: { store: AppStore }) {
         </select>
       </label>
 
-      <dl className={styles["facts"]}>
-        <div>
-          <dt>Area</dt>
-          <dd>
-            <span className={styles["value"]}>
-              {plot ? `${fmtNumber(Math.round(plot.areaM2))} m²` : "–"}
+      {/* Keyed: without keys React would reuse one branch's buttons for the other's, carrying
+          focus from "Draw a plot" onto a disabled "Confirm plot". */}
+      {drawing ? (
+        <div key="drawing" className={styles["field"]}>
+          <p className={styles["sub"]} ref={instructions} tabIndex={-1}>
+            Click the map at each corner of the plot.
+          </p>
+          <p className={styles["sub"]} aria-live="polite">
+            {draw.corners.length > 0 && <span>{`${String(draw.corners.length)} corners`}</span>}
+            <span id={hintId}>
+              {drawHints.map((h) => (
+                <span key={h.code} className={styles["hint"]}>
+                  {h.message}
+                </span>
+              ))}
             </span>
-            {plot && (
-              <span className={styles["sub"]}>
-                {plot.areaRaiNganWah.rai} rai {plot.areaRaiNganWah.ngan} ngan{" "}
-                {plot.areaRaiNganWah.wah} wah
-              </span>
+          </p>
+          <div className={styles["actions"]}>
+            <button
+              type="button"
+              className={styles["primaryButton"]}
+              disabled={!canConfirm}
+              aria-describedby={drawHints.length > 0 ? hintId : undefined}
+              onClick={st.confirmDrawing}
+            >
+              Confirm plot
+            </button>
+            <button
+              type="button"
+              className={styles["secondaryButton"]}
+              disabled={draw.corners.length === 0}
+              onClick={st.undoCorner}
+            >
+              Undo corner
+            </button>
+            <button type="button" className={styles["secondaryButton"]} onClick={st.cancelDrawing}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div key="idle" className={styles["field"]}>
+          {/* DESIGN §6 < 768 px; hidden wider by CSS (Stage 8 defect D5). */}
+          <p className={styles["mobileNote"]}>Best on a laptop: drawing a plot needs a mouse</p>
+          {draw.mode === "editing" && (
+            <p className={styles["sub"]}>
+              Drag the corner pegs to adjust; click an edge to make it the road edge.
+            </p>
+          )}
+          <div className={styles["actions"]}>
+            <button
+              type="button"
+              ref={drawButton}
+              className={styles["secondaryButton"]}
+              onClick={st.startDrawing}
+            >
+              {draw.mode === "editing" ? "Draw a new plot" : "Draw a plot"}
+            </button>
+            {corners > 0 && (
+              <button type="button" className={styles["secondaryButton"]} onClick={st.clearPlot}>
+                Clear plot
+              </button>
             )}
-          </dd>
+          </div>
         </div>
-        <div>
-          <dt>Zone</dt>
-          <dd>
-            <span className={styles["chip"]}>
-              {zone
-                ? `${zone.code} ${zone.name.split(" ")[0] ?? ""}`
-                : (scenario.zoneOverride ?? "–")}
-            </span>
-            <span className={styles["sub"]}>
-              Set by the preset. Zone detection comes with map data.
-            </span>
-          </dd>
-        </div>
-      </dl>
+      )}
 
-      <div className={styles["field"]}>
-        <span className={styles["fieldLabel"]} id="road-label">
-          Road{preset ? `: ${preset.roadName}` : ""}
-        </span>
-        <div className={styles["stepper"]} role="group" aria-labelledby="road-label">
-          <button
-            type="button"
-            className={styles["stepButton"]}
-            aria-label="Narrower road"
-            disabled={road !== null && road <= 1}
-            onClick={() => {
-              setRoadWidth((road ?? 2) - 1);
-            }}
-          >
-            −
-          </button>
-          <output
-            className={`${styles["stepValue"] ?? ""} ${road === null ? (styles["required"] ?? "") : ""}`}
-            aria-live="polite"
-          >
-            {road === null ? "Required" : `${String(road)} m`}
-          </output>
-          <button
-            type="button"
-            className={styles["stepButton"]}
-            aria-label="Wider road"
-            disabled={road !== null && road >= 200}
-            onClick={() => {
-              setRoadWidth((road ?? 0) + 1);
-            }}
-          >
-            +
-          </button>
-        </div>
-        <p className={styles["sub"]}>
-          {scenario.roadWidthSource === "user" ? "Width set by you." : preset?.roadWidthNote}
-        </p>
+      {/* Always mounted so screen readers hear each change; an alert re-mounting on every
+          drag step would flicker (Stage 9 nit). */}
+      <div
+        role="status"
+        aria-label="Plot shape"
+        className={shapeIssues.length > 0 ? styles["fieldError"] : undefined}
+      >
+        {shapeIssues.map((i) => (
+          <p key={i.code}>{i.message}</p>
+        ))}
       </div>
+
+      {!drawing && corners > 0 && (
+        <>
+          <dl className={styles["facts"]}>
+            <div>
+              <dt>Area</dt>
+              <dd>
+                <span className={styles["value"]}>
+                  {area ? `${fmtNumber(Math.round(area.m2))} m²` : "–"}
+                </span>
+                {area && (
+                  <span className={styles["sub"]}>
+                    {area.rai} rai {area.ngan} ngan {area.wah} wah
+                  </span>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Zone</dt>
+              <dd>
+                <span className={styles["chip"]}>
+                  {drawn
+                    ? zone.status === "known"
+                      ? zone.code
+                      : "–"
+                    : zoneRules
+                      ? `${zoneRules.code} ${zoneRules.name.split(" ")[0] ?? ""}`
+                      : (scenario.zoneOverride ?? "–")}
+                </span>
+                <span className={styles["sub"]}>
+                  {drawn ? zoneSource(zone) : "Set by the preset."}
+                </span>
+              </dd>
+            </div>
+          </dl>
+
+          {drawn && (
+            <label className={styles["field"]}>
+              <span className={styles["fieldLabel"]}>Zone rules</span>
+              <select
+                className={styles["select"]}
+                value={scenario.zoneOverride ?? ""}
+                onChange={(e) => {
+                  const code = e.target.value;
+                  if (code === "") st.setZoneOverride(null);
+                  else if (hasRules(code)) st.setZoneOverride(code);
+                }}
+              >
+                <option value="">Detected zone</option>
+                {Object.keys(RULESETS).map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {resolved.whatIf && drawn && !zoneHeld && (
+            <p className={styles["notice"]}>{resolved.outside ? OUTSIDE : ZONE_WHATIF}</p>
+          )}
+
+          <div className={styles["field"]}>
+            <span className={styles["fieldLabel"]} id={roadLabelId}>
+              {roadName ? `Road: ${roadName}` : "Road"}
+            </span>
+            {drawn && (
+              <div className={styles["stepper"]} role="group" aria-label="Road edge">
+                <button
+                  type="button"
+                  className={styles["stepButton"]}
+                  aria-label="Previous edge"
+                  onClick={() => {
+                    st.setFrontageEdge((scenario.frontageEdge - 1 + corners) % corners);
+                  }}
+                >
+                  ‹
+                </button>
+                <output className={styles["stepValue"]} aria-live="polite">
+                  {`Edge ${String(scenario.frontageEdge + 1)} of ${String(corners)}`}
+                </output>
+                <button
+                  type="button"
+                  className={styles["stepButton"]}
+                  aria-label="Next edge"
+                  onClick={() => {
+                    st.setFrontageEdge((scenario.frontageEdge + 1) % corners);
+                  }}
+                >
+                  ›
+                </button>
+              </div>
+            )}
+            <div className={styles["stepper"]} role="group" aria-labelledby={roadLabelId}>
+              <button
+                type="button"
+                className={styles["stepButton"]}
+                aria-label="Narrower road"
+                disabled={road !== null && road <= ROAD_MIN_M}
+                onClick={() => {
+                  st.setRoadWidth((road ?? 2) - 1);
+                }}
+              >
+                −
+              </button>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={ROAD_MIN_M}
+                max={ROAD_MAX_M}
+                step={1}
+                aria-label="Road width (m)"
+                placeholder="Required"
+                aria-invalid={road === null}
+                className={`${styles["stepValue"] ?? ""} ${styles["widthInput"] ?? ""} ${road === null ? (styles["required"] ?? "") : ""}`}
+                value={widthDraft ?? (road === null ? "" : String(road))}
+                onChange={(e) => {
+                  const text = e.target.value;
+                  setWidthDraft(text);
+                  if (text.trim() === "") st.setRoadWidth(null);
+                  else if (Number(text) > 0) st.setRoadWidth(Number(text));
+                }}
+                onBlur={() => {
+                  setWidthDraft(null);
+                }}
+              />
+              <span className={styles["sub"]} aria-hidden="true">
+                m
+              </span>
+              <button
+                type="button"
+                className={styles["stepButton"]}
+                aria-label="Wider road"
+                disabled={road !== null && road >= ROAD_MAX_M}
+                onClick={() => {
+                  st.setRoadWidth((road ?? 0) + 1);
+                }}
+              >
+                +
+              </button>
+            </div>
+            <p className={styles["sub"]}>{roadNote}</p>
+            {scenario.roadWidthSource === "estimate" && road !== null && (
+              <button
+                type="button"
+                className={styles["primaryButton"]}
+                onClick={st.confirmRoadWidth}
+              >
+                {`Use ${String(road)} m`}
+              </button>
+            )}
+          </div>
+        </>
+      )}
 
       <fieldset className={styles["fieldset"]}>
         <legend className={styles["fieldLabel"]}>Rail station within 500 m</legend>
@@ -123,7 +384,7 @@ export function PlotCard({ store }: { store: AppStore }) {
               name="near-station"
               checked={scenario.nearStation === near}
               onChange={() => {
-                setNearStation(near);
+                st.setNearStation(near);
               }}
             />
             {near ? "Yes" : "No"}
@@ -140,7 +401,7 @@ export function PlotCard({ store }: { store: AppStore }) {
               name="building-type"
               checked={scenario.buildingType === t.id}
               onChange={() => {
-                setBuildingType(t.id);
+                st.setBuildingType(t.id);
               }}
             />
             {t.label}
