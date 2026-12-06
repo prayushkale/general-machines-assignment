@@ -18,6 +18,7 @@ import type { Assumptions } from "../scenario/assumptions.ts";
 import type { ConcreteBuildingType, TypologyId } from "../scenario/scenario.ts";
 import { podiumTower } from "./podiumTower.ts";
 import {
+  SHORT_BY_M2,
   shrinkToArea,
   type Massing,
   type MassingContext,
@@ -107,7 +108,14 @@ interface Built {
 
 const useM2 = (d: Sized, use: PrimaryUse) =>
   d.floors.reduce((s, f) => (f.use === use ? s + f.areaM2 : s), 0);
-const mostlyRetail = (d: Sized) => useM2(d, "office") < useM2(d, "retail") - 1e-6;
+/** The use a retail podium sits under, for the types whose podium must not out-size it. */
+type TowerUse = "office" | "hotel";
+const TOWER_USE: Partial<Record<ConcreteBuildingType, TowerUse>> = {
+  "office-retail": "office",
+  "hotel-retail": "hotel",
+};
+const TOWER_LABEL: Record<TowerUse, string> = { office: "offices", hotel: "hotel rooms" };
+const mostlyRetail = (d: Sized, use: TowerUse) => useM2(d, use) < useM2(d, "retail") - 1e-6;
 /** "an 8 m road", "an 11 m road", "a 12.5 m road" (one decimal at most). */
 function aRoad(m: number): string {
   const w = m.toLocaleString("en-US", { maximumFractionDigits: 1 });
@@ -115,33 +123,56 @@ function aRoad(m: number): string {
 }
 
 /**
- * The design with the most podium floors, from `floors` down to 1, whose offices are at least as
- * large as its shops; the 1-floor design when none is. `floors` itself is solved first and kept
- * when it already holds, so a design that was fine never changes.
+ * The design with the most podium floors, from `floors` down to 1, whose `use` (offices by
+ * default) is at least as large as its shops; the 1-floor design when none is. `floors` itself is
+ * solved first and kept when it already holds, so a design that was fine never changes.
  */
-export function largestPodium(solve: (floors: number) => Sized, floors: number): Sized {
+export function largestPodium(
+  solve: (floors: number) => Sized,
+  floors: number,
+  use: TowerUse = "office",
+): Sized {
   let d = solve(floors);
-  for (let n = floors - 1; n >= 1 && mostlyRetail(d); n--) d = solve(n);
+  for (let n = floors - 1; n >= 1 && mostlyRetail(d, use); n--) d = solve(n);
   return d;
 }
 
 /**
- * Office over retail is mostly office (spec 002 § S1). The podium plate is the whole ground
- * coverage, so two shop floors can out-size the offices above when the height plane keeps the
- * tower short or the floor-area cap runs out: the podium drops floors (min 1) until the offices
- * are at least as large. A working design that is still mostly shops says why in a note.
+ * Office over retail is mostly office (spec 002 § S1), and hotel over retail mostly hotel (§ S2).
+ * The podium plate is the whole ground coverage, so two shop floors can out-size the use above
+ * when the height plane keeps the tower short or the floor-area cap runs out (on a road under
+ * 18 m, MR 33 ข้อ 2 caps it at 30,000 m², and the shops' parking counts against it too): the
+ * podium drops floors (min 1) until the use above is at least as large. A working design that is
+ * still mostly shops says why in a note.
  */
 function solveOne(typology: TypologyId, env: Envelope, input: SolveInput): Sized {
   const withPodium = (n: number) =>
     solveStack(typology, env, { ...input, assumptions: { ...input.assumptions, podiumFloors: n } });
-  if (input.buildingType !== "office-retail") return withPodium(input.assumptions.podiumFloors);
-  const d = largestPodium(withPodium, input.assumptions.podiumFloors);
-  if (!d.feasible || !mostlyRetail(d)) return d;
+  const use = TOWER_USE[input.buildingType];
+  if (use === undefined) return withPodium(input.assumptions.podiumFloors);
+  const d = largestPodium(withPodium, input.assumptions.podiumFloors, use);
+  if (!d.feasible || !mostlyRetail(d, use)) return d;
   const why =
-    d.totalGfaM2 >= d.gfaCapM2 - 1
-      ? "the floor-area cap leaves little room for offices"
-      : "the height limit caps the tower";
+    roadTestReason(d, use, input) ??
+    (d.totalGfaM2 >= d.gfaCapM2 - 1
+      ? `the floor-area cap leaves little room for ${TOWER_LABEL[use]}`
+      : "the height limit caps the tower");
   return { ...d, note: `Mostly retail on ${aRoad(input.roadWidthM)}: ${why}.` };
+}
+
+/**
+ * The plan's use-in-zone road test (ข้อ 22 para 2(8)/(10)) as the reason, when the design stops
+ * at its threshold: "over 80 hotel rooms needs a 12 m road".
+ */
+function roadTestReason(d: Sized, use: TowerUse, input: SolveInput): string | undefined {
+  const cap = useCaps(input.zone, input.roadWidthM, input.nearStation)[use];
+  if (cap === undefined) return undefined;
+  const road = `needs a ${cap.minRoadM.toLocaleString("en-US")} m road`;
+  if (cap.maxRooms !== undefined && (d.rooms ?? 0) >= cap.maxRooms)
+    return `over ${cap.maxRooms.toLocaleString("en-US")} ${TOWER_LABEL[use]} ${road}`;
+  if (cap.maxGfaM2 !== undefined && useM2(d, use) >= cap.maxGfaM2 - 1)
+    return `over ${cap.maxGfaM2.toLocaleString("en-US")} m² of ${TOWER_LABEL[use]} ${road}`;
+  return undefined;
 }
 
 function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Sized {
@@ -166,10 +197,12 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
     retail: caps.retail?.maxGfaM2 ?? Infinity,
     office: caps.office?.maxGfaM2 ?? Infinity,
     residential: Infinity,
+    // The room cap as floor area; a shrunk plate may land SHORT_BY_M2 under its target, so the
+    // allowance carries that slack or the last room is lost to rounding (80 → 79.998 → 79).
     hotel:
       caps.hotel?.maxRooms === undefined
         ? Infinity
-        : (caps.hotel.maxRooms * a.hotelRoomM2) / a.efficiency,
+        : (caps.hotel.maxRooms * a.hotelRoomM2) / a.efficiency + SHORT_BY_M2,
   };
 
   const plan0 = useStack(type, a, cap);
