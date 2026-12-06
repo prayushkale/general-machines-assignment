@@ -1,0 +1,64 @@
+import { expect, test } from "@playwright/test";
+
+// Story 1 (PK-37): quickstart V1 (limits part) and V4 (FAR rule drawer), plus the 12 m road cap.
+
+test.describe("cited rules for the benchmark plot", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/");
+  });
+
+  test("V1: the Ratchadamri preset shows every limit on first load", async ({ page }) => {
+    const plot = page.getByRole("region", { name: "Plot" });
+    await expect(plot).toContainText("6,400 m²");
+    await expect(plot).toContainText("4 rai 0 ngan 0 wah");
+
+    const cuts = page.getByRole("list", { name: "The cuts" });
+    await expect(cuts.getByRole("button", { name: /Floor-area cap/ })).toContainText("64,000 m²");
+    await expect(cuts.getByRole("button", { name: /Open space/ })).toContainText("1,920 m²");
+    await expect(cuts.getByRole("button", { name: /Permeable green/ })).toContainText("960 m²");
+    await expect(cuts.getByRole("button", { name: /Setback/ })).toContainText("6 m");
+    await expect(cuts.getByRole("button", { name: /Height plane/ })).toContainText("72 m");
+    await expect(cuts.getByRole("button", { name: /FAR bonus/ })).toContainText("To settle");
+    await expect(page.getByRole("list", { name: "Assumptions" })).toContainText(
+      "strictest rule wins",
+    );
+  });
+
+  test("V2 (rules part): a 12 m road caps floor area at 30,000 m² under MR 33 ข้อ 2", async ({
+    page,
+  }) => {
+    const narrower = page.getByRole("button", { name: "Narrower road" });
+    for (let i = 0; i < 18; i++) await narrower.click();
+    await expect(page.getByRole("region", { name: "Plot" })).toContainText("12 m");
+    const cap = page
+      .getByRole("list", { name: "The cuts" })
+      .getByRole("button", { name: /Floor-area cap/ });
+    await expect(cap).toContainText("30,000 m²");
+    await expect(cap).toContainText("Governs");
+    await expect(cap).toContainText("MR 33 ข้อ 2");
+  });
+
+  test("V4: the FAR row opens the clause, Thai sentence and archived page", async ({ page }) => {
+    const row = page
+      .getByRole("list", { name: "The cuts" })
+      .getByRole("button", { name: /Floor-area cap/ });
+    await row.click();
+    const drawer = page.getByRole("dialog", { name: "Floor-area cap" });
+    await expect(drawer).toContainText("What this means");
+    await expect(drawer).toContainText("Plan 2556 ข้อ 22 para 3(1)");
+    await expect(drawer.locator('[lang="th"]').first()).toContainText("10 : 1");
+
+    const link = drawer.getByRole("link", { name: "Open source document, page 50 ↗" });
+    await expect(link).toHaveAttribute(
+      "href",
+      "/sources/bkk-comprehensive-plan-2556-gazette.pdf#page=50",
+    );
+    const pdf = await page.request.get("/sources/bkk-comprehensive-plan-2556-gazette.pdf");
+    expect(pdf.status()).toBe(200);
+    expect(pdf.headers()["content-type"]).toContain("pdf");
+
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    await expect(row).toBeFocused();
+  });
+});

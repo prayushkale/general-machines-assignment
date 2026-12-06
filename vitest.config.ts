@@ -22,7 +22,7 @@ export default defineConfig({
         test: {
           name: "ui",
           environment: "jsdom",
-          include: ["src/ui/**/*.test.{ts,tsx}"],
+          include: ["src/ui/**/*.test.{ts,tsx}", "src/state/**/*.test.ts"],
         },
       },
       {

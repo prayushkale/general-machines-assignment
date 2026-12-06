@@ -1,0 +1,389 @@
+/* Rail components: Plot card, The Cuts, Rule drawer, assumptions (DESIGN.md §7.2–7.7). */
+
+.card {
+  margin-top: var(--s-4);
+  padding: var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+}
+
+.cardTitle {
+  font-size: var(--text-h2);
+  line-height: var(--lh-h2);
+  font-weight: var(--weight-semibold);
+}
+
+.field,
+.fieldset {
+  display: block;
+  margin-top: var(--s-4);
+  border: 0;
+  padding: 0;
+}
+
+.fieldLabel {
+  display: block;
+  margin-bottom: var(--s-2);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-semibold);
+}
+
+.select {
+  width: 100%;
+  min-height: var(--hit-min);
+  padding: 0 var(--s-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  background: var(--surface-raised);
+  font: inherit;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+}
+
+.facts dt {
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.value {
+  display: block;
+  font-size: var(--text-value);
+  line-height: var(--lh-value);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.sub {
+  display: block;
+  margin-top: var(--s-1);
+  color: var(--ink-3);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.chip {
+  display: inline-block;
+  padding: 0 var(--s-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  font-weight: var(--weight-medium);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.stepButton {
+  width: var(--hit-min);
+  height: var(--hit-min);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  background: var(--surface-raised);
+  font: inherit;
+  font-size: var(--text-h2);
+  cursor: pointer;
+}
+
+.stepButton:hover {
+  background: var(--surface);
+}
+
+.stepButton:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+.stepValue {
+  min-width: 4.5rem;
+  text-align: center;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.required {
+  color: var(--limit-text-on-tint);
+  outline: 2px solid var(--limit);
+  border-radius: var(--r-1);
+}
+
+.radio {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 2rem;
+}
+
+/* The Cuts */
+.cuts {
+  display: grid;
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skeleton {
+  height: 4.5rem;
+  border-radius: var(--r-1);
+  background: var(--line);
+  opacity: 0.5;
+}
+
+.row {
+  display: flex;
+  gap: var(--s-3);
+  width: 100%;
+  padding: var(--s-3);
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: var(--r-1);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover,
+.row:focus-visible {
+  background: var(--surface-raised);
+}
+
+.row:focus-visible,
+.stepButton:focus-visible,
+.closeButton:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.glyph {
+  width: 1.25rem;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.rowMain {
+  display: grid;
+  flex: 1;
+  gap: var(--s-1);
+}
+
+.rowHead {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-2);
+  font-size: var(--text-row);
+  line-height: var(--lh-row);
+}
+
+.rowName {
+  font-weight: var(--weight-medium);
+}
+
+.rowValue {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.rowNote {
+  color: var(--ink-3);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.rowMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  align-items: center;
+}
+
+.clause {
+  padding: 0 var(--s-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-1);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+}
+
+.tagGoverns,
+.tagFail,
+.tagPass,
+.tagSettle {
+  padding: 0 var(--s-1);
+  border-radius: var(--r-1);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+}
+
+.tagGoverns {
+  border: 1px solid var(--limit);
+  color: var(--limit-text-on-tint);
+}
+
+.tagFail {
+  background: var(--limit-tint);
+  color: var(--limit-text-on-tint);
+}
+
+.tagPass {
+  background: var(--pass-tint);
+  color: var(--pass);
+}
+
+.tagSettle {
+  background: var(--settle-tint);
+  color: var(--settle-text-on-tint);
+}
+
+.result {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  margin-top: var(--s-3);
+  padding: var(--s-3) var(--s-3) var(--s-4);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.resultFigure {
+  font-size: var(--text-result);
+  line-height: var(--lh-result);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.resultDetail {
+  color: var(--ink-2);
+}
+
+/* DESIGN §8 Cut List Error "Out of date": 6 px diagonal ink-3 stripe band. */
+.stale .cuts,
+.stale .result {
+  opacity: 0.6;
+}
+
+.staleBanner {
+  margin-bottom: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-1);
+  background: repeating-linear-gradient(135deg, var(--surface-raised) 0 6px, var(--line) 6px 12px);
+}
+
+.staleBanner ul {
+  margin: var(--s-1) 0 0;
+  padding-left: var(--s-4);
+  color: var(--limit-text-on-tint);
+}
+
+/* Assumptions */
+.assumptions {
+  margin-top: var(--s-5);
+}
+
+.assumptionList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-3);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.assumptionList li:not(:last-child)::after {
+  content: " ·";
+}
+
+/* Rule drawer */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: rgb(20 24 27 / 0.24);
+}
+
+.drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(var(--drawer-w), 100vw);
+  overflow-y: auto;
+  padding: var(--s-5);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+}
+
+.drawerHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.closeButton {
+  min-height: var(--hit-min);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  background: var(--surface-raised);
+  font: inherit;
+  cursor: pointer;
+}
+
+.drawerSection {
+  margin: var(--s-4) 0 var(--s-1);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.citations {
+  display: grid;
+  gap: var(--s-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.citation {
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+
+.clauseRef {
+  font-weight: var(--weight-semibold);
+}
+
+.thai {
+  margin: var(--s-2) 0;
+  padding-left: var(--s-3);
+  border-left: 3px solid var(--limit);
+  font-family: var(--font-thai);
+  line-height: var(--lh-thai-quote);
+}
+
+.missing {
+  color: var(--settle-text-on-tint);
+}

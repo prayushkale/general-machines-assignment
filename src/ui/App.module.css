@@ -48,6 +48,13 @@
   line-height: var(--lh-caption);
 }
 
+.sectionTitle {
+  margin: var(--s-5) 0 var(--s-2);
+  font-size: var(--text-h2);
+  line-height: var(--lh-h2);
+  font-weight: var(--weight-semibold);
+}
+
 .stage {
   grid-area: stage;
   position: relative;
