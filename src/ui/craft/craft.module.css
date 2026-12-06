@@ -1,0 +1,266 @@
+/* PK-54 UI craft pass: shared motion primitives (catalog picks in docs/research/ux/CATALOG_PICKS.md).
+   Everything uses tokens; every effect has a reduced-motion end state (global.css cuts durations). */
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* #13 Number Flow: rolling digit reels */
+.flow {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+
+.flowDigits {
+  display: inline-flex;
+  white-space: pre;
+}
+
+.digit {
+  display: inline-block;
+  height: 1em;
+  line-height: 1;
+  overflow: hidden;
+  vertical-align: -0.12em;
+}
+
+.reel {
+  display: flex;
+  flex-direction: column;
+}
+
+.reel > span {
+  height: 1em;
+  line-height: 1;
+}
+
+.flowDigits[data-rolling] .reel {
+  transition: transform 280ms var(--ease-out);
+}
+
+/* #2 Soft blur in: per-word focus-in on mount */
+.blurWord {
+  display: inline-block;
+  animation: blurIn var(--dur-reveal) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+@keyframes blurIn {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(3px);
+  }
+}
+
+/* #1 Set-square wordmark: a hairline draws, then the set square snaps up on it */
+.mark {
+  display: inline-block;
+  flex: none;
+  margin-right: var(--s-2);
+  vertical-align: -3px;
+  color: var(--ink);
+}
+
+.markLine {
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  animation: drawLine 380ms var(--ease-out) 120ms forwards;
+}
+
+.markSquare {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: snapUp 420ms var(--ease-snap) 460ms both;
+}
+
+.markPeg {
+  animation: fadeIn 200ms var(--ease-out) 820ms both;
+}
+
+@keyframes drawLine {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes snapUp {
+  from {
+    transform: rotate(90deg) scale(0.6);
+    opacity: 0;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* #7 Segmented control with a sliding pill */
+.segmented {
+  position: relative;
+  display: inline-grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  padding: 2px;
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+}
+
+.pill {
+  position: absolute;
+  inset-block: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / var(--n));
+  border-radius: 3px;
+  background: var(--ink);
+  transform: translateX(calc(var(--k) * 100%));
+  transition: transform 220ms var(--ease-in-out);
+}
+
+.segmented button {
+  position: relative;
+  z-index: 1;
+  min-width: var(--hit-min);
+  min-height: 32px;
+  padding: 0 var(--s-3);
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-row);
+  cursor: pointer;
+  transition: color var(--dur-ui) var(--ease-out);
+}
+
+.segmented button[aria-pressed="true"] {
+  color: var(--on-ink);
+}
+
+.segmented button:active {
+  transform: scale(0.97);
+}
+
+.segmented button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* #6 Hold to confirm: an ink wash fills left → right while held */
+.hold {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.hold::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--limit-tint);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 200ms var(--ease-out);
+}
+
+.hold[data-holding]::before {
+  transform: scaleX(1);
+  transition: transform var(--hold-ms) linear;
+}
+
+.holdHint {
+  margin-left: var(--s-1);
+  color: var(--ink-3);
+  font-size: var(--text-caption);
+}
+
+/* #15 Dialog drawn on a thread: the law's red thread traces the drawer's edge as it opens */
+.thread {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.thread rect {
+  fill: none;
+  stroke: var(--limit);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation:
+    threadDraw var(--dur-thread) var(--ease-in-out) 60ms forwards,
+    threadFade 320ms var(--ease-out) 700ms forwards;
+}
+
+@keyframes threadDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes threadFade {
+  to {
+    opacity: 0;
+  }
+}
+
+/* #25 Tooltip with an open delay (instant once one tooltip has shown) */
+.tipWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.tip {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  padding: var(--s-1) var(--s-2);
+  border-radius: var(--r-1);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  white-space: nowrap;
+  pointer-events: none;
+  transform-origin: top right;
+  animation: tipIn 140ms var(--ease-out);
+}
+
+@keyframes tipIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-2px);
+  }
+}
+
+/* #20 Ring loader */
+.ring {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: var(--s-2);
+  border: 2px solid var(--line);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  vertical-align: -2px;
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}

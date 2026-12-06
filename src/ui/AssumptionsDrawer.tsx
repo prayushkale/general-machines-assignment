@@ -21,6 +21,7 @@ import {
 import type { AppStore } from "../state/store.ts";
 import styles from "./Rail.module.css";
 import { useDrawerKeys } from "./useDrawerKeys.ts";
+import { ThreadEdge } from "./craft/primitives.tsx";
 
 type Field = AssumptionRange["field"];
 type SplitField = "retail" | "office";
@@ -170,6 +171,7 @@ export function AssumptionsDrawer({ store, onClose }: Props) {
           e.stopPropagation();
         }}
       >
+        <ThreadEdge />
         <header className={styles["drawerHead"]}>
           <h2 id={titleId} className={styles["cardTitle"]}>
             Edit assumptions

@@ -5,6 +5,7 @@ import { SOURCES, citationLabel, sourcePageUrl, type LimitRow } from "../domain/
 import { fmtLimit } from "./format.ts";
 import styles from "./Rail.module.css";
 import { useDrawerKeys } from "./useDrawerKeys.ts";
+import { ThreadEdge } from "./craft/primitives.tsx";
 
 interface Props {
   row: LimitRow;
@@ -35,6 +36,7 @@ export function RuleDrawer({ row, onClose }: Props) {
           e.stopPropagation();
         }}
       >
+        <ThreadEdge />
         <header className={styles["drawerHead"]}>
           <h2 id={titleId} className={styles["cardTitle"]}>
             {row.label}

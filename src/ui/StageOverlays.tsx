@@ -9,6 +9,7 @@ import type { OkEvaluation } from "../state/store.ts";
 import { layoutChips, type ChipRequest, type Rect } from "./chipLayout.ts";
 import { fmtFloors, fmtHeight, fmtNumber } from "./format.ts";
 import styles from "./Stage.module.css";
+import { printLabel, Segmented, Tooltip } from "./craft/primitives.tsx";
 
 type Point3 = readonly [number, number, number];
 
@@ -160,6 +161,17 @@ export function StageOverlays({
     [stageMap, list],
   );
   useEffect(() => stageMap.onRotate(setBearing), [stageMap]);
+  // #14 Label-maker tags: a callout whose text changes "prints" out again, left to right.
+  const printed = useRef(new Map<string, string>());
+  useEffect(() => {
+    for (const { id, text } of list) {
+      const el = chips.current.get(id);
+      const before = printed.current.get(id);
+      printed.current.set(id, text);
+      if (!el || before === text) continue;
+      printLabel(el);
+    }
+  }, [list]);
 
   return (
     <>
@@ -195,30 +207,27 @@ export function StageOverlays({
         </div>
 
         <div className={styles["controls"]} ref={controls}>
-          <div className={styles["segmented"]} role="group" aria-label="View">
-            {(["plan", "3d"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                aria-pressed={mode === m}
-                onClick={() => {
-                  onMode(m);
-                }}
-              >
-                {m === "plan" ? "Plan" : "3D"}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            className={styles["iconButton"]}
-            aria-label="Recentre on the plot"
-            onClick={() => {
-              stageMap.recentre();
-            }}
-          >
-            ⌖
-          </button>
+          <Segmented
+            label="View"
+            value={mode}
+            options={[
+              { value: "plan", label: "Plan" },
+              { value: "3d", label: "3D" },
+            ]}
+            onChange={onMode}
+          />
+          <Tooltip text="Recentre on the plot">
+            <button
+              type="button"
+              className={styles["iconButton"]}
+              aria-label="Recentre on the plot"
+              onClick={() => {
+                stageMap.recentre();
+              }}
+            >
+              ⌖
+            </button>
+          </Tooltip>
         </div>
       </div>
 
@@ -229,7 +238,14 @@ export function StageOverlays({
           height="24"
           style={{ transform: `rotate(${String(-bearing)}deg)` }}
         >
-          <path d="M12 2 L17 20 L12 16 L7 20 Z" fill="currentColor" />
+          <circle cx="12" cy="12" r="11" fill="none" stroke="var(--line)" strokeWidth="1" />
+          <path
+            d="M12 0.5v2.5M12 21v2.5M0.5 12h2.5M21 12h2.5"
+            stroke="var(--line-strong)"
+            strokeWidth="1"
+          />
+          <path d="M12 3 L16 19 L12 15.5 L8 19 Z" fill="currentColor" />
+          <path d="M12 3 L12 15.5 L8 19 Z" fill="var(--limit)" />
         </svg>
         <span>N</span>
       </div>

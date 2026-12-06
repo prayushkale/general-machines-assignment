@@ -422,7 +422,7 @@
 }
 
 .assumptions[open] > .assumptionsBar::after {
-  content: "▾";
+  transform: rotate(90deg);
 }
 
 .assumptions[open] .assumptionList {
@@ -628,10 +628,10 @@
    keyframes, so a row that changes on back-to-back results replays the animation. */
 @media (prefers-reduced-motion: no-preference) {
   .row[data-flash="a"] {
-    animation: cut-flash-a 160ms ease-out;
+    animation: cut-flash-a 160ms var(--ease-out);
   }
   .row[data-flash="b"] {
-    animation: cut-flash-b 160ms ease-out;
+    animation: cut-flash-b 160ms var(--ease-out);
   }
 }
 
@@ -722,4 +722,259 @@
 .numberInput[aria-invalid="true"] {
   border-color: var(--limit);
   outline: 2px solid var(--limit);
+}
+
+/* ---------- PK-54 UI craft pass (docs/research/ux/CATALOG_PICKS.md) ---------- */
+
+/* Press feedback on every rail button (Emil: scale 0.97 on :active, 120 ms) */
+.primaryButton,
+.secondaryButton,
+.stepButton {
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    background-color var(--dur-ui) var(--ease-out),
+    border-color var(--dur-ui) var(--ease-out);
+}
+
+.primaryButton:active:not(:disabled),
+.secondaryButton:active:not(:disabled),
+.stepButton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) {
+  .secondaryButton:hover:not(:disabled) {
+    background: var(--surface);
+  }
+
+  .primaryButton:hover:not(:disabled) {
+    background: #000;
+  }
+}
+
+/* #5 Tape-measure button: a tape ribbon with metre ticks unrolls under the label on hover */
+.tape {
+  position: relative;
+  overflow: hidden;
+}
+
+.tape::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background:
+    repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 6px) bottom / 100% 3px
+      no-repeat,
+    var(--tape);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 360ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .tape:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+.tape:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* #3 Beam search */
+.beam {
+  position: relative;
+  display: block;
+}
+
+.beam::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: 1px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--ink) 40%, var(--limit) 60%, transparent) 0
+    0 / 40% 100% no-repeat;
+  opacity: 0;
+  transition: opacity var(--dur-ui) var(--ease-out);
+  pointer-events: none;
+}
+
+.beam:focus-within::after {
+  opacity: 1;
+  animation: beamRun 900ms var(--ease-in-out) 1 both;
+}
+
+@keyframes beamRun {
+  from {
+    background-position: -60% 0;
+  }
+
+  to {
+    background-position: 160% 0;
+  }
+}
+
+/* #4 Thin drum select: slimmer, ink chevron, perspective roll on change (rollIn in TS) */
+.select {
+  transform-origin: 50% 50%;
+  transition: border-color var(--dur-ui) var(--ease-out);
+}
+
+.select:hover {
+  border-color: var(--ink);
+}
+
+/* #8 Size picker: radios become a row of chips; the chosen one widens and goes ink */
+.sizePicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.sizePicker > legend {
+  width: 100%;
+}
+
+.sizePicker .radio {
+  position: relative;
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-ui) var(--ease-out),
+    color var(--dur-ui) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+/* The real radio covers the whole chip, invisible, so clicks and taps land on it directly. */
+.sizePicker .radio input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sizePicker .radio:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: var(--weight-semibold);
+}
+
+.sizePicker .radio:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.sizePicker .radio:active {
+  transform: scale(0.97);
+}
+
+/* #11 Drafting-ruler slider: metre ticks, an ink fill to the value, a red hairline thumb */
+.ruler {
+  width: 100%;
+  height: 28px;
+  margin: var(--s-2) 0 0;
+  appearance: none;
+  background:
+    repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px 5%) 0 100% / 100% 8px
+      no-repeat,
+    repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 1%) 0 100% / 100% 4px
+      no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 0 calc(100% - 9px) / var(--fill, 0%) 2px no-repeat;
+  cursor: ew-resize;
+}
+
+.ruler::-webkit-slider-thumb {
+  width: 12px;
+  height: 26px;
+  appearance: none;
+  border: 0;
+  background: linear-gradient(var(--limit), var(--limit)) center / 2px 100% no-repeat;
+}
+
+.ruler::-moz-range-thumb {
+  width: 12px;
+  height: 26px;
+  border: 0;
+  background: linear-gradient(var(--limit), var(--limit)) center / 2px 100% no-repeat;
+}
+
+.ruler:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* #9 Haptics switch: the thumb stretches while pressed and lands with a small overshoot */
+.toggleTrack::after {
+  transition:
+    transform 260ms var(--ease-snap),
+    width var(--dur-press) var(--ease-out);
+}
+
+.toggleTrack {
+  transition: background-color var(--dur-ui) var(--ease-out);
+}
+
+.toggle:active .toggleTrack::after {
+  width: 18px;
+}
+
+.toggle[aria-checked="true"]:active .toggleTrack::after {
+  transform: translateX(10px);
+}
+
+/* #16 Accordion: the assumptions list opens with a height transition (Chromium 131+;
+   other browsers open instantly). Only block-size animates: transitioning content-visibility
+   keeps the opened content out of the Tab order for the first frames. Closing is instant. */
+.assumptions {
+  interpolate-size: allow-keywords;
+}
+
+.assumptions::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition: block-size var(--dur-panel) var(--ease-out);
+}
+
+.assumptions[open]::details-content {
+  block-size: auto;
+}
+
+.assumptionsBar::after {
+  transition: transform var(--dur-ui) var(--ease-out);
+}
+
+/* #15 Drawer entrance: slides in from the right edge (ease-out, 260 ms) while the scrim fades;
+   the red thread (ThreadEdge) then traces its edge once. */
+.scrim {
+  animation: scrimIn var(--dur-panel) var(--ease-out) both;
+}
+
+.drawer {
+  animation: drawerIn 320ms var(--ease-drawer) both;
+}
+
+@keyframes scrimIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes drawerIn {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
 }

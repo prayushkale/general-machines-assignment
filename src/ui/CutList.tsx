@@ -4,6 +4,7 @@ import { citationLabel, type Evaluation, type InputIssue, type LimitRow } from "
 import type { OkEvaluation } from "../state/store.ts";
 import { fmtLimit, fmtNumber } from "./format.ts";
 import styles from "./Rail.module.css";
+import { NumberFlow } from "./craft/NumberFlow.tsx";
 
 const GLYPH: Record<LimitRow["kind"], string> = { cut: "✂", test: "⊘", settle: "◐" };
 const SKELETON_ROWS = 8;
@@ -198,7 +199,7 @@ export function CutList({
       {result && (
         <div className={styles["result"]}>
           <div className={styles["resultFigures"]} role="status" aria-label="Result">
-            <span className={styles["resultFigure"]}>{result.figure}</span>
+            <NumberFlow className={styles["resultFigure"]} value={result.figure} />
             <span className={styles["resultDetail"]}>{result.detail}</span>
           </div>
           <button

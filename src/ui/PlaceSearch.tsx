@@ -75,44 +75,47 @@ export function PlaceSearch({
       <label className={styles["fieldLabel"]} htmlFor={`${listId}-input`}>
         Search a place
       </label>
-      <input
-        id={`${listId}-input`}
-        className={styles["select"]}
-        type="search"
-        role="combobox"
-        aria-expanded={open}
-        aria-controls={listId}
-        aria-autocomplete="list"
-        aria-activedescendant={open && active >= 0 ? optionId(active) : undefined}
-        aria-busy={status === "searching"}
-        autoComplete="off"
-        placeholder="e.g. Silom"
-        value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          // The old results belong to the old query: close them so Enter cannot pick one (C1).
-          setActive(-1);
-          setStatus("idle");
-          if (e.target.value.trim().length < MIN_CHARS) setPlaces([]);
-        }}
-        onKeyDown={(e) => {
-          if (!open) return;
-          const n = places.length;
-          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-            e.preventDefault();
-            const step = e.key === "ArrowDown" ? 1 : -1;
-            setActive((i) => (i < 0 && step < 0 ? n - 1 : (i + step + n) % n));
-          } else if (e.key === "Enter") {
-            // Nothing highlighted: the first (best) match.
-            e.preventDefault();
-            const p = places[Math.max(active, 0)];
-            if (p) pick(p);
-          } else if (e.key === "Escape") {
-            e.preventDefault();
+      {/* #3 Beam search: a light beam runs along the bottom edge while the field has focus. */}
+      <span className={styles["beam"]}>
+        <input
+          id={`${listId}-input`}
+          className={styles["select"]}
+          type="search"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={open && active >= 0 ? optionId(active) : undefined}
+          aria-busy={status === "searching"}
+          autoComplete="off"
+          placeholder="e.g. Silom"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            // The old results belong to the old query: close them so Enter cannot pick one (C1).
+            setActive(-1);
             setStatus("idle");
-          }
-        }}
-      />
+            if (e.target.value.trim().length < MIN_CHARS) setPlaces([]);
+          }}
+          onKeyDown={(e) => {
+            if (!open) return;
+            const n = places.length;
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              const step = e.key === "ArrowDown" ? 1 : -1;
+              setActive((i) => (i < 0 && step < 0 ? n - 1 : (i + step + n) % n));
+            } else if (e.key === "Enter") {
+              // Nothing highlighted: the first (best) match.
+              e.preventDefault();
+              const p = places[Math.max(active, 0)];
+              if (p) pick(p);
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              setStatus("idle");
+            }
+          }}
+        />
+      </span>
       <p className={styles["sub"]} role="status">
         {statusText}
       </p>

@@ -67,7 +67,7 @@ export function DesignDock({ evaluation, selected, onSelect, onOpenChecklist }: 
       )}
       <div className={styles["row"]}>
         <div className={styles["cards"]}>
-          {designs.map((d) => {
+          {designs.map((d, i) => {
             const { letter, name } = TYPOLOGY_NAMES[d.typology];
             // The card's name replaces its content for screen readers, so it carries the counts.
             const label = d.feasible
@@ -82,6 +82,7 @@ export function DesignDock({ evaluation, selected, onSelect, onOpenChecklist }: 
                   aria-label={label}
                   data-typology={d.typology}
                   data-feasible={d.feasible}
+                  style={{ "--i": i } as React.CSSProperties}
                   onClick={() => {
                     onSelect(d.typology);
                   }}

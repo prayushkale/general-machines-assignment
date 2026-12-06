@@ -18,6 +18,7 @@ import { TYPOLOGY_NAMES } from "./typologyNames.ts";
 import { useDrawerKeys } from "./useDrawerKeys.ts";
 import { VerdictBar } from "./VerdictBar.tsx";
 import { VERDICT_GLYPH, VERDICT_WORD } from "./verdicts.ts";
+import { ThreadEdge } from "./craft/primitives.tsx";
 
 interface Props {
   design: Design;
@@ -133,6 +134,7 @@ export function ChecklistDrawer({ design, stale, onClose }: Props) {
           e.stopPropagation();
         }}
       >
+        <ThreadEdge />
         <header className={rail["drawerHead"]}>
           <h2 id={titleId} className={rail["cardTitle"]}>
             Checklist: {letter} {name}

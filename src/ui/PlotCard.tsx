@@ -23,6 +23,7 @@ import {
   type AppStore,
   type ZoneDetection,
 } from "../state/store.ts";
+import { HoldButton, rollIn } from "./craft/primitives.tsx";
 import { fmtNumber } from "./format.ts";
 import { PlaceSearch } from "./PlaceSearch.tsx";
 import styles from "./Rail.module.css";
@@ -71,6 +72,7 @@ export function PlotCard({
   const drawButton = useRef<HTMLButtonElement>(null);
   /** The width as typed, while the field has focus; null shows the stored width. */
   const [widthDraft, setWidthDraft] = useState<string | null>(null);
+  const widthInput = useRef<HTMLInputElement>(null);
   const road = scenario.roadWidthM;
   const drawn = presetId === null;
   const corners = scenario.plot.length;
@@ -125,6 +127,7 @@ export function PlotCard({
           className={styles["select"]}
           value={presetId ?? ""}
           onChange={(e) => {
+            rollIn(e.currentTarget);
             if (e.target.value) st.setPreset(e.target.value);
           }}
         >
@@ -194,15 +197,15 @@ export function PlotCard({
             <button
               type="button"
               ref={drawButton}
-              className={styles["secondaryButton"]}
+              className={`${styles["secondaryButton"] ?? ""} ${styles["tape"] ?? ""}`}
               onClick={st.startDrawing}
             >
               {draw.mode === "editing" ? "Draw a new plot" : "Draw a plot"}
             </button>
             {corners > 0 && (
-              <button type="button" className={styles["secondaryButton"]} onClick={st.clearPlot}>
+              <HoldButton className={styles["secondaryButton"]} onConfirm={st.clearPlot}>
                 Clear plot
-              </button>
+              </HoldButton>
             )}
           </div>
         </div>
@@ -262,6 +265,7 @@ export function PlotCard({
                 className={styles["select"]}
                 value={scenario.zoneOverride ?? ""}
                 onChange={(e) => {
+                  rollIn(e.currentTarget);
                   const code = e.target.value;
                   if (code === "") st.setZoneOverride(null);
                   else if (hasRules(code)) st.setZoneOverride(code);
@@ -319,12 +323,14 @@ export function PlotCard({
                 disabled={road !== null && road <= ROAD_MIN_M}
                 onClick={() => {
                   st.setRoadWidth((road ?? 2) - 1);
+                  rollIn(widthInput.current, -1);
                 }}
               >
                 −
               </button>
               <input
                 type="number"
+                ref={widthInput}
                 inputMode="numeric"
                 min={ROAD_MIN_M}
                 max={ROAD_MAX_M}
@@ -354,11 +360,30 @@ export function PlotCard({
                 disabled={road !== null && road >= ROAD_MAX_M}
                 onClick={() => {
                   st.setRoadWidth((road ?? 0) + 1);
+                  rollIn(widthInput.current, 1);
                 }}
               >
                 +
               </button>
             </div>
+            {/* #11 Drafting-ruler slider: the same width, set by dragging a ruler. */}
+            <input
+              type="range"
+              className={styles["ruler"]}
+              aria-label="Road width ruler"
+              min={ROAD_MIN_M}
+              max={40}
+              step={1}
+              value={road ?? ROAD_MIN_M}
+              style={
+                {
+                  "--fill": `${String((((road ?? ROAD_MIN_M) - ROAD_MIN_M) / (40 - ROAD_MIN_M)) * 100)}%`,
+                } as React.CSSProperties
+              }
+              onChange={(e) => {
+                st.setRoadWidth(Number(e.target.value));
+              }}
+            />
             <p className={styles["sub"]}>{roadNote}</p>
             {scenario.roadWidthSource === "estimate" && road !== null && (
               <button
@@ -373,7 +398,7 @@ export function PlotCard({
         </>
       )}
 
-      <fieldset className={styles["fieldset"]}>
+      <fieldset className={`${styles["fieldset"] ?? ""} ${styles["sizePicker"] ?? ""}`}>
         <legend className={styles["fieldLabel"]}>Rail station within 500 m</legend>
         {[true, false].map((near) => (
           <label key={String(near)} className={styles["radio"]}>
@@ -390,7 +415,7 @@ export function PlotCard({
         ))}
       </fieldset>
 
-      <fieldset className={styles["fieldset"]}>
+      <fieldset className={`${styles["fieldset"] ?? ""} ${styles["sizePicker"] ?? ""}`}>
         <legend className={styles["fieldLabel"]}>Building type</legend>
         {BUILDING_TYPES.map((t) => (
           <label key={t} className={styles["radio"]}>

@@ -202,7 +202,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .compareWrap {
-    animation: expand 180ms ease-out;
+    animation: expand 180ms var(--ease-out);
   }
 }
 
@@ -226,5 +226,64 @@
 
   .cards {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- PK-54 UI craft pass ---------- */
+
+/* #12 Room card that stands up: each design's massing glyph stands up from flat as the cards
+   arrive (staggered), and lifts a little on hover / when chosen. */
+.card {
+  transition:
+    border-color var(--dur-ui) var(--ease-out),
+    box-shadow var(--dur-ui) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+.card:active {
+  transform: scale(0.98);
+}
+
+.glyph {
+  transform-origin: 50% 100%;
+  animation: standUp 520ms var(--ease-snap) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 80ms);
+  transition: transform var(--dur-panel) var(--ease-out);
+}
+
+@keyframes standUp {
+  from {
+    opacity: 0;
+    transform: perspective(160px) rotateX(75deg);
+  }
+}
+
+@media (hover: hover) {
+  .card:hover .glyph {
+    transform: translateY(-2px);
+  }
+}
+
+.card[aria-pressed="true"] .glyph {
+  transform: translateY(-2px);
+  filter: drop-shadow(0 3px 2px rgb(20 24 27 / 0.18));
+}
+
+/* #18 Paired compare bars under the figures */
+.compareBar {
+  display: block;
+  height: 3px;
+  margin-top: 3px;
+  border-radius: 2px;
+  background: var(--ink-2);
+  transform: scaleX(var(--w, 0));
+  transform-origin: left;
+  animation: barGrow 480ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+@keyframes barGrow {
+  from {
+    transform: scaleX(0);
   }
 }
