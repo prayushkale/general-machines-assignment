@@ -391,14 +391,15 @@ describe("road and use caps, end to end through the solver (review T2, T3)", () 
 });
 
 describe("AC6: the parking failure names both counts (review T4)", () => {
-  it("50 m square on an 8 m road, office + retail: needs more spaces than fit", () => {
-    const SQUARE_50: Vec2[] = [
+  // PK-55: was a 50 m square, which now fits once its shop podium drops to one floor.
+  it("60 m square on an 8 m road, office + retail: needs more spaces than fit", () => {
+    const SQUARE_60: Vec2[] = [
       [0, 0],
-      [50, 0],
-      [50, 50],
-      [0, 50],
+      [60, 0],
+      [60, 60],
+      [0, 60],
     ];
-    const d = solved(input(SQUARE_50, 0, 8, "office-retail")).designs.find(
+    const d = solved(input(SQUARE_60, 0, 8, "office-retail")).designs.find(
       (x) => x.typology === "podium-tower",
     );
     const m = /^Needs (\d+) parking spaces, but only (\d+) fit\.$/.exec(d?.failReason ?? "");

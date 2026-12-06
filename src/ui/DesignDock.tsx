@@ -71,7 +71,7 @@ export function DesignDock({ evaluation, selected, onSelect, onOpenChecklist }: 
             const { letter, name } = TYPOLOGY_NAMES[d.typology];
             // The card's name replaces its content for screen readers, so it carries the counts.
             const label = d.feasible
-              ? `${letter} ${name}: ${gfaText(d)}, ${sizeText(d)}. ${verdictSummary(d.checklist)}`
+              ? `${letter} ${name}: ${gfaText(d)}, ${sizeText(d)}. ${d.note ? `${d.note} ` : ""}${verdictSummary(d.checklist)}`
               : `${letter} ${name}: fails. ${d.failReason ?? ""} ${verdictSummary(d.checklist)}`;
             return (
               <div key={d.typology} className={styles["slot"]}>
@@ -96,6 +96,7 @@ export function DesignDock({ evaluation, selected, onSelect, onOpenChecklist }: 
                       <>
                         <span className={styles["figure"]}>{gfaText(d)}</span>
                         <span className={styles["figure"]}>{sizeText(d)}</span>
+                        {d.note && <span className={styles["reason"]}>{d.note}</span>}
                       </>
                     ) : (
                       <>

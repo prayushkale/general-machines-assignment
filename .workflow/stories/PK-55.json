@@ -1,0 +1,38 @@
+{
+  "ticket": "PK-55",
+  "title": "Bug: office-over-retail podium bigger than the office",
+  "branch": "feat/pk-55-podium-office-share",
+  "stage": "merged",
+  "status": "done",
+  "port": 5173,
+  "depends_on": [],
+  "touches": [
+    "src/domain/**"
+  ],
+  "ui": false,
+  "attempts": 0,
+  "started": "2026-12-06T21:13:40",
+  "history": [
+    {
+      "at": "2026-12-06T21:13:40",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-06T21:18:28",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-06T21:20:08",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-06T21:28:51",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-06T21:29:54",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-06T21:29:54"
+}
