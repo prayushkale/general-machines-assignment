@@ -360,6 +360,17 @@
   color: var(--limit-text-on-tint);
 }
 
+/* DESIGN §8 Cut List Error "No buildable area": a Fail notice (red wash, text on tint), not the
+   out-of-date stripe; red marks the law's line (DESIGN §1). */
+.noAreaBanner {
+  margin-bottom: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border-left: 3px solid var(--limit);
+  border-radius: var(--r-1);
+  background: var(--limit-tint);
+  color: var(--limit-text-on-tint);
+}
+
 /* Assumptions */
 /* FR-052 "always visible": pinned to the rail's bottom edge; opening it grows the panel
    upward over the rows (z-index above the Result line) instead of scrolling away. */

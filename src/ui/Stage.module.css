@@ -137,3 +137,24 @@
   box-shadow: var(--shadow-float);
   font-size: var(--text-caption);
 }
+
+.message p {
+  margin: 0;
+}
+
+.messageButton {
+  min-height: 36px;
+  margin-top: var(--s-3);
+  padding: 0 var(--s-4);
+  border: 1px solid var(--ink);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.messageButton:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}

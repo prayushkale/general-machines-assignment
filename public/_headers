@@ -1,0 +1,14 @@
+# Cloudflare Workers static-assets headers (ADR-001). Vite copies this file into dist/.
+# The CSP applies to the app page only (hash routing: the page is always "/"), so the
+# cited source PDFs in /sources/ still open in the browser's PDF viewer.
+# connect-src: the basemap style, tiles, glyphs and sprites come from OpenFreeMap (src/map/maplibre.ts).
+# worker-src 'self': the MapLibre worker is a bundled same-origin file (setWorkerUrl), not a blob.
+# style-src 'unsafe-inline': React and MapLibre set element style attributes.
+# font-src data:: Vite inlines small font subsets into the CSS as data: URLs.
+/
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://tiles.openfreemap.org; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+/index.html
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://tiles.openfreemap.org; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

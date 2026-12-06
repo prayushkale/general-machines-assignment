@@ -3,12 +3,22 @@
 // evaluate.envelope.test.ts, through the public entry point that normalises corner order.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { RECT_40x50, SQUARE_10, SQUARE_80 } from "../../../tests/fixtures/plots.ts";
+import {
+  L_PLOT,
+  RECT_40x50,
+  SQUARE_10,
+  SQUARE_80,
+  SQUARE_80_MIDPOINT,
+  STEP_HALF_M,
+  U_NOTCH_FRONT,
+} from "../../../tests/fixtures/plots.ts";
 import { starPlot } from "../../../tests/fixtures/randomPlots.ts";
 import type { Vec2 } from "../types.ts";
+import { subtract, totalArea } from "./clip.ts";
 import { computeEnvelope, type Envelope } from "./envelope.ts";
-import { buildEnvelopeMesh } from "./envelopeMesh.ts";
+import { buildEnvelopeMesh, type EnvelopeMesh } from "./envelopeMesh.ts";
 import { ensureCcw, signedArea } from "./polygon.ts";
+import { insetPerEdge } from "./setback.ts";
 import { heightAt, skyPlane } from "./skyPlane.ts";
 
 describe("sky plane (BMA ข้อ 49)", () => {
@@ -94,13 +104,33 @@ describe("no buildable area", () => {
   });
 });
 
+/** Roof area seen from above: walls are vertical, so they project to zero area. */
+function projectedArea({ positions, indices }: EnvelopeMesh): number {
+  let sum = 0;
+  for (let t = 0; t < indices.length; t += 3) {
+    const xy = (corner: number): Vec2 => {
+      const v = indices[t + corner] as number;
+      return [positions[3 * v] as number, positions[3 * v + 1] as number];
+    };
+    const [[ax, ay], [bx, by], [cx, cy]] = [xy(0), xy(1), xy(2)];
+    sum += Math.abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax)) / 2;
+  }
+  return sum;
+}
+
 describe("envelope mesh (earcut roof + vertical walls)", () => {
-  it("high-class square: 2 roof triangles and 4 walls, heights 0 to 208 m", () => {
-    const { positions, indices } = env(SQUARE_80, 3, 30, "high").mesh;
-    expect(indices.length / 3).toBe(2 + 4 * 2);
-    const zs = Array.from(positions).filter((_, i) => i % 3 === 2);
+  it("high-class square: roof covers the 4,624 m² inset, heights 0 to 208 m", () => {
+    const e = env(SQUARE_80, 3, 30, "high");
+    expect(projectedArea(e.mesh)).toBeCloseTo(4_624, 1);
+    const zs = Array.from(e.mesh.positions).filter((_, i) => i % 3 === 2);
     expect(Math.min(...zs)).toBeCloseTo(0, 6);
     expect(Math.max(...zs)).toBeCloseTo(208, 3);
+  });
+
+  it("L-plot (W = 20, road edge 0): roof area equals the 384 m² inset", () => {
+    const e = env(L_PLOT, 0, 20, "high");
+    expect(e.insetAreaM2).toBeCloseTo(384, 2);
+    expect(projectedArea(e.mesh)).toBeCloseTo(e.insetAreaM2, 1);
   });
 
   it("adds no wall along the crease between the sloped and flat roof", () => {
@@ -138,5 +168,107 @@ describe("envelope invariants (property, ≥ 20 random plots)", () => {
       ),
       { numRuns: 40 },
     );
+  });
+
+  it("flat cap parts sit where the plane is at or above the cap (cap roofs never exceed it)", () => {
+    fc.assert(
+      fc.property(starPlot, fc.nat(), fc.double({ min: 1, max: 40, noNaN: true }), (raw, s, w) => {
+        const plot = ensureCcw(raw).points;
+        const e = env(plot, s % plot.length, w, "low");
+        for (const part of e.parts.filter((p) => p.roof === "cap")) {
+          for (const v of part.ring) {
+            expect(heightAt(e.plane, v)).toBeGreaterThanOrEqual((e.flatCapM as number) - 1e-5);
+          }
+        }
+      }),
+      { numRuns: 40 },
+    );
+  });
+
+  it("roof area seen from above equals the inset area", () => {
+    fc.assert(
+      fc.property(
+        starPlot,
+        fc.nat(),
+        fc.double({ min: 1, max: 40, noNaN: true }),
+        fc.constantFrom<Envelope["class"]>("high", "low"),
+        (raw, s, w, cls) => {
+          const plot = ensureCcw(raw).points;
+          const e = env(plot, s % plot.length, w, cls);
+          // Float32 positions: allow a relative 1e-4.
+          expect(Math.abs(projectedArea(e.mesh) - e.insetAreaM2)).toBeLessThanOrEqual(
+            1e-4 * Math.max(1, e.insetAreaM2),
+          );
+        },
+      ),
+      { numRuns: 30 },
+    );
+  });
+
+  it("larger setbacks never add area: the new inset lies inside the old one", () => {
+    fc.assert(
+      fc.property(
+        starPlot,
+        fc.array(fc.double({ min: 0, max: 6, noNaN: true }), { minLength: 9, maxLength: 9 }),
+        fc.array(fc.double({ min: 0, max: 4, noNaN: true }), { minLength: 9, maxLength: 9 }),
+        (raw, base, extra) => {
+          const plot = ensureCcw(raw).points;
+          const small = plot.map((_, i) => base[i] as number);
+          const large = small.map((o, i) => o + (extra[i] as number));
+          const before = insetPerEdge(plot, small);
+          const after = insetPerEdge(plot, large);
+          expect(totalArea(after)).toBeLessThanOrEqual(totalArea(before) + 1e-6);
+          expect(totalArea(subtract(after, before))).toBeCloseTo(0, 3);
+        },
+      ),
+      { numRuns: 30 },
+    );
+  });
+});
+
+describe("edge-case plots (hand-computed)", () => {
+  it("0.5 m edge: 6 m all round keeps x 6…34, y 6…44 plus a 8 × 0.5 m lip = 1,068 m²", () => {
+    // Edge 2 (y = 50, x 20…40) removes y > 44 for x 14…46 (square ends reach 6 m past (20, 50));
+    // edge 4 (y = 50.5, x 0…20) removes only y > 44.5 for x ≤ 26; the 0.5 m edge's band (x 14…26)
+    // adds nothing new. Kept: 28 × 38 = 1,064 m² + the lip x 6…14, y 44…44.5 = 4 m².
+    const e = env(STEP_HALF_M, 0, 30, "high");
+    expect(e.insetPolygon).toHaveLength(1);
+    expect(e.insetAreaM2).toBeCloseTo(1_068, 2);
+    expect(e.streetLineHeightM).toBeCloseTo(72, 6);
+    // Highest corner: the lip's back edge, d = 44.5 → 2 × (44.5 + 30) = 149 m.
+    expect(e.backLineHeightM).toBeCloseTo(149, 3);
+  });
+
+  it("collinear midpoint is accepted and changes nothing: same envelope as the plain square", () => {
+    // The extra corner splits the south edge; offsets and the plane (from the west edge) agree.
+    const plain = env(SQUARE_80, 3, 30, "high");
+    const split = env(SQUARE_80_MIDPOINT, 4, 30, "high");
+    expect(split.insetAreaM2).toBeCloseTo(plain.insetAreaM2, 2);
+    expect(split.streetLineHeightM).toBeCloseTo(72, 6);
+    expect(split.backLineHeightM).toBeCloseTo(208, 3);
+  });
+
+  it("U with the frontage at the bottom of the notch: arms behind the line are cut at h = 0", () => {
+    // Frontage (40, 10) → (20, 10), W = 20: inward normal (0, −1), d = 10 − y,
+    // h = 2 × (10 − y + 20) = 60 − 2y, so h = 0 at y = 30 (d = −20). 6 m all round leaves each arm
+    // x 6…14 or 46…54, y 6…34 (the frontage band x 14…46, y 4…16 clears the base between them);
+    // the plane keeps y < 30: 2 parts of 8 × 24 = 192 m², 384 m² in all.
+    const e = env(U_NOTCH_FRONT, 4, 20, "high");
+    expect(e.insetPolygon).toHaveLength(2);
+    expect(e.insetAreaM2).toBeCloseTo(384, 2);
+    // Street-side line: 2 × (6 + 20) = 52 m; highest roof at y = 6: 60 − 12 = 48 m.
+    expect(e.streetLineHeightM).toBeCloseTo(52, 6);
+    expect(e.backLineHeightM).toBeCloseTo(48, 3);
+    for (const [x, y] of e.insetPolygon.flat()) {
+      expect(y).toBeLessThanOrEqual(30 + 1e-4);
+      expect(heightAt(e.plane, [x, y])).toBeGreaterThanOrEqual(-1e-5);
+    }
+  });
+});
+
+describe("contract: corners must be counter-clockwise", () => {
+  it("rejects a clockwise ring (the sky plane would slope the wrong way)", () => {
+    const cw = [...SQUARE_80].reverse();
+    expect(() => env(cw, 0, 30, "high")).toThrow(/counter-clockwise/);
   });
 });

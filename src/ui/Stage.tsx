@@ -1,6 +1,7 @@
 // The stage (DESIGN §6, §8 Stage row; T036). Light on purpose: it checks WebGL2, then loads the
 // map chunk (MapLibre + Three) with import() from an effect, i.e. after the rail has rendered
-// (AC7). Without WebGL2, or after the 3D context is lost, it shows a message and the rail works.
+// (AC7). Without WebGL2, if the chunk fails to load, or while the 3D context is lost, it shows a
+// message and the rail keeps working.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { toLocal } from "../domain/index.ts";
@@ -10,13 +11,22 @@ import type { AppStore } from "../state/store.ts";
 import styles from "./Stage.module.css";
 import { StageOverlays } from "./StageOverlays.tsx";
 
-type Status = "loading" | "ready" | "no-webgl" | "context-lost";
+type Status = "loading" | "ready" | "no-webgl" | "load-failed" | "context-lost";
 
 const NO_3D = "3D isn't available in this browser. Results are still shown.";
+const LOAD_FAILED = "The 3D view could not load. Results are still shown.";
+const PAUSED = "3D view paused; restoring…";
+const LOADING = "Loading surrounding city…";
+const CITY_FAILED = "The surrounding city could not load; plot and results still work.";
+/** The map chunk has not arrived in this time: treat it as failed (offer a reload). */
+const LOAD_TIMEOUT_MS = 15_000;
 
 function hasWebGL2(): boolean {
   try {
-    return document.createElement("canvas").getContext("webgl2") !== null;
+    const gl = document.createElement("canvas").getContext("webgl2");
+    // Release the probe context now; browsers cap how many can be alive at once.
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return gl !== null;
   } catch {
     return false;
   }
@@ -24,6 +34,7 @@ function hasWebGL2(): boolean {
 
 export function Stage({ store }: { store: AppStore }) {
   const container = useRef<HTMLDivElement>(null);
+  const stageEl = useRef<HTMLDivElement>(null);
   const [stageMap, setStageMap] = useState<StageMap | null>(null);
   // Checked once at mount; jsdom and old browsers have no WebGL2.
   const [webgl2] = useState(hasWebGL2);
@@ -31,44 +42,59 @@ export function Stage({ store }: { store: AppStore }) {
   const [basemap, setBasemap] = useState<"loading" | "loaded" | "fallback">("loading");
   const [mode, setMode] = useState<ViewMode>("3d");
 
-  const presetId = useStore(store, (s) => s.presetId);
-  const plot = useStore(store, (s) => s.scenario.plot);
   const showRemoved = useStore(store, (s) => s.scenario.showRemoved);
   const roadWidthM = useStore(store, (s) => s.scenario.roadWidthM);
+  // The shown result and the place it was computed for change together (same store update), so
+  // a preset switch never draws the old envelope at the new plot's origin.
   const lastValid = useStore(store, (s) => s.lastValid);
-  const origin = useMemo(() => toLocal(plot).origin, [plot]);
-  const roadName = PRESETS.find((p) => p.id === presetId)?.roadName ?? "Road";
+  const input = useStore(store, (s) => s.lastValidInput);
+  const origin = useMemo(() => (input ? toLocal(input.plot).origin : null), [input]);
+  const roadName = PRESETS.find((p) => p.id === input?.presetId)?.roadName ?? "Road";
 
   // Create the map once; input changes only update it (keeps the camera, US3-6).
   useEffect(() => {
     if (!webgl2) return;
     let cancelled = false;
     let created: StageMap | null = null;
+    const fail = (error: unknown) => {
+      console.error(error);
+      if (!cancelled) setStatus("load-failed");
+    };
+    const timeout = window.setTimeout(() => {
+      fail(new Error(`The map chunk did not load in ${String(LOAD_TIMEOUT_MS)} ms`));
+      cancelled = true;
+    }, LOAD_TIMEOUT_MS);
     void import("../map/maplibre.ts")
       .then(({ createStageMap }) => {
         if (cancelled || !container.current) return;
+        window.clearTimeout(timeout);
         created = createStageMap({
           container: container.current,
           initialPlot: store.getState().scenario.plot,
           onContextLost: () => {
             setStatus("context-lost");
           },
+          onContextRestored: () => {
+            setStatus("ready");
+          },
           onBasemap: setBasemap,
         });
         setStageMap(created);
         setStatus("ready");
       })
-      .catch(() => {
-        if (!cancelled) setStatus("no-webgl");
+      .catch((error: unknown) => {
+        window.clearTimeout(timeout);
+        fail(error);
       });
     return () => {
       cancelled = true;
+      window.clearTimeout(timeout);
       created?.destroy();
     };
   }, [store, webgl2]);
 
   useEffect(() => {
-    if (!stageMap || !lastValid) return;
+    if (!stageMap || !lastValid || !input || !origin) return;
     stageMap.update(
       {
         origin,
@@ -76,24 +102,56 @@ export function Stage({ store }: { store: AppStore }) {
         frontageEdge: lastValid.plot.frontageEdge,
         envelope: lastValid.envelope,
         showRemoved,
-        carveKey: presetId,
+        carveKey: input.presetId,
       },
-      plot,
+      input.plot,
     );
-  }, [stageMap, lastValid, origin, plot, showRemoved, presetId]);
+  }, [stageMap, lastValid, input, origin, showRemoved]);
 
-  const failed = status === "no-webgl" || status === "context-lost";
+  // For tests and tools: whether the camera has settled (written directly, no re-render).
+  useEffect(
+    () =>
+      stageMap?.onCameraIdle((idle) => {
+        stageEl.current?.setAttribute("data-camera-idle", String(idle));
+      }),
+    [stageMap],
+  );
+
+  const hidden = status === "no-webgl" || status === "load-failed";
+  const env = lastValid?.envelope;
 
   return (
     <div
+      ref={stageEl}
       className={styles["stage"]}
       data-status={status}
-      data-envelope-area={lastValid ? Math.round(lastValid.envelope.insetAreaM2) : undefined}
+      data-envelope-area={env ? Math.round(env.insetAreaM2) : undefined}
+      data-mesh-tris={env ? env.mesh.indices.length / 3 : undefined}
+      data-inset-empty={env ? String(env.insetPolygon.length === 0) : undefined}
     >
-      <div ref={container} className={styles["map"]} hidden={failed} />
-      {failed && (
+      <div ref={container} className={styles["map"]} hidden={hidden} />
+      {status === "no-webgl" && (
         <div className={styles["message"]} role="alert">
           {NO_3D}
+        </div>
+      )}
+      {status === "load-failed" && (
+        <div className={styles["message"]} role="alert">
+          <p>{LOAD_FAILED}</p>
+          <button
+            type="button"
+            className={styles["messageButton"]}
+            onClick={() => {
+              window.location.reload();
+            }}
+          >
+            Reload
+          </button>
+        </div>
+      )}
+      {status === "context-lost" && (
+        <div className={styles["message"]} role="status">
+          {PAUSED}
         </div>
       )}
       {status === "ready" && stageMap && lastValid && (
@@ -109,9 +167,14 @@ export function Stage({ store }: { store: AppStore }) {
           }}
         />
       )}
+      {(status === "loading" || (status === "ready" && basemap === "loading")) && (
+        <p className={styles["chip"]} data-position="top-left" role="status">
+          {LOADING}
+        </p>
+      )}
       {status === "ready" && basemap === "fallback" && (
         <p className={styles["chip"]} data-position="top-left">
-          The basemap could not load; plot and results still work.
+          {CITY_FAILED}
         </p>
       )}
     </div>

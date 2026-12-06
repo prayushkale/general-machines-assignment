@@ -10,6 +10,7 @@ import {
 import type { Vec2 } from "../types.ts";
 import { intersect, subtract, totalArea } from "./clip.ts";
 import { buildEnvelopeMesh, type EnvelopeMesh } from "./envelopeMesh.ts";
+import { signedArea } from "./polygon.ts";
 import { insetPerEdge } from "./setback.ts";
 import { halfPlaneAbove, heightAt, skyPlane, type Plane } from "./skyPlane.ts";
 
@@ -55,6 +56,8 @@ function edgeSetbacks({ ccw, frontageEdge, roadWidthM, class: cls }: EnvelopeInp
 
 export function computeEnvelope(input: EnvelopeInput): Envelope {
   const { ccw, frontageEdge, roadWidthM } = input;
+  // Programmer error, not user input: evaluate() always passes CCW corners (ensureCcw).
+  if (signedArea(ccw) < 0) throw new Error("computeEnvelope: corners must be counter-clockwise");
   const setbacksM = edgeSetbacks(input);
   const plane = skyPlane(ccw, frontageEdge, roadWidthM);
   // Where the plane is at or below ground nothing can be built (§7.1-A).

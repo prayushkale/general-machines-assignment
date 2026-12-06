@@ -1,7 +1,9 @@
 // Three.js custom layer on MapLibre (ADR-001/005, DESIGN §2, §10): the envelope (white 30 % with
-// red edges), the plot outline, the road edge and the red 45° hatched "removed air" ghost.
-// Geometry arrives in local metres (x east, y north, z up) about `origin`; one model matrix maps
-// it to Mercator (research R11). Draws only when asked: no render loop outside the carve.
+// 1.5 px red edges), the 2 px plot outline, the 4 px dashed road edge and the red 45° hatched
+// "removed air" ghost. Geometry arrives in local metres (x east, y north, z up) about `origin`;
+// one model matrix maps it to Mercator (research R11). Draws only when asked: no render loop
+// outside the carve. WebGL lines are 1 px, so outlines use three's LineSegments2 (screen-space
+// widths in CSS px, scaled by the canvas pixel ratio every frame).
 import type { CustomLayerInterface, Map as MapLibreMap } from "maplibre-gl";
 import { MercatorCoordinate } from "maplibre-gl";
 import {
@@ -11,12 +13,7 @@ import {
   CanvasTexture,
   DoubleSide,
   EdgesGeometry,
-  Float32BufferAttribute,
   Group,
-  Line,
-  LineBasicMaterial,
-  LineLoop,
-  LineSegments,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -28,12 +25,19 @@ import {
   type Material,
   type Object3D,
 } from "three";
+import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { Envelope, LngLat, Vec2 } from "../domain/index.ts";
+import { ghostGeometry, plotFill } from "./ghost.ts";
 
 const LIMIT = 0xc0182a; // --limit
 const INK = 0x14181b; // --ink
 const CARVE_MS = 900; // DESIGN §9: the carve, ≤ 900 ms
-const HATCH_M = 3; // hatch spacing on the ghost
+// DESIGN §10 line widths, CSS px.
+const PLOT_PX = 2;
+const ROAD_PX = 4;
+const EDGE_PX = 1.5;
 
 export interface EnvelopeScene {
   origin: LngLat;
@@ -76,68 +80,44 @@ function hatchTexture(): CanvasTexture | null {
   return tex;
 }
 
-/** The full-height block of air over the plot: walls and a lid, UVs in metres / HATCH_M. */
-function ghostGeometry(plot: readonly Vec2[], heightM: number): BufferGeometry {
-  const pos: number[] = [];
-  const uv: number[] = [];
-  let run = 0;
-  plot.forEach((a, i) => {
-    const b = plot[(i + 1) % plot.length] as Vec2;
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const [u0, u1, v1] = [run / HATCH_M, (run + len) / HATCH_M, heightM / HATCH_M];
-    pos.push(
-      a[0],
-      a[1],
-      0,
-      b[0],
-      b[1],
-      0,
-      b[0],
-      b[1],
-      heightM,
-      a[0],
-      a[1],
-      0,
-      b[0],
-      b[1],
-      heightM,
-      a[0],
-      a[1],
-      heightM,
-    );
-    uv.push(u0, 0, u1, 0, u1, v1, u0, 0, u1, v1, u0, v1);
-    run += len;
+function hatchMaterial(opacity: number): MeshBasicMaterial {
+  const hatch = hatchTexture();
+  const material = new MeshBasicMaterial({
+    color: hatch ? 0xffffff : LIMIT,
+    transparent: true,
+    opacity,
+    side: DoubleSide,
+    depthWrite: false,
   });
-  // Lid: a fan is enough for the outline (drawn see-through, so concave overlap is invisible).
-  const [ox, oy] = plot[0] as Vec2;
-  for (let i = 1; i < plot.length - 1; i++) {
-    const [bx, by] = plot[i] as Vec2;
-    const [cx, cy] = plot[i + 1] as Vec2;
-    pos.push(ox, oy, heightM, bx, by, heightM, cx, cy, heightM);
-    uv.push(ox / HATCH_M, oy / HATCH_M, bx / HATCH_M, by / HATCH_M, cx / HATCH_M, cy / HATCH_M);
-  }
-  const g = new BufferGeometry();
-  g.setAttribute("position", new Float32BufferAttribute(pos, 3));
-  g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
-  return g;
+  if (hatch) material.map = hatch;
+  return material;
 }
 
-function outline(points: readonly Vec2[], z: number, color: number, closed: boolean): Line {
-  const g = new BufferGeometry();
-  g.setAttribute(
-    "position",
-    new Float32BufferAttribute(
-      points.flatMap(([x, y]) => [x, y, z]),
-      3,
-    ),
-  );
-  const m = new LineBasicMaterial({ color });
-  return closed ? new LineLoop(g, m) : new Line(g, m);
+/** Screen-space wide line segments; `xyz` holds start/end pairs. Width in CSS px. */
+function fatLines(geometry: LineSegmentsGeometry, color: number, px: number, dashed = false) {
+  const material = new LineMaterial({ color, linewidth: px, dashed, dashSize: 3, gapSize: 2 });
+  material.userData["px"] = px;
+  const line = new LineSegments2(geometry, material);
+  if (dashed) line.computeLineDistances();
+  return line;
+}
+
+/** Segment pairs along a ring (closed) or polyline, at height z. */
+function segments(points: readonly Vec2[], z: number, closed: boolean): number[] {
+  const out: number[] = [];
+  const n = closed ? points.length : points.length - 1;
+  for (let i = 0; i < n; i++) {
+    const a = points[i] as Vec2;
+    const b = points[(i + 1) % points.length] as Vec2;
+    out.push(a[0], a[1], z, b[0], b[1], z);
+  }
+  return out;
 }
 
 function dispose(obj: Object3D): void {
   obj.traverse((o) => {
-    if (o instanceof Mesh || o instanceof Line) {
+    // LineSegments2 is a Mesh too.
+    if (o instanceof Mesh) {
       (o.geometry as BufferGeometry).dispose();
       const mats = (Array.isArray(o.material) ? o.material : [o.material]) as Material[];
       for (const m of mats) {
@@ -160,7 +140,8 @@ export function createThreeLayer(): ThreeLayer {
   let current: EnvelopeScene | null = null;
   let envelopeMesh: Mesh | null = null;
   let finalZ: Float32Array | null = null;
-  let carveStart = 0;
+  /** Set on the first frame drawn after a rebuild, so the carve is seen from its start. */
+  let carveStart: number | null = null;
   let carveTop = 0;
   let carving = false;
   const lastMvp = new Matrix4();
@@ -179,22 +160,31 @@ export function createThreeLayer(): ThreeLayer {
 
     const ghostH = Math.max(envelope.backLineHeightM, envelope.streetLineHeightM, 10);
     if (next.showRemoved) {
-      const hatch = hatchTexture();
-      const material = new MeshBasicMaterial({
-        color: hatch ? 0xffffff : LIMIT,
-        transparent: true,
-        opacity: 0.14,
-        side: DoubleSide,
-        depthWrite: false,
-      });
-      if (hatch) material.map = hatch;
-      root.add(new Mesh(ghostGeometry(plot, ghostH), material));
+      root.add(new Mesh(ghostGeometry(plot, envelope, ghostH), hatchMaterial(0.14)));
     }
+    // No buildable area (spec edge case, AC5): the whole plot is setback, so it is hatched on the
+    // ground whatever the toggle says, and the plot outline is dashed.
+    const empty = envelope.insetPolygon.length === 0;
+    if (empty) root.add(new Mesh(plotFill(plot, 0.02), hatchMaterial(0.35)));
 
-    root.add(outline(plot, 0.05, LIMIT, true));
+    root.add(
+      fatLines(
+        new LineSegmentsGeometry().setPositions(segments(plot, 0.05, true)),
+        LIMIT,
+        PLOT_PX,
+        empty,
+      ),
+    );
     const a = plot[next.frontageEdge] as Vec2;
     const b = plot[(next.frontageEdge + 1) % plot.length] as Vec2;
-    root.add(outline([a, b], 0.1, INK, false));
+    root.add(
+      fatLines(
+        new LineSegmentsGeometry().setPositions(segments([a, b], 0.1, false)),
+        INK,
+        ROAD_PX,
+        true,
+      ),
+    );
 
     envelopeMesh = null;
     finalZ = null;
@@ -212,17 +202,19 @@ export function createThreeLayer(): ThreeLayer {
           depthWrite: false,
         }),
       );
+      const edges = new EdgesGeometry(g, 1);
       envelopeMesh.add(
-        new LineSegments(new EdgesGeometry(g, 1), new LineBasicMaterial({ color: LIMIT })),
+        fatLines(new LineSegmentsGeometry().fromEdgesGeometry(edges), LIMIT, EDGE_PX),
       );
+      edges.dispose();
       root.add(envelopeMesh);
       finalZ = envelope.mesh.positions.filter((_, i) => i % 3 === 2);
     }
 
     carving = playCarve && envelopeMesh !== null && !reducedMotion();
     carveTop = ghostH;
-    carveStart = performance.now();
-    if (!carving) setCarve(1);
+    carveStart = null;
+    setCarve(carving ? 0 : 1);
   }
 
   /** t = 0: everything at the top of the block of air; t = 1: the final envelope. */
@@ -254,25 +246,37 @@ export function createThreeLayer(): ThreeLayer {
     id: "envelope-3d",
     type: "custom",
     renderingMode: "3d",
+    // Added on every style load: the first basemap, the haze fallback, and the style MapLibre
+    // rebuilds after a lost WebGL context is restored. Each time it gets a fresh renderer, which
+    // uploads the kept scene's geometry and textures to the (new) GPU context.
     onAdd(m, gl) {
       map = m;
       renderer = new WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
       renderer.autoClear = false;
     },
     onRemove() {
-      // A basemap switch removes and re-adds the layer: keep the scene, drop only the renderer.
+      // A style switch or a lost context removes the layer: keep the scene, drop the renderer.
       renderer?.dispose();
       renderer = null;
       map = null;
     },
-    render(_gl, args) {
+    render(gl, args) {
       if (!renderer || !map) return;
       if (carving) {
+        carveStart ??= performance.now();
         const t = Math.min(1, (performance.now() - carveStart) / CARVE_MS);
         setCarve(t);
         if (t >= 1) carving = false;
         else map.triggerRepaint(); // rAF: the browser pauses this while the tab is hidden
       }
+      // Follow canvas resizes: three keeps its own viewport, and wide lines need the real size.
+      renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      const pxRatio = gl.drawingBufferWidth / Math.max(1, map.getCanvas().clientWidth);
+      root.traverse((o) => {
+        if (o instanceof LineSegments2) {
+          o.material.linewidth = (o.material.userData["px"] as number) * pxRatio;
+        }
+      });
       // Mercator [0, 1] coordinates pair with defaultProjectionData.mainMatrix (MapLibre's
       // custom-layer examples); modelViewProjectionMatrix works in pixel world units.
       lastMvp.fromArray(args.defaultProjectionData.mainMatrix).multiply(model);

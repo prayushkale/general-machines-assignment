@@ -4,7 +4,7 @@
 // at corners (a square, not a quarter circle). Equal offsets reduce to the mitred inset.
 import { differenceD, EndType, FillRule, inflatePathsD, JoinType, unionD } from "clipper2-ts";
 import type { Vec2 } from "../types.ts";
-import { containsPoint, fromPaths, PRECISION, toPaths, totalArea } from "./clip.ts";
+import { fromPaths, PRECISION, toPaths } from "./clip.ts";
 
 /**
  * The plot less every edge's band. `offsets[i]` is the setback for edge i (corner i → i + 1),
@@ -20,6 +20,3 @@ export function insetPerEdge(ccw: readonly Vec2[], offsets: readonly number[]): 
   const removed = unionD(bands, FillRule.NonZero, PRECISION);
   return fromPaths(differenceD(toPaths([ccw]), removed, FillRule.NonZero, PRECISION));
 }
-
-export const insetArea = totalArea;
-export const insetContains = containsPoint;

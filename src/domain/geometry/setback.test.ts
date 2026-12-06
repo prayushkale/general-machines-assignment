@@ -6,48 +6,49 @@ import { L_PLOT, SQUARE_10, SQUARE_80 } from "../../../tests/fixtures/plots.ts";
 import { starPlot } from "../../../tests/fixtures/randomPlots.ts";
 import type { Vec2 } from "../types.ts";
 import { ensureCcw } from "./polygon.ts";
-import { insetArea, insetContains, insetPerEdge } from "./setback.ts";
+import { containsPoint, totalArea } from "./clip.ts";
+import { insetPerEdge } from "./setback.ts";
 
 describe("G6: L-plot fixture (contracts/domain-api.md)", () => {
   it("6 m on every edge leaves 384 m² (28 × 28 − 20 × 20)", () => {
     const inset = insetPerEdge(L_PLOT, [6, 6, 6, 6, 6, 6]);
-    expect(insetArea(inset)).toBeCloseTo(384, 2);
+    expect(totalArea(inset)).toBeCloseTo(384, 2);
   });
 
   it("2 m on the x = 20 edge, 6 m elsewhere, leaves 416 m² (224 + 96 + 96)", () => {
     const inset = insetPerEdge(L_PLOT, [6, 6, 6, 2, 6, 6]);
-    expect(insetArea(inset)).toBeCloseTo(416, 2);
+    expect(totalArea(inset)).toBeCloseTo(416, 2);
   });
 
   it("excludes (17.5, 20.5): only 2.55 m from the end of the 6 m edge y = 20", () => {
     const inset = insetPerEdge(L_PLOT, [6, 6, 6, 2, 6, 6]);
-    expect(insetContains(inset, [17.5, 20.5])).toBe(false);
+    expect(containsPoint(inset, [17.5, 20.5])).toBe(false);
   });
 
   it("keeps (17, 30): 3 m from the 2 m edge and far from the rest", () => {
     const inset = insetPerEdge(L_PLOT, [6, 6, 6, 2, 6, 6]);
-    expect(insetContains(inset, [17, 30])).toBe(true);
+    expect(containsPoint(inset, [17, 30])).toBe(true);
   });
 });
 
 describe("high and low class offsets", () => {
   it("high class, 6 m all round on the 80 m square: 68 × 68 = 4,624 m² (MR 33 ข้อ 4)", () => {
     const inset = insetPerEdge(SQUARE_80, [6, 6, 6, 6]);
-    expect(insetArea(inset)).toBeCloseTo(4_624, 2);
-    expect(insetContains(inset, [-33.5, 0])).toBe(true);
-    expect(insetContains(inset, [-34.5, 0])).toBe(false);
+    expect(totalArea(inset)).toBeCloseTo(4_624, 2);
+    expect(containsPoint(inset, [-33.5, 0])).toBe(true);
+    expect(containsPoint(inset, [-34.5, 0])).toBe(false);
   });
 
   it("low class on the 80 m square, W = 30: 2 m road side, 3 m elsewhere (BMA ข้อ 50, 54): 75 × 74", () => {
     // Road on edge 3 (west): x from −38 to 37, y from −37 to 37.
     const inset = insetPerEdge(SQUARE_80, [3, 3, 3, 2]);
-    expect(insetArea(inset)).toBeCloseTo(75 * 74, 2);
+    expect(totalArea(inset)).toBeCloseTo(75 * 74, 2);
   });
 
   it("returns an empty inset when the setbacks consume the plot", () => {
     const inset = insetPerEdge(SQUARE_10, [6, 6, 6, 6]);
     expect(inset).toEqual([]);
-    expect(insetArea(inset)).toBe(0);
+    expect(totalArea(inset)).toBe(0);
   });
 
   it("returns every part when the setbacks split the plot in two", () => {
@@ -68,7 +69,7 @@ describe("high and low class offsets", () => {
     ];
     const inset = insetPerEdge(dumbbell, Array<number>(12).fill(3));
     expect(inset).toHaveLength(2);
-    expect(insetArea(inset)).toBeCloseTo(2 * 14 * 14, 2);
+    expect(totalArea(inset)).toBeCloseTo(2 * 14 * 14, 2);
   });
 });
 

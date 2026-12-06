@@ -55,7 +55,7 @@ function anchors(e: OkEvaluation, roadName: string, roadWidthM: number): Anchor[
     text:
       env.flatCapM === undefined
         ? `${fmtNumber(Math.floor(env.backLineHeightM + 1e-6))} m at the back`
-        : `Under ${fmtNumber(env.flatCapM)} m (low-rise)`,
+        : `Under ${fmtNumber(env.flatCapM)} m (low-rise rules)`,
     at: top,
   });
   list.push(road);

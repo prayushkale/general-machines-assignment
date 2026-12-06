@@ -3,7 +3,7 @@
 import { computeEnvelope, type Envelope } from "./geometry/envelope.ts";
 import { ensureCcw, isSimple, signedArea, toRaiNganWah } from "./geometry/polygon.ts";
 import { toLocal } from "./geometry/projection.ts";
-import { computeLimits, type LimitRow } from "./rules/limits.ts";
+import { computeLimits, type LimitInput, type LimitRow } from "./rules/limits.ts";
 import type { ZoneRules } from "./rules/types.ts";
 import type { Assumptions } from "./scenario/assumptions.ts";
 import type { BuildingType } from "./scenario/scenario.ts";
@@ -53,7 +53,9 @@ export type Evaluation =
       plot: PlotMetrics;
       zone: ZoneRules;
       limits: LimitRow[];
-      /** The allowed space for the class the limits allow (high when MR 33 ข้อ 2 passes). */
+      /**
+       * The allowed space: high when MR 33 ข้อ 2 passes and its 6 m inset leaves area, else low.
+       */
       envelope: Envelope;
       notices: NoticeCode[];
     };
@@ -116,21 +118,29 @@ export function evaluate(input: EvaluationInput): Evaluation {
     isSimple: true,
   };
 
-  const limits = computeLimits({
+  const limitInput: LimitInput = {
     areaM2,
     frontageLengthM: plot.frontageLengthM,
     roadWidthM,
     zone,
     buildingType: input.buildingType,
-  });
+  };
+  let limits = computeLimits(limitInput);
 
   const highAllowed = limits.find((r) => r.key === "building-class")?.pass === true;
-  const envelope = computeEnvelope({
-    ccw: points,
-    frontageEdge: edge,
-    roadWidthM,
-    class: highAllowed ? "high" : "low",
-  });
+  const envelopeFor = (cls: Envelope["class"]) =>
+    computeEnvelope({ ccw: points, frontageEdge: edge, roadWidthM, class: cls });
+  // The 6 m inset binds designs ≥ 23 m or ≥ 10,000 m²; a low-rise design (capped under 23 m) may
+  // still fit when it is empty (TECH_RESEARCH §5 step 6, §7.1-C). Keep high if both are empty.
+  let envelope = envelopeFor(highAllowed ? "high" : "low");
+  if (highAllowed && envelope.insetPolygon.length === 0) {
+    const low = envelopeFor("low");
+    if (low.insetPolygon.length > 0) {
+      envelope = low;
+      // The rules table must describe the same class as the drawn envelope.
+      limits = computeLimits({ ...limitInput, highBlockedBySetbacks: true });
+    }
+  }
 
   const notices: NoticeCode[] = ["FAR_BONUS_OFF", "ONE_ROAD_ONLY"];
   if (input.zoneIsWhatIf) notices.unshift("ZONE_WHATIF");

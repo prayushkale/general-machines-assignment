@@ -28,6 +28,10 @@ function Verdict({ row }: { row: LimitRow }) {
 }
 
 function resultText({ limits, envelope }: OkEvaluation): { figure: string; detail: string } | null {
+  // Nothing can be built, whatever the floor-area cap says (DESIGN §8 Cut List, AC5).
+  if (envelope.insetPolygon.length === 0) {
+    return { figure: "0 m²", detail: "of floor allowed · Setbacks leave no buildable area" };
+  }
   const cap = limits.find((r) => r.key === "floor-area");
   const height = limits.find((r) => r.key === "height-plane");
   if (!cap || typeof cap.permitted !== "number") return null;
@@ -98,7 +102,7 @@ export function CutList({
         </div>
       )}
       {noBuildable && !stale && (
-        <div className={styles["staleBanner"]} role="alert">
+        <div className={styles["noAreaBanner"]} role="alert">
           <strong>Setbacks leave no buildable area</strong>
         </div>
       )}
