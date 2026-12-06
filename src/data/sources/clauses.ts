@@ -1,5 +1,5 @@
 // Sources panel data (PK-72): every clause the app cites, as static JSON.
-// clauses.json is generated from the rules' citations (src/domain/rules/data/citations.ts): the
+// clauses.json is generated (generate.ts) from the rules' citations (domain/rules/data/citations.ts): the
 // Thai is verbatim from the archived PDFs and the English was written at build time (no runtime
 // translation key). clauses.test.ts fails if the two ever drift apart.
 import * as v from "valibot";
@@ -23,7 +23,8 @@ const ClauseSchema = v.object({
 
 export type Clause = v.InferOutput<typeof ClauseSchema>;
 
-/** Validates the file at load, so a bad entry fails loudly rather than rendering half a clause. */
+/** Validates the file at load. A bad entry throws on import (a blank app, not half a clause);
+ * clauses.test.ts runs the same parse in CI, so that cannot ship. */
 export function parseClauses(input: unknown): readonly Clause[] {
   return v.parse(v.array(ClauseSchema), input);
 }

@@ -31,14 +31,6 @@
   outline-offset: 2px;
 }
 
-.note {
-  margin-top: var(--s-1);
-  color: var(--ink-2);
-  font-size: var(--text-caption);
-  line-height: var(--lh-caption);
-  font-style: italic;
-}
-
 /* WCAG 2.5.8: standalone links get at least a 24 px tap target. */
 .links {
   display: flex;

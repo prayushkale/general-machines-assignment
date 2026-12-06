@@ -84,7 +84,7 @@ export function SourcesDrawer({ focusId = null, onClose }: Props) {
                     {c.thai}
                   </blockquote>
                   <p>{c.english}</p>
-                  <p className={own["note"]}>{TRANSLATION_NOTE}</p>
+                  <p className={styles["translationNote"]}>{TRANSLATION_NOTE}</p>
                   <p className={own["links"]}>
                     <a
                       href={sourcePageUrl(c.source, c.page)}

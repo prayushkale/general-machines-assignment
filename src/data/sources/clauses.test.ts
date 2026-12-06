@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { CITES } from "../../domain/rules/data/citations.ts";
 import { SOURCES } from "../../domain/rules/sources.ts";
+import { buildClauses } from "./generate.ts";
 import raw from "./clauses.json";
 import {
   CLAUSES,
@@ -35,24 +36,14 @@ describe("Sources clauses JSON (PK-72 AC1)", () => {
   });
 
   it("matches the citations the rules use, word for word (no drift)", () => {
-    const fromRules = Object.entries(CITES).map(([id, c]) => ({
-      id,
-      source: c.source,
-      clause: c.clause,
-      page: c.page,
-      thai: c.thai,
-      english: c.english,
-    }));
-    expect(
-      CLAUSES.map(({ id, source, clause, page, thai, english }) => ({
-        id,
-        source,
-        clause,
-        page,
-        thai,
-        english,
-      })),
-    ).toEqual(fromRules);
+    // On failure: node src/data/sources/generate.ts > src/data/sources/clauses.json
+    expect(CLAUSES, "clauses.json is out of date: rerun src/data/sources/generate.ts").toEqual(
+      buildClauses(),
+    );
+  });
+
+  it("only cites pages inside the archived source documents", () => {
+    for (const c of CLAUSES) expect(c.page).toBeLessThanOrEqual(SOURCES[c.source].pages);
   });
 
   it("finds the clause id for any citation a rule row carries", () => {

@@ -1,13 +1,22 @@
 // PK-72: Sources drawer (AC2) with labelled translations (AC3), and its two ways in.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLAUSES, TRANSLATION_NOTE, clausesBySource } from "../data/sources/clauses.ts";
 import { sourcePageUrl } from "../domain/index.ts";
 import { createAppStore, type AppStore } from "../state/store.ts";
 import { App } from "./App.tsx";
 import { SourcesDrawer } from "./SourcesDrawer.tsx";
 
-afterEach(cleanup);
+// jsdom has no scrollIntoView; stub it per test and restore the prototype afterwards.
+const scrollIntoView = vi.fn();
+beforeEach(() => {
+  Element.prototype.scrollIntoView = scrollIntoView;
+});
+afterEach(() => {
+  cleanup();
+  scrollIntoView.mockClear();
+  delete (Element.prototype as Partial<Element>).scrollIntoView;
+});
 
 function syncStore(): AppStore {
   return createAppStore((cb) => {
@@ -54,17 +63,15 @@ describe("Sources drawer (PK-72 AC2, AC3)", () => {
   });
 
   it("opens at a given clause: marks it current and moves focus to it", () => {
-    const target = CLAUSES.find((c) => c.id === "mr33Setback") ?? CLAUSES[5];
-    if (!target) throw new Error("no clauses");
-    const scroll = vi.fn();
-    Element.prototype.scrollIntoView = scroll;
+    const target = CLAUSES.find((c) => c.id === "mr33Setback");
+    if (!target) throw new Error("mr33Setback is missing from clauses.json");
     render(<SourcesDrawer focusId={target.id} onClose={() => undefined} />);
     const current = screen
       .getByRole("dialog", { name: "Sources" })
       .querySelector('[aria-current="true"]');
     expect(current?.id).toBe(`clause-${target.id}`);
     expect(document.activeElement).toBe(current);
-    expect(scroll).toHaveBeenCalled();
+    expect(scrollIntoView).toHaveBeenCalled();
   });
 
   it("closes on Escape", () => {
@@ -97,7 +104,6 @@ describe("Ways into Sources (PK-72 AC2)", () => {
   });
 
   it("opens a rule's own clause from the Rule drawer, then returns focus to the cut row", () => {
-    Element.prototype.scrollIntoView = vi.fn();
     render(<App store={syncStore()} />);
     const row = rowButton(/Setback/);
     act(() => {
