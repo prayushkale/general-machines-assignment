@@ -523,6 +523,18 @@
   color: var(--settle-text-on-tint);
 }
 
+/* PK-72: "Read … in Sources" and the page link, side by side, wrapping on narrow screens. */
+.citeLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s-4);
+}
+
+.citeLinks .linkButton {
+  margin-bottom: 0;
+}
+
 /* PK-72 AC3: every English translation says how it was made. */
 .translationNote {
   color: var(--ink-2);

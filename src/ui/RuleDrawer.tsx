@@ -78,29 +78,31 @@ export function RuleDrawer({ row, onClose, onOpenSource }: Props) {
                 </blockquote>
                 <p className={styles["sub"]}>{c.english}</p>
                 <p className={styles["translationNote"]}>{TRANSLATION_NOTE}</p>
-                {/* Before the page link, so the link stays the drawer's last stop for Tab. */}
-                {onOpenSource && clauseId && (
-                  <button
-                    type="button"
-                    className={styles["linkButton"]}
-                    onClick={() => {
-                      onOpenSource(clauseId);
-                    }}
-                  >
-                    Read {citationLabel(c)} in Sources
-                  </button>
-                )}
-                {archived ? (
-                  <a
-                    href={sourcePageUrl(c.source, c.page)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Open source document, page {c.page} ↗
-                  </a>
-                ) : (
-                  <p className={styles["missing"]}>Source page not archived yet</p>
-                )}
+                <div className={styles["citeLinks"]}>
+                  {/* Before the page link, so the link stays the drawer's last stop for Tab. */}
+                  {onOpenSource && clauseId && (
+                    <button
+                      type="button"
+                      className={styles["linkButton"]}
+                      onClick={() => {
+                        onOpenSource(clauseId);
+                      }}
+                    >
+                      Read {citationLabel(c)} in Sources
+                    </button>
+                  )}
+                  {archived ? (
+                    <a
+                      href={sourcePageUrl(c.source, c.page)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open source document, page {c.page} ↗
+                    </a>
+                  ) : (
+                    <p className={styles["missing"]}>Source page not archived yet</p>
+                  )}
+                </div>
               </li>
             );
           })}
