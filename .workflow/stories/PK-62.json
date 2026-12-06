@@ -1,0 +1,41 @@
+{
+  "ticket": "PK-62",
+  "title": "Flat Plan view and Neighbours Solid / Ghost / Off",
+  "branch": "feat/pk-62-plan-flat-neighbours",
+  "stage": "merged",
+  "status": "done",
+  "port": 5173,
+  "depends_on": [
+    "PK-61"
+  ],
+  "touches": [
+    "src/map/**",
+    "src/ui/**"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-06T23:51:19",
+  "history": [
+    {
+      "at": "2026-12-06T23:51:19",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-06T23:55:36",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T00:03:13",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T00:08:24",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T00:09:41",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T00:09:41"
+}

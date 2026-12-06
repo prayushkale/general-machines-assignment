@@ -44,6 +44,8 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
   const [basemap, setBasemap] = useState<"loading" | "loaded" | "fallback">("loading");
   // Plan or 3D lives in the store, so it is saved with the session (PK-58).
   const mode = useStore(store, (s) => s.view);
+  // Neighbours Solid / Ghost / Off in 3D (PK-62), saved with the session too.
+  const neighbours = useStore(store, (s) => s.neighbours);
 
   const showRemoved = useStore(store, (s) => s.scenario.showRemoved);
   const roadWidthM = useStore(store, (s) => s.scenario.roadWidthM);
@@ -187,6 +189,10 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
     });
   }, [store, stageMap]);
 
+  useEffect(() => {
+    stageMap?.setNeighbours(neighbours);
+  }, [stageMap, neighbours]);
+
   // The surrounding city (Story 5): drawn once loaded, with the plot's buildings hidden.
   const siteLayer = site.status === "ok" ? site.layer : null;
   useEffect(() => {
@@ -223,6 +229,7 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
       data-status={status}
       data-envelope-area={env ? Math.round(env.insetAreaM2) : undefined}
       data-view={mode}
+      data-neighbours={neighbours}
       data-plot-corners={shown ? shown.plot.ccwLocal.length : undefined}
       data-frontage-edge={shown ? shown.plot.frontageEdge : undefined}
       data-mesh-tris={env ? env.mesh.indices.length / 3 : undefined}
@@ -270,6 +277,10 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
           mode={mode}
           onMode={(m) => {
             store.getState().setView(m);
+          }}
+          neighbours={neighbours}
+          onNeighbours={(m) => {
+            store.getState().setNeighbours(m);
           }}
           chip={chip}
         />

@@ -104,11 +104,40 @@
   max-width: 26rem;
 }
 
+/* Plan|3D and recentre on the first row; in 3D, Neighbours Solid / Ghost / Off below (PK-62). */
 .controls {
   display: flex;
   flex: none;
+  flex-direction: column;
+  align-items: flex-end;
   gap: var(--s-2);
   margin-left: auto;
+}
+
+.controlRow {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.neighbours {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.neighbours > span {
+  padding: 2px var(--s-2);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+}
+
+/* A narrow stage keeps its width for the status column; the group is still named "Neighbours". */
+@media (width < 768px) {
+  .neighbours > span {
+    display: none;
+  }
 }
 
 .segmented {
@@ -160,6 +189,11 @@
   color: var(--ink);
   font-family: var(--font-condensed);
   font-size: var(--text-caption);
+}
+
+/* 3D: under the Neighbours row (36 px pill + the 8 px gap) as well (PK-62). */
+.north[data-low] {
+  top: calc(var(--s-4) + 48px + 44px);
 }
 
 .chip {

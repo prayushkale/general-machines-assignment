@@ -13,7 +13,14 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import type { LngLat } from "../domain/index.ts";
 import { createDrawControl, type DrawHandlers, type DrawView } from "./draw.ts";
 import { stagePixelRatio } from "./pixelRatio.ts";
-import { syncSiteLayers, type SiteLayerData } from "./siteLayers.ts";
+import {
+  neighboursLook,
+  readNeighboursLook,
+  setNeighboursLook,
+  syncSiteLayers,
+  type NeighboursMode,
+  type SiteLayerData,
+} from "./siteLayers.ts";
 import { createThreeLayer, type EnvelopeScene, type Projector } from "./threeLayer.ts";
 import { clampToZone, syncZoneOutline, ZONE_BBOX, ZONE_OUTLINE_LAYER, zoneLimits } from "./zone.ts";
 
@@ -60,6 +67,8 @@ export interface StageMap {
   /** The surrounding city (Story 5), or null for plain ground. */
   setSite(site: SiteLayerData | null): void;
   setView(mode: ViewMode): void;
+  /** Plan shows flat footprints; this picks how 3D shows neighbours (PK-62). */
+  setNeighbours(mode: NeighboursMode): void;
   recentre(): void;
   onFrame(listener: (project: Projector) => void): () => void;
   onRotate(listener: (bearing: number) => void): () => void;
@@ -107,6 +116,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   let plot = opts.initialPlot;
   let carveKey: string | null = null;
   let site: SiteLayerData | null = null;
+  let neighbours: NeighboursMode = "solid";
   // Sources can be added only between a "style.load" and the next setStyle. (isStyleLoaded()
   // also waits for tiles, so a city arriving mid-load would be dropped.)
   let styleReady = false;
@@ -115,6 +125,26 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   const startBounds = plot.length > 0 ? boundsOf(plot) : new LngLatBounds([...ZONE_BBOX]);
   const cameraMs = (ms: number) =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms;
+  // The neighbours' look on screen, read back from the map's layers so the E2E tests check
+  // what is drawn (PK-62): "none" without a city, "mixed" or "error" when a switch failed.
+  const writeLook = () => {
+    let look: string;
+    try {
+      look = styleReady ? readNeighboursLook(map) : "none";
+    } catch (error) {
+      console.error(error);
+      look = "error";
+    }
+    opts.container.dataset["neighboursLook"] = look;
+  };
+  const applyLook = () => {
+    try {
+      setNeighboursLook(map, neighboursLook(mode, neighbours));
+    } catch (error) {
+      console.error(error);
+    }
+    writeLook();
+  };
   // The city is context: a failure drawing it is logged and must not stop the basemap or the
   // envelope (it runs inside MapLibre's "style.load" handler below).
   const drawSite = () => {
@@ -125,10 +155,12 @@ export function createStageMap(opts: StageMapOptions): StageMap {
         beforeId: ZONE_OUTLINE_LAYER,
         labelBeforeId: three.layer.id,
         fadeMs: cameraMs(200),
+        look: neighboursLook(mode, neighbours),
       });
     } catch (error) {
       console.error(error);
     }
+    writeLook();
   };
 
   // Keep the canvas within MapLibre's maxCanvasSize ourselves (PK-52): MapLibre would shrink it
@@ -202,6 +234,8 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     basemap = "fallback";
     styleReady = false;
     map.setStyle(HAZE_STYLE);
+    // The city goes with the old style until "style.load" draws it again.
+    writeLook();
     opts.onBasemap("fallback");
   };
   const timer = window.setTimeout(fallback, BASEMAP_TIMEOUT_MS);
@@ -260,6 +294,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     },
     goTo(center) {
       mode = "plan";
+      if (styleReady) applyLook();
       map.flyTo({
         center: [center[0], center[1]],
         zoom: 17,
@@ -275,7 +310,12 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     },
     setView(next) {
       mode = next;
+      if (styleReady) applyLook();
       map.easeTo({ ...CAMERA[next], duration: cameraMs(400), easing: easeInOut });
+    },
+    setNeighbours(next) {
+      neighbours = next;
+      if (styleReady) applyLook();
     },
     recentre() {
       map.fitBounds(boundsOf(plot), {

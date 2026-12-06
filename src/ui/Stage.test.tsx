@@ -12,7 +12,7 @@ const stageMap = vi.hoisted(() => ({
   opts: null as StageMapOptions | null,
 }));
 /** The stand-in map's spies, kept apart so tests never pull methods off the map object. */
-const spies = { setDraw: vi.fn(), setView: vi.fn() };
+const spies = { setDraw: vi.fn(), setView: vi.fn(), setNeighbours: vi.fn() };
 vi.mock("../map/maplibre.ts", () => ({
   createStageMap: (opts: StageMapOptions) => {
     stageMap.opts = opts;
@@ -26,6 +26,7 @@ function fakeStageMap(): StageMap {
     update: vi.fn(),
     setSite: vi.fn(),
     setView: spies.setView,
+    setNeighbours: spies.setNeighbours,
     recentre: vi.fn(),
     onFrame: () => off,
     onRotate: () => off,
@@ -44,6 +45,7 @@ beforeEach(() => {
     id === "webgl2" ? gl : null) as never);
   spies.setDraw.mockReset();
   spies.setView.mockReset();
+  spies.setNeighbours.mockReset();
   stageMap.current = fakeStageMap();
 });
 afterEach(() => {
@@ -180,4 +182,38 @@ it("the settled camera and the Plan|3D toggle are kept in the store, to be saved
   });
   expect(store.getState().view).toBe("plan");
   expect(spies.setView).toHaveBeenCalledWith("plan");
+});
+
+it("PK-62: Neighbours Solid / Ghost / Off shows in 3D only, and drives the map and the store", async () => {
+  const { store } = await mount();
+  act(() => {
+    store.getState().setView("3d");
+  });
+  const group = screen.getByRole("group", { name: "Neighbours" });
+  expect([...group.querySelectorAll("button")].map((b) => b.textContent)).toEqual([
+    "Solid",
+    "Ghost",
+    "Off",
+  ]);
+  expect(spies.setNeighbours).toHaveBeenLastCalledWith("solid");
+  act(() => {
+    screen.getByRole("button", { name: "Ghost" }).click();
+  });
+  expect(store.getState().neighbours).toBe("ghost");
+  expect(spies.setNeighbours).toHaveBeenLastCalledWith("ghost");
+  expect(screen.getByRole("button", { name: "Ghost" }).getAttribute("aria-pressed")).toBe("true");
+  act(() => {
+    store.getState().setView("plan");
+  });
+  expect(screen.queryByRole("group", { name: "Neighbours" })).toBeNull();
+});
+
+it("PK-62: a restored Neighbours setting reaches the map when it is created", async () => {
+  const store = createAppStore((cb) => {
+    cb();
+  }, "ratchadamri");
+  store.getState().setNeighbours("off");
+  render(<Stage store={store} site={{ status: "loading" }} />);
+  await screen.findByRole("button", { name: "Recentre on the plot" });
+  expect(spies.setNeighbours).toHaveBeenLastCalledWith("off");
 });

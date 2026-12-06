@@ -1,6 +1,7 @@
 // The surrounding city (T060, DESIGN §10): neighbour extrusions from the committed snapshot,
 // road lines and road-name labels. Buildings standing on the plot are filtered out by id
 // (`promoteId`), so the site reads as cleared. Drawn beneath the envelope layer.
+// PK-62: neighbours have a look: flat footprints in Plan, and Solid / Ghost / Off in 3D.
 import type { FilterSpecification, GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import type { SiteData } from "../data/loaders.ts";
 
@@ -10,6 +11,9 @@ export interface SiteLayerData {
 }
 
 const BUILDINGS = "site-buildings";
+/** Flat footprints on the ground (Plan) and their outlines (Ghost), from the same source. */
+const FOOTPRINTS = "site-footprints";
+const OUTLINES = "site-outlines";
 const ROADS = "site-roads";
 const ROAD_NAMES = "site-road-names";
 /** DESIGN §3 `--city` (walls). MapLibre's lighting already lifts the roofs toward `--city-top`. */
@@ -17,6 +21,52 @@ const CITY = "#D5DAD8";
 /** See-through neighbours, so tall buildings in front never hide the envelope (user decision,
  * Story 5 review, 2026-12-06). */
 const NEIGHBOUR_OPACITY = 0.5;
+/** Ghost: barely there, with its footprint outlined so the street pattern still reads. */
+const GHOST_OPACITY = 0.15;
+/** Footprint outline (Ghost): DESIGN §3 `--line-strong`-like grey, thin. */
+const OUTLINE = "#9AA3A0";
+
+/** The Neighbours setting in 3D (PK-62; saved with the session). */
+export type NeighboursMode = "solid" | "ghost" | "off";
+/** How neighbours are drawn now: Plan is always flat footprints (no extrusions). */
+export type NeighboursLook = NeighboursMode | "flat";
+
+export function neighboursLook(view: "plan" | "3d", mode: NeighboursMode): NeighboursLook {
+  return view === "plan" ? "flat" : mode;
+}
+
+/** What the map shows now, read back from its layers (for tests and devtools): "none" without
+ * a city, "mixed" when the layers match no look (a failed switch). */
+export function readNeighboursLook(map: MapLibreMap): NeighboursLook | "none" | "mixed" {
+  if (!map.getLayer(BUILDINGS)) return "none";
+  const on = (id: string) => map.getLayoutProperty(id, "visibility") !== "none";
+  const key = [on(BUILDINGS), on(FOOTPRINTS), on(OUTLINES)].join();
+  const opacity: unknown = map.getPaintProperty(BUILDINGS, "fill-extrusion-opacity");
+  if (key === "false,true,false") return "flat";
+  if (key === "false,false,false") return "off";
+  if (key === "true,false,false" && opacity === NEIGHBOUR_OPACITY) return "solid";
+  if (key === "true,false,true" && opacity === GHOST_OPACITY) return "ghost";
+  return "mixed";
+}
+
+/** Shows the layers `look` needs and hides the rest. No city on the map: nothing to do. */
+export function setNeighboursLook(map: MapLibreMap, look: NeighboursLook): void {
+  if (!map.getLayer(BUILDINGS)) return;
+  const show = (id: string, on: boolean) => {
+    map.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+  };
+  const extruded = look === "solid" || look === "ghost";
+  show(BUILDINGS, extruded);
+  show(FOOTPRINTS, look === "flat");
+  show(OUTLINES, look === "ghost");
+  if (extruded) {
+    map.setPaintProperty(
+      BUILDINGS,
+      "fill-extrusion-opacity",
+      look === "ghost" ? GHOST_OPACITY : NEIGHBOUR_OPACITY,
+    );
+  }
+}
 const ATTRIBUTION =
   "Buildings © BMA City Planning (สำนักการวางผังและพัฒนาเมือง); © OpenStreetMap contributors";
 
@@ -35,10 +85,17 @@ export function syncSiteLayers(
   map: MapLibreMap,
   site: SiteLayerData | null,
   /** `labelBeforeId`: where road names go, when not with the city (default `beforeId`). */
-  opts: { beforeId: string | undefined; labelBeforeId?: string | undefined; fadeMs: number },
+  opts: {
+    beforeId: string | undefined;
+    labelBeforeId?: string | undefined;
+    fadeMs: number;
+    look: NeighboursLook;
+  },
 ): void {
   if (!site) {
-    for (const id of [ROAD_NAMES, BUILDINGS, ROADS]) if (map.getLayer(id)) map.removeLayer(id);
+    for (const id of [ROAD_NAMES, BUILDINGS, OUTLINES, FOOTPRINTS, ROADS]) {
+      if (map.getLayer(id)) map.removeLayer(id);
+    }
     for (const id of [BUILDINGS, ROADS]) if (map.getSource(id)) map.removeSource(id);
     drawn.delete(map);
     return;
@@ -71,6 +128,26 @@ export function syncSiteLayers(
     );
     map.addLayer(
       {
+        id: FOOTPRINTS,
+        type: "fill",
+        source: BUILDINGS,
+        layout: { visibility: "none" },
+        paint: { "fill-color": CITY, "fill-outline-color": OUTLINE },
+      },
+      opts.beforeId,
+    );
+    map.addLayer(
+      {
+        id: OUTLINES,
+        type: "line",
+        source: BUILDINGS,
+        layout: { visibility: "none" },
+        paint: { "line-color": OUTLINE, "line-width": 1, "line-opacity": 0.8 },
+      },
+      opts.beforeId,
+    );
+    map.addLayer(
+      {
         id: BUILDINGS,
         type: "fill-extrusion",
         source: BUILDINGS,
@@ -85,7 +162,6 @@ export function syncSiteLayers(
       },
       opts.beforeId,
     );
-    map.setPaintProperty(BUILDINGS, "fill-extrusion-opacity", NEIGHBOUR_OPACITY);
     // Labels need the basemap's glyphs; on the plain-haze fallback there are none. English name
     // first, else the Thai one (the basemap font has Thai glyphs). Under the envelope too, so a
     // label never covers the allowed space.
@@ -110,5 +186,8 @@ export function syncSiteLayers(
     }
   }
   drawn.set(map, site.data);
-  map.setFilter(BUILDINGS, hiddenFilter(site.hidden));
+  const filter = hiddenFilter(site.hidden);
+  for (const id of [BUILDINGS, FOOTPRINTS, OUTLINES]) map.setFilter(id, filter);
+  // After the layers exist; the extrusion's opacity change fades it in from 0 on first load.
+  setNeighboursLook(map, opts.look);
 }
