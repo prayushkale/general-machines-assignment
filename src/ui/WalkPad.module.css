@@ -40,17 +40,24 @@
   outline-offset: 2px;
 }
 
-/* Bottom centre of the stage, over the road; above the callouts and the top bar's chips. */
+/* Below 768 px the dock is a list under the stage, so the pad runs along the stage's bottom. Wider,
+   the design dock floats over the bottom of the stage, so the pad sits at the left, halfway down. */
 .pad {
   position: absolute;
-  bottom: var(--s-4);
-  left: 50%;
-  z-index: 2;
+  right: var(--s-3);
+  bottom: var(--s-3);
+  left: var(--s-3);
+  /* Over MapLibre's credit (z-index 2), which is still one tap away once walking ends. */
+  z-index: 3;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--s-2);
-  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.pad > * {
+  pointer-events: auto;
 }
 
 .hint {
@@ -77,9 +84,12 @@
   }
 }
 
+/* Narrow: the arrows bottom-left, Exit bottom-right, under the thumbs. */
 .row {
   display: flex;
+  align-self: stretch;
   align-items: flex-end;
+  justify-content: space-between;
   gap: var(--s-3);
 }
 
@@ -110,4 +120,19 @@
   padding: 0 var(--s-3);
   font-size: var(--text-caption);
   white-space: nowrap;
+}
+
+/* Wide: after the base rules, so these win. */
+@media (width >= 768px) {
+  .pad {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: var(--s-4);
+    transform: translateY(-50%);
+  }
+
+  .row {
+    justify-content: flex-start;
+  }
 }
