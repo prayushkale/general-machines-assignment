@@ -2,8 +2,8 @@
   "ticket": "PK-67",
   "title": "Cinematic build and Replay build",
   "branch": "feat/pk-67-cinematic-build",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [
     "PK-62"
@@ -32,6 +32,11 @@
     {
       "at": "2026-12-07T02:39:20",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T02:41:46",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T02:41:46"
 }
