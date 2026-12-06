@@ -57,6 +57,13 @@ describe("buildFacts (AC1: only the current scenario facts and cited clauses)", 
     expect(facts.designs[0]?.totalFloorAreaM2).toBe(Math.round(evaluation.designs[0].totalGfaM2));
   });
 
+  it("rounds checklist areas to whole m², like the dock", () => {
+    const areas = facts.designs.flatMap((d) => d.checklist).filter((c) => c.unit === "m²");
+    expect(areas.length).toBeGreaterThan(0);
+    for (const c of areas)
+      if (c.proposed !== undefined) expect(Number.isInteger(c.proposed)).toBe(true);
+  });
+
   it("names each rule's clauses by their label", () => {
     expect(json).toContain(citationLabel(farCitation));
   });

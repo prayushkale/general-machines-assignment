@@ -10,11 +10,13 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 const labels = (cs: readonly Citation[]) => cs.map(citationLabel);
 
 function checkRow(i: ChecklistItem) {
+  // Areas to the whole m², as the dock shows them ("64,000 m²", not "63999.9 m²").
+  const round = i.unit === "m²" ? r0 : r2;
   return {
     rule: i.label,
     verdict: i.verdict,
-    ...(i.op && i.permitted !== undefined ? { test: `${i.op} ${String(r2(i.permitted))}` } : {}),
-    ...(i.proposed !== undefined ? { proposed: r2(i.proposed) } : {}),
+    ...(i.op && i.permitted !== undefined ? { test: `${i.op} ${String(round(i.permitted))}` } : {}),
+    ...(i.proposed !== undefined ? { proposed: round(i.proposed) } : {}),
     ...(i.unit ? { unit: i.unit } : {}),
     ...(i.gap ? { gap: i.gap } : {}),
     ...(i.readings ? { readings: i.readings } : {}),

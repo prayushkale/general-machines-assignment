@@ -17,7 +17,7 @@
     "pnpm-lock.yaml"
   ],
   "ui": true,
-  "attempts": 0,
+  "attempts": 1,
   "started": "2026-12-06T22:20:11",
   "history": [
     {
