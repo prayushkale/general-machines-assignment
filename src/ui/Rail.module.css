@@ -656,6 +656,12 @@
   color: var(--ink);
 }
 
+/* The last valid pick while the input is invalid: the Cut List's "Out of date" stripe. */
+.recommendStale {
+  background: repeating-linear-gradient(135deg, var(--surface-raised) 0 6px, var(--line) 6px 12px);
+  color: var(--ink-2);
+}
+
 /* Assumptions editor (DESIGN §7.3) */
 .linkButton {
   min-block-size: var(--hit-min);
@@ -693,8 +699,24 @@
 }
 
 .assumptionField > .sub,
-.assumptionField > .fieldError {
+.assumptionField > .fieldMessage {
   grid-column: 1 / -1;
+}
+
+/* Stage 9 B1: the error's line is kept even when empty, so a message never moves the fields
+   below. One line of the red wash: no block padding, which would add height. */
+.fieldMessage {
+  display: block;
+  min-block-size: 1lh;
+}
+
+.fieldMessage.fieldError {
+  margin-bottom: 0;
+  padding-block: 0;
+}
+
+.block {
+  display: block;
 }
 
 .numberInput[aria-invalid="true"] {

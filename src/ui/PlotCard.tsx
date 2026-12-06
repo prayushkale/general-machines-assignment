@@ -61,6 +61,7 @@ export function PlotCard({
   const evaluation = useStore(store, (s) => s.evaluation);
   const comparing = useStore(store, (s) => s.comparing);
   const recommendation = useStore(store, (s) => s.lastValid?.recommendation ?? null);
+  const stale = evaluation?.status === "invalid";
   const lastPlot = useStore(store, (s) => s.lastValid?.plot ?? null);
   const zoneRules = useStore(store, (s) => s.lastValid?.zone ?? null);
   const st = store.getState();
@@ -407,8 +408,17 @@ export function PlotCard({
       </fieldset>
       {scenario.buildingType === "recommend" && (comparing || recommendation) && (
         // DESIGN §7.2: one line, the pick and why, no money (FR-037).
-        <p className={styles["recommendLine"]} role="status" aria-label="Recommendation">
-          {comparing ? "Comparing building types…" : recommendation?.reason}
+        // While the input is invalid the pick is the last valid one: mark it like the Cut List.
+        <p
+          className={[styles["recommendLine"], stale ? styles["recommendStale"] : ""]
+            .join(" ")
+            .trim()}
+          role="status"
+          aria-label="Recommendation"
+        >
+          {comparing
+            ? "Comparing building types…"
+            : `${stale ? "Out of date: " : ""}${recommendation?.reason ?? ""}`}
         </p>
       )}
     </section>

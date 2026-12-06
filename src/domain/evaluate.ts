@@ -10,7 +10,7 @@ import { computeLimits, SETBACK_HIGH_M, type LimitInput, type LimitRow } from ".
 import type { ZoneRules } from "./rules/types.ts";
 import { assumptionIssues, type Assumptions } from "./scenario/assumptions.ts";
 import { outcomeOf, pickRecommendation, RECOMMENDABLE, type Recommendation } from "./recommend.ts";
-import type { BuildingType } from "./scenario/scenario.ts";
+import type { BuildingType, ConcreteBuildingType } from "./scenario/scenario.ts";
 import {
   frontageIssues,
   plotIssues,
@@ -105,7 +105,8 @@ export function validatePlot(plot: readonly LngLat[]): InputIssue[] {
 }
 
 export function evaluate(input: EvaluationInput): Evaluation {
-  if (input.buildingType !== "recommend") return evaluateType(input);
+  const { buildingType: type } = input;
+  if (type !== "recommend") return evaluateType({ ...input, buildingType: type });
   const results: OkEvaluation[] = [];
   for (const buildingType of RECOMMENDABLE) {
     const e = evaluateType({ ...input, buildingType });
@@ -117,20 +118,22 @@ export function evaluate(input: EvaluationInput): Evaluation {
 }
 
 /**
- * The five types' results (in RECOMMENDABLE order) → the recommended type's result. Exported
- * so the shell can evaluate the types one per frame and combine them the same way.
+ * The five types' results, in RECOMMENDABLE order, → the recommended type's result (the first
+ * type's when none fits). Exported so the shell can evaluate the types one per frame and combine
+ * them the same way. Results are paired with types by position: any other count throws.
  */
 export function withRecommendation(results: readonly OkEvaluation[]): OkEvaluation {
-  const recommendation = pickRecommendation(
-    results.map((e, i) => outcomeOf(RECOMMENDABLE[i] ?? "mixed", e)),
-  );
-  const shown =
-    results[recommendation.type ? RECOMMENDABLE.indexOf(recommendation.type) : 0] ?? results[0];
-  if (!shown) throw new Error("withRecommendation needs the five types' results");
-  return { ...shown, recommendation };
+  if (results.length !== RECOMMENDABLE.length)
+    throw new Error(
+      `withRecommendation needs the ${String(RECOMMENDABLE.length)} types' results in RECOMMENDABLE order, got ${String(results.length)}`,
+    );
+  const byType = RECOMMENDABLE.map((type, i) => ({ type, e: results[i] as OkEvaluation }));
+  const recommendation = pickRecommendation(byType.map(({ type, e }) => outcomeOf(type, e)));
+  const shown = byType.find(({ type }) => type === recommendation.type) ?? byType[0];
+  return { ...(shown as (typeof byType)[0]).e, recommendation };
 }
 
-function evaluateType(input: EvaluationInput): Evaluation {
+function evaluateType(input: EvaluationInput & { buildingType: ConcreteBuildingType }): Evaluation {
   const { plotLocal, frontageEdge, roadWidthM, zone } = input;
   const n = plotLocal.length;
   const issues: InputIssue[] = [

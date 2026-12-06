@@ -237,10 +237,19 @@ const LOW_RISE = "under 23 m and under 10,000 m² of floor area";
 function lowRiseNote({ roadWidthM, frontageLengthM }: ChecklistContext): string {
   const only = `(MR 33 ข้อ 2), so only a low-rise building is allowed: ${LOW_RISE}.`;
   if (roadWidthM < MIN_ROAD_M)
-    return `The ${fmt(roadWidthM)} m road is under ${fmt(MIN_ROAD_M)} m ${only}`;
+    return `The ${fmtUnder(roadWidthM, MIN_ROAD_M)} m road is under ${fmt(MIN_ROAD_M)} m ${only}`;
   if (frontageLengthM < MIN_FRONTAGE_M - EPS)
-    return `The ${fmt(frontageLengthM)} m frontage is under ${fmt(MIN_FRONTAGE_M)} m ${only}`;
+    return `The ${fmtUnder(frontageLengthM, MIN_FRONTAGE_M)} m frontage is under ${fmt(MIN_FRONTAGE_M)} m ${only}`;
   return `A low-rise building stays ${LOW_RISE}.`;
+}
+
+/** The fewest decimals that keep `n` reading below `limit` (9.99 never shows as "10"). */
+function fmtUnder(n: number, limit: number): string {
+  for (let digits = 1; digits < 6; digits++) {
+    const s = fmt(n, digits);
+    if (Number(s.replaceAll(",", "")) < limit) return s;
+  }
+  return fmt(n, 6);
 }
 
 export function buildChecklist(d: Sized, ctx: ChecklistContext): ChecklistItem[] {

@@ -2,15 +2,18 @@
 // range; an out-of-range value is rejected in place (kept in the field, marked, never stored);
 // an in-range one applies at once. Typing "350" passes through "35", which is in range and
 // applies; so a rejected field puts back the value from before the edit (Stage 8 defect D2).
-// Focus-trapped; Esc closes (useDrawerKeys).
-import { useEffect, useId, useRef, useState } from "react";
+// The error shows when the edit ends (blur or Enter), never mid-typing, in space kept for it, and
+// is announced politely (Stage 9 B1). Focus-trapped; Esc closes (useDrawerKeys).
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { useStore } from "zustand";
 import {
   ASSUMPTION_FIELDS,
   DEFAULT_ASSUMPTIONS,
   MIXED_SPLIT_MESSAGE,
   rangeMessage,
+  rangeText,
   readField,
+  shownValue as shown,
   writeField,
   type AssumptionRange,
   type Assumptions,
@@ -22,12 +25,9 @@ import { useDrawerKeys } from "./useDrawerKeys.ts";
 type Field = AssumptionRange["field"];
 type SplitField = "retail" | "office";
 type Key = keyof Assumptions;
+type ErrorKey = Field | "mixedSplit";
 
 const keyOf = (field: Field): Key => (field.startsWith("f2f.") ? "f2f" : (field as Key));
-
-const shown = (r: AssumptionRange, v: number) => String(Math.round(v * r.scale * 100) / 100);
-const rangeText = (r: AssumptionRange) =>
-  `${shown(r, r.min)}–${shown(r, r.max)}${r.unit ? ` ${r.unit}` : ""}`;
 
 function drafts(a: Assumptions): Record<Field | SplitField, string> {
   const out = {} as Record<Field | SplitField, string>;
@@ -50,7 +50,9 @@ export function AssumptionsDrawer({ store, onClose }: Props) {
   const overrides = useStore(store, (s) => s.scenario.assumptions);
   const merged: Assumptions = { ...DEFAULT_ASSUMPTIONS, ...overrides };
   const [draft, setDraft] = useState(() => drafts(merged));
-  const [errors, setErrors] = useState<Partial<Record<Field | "mixedSplit", string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<ErrorKey, string>>>({});
+  /** Fields whose edit ended (blur or Enter): only these show their error. */
+  const [ended, setEnded] = useState<ReadonlySet<ErrorKey>>(() => new Set());
   /** The values in use when each edit began; an edit ends when its field loses focus. */
   const before = useRef(new Map<Key, Assumptions>());
 
@@ -59,9 +61,20 @@ export function AssumptionsDrawer({ store, onClose }: Props) {
   }, []);
   useDrawerKeys(panel, onClose);
 
-  const setError = (field: Field | "mixedSplit", message: string | undefined) => {
+  const setError = (field: ErrorKey, message: string | undefined) => {
     setErrors((e) => ({ ...e, [field]: message }));
+    // Typing again hides the error until this edit ends.
+    setEnded((s) => {
+      if (!s.has(field)) return s;
+      const next = new Set(s);
+      next.delete(field);
+      return next;
+    });
   };
+  const reveal = (field: ErrorKey) => {
+    setEnded((s) => (s.has(field) ? s : new Set(s).add(field)));
+  };
+  const shownError = (field: ErrorKey) => (ended.has(field) ? errors[field] : undefined);
 
   const inUse = (): Assumptions => ({
     ...DEFAULT_ASSUMPTIONS,
@@ -91,8 +104,9 @@ export function AssumptionsDrawer({ store, onClose }: Props) {
       restore(key);
       return;
     }
-    // Round away the % scaling's float noise (60 / 100 → 0.6, not 0.6000000000000001).
-    const value = Math.round(typed * 1e6) / 1e6;
+    // Round away the % scaling's float noise (60 / 100 → 0.6, not 0.6000000000000001); an
+    // unscaled value is used as typed, so a whole-number field never accepts 2.0000001.
+    const value = r.scale === 1 ? typed : Math.round(typed * 1e6) / 1e6;
     const next = writeField(inUse(), r.field, value);
     const patch: Partial<Assumptions> = r.field.startsWith("f2f.")
       ? { f2f: next.f2f }
@@ -124,10 +138,24 @@ export function AssumptionsDrawer({ store, onClose }: Props) {
     before.current.clear();
     setDraft(drafts(DEFAULT_ASSUMPTIONS));
     setErrors({});
+    setEnded(new Set());
   };
 
   const describedBy = (id: string, error: string | undefined) =>
     error ? `${id}-range ${id}-error` : `${id}-range`;
+  /** Always present, so a message appearing never moves the fields below it. */
+  const message = (id: string, error: string | undefined) => (
+    <span
+      id={`${id}-error`}
+      className={[styles["fieldMessage"], error ? styles["fieldError"] : ""].join(" ").trim()}
+      aria-live="polite"
+    >
+      {error ?? ""}
+    </span>
+  );
+  const onEnter = (field: ErrorKey) => (e: KeyboardEvent) => {
+    if (e.key === "Enter") reveal(field);
+  };
 
   return (
     <div className={styles["scrim"]} onClick={onClose}>
@@ -162,7 +190,7 @@ export function AssumptionsDrawer({ store, onClose }: Props) {
         <div className={styles["assumptionFields"]}>
           {ASSUMPTION_FIELDS.map((r) => {
             const id = `${ids}-${r.field}`;
-            const error = errors[r.field];
+            const error = shownError(r.field);
             return (
               <div key={r.field} className={styles["assumptionField"]}>
                 <label htmlFor={id} className={styles["fieldLabel"]}>
@@ -182,18 +210,16 @@ export function AssumptionsDrawer({ store, onClose }: Props) {
                   onChange={(e) => {
                     edit(r, e.target.value);
                   }}
+                  onKeyDown={onEnter(r.field)}
                   onBlur={() => {
                     end(keyOf(r.field));
+                    reveal(r.field);
                   }}
                 />
                 <span id={`${id}-range`} className={styles["sub"]}>
                   {rangeText(r)}
                 </span>
-                {error && (
-                  <span id={`${id}-error`} className={styles["fieldError"]} role="alert">
-                    {error}
-                  </span>
-                )}
+                {message(id, error)}
               </div>
             );
           })}
@@ -203,7 +229,7 @@ export function AssumptionsDrawer({ store, onClose }: Props) {
           <legend className={styles["fieldLabel"]}>Mixed-use split</legend>
           {(["retail", "office"] as const).map((f) => {
             const id = `${ids}-split-${f}`;
-            const error = errors.mixedSplit;
+            const error = shownError("mixedSplit");
             return (
               <div key={f} className={styles["assumptionField"]}>
                 <label htmlFor={id} className={styles["fieldLabel"]}>
@@ -223,21 +249,22 @@ export function AssumptionsDrawer({ store, onClose }: Props) {
                   onChange={(e) => {
                     editSplit(f, e.target.value);
                   }}
+                  onKeyDown={onEnter("mixedSplit")}
                   onBlur={() => {
                     end("mixedSplit");
+                    reveal("mixedSplit");
                   }}
                 />
               </div>
             );
           })}
           <span id={`${ids}-split-range`} className={styles["sub"]}>
+            <span className={styles["block"]}>
+              Whole numbers, 0–100 %; residential takes the rest.
+            </span>
             {`Residential: ${String(merged.mixedSplit.residential)} %`}
           </span>
-          {errors.mixedSplit && (
-            <span id={`${ids}-split-error`} className={styles["fieldError"]} role="alert">
-              {errors.mixedSplit}
-            </span>
-          )}
+          {message(`${ids}-split`, shownError("mixedSplit"))}
         </fieldset>
 
         <button type="button" className={styles["secondaryButton"]} onClick={reset}>

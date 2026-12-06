@@ -48,15 +48,15 @@ export type AssumptionField =
   | "mixedSplit";
 
 export interface AssumptionRange {
-  field: Exclude<AssumptionField, "mixedSplit">;
-  label: string;
+  readonly field: Exclude<AssumptionField, "mixedSplit">;
+  readonly label: string;
   /** Inclusive, in the model's units (efficiency is a fraction). */
-  min: number;
-  max: number;
-  integer: boolean;
+  readonly min: number;
+  readonly max: number;
+  readonly integer: boolean;
   /** Shown value = model value × scale (efficiency shows as %). */
-  scale: number;
-  unit: string;
+  readonly scale: number;
+  readonly unit: string;
 }
 
 const f2fRange = (use: keyof FloorToFloor, label: string): AssumptionRange => ({
@@ -137,7 +137,10 @@ export function readField(a: Assumptions, field: AssumptionRange["field"]): numb
   return a[field as Exclude<AssumptionRange["field"], `f2f.${string}`>];
 }
 
-/** `a` with one field set; the rest kept. */
+/**
+ * `a` with one field set; the rest kept. The spread's computed key widens to `string` for
+ * TypeScript, so `field` (always a key of Assumptions here) is not re-checked by the compiler.
+ */
 export function writeField(
   a: Assumptions,
   field: AssumptionRange["field"],
@@ -147,11 +150,17 @@ export function writeField(
   return { ...a, [field]: v };
 }
 
-const shown = (r: AssumptionRange, v: number) => String(Math.round(v * r.scale * 100) / 100);
+/** A model value as the editor shows it: scaled (efficiency 0.755 → "75.5"), 2 decimals at most. */
+export const shownValue = (r: AssumptionRange, v: number): string =>
+  String(Math.round(v * r.scale * 100) / 100);
+
+/** The allowed range as shown: "40–95 %". */
+export const rangeText = (r: AssumptionRange): string =>
+  `${shownValue(r, r.min)}–${shownValue(r, r.max)}${r.unit ? ` ${r.unit}` : ""}`;
 
 /** "Efficiency (net ÷ gross) must be 40–95 %"; integer fields say "a whole number". */
 export function rangeMessage(r: AssumptionRange): string {
-  const span = `${shown(r, r.min)}–${shown(r, r.max)}${r.unit ? ` ${r.unit}` : ""}`;
+  const span = rangeText(r);
   return r.integer ? `${r.label} must be a whole number, ${span}` : `${r.label} must be ${span}`;
 }
 

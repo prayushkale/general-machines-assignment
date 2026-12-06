@@ -324,7 +324,9 @@ each row with its clause in Thai and English.
   is listed as a known gap.
 - **FR-036**: A typology that cannot fit MUST still be listed as failing with its reason.
 - **FR-037**: "Recommend one" MUST evaluate every building type and select the one with the most
-  legal floor area, with a one-sentence reason and no money figures.
+  legal floor area, with a one-sentence reason and no money figures. Ties (within 1 m², usually a
+  shared cap) go to the type that leaves the most floor area for uses after parking, then to the
+  selector's order (decision, user 2026-12-06).
 
 **Real site**
 

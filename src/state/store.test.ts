@@ -124,7 +124,9 @@ describe("Recommend one, a type per frame (G11 as revised, US3-4)", () => {
     expect(s.comparing).toBe(false);
     if (s.evaluation?.status !== "ok") throw new Error("expected ok");
     expect(s.evaluation.recommendation?.type).not.toBeNull();
-    expect(s.evaluation.recommendation?.reason).toMatch(/allows the most floor area/);
+    expect(s.evaluation.recommendation?.reason).toMatch(
+      /^All five types reach the same floor area, 64,000 m²; .+ leaves the most for uses after parking/,
+    );
     expect(s.lastValid).toBe(s.evaluation);
   });
 

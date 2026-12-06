@@ -40,7 +40,6 @@ export interface Scenario {
 }
 
 /** True when any part of the building is housing: decides 30 % vs 10 % land open space. */
-export function hasResidential(type: BuildingType): boolean {
-  // "recommend" can pick a condo, so the stricter residential figure applies (strictest wins).
-  return type === "condo" || type === "mixed" || type === "recommend";
+export function hasResidential(type: ConcreteBuildingType): boolean {
+  return type === "condo" || type === "mixed";
 }

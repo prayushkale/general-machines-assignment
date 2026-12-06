@@ -77,22 +77,27 @@ test.describe("live what-if", () => {
     const open = cuts(page).getByRole("button", { name: /Open space/ });
 
     await types.getByRole("radio", { name: "Residential condominium" }).check();
-    // Housing keeps 30 % of the land open (MR 33 ข้อ 6 / BMA ข้อ 52) instead of 10 %.
-    await expect(open).toContainText("1,920 m²");
-    for (const name of [
-      "Office over retail",
-      "Hotel with retail below",
-      "Retail and leisure",
-      "Mixed use",
-    ]) {
+    // Housing keeps 30 % of the land open (MR 33 ข้อ 6 / BMA ข้อ 52) instead of 10 %. Here the
+    // total is 1,920 m² either way (OSR 3 % of 64,000 m²), so the land share is what changes.
+    const HOUSING = "30 % of land = 1,920 m²";
+    const OTHER = "10 % of land = 640 m²";
+    await expect(open).toContainText(HOUSING);
+    // T7: each switch changes the outputs: only the types with housing keep 30 % of the land.
+    for (const [name, housing] of [
+      ["Office over retail", false],
+      ["Hotel with retail below", false],
+      ["Retail and leisure", false],
+      ["Mixed use", true],
+    ] as const) {
       await types.getByRole("radio", { name }).check();
       await expect(types.getByRole("radio", { name })).toBeChecked();
       await expect(result(page)).toContainText("64,000 m²");
+      await expect(open).toContainText(housing ? HOUSING : OTHER);
     }
 
     await types.getByRole("radio", { name: "Recommend one" }).check();
     const line = plotCard(page).getByRole("status", { name: "Recommendation" });
-    await expect(line).toContainText("allows the most floor area here");
+    await expect(line).toContainText("All five types reach the same floor area, 64,000 m²");
     await expect(line).not.toContainText(/฿|baht|\$|price|cost|profit/i);
 
     expect(await stillSamePage(page)).toBe(true);
@@ -118,11 +123,70 @@ test.describe("live what-if", () => {
 
     const efficiency = editor.getByRole("spinbutton", { name: "Efficiency (net ÷ gross)" });
     await efficiency.fill("0");
+    // The error shows when the edit ends (Enter or blur), not while typing (Stage 9 B1).
+    await expect(efficiency).toHaveAttribute("aria-invalid", "false");
+    await efficiency.press("Enter");
     await expect(efficiency).toHaveAttribute("aria-invalid", "true");
     await expect(editor).toContainText("Efficiency (net ÷ gross) must be 40–95 %");
     await page.keyboard.press("Escape");
     await expect(page.getByRole("list", { name: "Assumptions" })).toContainText(
       "efficiency 75 %, condo unit 90 m²",
     );
+  });
+
+  test("T6: the assumptions editor works from the keyboard alone", async ({ page }) => {
+    // Start on the collapsed bar; from here on, keys only.
+    await page.getByText(/^Assumptions \(\d+\)$/).focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    const opener = page.getByRole("button", { name: "Edit assumptions" });
+    await expect(opener).toBeFocused();
+    await page.keyboard.press("Enter");
+    const editor = page.getByRole("dialog", { name: "Edit assumptions" });
+    await expect(editor.getByRole("button", { name: "Close" })).toBeFocused();
+    // Shift+Tab from the first control wraps to the last: focus stays in the dialog.
+    await page.keyboard.press("Shift+Tab");
+    await expect(editor.getByRole("button", { name: "Reset to defaults" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    const efficiency = editor.getByRole("spinbutton", { name: "Efficiency (net ÷ gross)" });
+    await expect(efficiency).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("60");
+    await page.keyboard.press("Enter");
+    await expect(efficiency).toHaveAttribute("aria-invalid", "false");
+    await page.keyboard.press("Escape");
+    await expect(opener).toBeFocused();
+    await expect(page.getByRole("list", { name: "Assumptions" })).toContainText("efficiency 60 %");
+  });
+});
+
+// T8 (DESIGN §9): a changed cut flashes for 160 ms, and not at all with reduced motion.
+test.describe("changed-cut flash", () => {
+  const flashed = async (page: Page) => {
+    await offlineBasemap(page);
+    await page.goto("/");
+    await expect(result(page)).toContainText("64,000 m²");
+    await setRoad(page, 12);
+    await expect(result(page)).toContainText("30,000 m²");
+    const row = cuts(page).locator("[data-flash]").first();
+    await expect(row).toBeAttached();
+    return row.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { name: s.animationName, duration: s.animationDuration };
+    });
+  };
+
+  test("lasts 160 ms", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const { name, duration } = await flashed(page);
+    expect(name).not.toBe("none");
+    expect(duration).toBe("0.16s");
+  });
+
+  test("is off with reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const { name } = await flashed(page);
+    expect(name).toBe("none");
   });
 });

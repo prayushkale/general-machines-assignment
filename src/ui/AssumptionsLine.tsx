@@ -3,7 +3,14 @@
 // the editor drawer (Story 7).
 import { useRef, useState } from "react";
 import { useStore } from "zustand";
-import { DEFAULT_ASSUMPTIONS, type Assumptions } from "../domain/index.ts";
+import {
+  ASSUMPTION_FIELDS,
+  DEFAULT_ASSUMPTIONS,
+  readField,
+  shownValue,
+  type AssumptionRange,
+  type Assumptions,
+} from "../domain/index.ts";
 import type { AppStore } from "../state/store.ts";
 import { AssumptionsDrawer } from "./AssumptionsDrawer.tsx";
 import styles from "./Rail.module.css";
@@ -19,8 +26,24 @@ const FIXED = [
   "neighbour openings assumed on all sides (3 m side setback)",
 ];
 
-const editable = (a: Assumptions) =>
-  `editable defaults: efficiency ${String(Math.round(a.efficiency * 100))} %, condo unit ${String(a.condoUnitM2)} m², hotel room ${String(a.hotelRoomM2)} m², ${String(a.podiumFloors)} podium floors, ${String(a.basementLevels)} basement levels`;
+/** Every editable number, formatted as the editor shows it (FR-052; Stage 9 N2, N5). */
+function editable(a: Assumptions): string {
+  const v = (field: AssumptionRange["field"]) => {
+    const r = ASSUMPTION_FIELDS.find((x) => x.field === field);
+    return r ? shownValue(r, readField(a, field)) : String(readField(a, field));
+  };
+  const { f2f: h, mixedSplit: m } = a;
+  return [
+    `editable defaults: efficiency ${v("efficiency")} %`,
+    `condo unit ${v("condoUnitM2")} m²`,
+    `hotel room ${v("hotelRoomM2")} m²`,
+    `floor-to-floor ${String(h.residential)} m residential, ${String(h.hotel)} m hotel, ${String(h.office)} m office, ${String(h.retail)} m retail, ${String(h.parking)} m parking`,
+    `${v("podiumFloors")} podium floors`,
+    `${v("basementLevels")} basement levels`,
+    `${v("parkingM2PerSpace")} m² parking per space`,
+    `mixed use ${String(m.retail)} % retail, ${String(m.office)} % office, ${String(m.residential)} % residential`,
+  ].join(", ");
+}
 
 export function AssumptionsLine({ store }: { store: AppStore }) {
   const overrides = useStore(store, (s) => s.scenario.assumptions);

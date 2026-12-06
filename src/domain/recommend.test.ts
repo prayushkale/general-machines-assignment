@@ -8,6 +8,8 @@ import {
   DEFAULT_ASSUMPTIONS,
   RULESETS,
   evaluate,
+  withRecommendation,
+  type Design,
   type EvaluationInput,
   type Vec2,
 } from "./index.ts";
@@ -22,6 +24,13 @@ const SQUARE_80: Vec2[] = [
   [40, -40],
   [40, 40],
   [-40, 40],
+];
+/** 12 m square: room for one small building at most. */
+const SMALL_12: Vec2[] = [
+  [-6, -6],
+  [6, -6],
+  [6, 6],
+  [-6, 6],
 ];
 /** 25 m × 40 m: a small plot where the types differ (no shared cap). */
 const NARROW: Vec2[] = [
@@ -94,7 +103,31 @@ describe("pickRecommendation", () => {
     const r = pickRecommendation(RECOMMENDABLE.map((t) => outcome(t, 9_999, 9_000)));
     expect(r.type).toBe("office-retail");
     expect(r.reason).toBe(
-      "Office over retail allows the most floor area here (9,999 m², tied with 4 other types on floor area and parking); it is first in the list.",
+      "All five types reach the same floor area, 9,999 m², and leave the same for uses after parking; Office over retail is first in the list.",
+    );
+  });
+
+  it("says so when all five types tie on floor area (N6)", () => {
+    const r = pickRecommendation(
+      RECOMMENDABLE.map((t) => outcome(t, 64_000, t === "condo" ? 51_000 : 50_000)),
+    );
+    expect(r.type).toBe("condo");
+    expect(r.reason).toBe(
+      "All five types reach the same floor area, 64,000 m²; Residential condominium leaves the most for uses after parking (51,000 m²).",
+    );
+  });
+
+  it("two tied on both floor area and parking, others smaller: first in the list", () => {
+    const r = pickRecommendation([
+      outcome("office-retail", 5_000, 4_000),
+      outcome("condo", 9_999, 9_000),
+      outcome("hotel-retail", 9_999, 9_000),
+      outcome("retail-leisure", 3_000, 2_000),
+      outcome("mixed", 0, 0),
+    ]);
+    expect(r.type).toBe("condo");
+    expect(r.reason).toBe(
+      "Residential condominium allows the most floor area here (9,999 m², tied with 1 other type on floor area and parking); it is first in the list.",
     );
   });
 
@@ -116,18 +149,83 @@ describe("pickRecommendation", () => {
     expect(r.reason).toBe("No building type fits on this plot and road.");
   });
 
+  it("recommends nothing when every type is infeasible, through evaluate (T2)", () => {
+    // 12 m square, no basements, 50 m² a space, small units: parking cannot be met by any type.
+    const result = evaluate(
+      input({
+        plotLocal: SMALL_12,
+        assumptions: {
+          ...DEFAULT_ASSUMPTIONS,
+          basementLevels: 0,
+          parkingM2PerSpace: 50,
+          condoUnitM2: 20,
+          hotelRoomM2: 18,
+        },
+      }),
+    );
+    if (result.status !== "ok") throw new Error("expected ok");
+    expect(result.recommendation?.type).toBeNull();
+    expect(result.recommendation?.reason).toBe("No building type fits on this plot and road.");
+    expect(result.designs.every((d) => !d.feasible && d.failReason)).toBe(true);
+  });
+
   it("every reason is one sentence with no money", () => {
     const cases = [
       RECOMMENDABLE.map((t, i) => outcome(t, 1_000 * (i + 1), 900 * (i + 1))),
       RECOMMENDABLE.map((t) => outcome(t, 30_000, 25_000)),
       RECOMMENDABLE.map((t, i) => outcome(t, 30_000, 20_000 + i)),
       RECOMMENDABLE.map((t) => outcome(t, 0, 0)),
+      RECOMMENDABLE.map((t) => outcome(t, 64_000, t === "mixed" ? 51_000 : 50_000)),
     ];
     for (const c of cases) {
       const { reason } = pickRecommendation(c);
       expect(reason, reason).not.toMatch(MONEY);
       expect(oneSentence(reason), reason).toBe(true);
     }
+  });
+});
+
+describe("outcomeOf (T5)", () => {
+  const design = (totalGfaM2: number, parkingM2: number, feasible = true) =>
+    ({ totalGfaM2, feasible, parking: { areaM2: parkingM2 } }) as unknown as Design;
+
+  it("treats 64,000 and 63,999.5 m² as a tie and keeps the one with less parking", () => {
+    const o = outcomeOf("condo", {
+      designs: [design(64_000, 20_000), design(63_999.5, 18_000), design(50_000, 0)],
+    });
+    expect(o).toEqual({ type: "condo", floorAreaM2: 63_999.5, useAreaM2: 45_999.5 });
+  });
+
+  it("ignores a larger design that is not feasible", () => {
+    const o = outcomeOf("mixed", {
+      designs: [design(70_000, 1_000, false), design(30_000, 10_000)],
+    });
+    expect(o).toEqual({ type: "mixed", floorAreaM2: 30_000, useAreaM2: 20_000 });
+  });
+
+  it("is 0 m² when no design is feasible", () => {
+    expect(outcomeOf("hotel-retail", { designs: [design(9_000, 1_000, false)] })).toEqual({
+      type: "hotel-retail",
+      floorAreaM2: 0,
+      useAreaM2: 0,
+    });
+  });
+});
+
+describe("withRecommendation (D1)", () => {
+  const results = RECOMMENDABLE.map((buildingType) => {
+    const e = evaluate(input({ buildingType, roadWidthM: 12 }));
+    if (e.status !== "ok") throw new Error("expected ok");
+    return e;
+  });
+
+  it("matches evaluate() for the five types in order", () => {
+    expect(withRecommendation(results)).toEqual(evaluate(input({ roadWidthM: 12 })));
+  });
+
+  it("throws unless given exactly the five types' results", () => {
+    expect(() => withRecommendation(results.slice(0, 4))).toThrow(/5/);
+    expect(() => withRecommendation([...results, results[0] as (typeof results)[0]])).toThrow(/5/);
   });
 });
 

@@ -321,9 +321,19 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
         if (get().draw.mode !== "drawing") return;
         // The camera stays where the user is: an old search target would fly it away.
         if (beforeDraw) {
-          set({ ...beforeDraw, viewTarget: get().viewTarget, comparing: false });
-          // Drawing stopped a comparison that was under way: start it again.
-          if (beforeDraw.comparing) schedule();
+          // Building-type and assumption edits made while drawing are kept, not undone.
+          const { buildingType, assumptions } = get().scenario;
+          const edited =
+            buildingType !== beforeDraw.scenario.buildingType ||
+            assumptions !== beforeDraw.scenario.assumptions;
+          set({
+            ...beforeDraw,
+            scenario: { ...beforeDraw.scenario, buildingType, assumptions },
+            viewTarget: get().viewTarget,
+            comparing: false,
+          });
+          // Re-evaluate the kept edits, or restart a comparison that drawing stopped.
+          if (edited || beforeDraw.comparing) schedule();
         } else set({ draw: { mode: "idle" } });
         beforeDraw = null;
       },

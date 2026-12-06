@@ -44,6 +44,9 @@ jobs:
       - name: Unit and property tests
         run: pnpm test
 
+      - name: G11 speed gate (runs alone)
+        run: pnpm test:speed
+
       - name: Build
         run: pnpm build
 

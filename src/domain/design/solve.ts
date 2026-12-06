@@ -15,7 +15,7 @@ import { buildChecklist } from "../checklist/checklist.ts";
 import { requiredParking, type ParkingRequirement } from "../rules/parking.ts";
 import type { ZoneRules } from "../rules/types.ts";
 import type { Assumptions } from "../scenario/assumptions.ts";
-import type { BuildingType, TypologyId } from "../scenario/scenario.ts";
+import type { ConcreteBuildingType, TypologyId } from "../scenario/scenario.ts";
 import { podiumTower } from "./podiumTower.ts";
 import {
   shrinkToArea,
@@ -36,7 +36,7 @@ export interface SolveInput {
   frontageLengthM: number;
   zone: ZoneRules;
   nearStation: boolean;
-  buildingType: BuildingType;
+  buildingType: ConcreteBuildingType;
   assumptions: Assumptions;
   /** MR 33 ข้อ 4 inset (6 m on every edge): basements stay inside it (AC4). */
   sixMetreInset: Rings;
@@ -240,7 +240,11 @@ function solveOne(typology: TypologyId, env: Envelope, input: SolveInput): Sized
       totalFloorAreaM2: nonParking,
       heightM: z,
     });
-    const primary = plan.tower.map((t) => t.use);
+    // Mixed: its retail share is one of the building's own uses, not just a podium under it.
+    const primary: PrimaryUse[] = [
+      ...(splits && plan.podiumTargetM2 > 0 ? ["retail" as const] : []),
+      ...plan.tower.map((t) => t.use),
+    ];
     return {
       floors,
       useArea,
@@ -262,7 +266,8 @@ function solveOne(typology: TypologyId, env: Envelope, input: SolveInput): Sized
   // when the cap binds both passes build the same area, give or take float noise).
   const usesOf = (b: Built) =>
     b.useArea.retail + b.useArea.office + b.useArea.residential + b.useArea.hotel;
-  const splits = Number.isFinite(plan0.podiumTargetM2) && plan0.podiumTargetM2 > 0;
+  // Every Mixed split re-splits, 0 % retail included (the condo's 0 m² podium is not a split).
+  const splits = type === "mixed";
   const build = (spaces: number): Built => {
     const first = buildOnce(spaces);
     if (!splits) return first;

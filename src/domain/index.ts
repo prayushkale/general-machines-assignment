@@ -4,7 +4,7 @@ import { PA5 } from "./rules/data/pa5.ts";
 import type { ZoneCode, ZoneRules } from "./rules/types.ts";
 
 /** Bumped when the public domain API changes shape. */
-export const DOMAIN_API_VERSION = 1;
+export const DOMAIN_API_VERSION = 2;
 
 export const RULESETS: Readonly<Record<ZoneCode, ZoneRules>> = { "พ.5": PA5 };
 
@@ -52,7 +52,9 @@ export {
   MIXED_SPLIT_MESSAGE,
   assumptionIssues,
   rangeMessage,
+  rangeText,
   readField,
+  shownValue,
   writeField,
 } from "./scenario/assumptions.ts";
 export type { AssumptionField, AssumptionRange, Assumptions } from "./scenario/assumptions.ts";

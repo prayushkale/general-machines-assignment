@@ -21,13 +21,10 @@ export interface TypeOutcome {
   useAreaM2: number;
 }
 
-export interface Recommendation {
-  /** null when no type fits. */
-  type: ConcreteBuildingType | null;
-  floorAreaM2: number;
-  useAreaM2: number;
-  reason: string;
-}
+/** The pick and its one-sentence reason; `type: null` (and 0 m²) when no type fits. */
+export type Recommendation =
+  | { type: ConcreteBuildingType; floorAreaM2: number; useAreaM2: number; reason: string }
+  | { type: null; floorAreaM2: 0; useAreaM2: 0; reason: string };
 
 /** Floor areas this close are the same cap, give or take float noise. */
 const SAME_M2 = 1;
@@ -82,6 +79,13 @@ export function pickRecommendation(outcomes: readonly TypeOutcome[]): Recommenda
       .filter((o) => o !== pick)
       .reduce((a, b) => (b.floorAreaM2 > a.floorAreaM2 ? b : a));
     reason = `${label} allows the most floor area here: ${m2(pick.floorAreaM2)}, against ${m2(runnerUp.floorAreaM2)} for ${BUILDING_TYPE_LABELS[runnerUp.type]}.`;
+  } else if (tied.length === RECOMMENDABLE.length) {
+    // Every type reaches the same floor area (usually the cap): only parking tells them apart.
+    const same = `All five types reach the same floor area, ${m2(most)}`;
+    reason =
+      winners.length === 1
+        ? `${same}; ${label} leaves the most for uses after parking (${m2(pick.useAreaM2)}).`
+        : `${same}, and leave the same for uses after parking; ${label} is first in the list.`;
   } else if (winners.length === 1) {
     reason = `${label} allows the most floor area here (${m2(most)}, tied with ${others(tied.length - 1)}) and needs the least parking, leaving ${m2(pick.useAreaM2)} for uses.`;
   } else {
