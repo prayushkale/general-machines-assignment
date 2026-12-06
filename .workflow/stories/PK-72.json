@@ -2,8 +2,8 @@
   "ticket": "PK-72",
   "title": "Sources panel: Thai clauses with English translation",
   "branch": "feat/pk-72-sources-panel",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [
     "PK-54"
@@ -31,6 +31,11 @@
     {
       "at": "2026-12-07T04:01:48",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T04:06:08",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T04:06:08"
 }
