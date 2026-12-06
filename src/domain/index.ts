@@ -8,7 +8,7 @@ export const DOMAIN_API_VERSION = 1;
 
 export const RULESETS: Readonly<Record<ZoneCode, ZoneRules>> = { "พ.5": PA5 };
 
-export { evaluate, validatePlot } from "./evaluate.ts";
+export { evaluate, validatePlot, viewFor } from "./evaluate.ts";
 export type {
   Evaluation,
   EvaluationInput,

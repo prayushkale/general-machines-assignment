@@ -9,6 +9,7 @@ const none: ParkingInput = {
   retailM2: 0,
   officeM2: 0,
   totalFloorAreaM2: 0,
+  heightM: 0,
 };
 
 describe("ข้อ 84(2): hotel steps", () => {
@@ -98,6 +99,30 @@ describe("ข้อ 84(16): a large building (> 2,000 m²) needs at least 1 per 
   it("rounds the 120 m² minimum up: 2,001 m² → 17", () => {
     const r = requiredParking({ ...none, totalFloorAreaM2: 2_001 });
     expect(r.largeBuildingMin).toBe(17);
+  });
+});
+
+describe("ข้อ 5(101) second limb: ≥ 15 m tall and > 1,000 m² is also a large building", () => {
+  it("15 m with 1,200 m² is large: 10 (per 120 m²) beats 4 condo units", () => {
+    const r = requiredParking({
+      ...none,
+      residentialUnits: 4,
+      totalFloorAreaM2: 1_200,
+      heightM: 15,
+    });
+    expect(r.largeBuildingMin).toBe(10);
+    expect(r.required).toBe(10);
+    expect(r.governs).toBe("large-building");
+  });
+
+  it("14.9 m with 1,200 m² is not large", () => {
+    const r = requiredParking({ ...none, totalFloorAreaM2: 1_200, heightM: 14.9 });
+    expect(r.largeBuildingMin).toBeNull();
+  });
+
+  it("15 m with exactly 1,000 m² is not large (the ordinance says more than 1,000)", () => {
+    const r = requiredParking({ ...none, totalFloorAreaM2: 1_000, heightM: 15 });
+    expect(r.largeBuildingMin).toBeNull();
   });
 });
 

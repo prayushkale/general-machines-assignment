@@ -6,6 +6,7 @@ import {
   RULESETS,
   evaluate,
   validatePlot,
+  viewFor,
   type EvaluationInput,
   type LimitRow,
   type Vec2,
@@ -463,5 +464,50 @@ describe("G2 low-rise: W = 8 → no design ≥ 23 m or ≥ 10,000 m² (SC-002)",
     expect(d?.heightM).toBeLessThan(23);
     expect(d?.totalGfaM2).toBeLessThan(10_000);
     expect(d?.envelope.setbacksM[3]).toBe(lowRiseRoadSetbackM(8));
+  });
+});
+
+describe("viewFor: the envelope and rules table follow the selected design's class (review I2)", () => {
+  // 20 m × 20 m on a 30 m road: high-rise is allowed, but the slab fits more floor area low-rise.
+  const r = evaluate(
+    ratchadamri({
+      plotLocal: [
+        [0, 0],
+        [20, 0],
+        [20, 20],
+        [0, 20],
+      ],
+      frontageEdge: 0,
+      buildingType: "condo",
+    }),
+  );
+  if (r.status !== "ok") throw new Error("expected ok");
+  const slab = r.designs.find((d) => d.typology === "slab");
+  const stepped = r.designs.find((d) => d.typology === "stepped");
+
+  it("the fixture really has a low-rise design under a high-rise envelope", () => {
+    expect(r.envelope.class).toBe("high");
+    expect(slab?.class).toBe("low");
+    expect(stepped?.class).toBe("high");
+  });
+
+  it("a low-rise-by-choice design gets the low envelope and low-rise rows, with the reason", () => {
+    const v = viewFor(r, slab ?? null);
+    expect(v.envelope.class).toBe("low");
+    expect(v.lowRiseByChoice).toBe(true);
+    const cls = v.limits.find((row) => row.key === "building-class");
+    expect(cls?.pass).toBe(true);
+    expect(cls?.permitted).toBe("Low-rise chosen");
+    expect(cls?.note).toMatch(/more floor area/);
+    // Every row describes the low-rise class, like the envelope drawn.
+    expect(v.limits).toEqual(r.lowRiseLimits);
+  });
+
+  it("a design of the envelope's own class keeps the evaluation's envelope and rows", () => {
+    const v = viewFor(r, stepped ?? null);
+    expect(v.envelope).toBe(r.envelope);
+    expect(v.limits).toBe(r.limits);
+    expect(v.lowRiseByChoice).toBe(false);
+    expect(viewFor(r, null).limits).toBe(r.limits);
   });
 });

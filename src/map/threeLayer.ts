@@ -14,6 +14,7 @@ import {
   DoubleSide,
   EdgesGeometry,
   Group,
+  Line,
   LineBasicMaterial,
   LineSegments,
   Matrix4,
@@ -119,10 +120,11 @@ function segments(points: readonly Vec2[], z: number, closed: boolean): number[]
   return out;
 }
 
-function dispose(obj: Object3D): void {
+/** Frees every mesh's and line's GPU buffers under obj (floor edges are LineSegments, not Mesh). */
+export function disposeTree(obj: Object3D): void {
   obj.traverse((o) => {
-    // LineSegments2 is a Mesh too.
-    if (o instanceof Mesh) {
+    // LineSegments2 is a Mesh too; plain LineSegments is a Line.
+    if (o instanceof Mesh || o instanceof Line) {
       (o.geometry as BufferGeometry).dispose();
       const mats = (Array.isArray(o.material) ? o.material : [o.material]) as Material[];
       for (const m of mats) {
@@ -155,7 +157,7 @@ export function createThreeLayer(): ThreeLayer {
   const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function rebuild(next: EnvelopeScene, playCarve: boolean): void {
-    dispose(root);
+    disposeTree(root);
     root.clear();
     const { envelope, plot } = next;
 

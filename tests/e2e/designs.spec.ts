@@ -21,7 +21,7 @@ test.describe("three concept designs", () => {
     await expect(cards.nth(2)).toContainText("Stepped terraces");
     for (let i = 0; i < 3; i++) {
       await expect(cards.nth(i)).toContainText(/[\d,]+ m² · FAR \d+\.\d\d/);
-      await expect(cards.nth(i)).toContainText(/\d+ floors · \d+ m/);
+      await expect(cards.nth(i)).toContainText(/\d+ floors · [\d.]+ m/);
       await expect(cards.nth(i).locator("svg polygon").first()).toBeAttached();
     }
 
@@ -56,7 +56,7 @@ test.describe("three concept designs", () => {
     const floors = await view.getAttribute("data-design-floors");
     const label = stage(page).locator('[data-callout="design"]');
     await expect(label).toBeVisible();
-    await expect(label).toHaveText(new RegExp(`^${floors ?? "?"} floors · \\d+ m$`));
+    await expect(label).toHaveText(new RegExp(`^${floors ?? "?"} floors · [\\d.]+ m$`));
   });
 
   // Stage 8 defect D5: below 768 px the stacked dock sat over the 52svh stage, hiding the
@@ -81,7 +81,13 @@ test.describe("three concept designs", () => {
     await page.getByRole("radio", { name: "Mixed use" }).check();
     const slab = dock(page).getByRole("button", { name: /^A / });
     await expect(slab).toContainText("✕ Fails");
-    await expect(slab).toContainText("No room is left for offices above the podium and parking.");
+    await expect(slab).toContainText(/Needs \d+ parking spaces, but only \d+ fit\./);
     await expect(dock(page).getByRole("button", { name: /^(A|B|C) / })).toHaveCount(3);
+    // Selected, it is drawn faded with its reason on the stage, never as a valid building (I6).
+    await slab.click();
+    await expect(page.getByRole("status").filter({ hasText: "This design fails." })).toContainText(
+      /Needs \d+ parking spaces/,
+    );
+    await expect(page.locator('[data-callout="design"]')).toHaveText(/ · fails$/);
   });
 });

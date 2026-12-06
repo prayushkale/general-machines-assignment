@@ -7,7 +7,7 @@ import { heightAt, type Design, type Vec2 } from "../domain/index.ts";
 import type { StageMap, ViewMode } from "../map/maplibre.ts";
 import type { OkEvaluation } from "../state/store.ts";
 import { layoutChips, type ChipRequest, type Rect } from "./chipLayout.ts";
-import { fmtNumber } from "./format.ts";
+import { fmtHeight, fmtNumber } from "./format.ts";
 import styles from "./Stage.module.css";
 
 type Point3 = readonly [number, number, number];
@@ -74,7 +74,7 @@ function anchors(
     const cy = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
     list.push({
       id: "design",
-      text: `${String(design.floorsAbove)} floors · ${fmtNumber(Math.round(design.heightM))} m`,
+      text: `${String(design.floorsAbove)} floors · ${fmtHeight(design.heightM)}${design.feasible ? "" : " · fails"}`,
       at: [cx, cy, topFloor.topM],
     });
   }
@@ -86,6 +86,8 @@ interface Props {
   stageMap: StageMap;
   evaluation: OkEvaluation;
   design: Design | null;
+  /** High-rise is allowed, but the selected design follows the low-rise rules (viewFor). */
+  lowRiseByChoice: boolean;
   roadName: string;
   roadWidthM: number;
   mode: ViewMode;
@@ -96,6 +98,7 @@ export function StageOverlays({
   stageMap,
   evaluation,
   design,
+  lowRiseByChoice,
   roadName,
   roadWidthM,
   mode,
@@ -108,6 +111,7 @@ export function StageOverlays({
   const chips = useRef(new Map<string, HTMLElement>());
   const labels = useRef<HTMLDivElement>(null);
   const controls = useRef<HTMLDivElement>(null);
+  const note = useRef<HTMLParagraphElement>(null);
   const north = useRef<HTMLDivElement>(null);
   const [bearing, setBearing] = useState(0);
 
@@ -117,7 +121,7 @@ export function StageOverlays({
         const area = labels.current;
         if (!area) return;
         // Read every size first, then write: one layout pass per frame.
-        const keepOut: Rect[] = [controls.current, north.current].flatMap((el) =>
+        const keepOut: Rect[] = [controls.current, north.current, note.current].flatMap((el) =>
           el ? [{ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }] : [],
         );
         const requests: ChipRequest[] = [];
@@ -167,6 +171,17 @@ export function StageOverlays({
           </span>
         ))}
       </div>
+
+      {design && !design.feasible ? (
+        <p className={styles["designNote"]} data-tone="fail" ref={note} role="status">
+          <strong>This design fails.</strong> {design.failReason}
+        </p>
+      ) : lowRiseByChoice ? (
+        <p className={styles["designNote"]} ref={note} role="status">
+          This design follows the low-rise rules: under 23 m fits more floor area on this plot. The
+          rules table shows those rules.
+        </p>
+      ) : null}
 
       <div className={styles["controls"]} ref={controls}>
         <div className={styles["segmented"]} role="group" aria-label="View">

@@ -3,7 +3,9 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_ASSUMPTIONS, RULESETS, evaluate, type Vec2 } from "../domain/index.ts";
 import { createAppStore, type OkEvaluation } from "../state/store.ts";
+import { CompareTable } from "./CompareTable.tsx";
 import { DesignDock } from "./DesignDock.tsx";
+import { fmtHeight } from "./format.ts";
 import { glyphPolygons } from "./glyph.ts";
 
 afterEach(cleanup);
@@ -58,9 +60,7 @@ describe("DesignDock: default state", () => {
     const card = screen.getByRole("button", { name: /^B / });
     const gfa = Math.round(d.totalGfaM2).toLocaleString("en-US");
     expect(card.textContent).toContain(`${gfa} m² · FAR ${d.farUsed.toFixed(2)}`);
-    expect(card.textContent).toContain(
-      `${String(d.floorsAbove)} floors · ${String(Math.round(d.heightM))} m`,
-    );
+    expect(card.textContent).toContain(`${String(d.floorsAbove)} floors · ${fmtHeight(d.heightM)}`);
   });
 
   it("draws a mini-axonometric glyph with one polygon per floor above ground", () => {
@@ -89,7 +89,7 @@ describe("DesignDock: failing, empty and compare", () => {
     expect(screen.getAllByRole("button", { name: /^(A|B|C) / })).toHaveLength(3);
     for (const d of tiny.designs)
       expect(screen.getAllByText(d.failReason ?? "?").length).toBeGreaterThan(0);
-    expect(screen.getByText("No design fits these rules. The checklist says why.")).toBeTruthy();
+    expect(screen.getByText("No design fits these rules. Each card says why.")).toBeTruthy();
   });
 
   it("asks for a plot and road when there is no result yet", () => {
@@ -108,12 +108,14 @@ describe("DesignDock: failing, empty and compare", () => {
       .getAllByRole("rowheader")
       .map((th) => th.textContent);
     expect(rows).toEqual([
+      "Result",
       "Total floor area",
       "FAR used",
       "Floors",
       "Height",
       "Units or rooms",
       "Parking required / provided",
+      "Parking floor area",
       "Parking levels",
       "Open space",
     ]);
@@ -144,5 +146,66 @@ describe("store: selecting a design", () => {
     const store = createAppStore(() => 0);
     store.getState().setSelectedDesign("stepped");
     expect(store.getState().scenario.selectedDesign).toBe("stepped");
+  });
+});
+
+describe("CompareTable values (review I6, I7, T4)", () => {
+  const base = ratchadamri.designs[0];
+  /** The cell text in `row` for each column. */
+  const cells = (row: string) => {
+    const th = screen.getByRole("rowheader", { name: row });
+    return within(th.closest("tr") as HTMLElement)
+      .getAllByRole("cell")
+      .map((td) => td.textContent);
+  };
+
+  it("shows each figure from the design, in the right cell and order", () => {
+    const failing = {
+      ...base,
+      totalGfaM2: 12_345.6,
+      farUsed: 1.929,
+      heightM: 22.5,
+      floorsAbove: 6,
+      basementLevels: 2,
+      rooms: 120,
+      parking: {
+        ...base.parking,
+        required: 140,
+        provided: 90,
+        areaM2: 2_700.4,
+        levels: 2,
+        podiumLevels: 1,
+      },
+      openSpace: { ...base.openSpace, m2: 1_600, pctOfPlot: 25 },
+      feasible: false,
+      failReason: "Needs 140 parking spaces, but only 90 fit.",
+    };
+    expect(base.units).toBeUndefined(); // a hotel: rooms, no units
+    render(<CompareTable designs={[failing, base]} />);
+    expect(cells("Result")).toEqual(["Needs 140 parking spaces, but only 90 fit.", "Fits"]);
+    expect(cells("Total floor area")[0]).toBe("12,346 m²");
+    expect(cells("FAR used")[0]).toBe("1.93");
+    expect(cells("Floors")[0]).toBe("6 + 2 basement");
+    expect(cells("Height")[0]).toBe("22.5 m");
+    expect(cells("Units or rooms")[0]).toBe("120 rooms");
+    expect(cells("Parking required / provided")[0]).toBe("140 / 90");
+    expect(cells("Parking floor area")[0]).toBe("2,700 m²");
+    expect(cells("Parking levels")[0]).toBe("2 basement · 1 above ground");
+    expect(cells("Open space")[0]).toBe("1,600 m² (25 %)");
+  });
+
+  it("shows a dash, not passing-looking numbers, for a design with nothing built", () => {
+    const empty = {
+      ...base,
+      floors: [],
+      floorsAbove: 0,
+      basementLevels: 0,
+      feasible: false,
+      failReason: "No buildable area: the setbacks leave no room to build.",
+    };
+    render(<CompareTable designs={[empty]} />);
+    expect(cells("Result")).toEqual(["No buildable area: the setbacks leave no room to build."]);
+    for (const row of ["Total floor area", "Parking required / provided", "Open space"])
+      expect(cells(row), row).toEqual(["—"]);
   });
 });

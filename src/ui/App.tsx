@@ -11,6 +11,7 @@ import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { PlotCard } from "./PlotCard.tsx";
 import { RuleDrawer } from "./RuleDrawer.tsx";
 import { Stage } from "./Stage.tsx";
+import { useShown } from "./useShown.ts";
 
 /**
  * App shell (DESIGN.md §6). The rail holds the Plot card, The Cuts and the assumptions; the
@@ -19,6 +20,8 @@ import { Stage } from "./Stage.tsx";
 export function App({ store }: { store: AppStore }) {
   const evaluation = useStore(store, (s) => s.evaluation);
   const lastValid = useStore(store, (s) => s.lastValid);
+  // The Cuts describes the class the selected design was sized against, like the stage.
+  const { shown } = useShown(store);
   const showRemoved = useStore(store, (s) => s.scenario.showRemoved);
   const setShowRemoved = useStore(store, (s) => s.setShowRemoved);
   const selectedDesign = useStore(store, (s) => s.scenario.selectedDesign);
@@ -46,7 +49,7 @@ export function App({ store }: { store: AppStore }) {
           <h2 className={styles["sectionTitle"]}>The cuts</h2>
           <CutList
             evaluation={evaluation}
-            lastValid={lastValid}
+            lastValid={shown}
             onOpenRule={(row, button) => {
               opener.current = button;
               setOpenRow(row);

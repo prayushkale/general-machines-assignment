@@ -6,11 +6,12 @@ import type { Design, TypologyId } from "../domain/index.ts";
 import type { OkEvaluation } from "../state/store.ts";
 import { CompareTable } from "./CompareTable.tsx";
 import styles from "./DesignDock.module.css";
+import { fmtHeight } from "./format.ts";
 import { glyphPolygons } from "./glyph.ts";
 import { TYPOLOGY_NAMES } from "./typologyNames.ts";
 
 const EMPTY = "Designs appear once the plot and road are set";
-const ALL_FAIL = "No design fits these rules. The checklist says why.";
+const ALL_FAIL = "No design fits these rules. Each card says why.";
 const GLYPH_W = 64;
 const GLYPH_H = 48;
 
@@ -22,8 +23,7 @@ interface Props {
 
 const gfaText = (d: Design) =>
   `${Math.round(d.totalGfaM2).toLocaleString("en-US")} m² · FAR ${d.farUsed.toFixed(2)}`;
-const sizeText = (d: Design) =>
-  `${String(d.floorsAbove)} floors · ${String(Math.round(d.heightM))} m`;
+const sizeText = (d: Design) => `${String(d.floorsAbove)} floors · ${fmtHeight(d.heightM)}`;
 
 function Glyph({ design }: { design: Design }) {
   return (

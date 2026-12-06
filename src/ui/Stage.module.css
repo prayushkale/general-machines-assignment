@@ -166,3 +166,25 @@
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+
+/* The selected design's status on the stage: failing (with its reason) or low-rise by choice.
+ * Top-left, below the slot of the loading / city-map chip (.chip), since the dock covers the
+ * stage's bottom edge on wide screens. */
+.designNote {
+  position: absolute;
+  top: calc(var(--s-4) + 2.5rem);
+  left: var(--s-4);
+  max-width: min(26rem, calc(100% - 2 * var(--s-4)));
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  font-size: var(--text-caption);
+}
+
+.designNote[data-tone="fail"] {
+  background: var(--limit-tint);
+  color: var(--limit-text-on-tint);
+}

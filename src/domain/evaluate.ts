@@ -62,8 +62,39 @@ export type Evaluation =
       envelope: Envelope;
       /** Slab, Podium + tower, Stepped; each sized against its own best class (R7). */
       designs: [Design, Design, Design];
+      /**
+       * The rules rows for the low-rise class, present when the envelope is high but a design was
+       * sized low-rise because that fits more floor area. Pick rows with `viewFor`.
+       */
+      lowRiseLimits?: LimitRow[];
       notices: NoticeCode[];
     };
+
+type OkEvaluation = Extract<Evaluation, { status: "ok" }>;
+
+export interface DesignView {
+  envelope: Envelope;
+  limits: LimitRow[];
+  /** High-rise is allowed, but this design follows the low-rise rules (it fits more there). */
+  lowRiseByChoice: boolean;
+}
+
+/**
+ * The envelope and rules rows to show with `design`: the class it was sized against when that
+ * differs from the evaluation's (research R7), so the drawn envelope and the rules table never
+ * describe different classes.
+ */
+export function viewFor(e: OkEvaluation, design: Design | null): DesignView {
+  if (
+    design?.class === "low" &&
+    e.envelope.class === "high" &&
+    e.lowRiseLimits &&
+    design.envelope.insetPolygon.length > 0
+  ) {
+    return { envelope: design.envelope, limits: e.lowRiseLimits, lowRiseByChoice: true };
+  }
+  return { envelope: e.envelope, limits: e.limits, lowRiseByChoice: false };
+}
 
 const MIN_AREA_M2 = 1e-6;
 
@@ -163,5 +194,15 @@ export function evaluate(input: EvaluationInput): Evaluation {
   const notices: NoticeCode[] = ["FAR_BONUS_OFF", "ONE_ROAD_ONLY"];
   if (input.zoneIsWhatIf) notices.unshift("ZONE_WHATIF");
   if (envelope.insetPolygon.length === 0) notices.unshift("NO_BUILDABLE_AREA");
-  return { status: "ok", plot, zone, limits, envelope, designs, notices };
+  const lowRiseChosen = envelope.class === "high" && designs.some((d) => d.class === "low");
+  return {
+    status: "ok",
+    plot,
+    zone,
+    limits,
+    envelope,
+    designs,
+    ...(lowRiseChosen ? { lowRiseLimits: computeLimits({ ...limitInput, lowRiseChosen }) } : {}),
+    notices,
+  };
 }

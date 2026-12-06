@@ -9,6 +9,7 @@ import type { StageMap, ViewMode } from "../map/maplibre.ts";
 import { PRESETS } from "../state/presets.ts";
 import type { AppStore } from "../state/store.ts";
 import styles from "./Stage.module.css";
+import { useShown } from "./useShown.ts";
 import { StageOverlays } from "./StageOverlays.tsx";
 
 type Status = "loading" | "ready" | "no-webgl" | "load-failed" | "context-lost";
@@ -43,22 +44,14 @@ export function Stage({ store }: { store: AppStore }) {
   const [mode, setMode] = useState<ViewMode>("3d");
 
   const showRemoved = useStore(store, (s) => s.scenario.showRemoved);
-  const selectedDesign = useStore(store, (s) => s.scenario.selectedDesign);
   const roadWidthM = useStore(store, (s) => s.scenario.roadWidthM);
   // The shown result and the place it was computed for change together (same store update), so
-  // a preset switch never draws the old envelope at the new plot's origin.
-  const lastValid = useStore(store, (s) => s.lastValid);
+  // a preset switch never draws the old envelope at the new plot's origin. The design is drawn
+  // inside the envelope it was sized against, and The Cuts shows that class's rules (useShown).
+  const { design, shown, lowRiseByChoice } = useShown(store);
   const input = useStore(store, (s) => s.lastValidInput);
   const origin = useMemo(() => (input ? toLocal(input.plot).origin : null), [input]);
   const roadName = PRESETS.find((p) => p.id === input?.presetId)?.roadName ?? "Road";
-  const design = lastValid?.designs.find((d) => d.typology === selectedDesign) ?? null;
-  // A feasible design is drawn inside the envelope it was sized against (research R7); a failing
-  // one may carry an empty envelope, so the stage keeps the rules table's envelope for it.
-  const envelope = design?.feasible ? design.envelope : lastValid?.envelope;
-  const shown = useMemo(
-    () => (lastValid && envelope ? { ...lastValid, envelope } : null),
-    [lastValid, envelope],
-  );
 
   // Create the map once; input changes only update it (keeps the camera, US3-6).
   useEffect(() => {
@@ -171,6 +164,7 @@ export function Stage({ store }: { store: AppStore }) {
           stageMap={stageMap}
           evaluation={shown}
           design={design}
+          lowRiseByChoice={lowRiseByChoice}
           roadName={roadName}
           roadWidthM={roadWidthM ?? 0}
           mode={mode}

@@ -12,7 +12,8 @@ import { PA5 } from "../rules/data/pa5.ts";
 import { DEFAULT_ASSUMPTIONS, type Assumptions } from "../scenario/assumptions.ts";
 import type { BuildingType } from "../scenario/scenario.ts";
 import type { Vec2 } from "../types.ts";
-import type { Design } from "./types.ts";
+import { requiredParking } from "../rules/parking.ts";
+import type { Design, Floor } from "./types.ts";
 
 const TYPES: readonly BuildingType[] = [
   "office-retail",
@@ -88,6 +89,25 @@ function checkG3(d: Design) {
   for (const f of d.floors) expect(Math.abs(totalArea(f.footprint) - f.areaM2)).toBeLessThan(0.01);
 }
 
+/** Parking recounted from the design's own floors, not the solver's figures (review T3). */
+function checkParking(d: Design, a: Assumptions) {
+  const areaOf = (use: Floor["use"]) =>
+    d.floors.filter((f) => f.use === use).reduce((s, f) => s + f.areaM2, 0);
+  const req = requiredParking({
+    residentialUnits: d.units ?? 0,
+    hotelRooms: d.rooms ?? 0,
+    retailM2: areaOf("retail"),
+    officeM2: areaOf("office"),
+    totalFloorAreaM2: d.totalGfaM2 - areaOf("parking"),
+    heightM: d.heightM,
+  });
+  expect(d.parking.required).toBe(req.required);
+  const placeable = d.floors
+    .filter((f) => f.use === "parking")
+    .reduce((n, f) => n + Math.floor(f.areaM2 / a.parkingM2PerSpace + 1e-9), 0);
+  expect(d.parking.provided).toBeLessThanOrEqual(placeable);
+}
+
 /** G4: a feasible design fits its envelope and meets open space and parking minimums. */
 function checkG4(d: Design, ccw: readonly Vec2[], plotAreaM2: number) {
   if (!d.feasible) {
@@ -139,6 +159,7 @@ function checkAll(i: EvaluationInput) {
   expect(r.designs.map((d) => d.typology)).toEqual(["slab", "podium-tower", "stepped"]);
   for (const d of r.designs) {
     checkG3(d);
+    checkParking(d, i.assumptions);
     checkG4(d, r.plot.ccwLocal, r.plot.areaM2);
     checkG5(d, r.plot.ccwLocal);
   }
@@ -153,6 +174,8 @@ describe("G3, G4, G5 over the presets × five building types", () => {
 });
 
 describe("G3, G4, G5 over random plots (SC-003, SC-004)", () => {
+  // Fixed seed: CI checks the same 30 plots every run, and a failure replays exactly (review T1).
+  const SEED = 20_261_205;
   const road = fc.constantFrom(6, 8, 10, 12, 16, 20, 30);
   const type = fc.constantFrom(...TYPES);
 
@@ -161,7 +184,7 @@ describe("G3, G4, G5 over random plots (SC-003, SC-004)", () => {
       fc.property(starPlot, fc.nat(), road, type, (plot, e, w, t) => {
         checkAll(input(plot, e % plot.length, w, t));
       }),
-      { numRuns: 15 },
+      { numRuns: 15, seed: SEED },
     );
   });
 
@@ -170,7 +193,7 @@ describe("G3, G4, G5 over random plots (SC-003, SC-004)", () => {
       fc.property(lPlot, fc.nat(), road, type, (plot, e, w, t) => {
         checkAll(input(plot, e % plot.length, w, t));
       }),
-      { numRuns: 15 },
+      { numRuns: 15, seed: SEED },
     );
   });
 });
@@ -304,5 +327,85 @@ describe("Story 3 acceptance examples", () => {
       a.designs.map((d) => Math.round(d.totalGfaM2)),
     );
     expect(signedArea(SQUARE_80)).toBeGreaterThan(0);
+  });
+});
+
+describe("Mixed split sized from what the plot can hold (review I5)", () => {
+  it("narrow soi, Mixed: no design gives up on offices while most of the cap is unused", () => {
+    const r = solved(input(NARROW_40x50, 0, 8, "mixed"));
+    for (const d of r.designs) {
+      const starved = !d.feasible && /offices/.test(d.failReason ?? "");
+      expect(starved, `${d.typology}: ${d.failReason ?? ""} at ${String(d.totalGfaM2)} m²`).toBe(
+        false,
+      );
+    }
+  });
+
+  it("retail stays within its share of what was built (± one plate's rounding)", () => {
+    const r = solved(input(SQUARE_80, 3, 30, "mixed"));
+    for (const d of r.designs.filter((x) => x.feasible)) {
+      const retail = d.floors.filter((f) => f.use === "retail").reduce((s, f) => s + f.areaM2, 0);
+      const uses = d.floors.filter((f) => f.use !== "parking").reduce((s, f) => s + f.areaM2, 0);
+      expect(retail / uses, d.typology).toBeLessThanOrEqual(
+        DEFAULT_ASSUMPTIONS.mixedSplit.retail / 100 + 0.02,
+      );
+    }
+  });
+});
+
+describe("road and use caps, end to end through the solver (review T2, T3)", () => {
+  const useOf = (d: Design, use: Floor["use"]) =>
+    d.floors.filter((f) => f.use === use).reduce((s, f) => s + f.areaM2, 0);
+  const at = (road: number, type: BuildingType, nearStation = false) => ({
+    ...input(SQUARE_80, 3, road, type),
+    nearStation,
+  });
+
+  it("MR 33 ข้อ 4: a road under 18 m caps floor area at 30,000 m²; 18 m lifts it", () => {
+    for (const d of solved(at(16, "office-retail")).designs)
+      expect(d.totalGfaM2, d.typology).toBeLessThanOrEqual(30_000 + TOL_M2);
+    const wide = solved(at(18, "office-retail")).designs;
+    expect(Math.max(...wide.map((d) => d.totalGfaM2))).toBeGreaterThan(30_000);
+  });
+
+  it("plan ข้อ 22: retail stops at 10,000 m² on a road under 16 m; 16 m or a station lifts it", () => {
+    const narrow = solved(at(13, "retail-leisure")).designs;
+    for (const d of narrow)
+      expect(useOf(d, "retail"), d.typology).toBeLessThanOrEqual(10_000 + TOL_M2);
+    expect(Math.max(...narrow.map((d) => useOf(d, "retail")))).toBeCloseTo(10_000, 0);
+    for (const lifted of [at(16, "retail-leisure"), at(13, "retail-leisure", true)])
+      expect(Math.max(...solved(lifted).designs.map((d) => useOf(d, "retail")))).toBeGreaterThan(
+        10_000,
+      );
+  });
+
+  it("plan ข้อ 22: office stops at 10,000 m² on a road under 12 m; 12 m or a station lifts it", () => {
+    const narrow = solved(at(11, "office-retail")).designs;
+    for (const d of narrow)
+      expect(useOf(d, "office"), d.typology).toBeLessThanOrEqual(10_000 + TOL_M2);
+    for (const lifted of [at(12, "office-retail"), at(11, "office-retail", true)])
+      expect(Math.max(...solved(lifted).designs.map((d) => useOf(d, "office")))).toBeGreaterThan(
+        10_000,
+      );
+  });
+});
+
+describe("AC6: the parking failure names both counts (review T4)", () => {
+  it("50 m square on an 8 m road, office + retail: needs more spaces than fit", () => {
+    const SQUARE_50: Vec2[] = [
+      [0, 0],
+      [50, 0],
+      [50, 50],
+      [0, 50],
+    ];
+    const d = solved(input(SQUARE_50, 0, 8, "office-retail")).designs.find(
+      (x) => x.typology === "podium-tower",
+    );
+    const m = /^Needs (\d+) parking spaces, but only (\d+) fit\.$/.exec(d?.failReason ?? "");
+    expect(d?.feasible).toBe(false);
+    expect(m, d?.failReason).not.toBeNull();
+    expect(Number(m?.[1])).toBe(d?.parking.required);
+    expect(Number(m?.[2])).toBe(d?.parking.provided);
+    expect(Number(m?.[1])).toBeGreaterThan(Number(m?.[2]));
   });
 });

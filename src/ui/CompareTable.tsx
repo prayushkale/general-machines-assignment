@@ -1,12 +1,18 @@
 // Compare table (DESIGN §7.5; Story 3 AC1): equal columns, one per design.
 import type { Design } from "../domain/index.ts";
 import styles from "./DesignDock.module.css";
-import { fmtNumber } from "./format.ts";
+import { fmtHeight, fmtNumber } from "./format.ts";
 import { TYPOLOGY_NAMES } from "./typologyNames.ts";
 
 const m2 = (n: number) => `${Math.round(n).toLocaleString("en-US")} m²`;
 
-const ROWS: readonly { label: string; value: (d: Design) => string }[] = [
+/** `always` rows show even when nothing was built; the rest show a dash then (review I6). */
+const ROWS: readonly { label: string; value: (d: Design) => string; always?: true }[] = [
+  {
+    label: "Result",
+    value: (d) => (d.feasible ? "Fits" : (d.failReason ?? "Fails")),
+    always: true,
+  },
   { label: "Total floor area", value: (d) => m2(d.totalGfaM2) },
   { label: "FAR used", value: (d) => d.farUsed.toFixed(2) },
   {
@@ -14,7 +20,7 @@ const ROWS: readonly { label: string; value: (d: Design) => string }[] = [
     value: (d) =>
       `${String(d.floorsAbove)}${d.basementLevels > 0 ? ` + ${String(d.basementLevels)} basement` : ""}`,
   },
-  { label: "Height", value: (d) => `${fmtNumber(Math.round(d.heightM))} m` },
+  { label: "Height", value: (d) => fmtHeight(d.heightM) },
   {
     label: "Units or rooms",
     value: (d) =>
@@ -28,6 +34,7 @@ const ROWS: readonly { label: string; value: (d: Design) => string }[] = [
     label: "Parking required / provided",
     value: (d) => `${fmtNumber(d.parking.required)} / ${fmtNumber(d.parking.provided)}`,
   },
+  { label: "Parking floor area", value: (d) => m2(d.parking.areaM2) },
   {
     label: "Parking levels",
     value: (d) =>
@@ -60,7 +67,7 @@ export function CompareTable({ designs }: { designs: readonly Design[] }) {
           <tr key={row.label}>
             <th scope="row">{row.label}</th>
             {designs.map((d) => (
-              <td key={d.typology}>{row.value(d)}</td>
+              <td key={d.typology}>{row.always || d.floorsAbove > 0 ? row.value(d) : "—"}</td>
             ))}
           </tr>
         ))}

@@ -136,7 +136,7 @@ Critical path: 0 → 1 → 2 → 3 → 4 → 7 → 8 → 9. Story 5 (site data) 
 
 **Goal**: Slab, Podium + tower and Stepped terraces appear in the dock and in 3D inside the envelope, each using as much legal floor area as it can, with parking in basements first, then podium floors. A typology that can't fit still shows, marked failing.
 
-**Depends on**: Story 2. **UI states (DESIGN §8)**: Design dock *Default* (3 cards), *Loading* (card skeletons at boot), *Empty* ("Designs appear once the plot and road are set"), *Error* (failing card with reason; "No design fits these rules. The checklist says why."); Compare table; 3D massings coloured by use with labels. **Covers**: US2-1, US2-3, US2-4, US2-5, US3-2; FR-012, FR-015, FR-016, FR-030, FR-031, FR-031a, FR-032, FR-033, FR-036; SC-002 (8 m road), SC-003, SC-004. Research R7, R8, R9.
+**Depends on**: Story 2. **UI states (DESIGN §8)**: Design dock *Default* (3 cards), *Loading* (card skeletons at boot), *Empty* ("Designs appear once the plot and road are set"), *Error* (failing card with reason; "No design fits these rules. Each card says why."); Compare table; 3D massings coloured by use with labels. **Covers**: US2-1, US2-3, US2-4, US2-5, US3-2; FR-012, FR-015, FR-016, FR-030, FR-031, FR-031a, FR-032, FR-033, FR-036; SC-002 (8 m road), SC-003, SC-004. Research R7, R8, R9.
 
 **Domain citations**: BMA ข้อ 84 (parking rates per use), ข้อ 85 (mixed uses, round up), ข้อ 84(16) (> 2,000 m²: at least 1 per 120 m²); Plan ข้อ 4 and ข้อ 54 (parking counts as floor area); Plan ข้อ 22 (use-in-zone road tests as caps: hotel > 80 rooms → road ≥ 12 m, retail > 10,000 m² → road ≥ 16 m, office > 10,000 m² → road ≥ 12 m, station exemption); MR 33 ข้อ 2, 4, 6; BMA ข้อ 50, 52, 54.
 

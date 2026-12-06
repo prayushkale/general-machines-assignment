@@ -133,7 +133,8 @@ function solveOne(typology: TypologyId, env: Envelope, input: SolveInput): Desig
     gfaCapM2: cap,
   });
 
-  const build = (spaces: number): Built => {
+  /** `splitM2` sizes the Mixed split; by default the floor area left once basements count. */
+  const buildOnce = (spaces: number, splitM2?: number): Built => {
     const floors: Floor[] = [];
     const m2 = a.parkingM2PerSpace;
     const bArea = totalArea(basement);
@@ -168,7 +169,7 @@ function solveOne(typology: TypologyId, env: Envelope, input: SolveInput): Desig
     const useArea: Record<PrimaryUse, number> = { retail: 0, office: 0, residential: 0, hotel: 0 };
     let z = 0;
 
-    const addFloor = (use: FloorUse, role: Role): boolean => {
+    const addFloor = (use: FloorUse, role: Role, limitM2 = Infinity): boolean => {
       if (floors.length >= MAX_FLOORS) return false;
       const top = z + a.f2f[use];
       let plate = massing.plate(role, top);
@@ -181,7 +182,7 @@ function solveOne(typology: TypologyId, env: Envelope, input: SolveInput): Desig
         remaining -= n;
         podiumLevels++;
       } else {
-        const allowed = Math.min(budget, useMax[use] - useArea[use]);
+        const allowed = Math.min(budget, useMax[use] - useArea[use], limitM2);
         if (allowed < MIN_PLATE_M2) return false;
         if (plateArea > allowed) {
           plate = shrinkToArea(plate, allowed);
@@ -203,9 +204,10 @@ function solveOne(typology: TypologyId, env: Envelope, input: SolveInput): Desig
       return true;
     };
 
-    const plan = useStack(type, a, Math.max(0, budget));
+    const plan = useStack(type, a, Math.max(0, splitM2 ?? budget));
     for (let i = 0; i < plan.podiumFloors && useArea.retail < plan.podiumTargetM2 - 1e-6; i++) {
-      if (!addFloor("retail", "podium")) break;
+      // The last podium floor stops at the retail share instead of overshooting it.
+      if (!addFloor("retail", "podium", plan.podiumTargetM2 - useArea.retail)) break;
     }
     while (remaining > 0 && addFloor("parking", "podium"));
     const shortfall = remaining > 0;
@@ -223,6 +225,7 @@ function solveOne(typology: TypologyId, env: Envelope, input: SolveInput): Desig
       retailM2: useArea.retail,
       officeM2: useArea.office,
       totalFloorAreaM2: nonParking,
+      heightM: z,
     });
     const primary = plan.tower.map((t) => t.use);
     return {
@@ -238,6 +241,20 @@ function solveOne(typology: TypologyId, env: Envelope, input: SolveInput): Desig
       shortfall,
       primary,
     };
+  };
+
+  // Mixed: the split above is sized against the floor-area cap, but on a tight plot the massing
+  // holds far less, and a podium sized from the cap can push the offices past the height limit.
+  // Re-split once from the use area actually built; keep it unless it builds clearly less (1 m²:
+  // when the cap binds both passes build the same area, give or take float noise).
+  const usesOf = (b: Built) =>
+    b.useArea.retail + b.useArea.office + b.useArea.residential + b.useArea.hotel;
+  const splits = Number.isFinite(plan0.podiumTargetM2) && plan0.podiumTargetM2 > 0;
+  const build = (spaces: number): Built => {
+    const first = buildOnce(spaces);
+    if (!splits) return first;
+    const second = buildOnce(spaces, usesOf(first));
+    return usesOf(second) >= usesOf(first) - 1 ? second : first;
   };
 
   // Parking ↔ floor area fixed point (R8). More parking leaves less floor area for uses, so the

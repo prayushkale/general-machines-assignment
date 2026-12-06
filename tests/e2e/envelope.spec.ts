@@ -33,18 +33,19 @@ test.describe("envelope in 3D", () => {
     await page.goto("/");
     await page.getByLabel("Preset").selectOption("l-shaped");
     // 68² − 40² = 3,024 m², give or take the lng/lat projection of the preset. The result lands
-    // on the next frame, so poll rather than read once.
+    // on the next frame, so poll for the L's own value: the previous preset's 4,624 m² already
+    // passes "> 3,000", so polling on that alone raced the update.
     await expect
       .poll(async () =>
         Number(
           await stage(page).locator("[data-envelope-area]").getAttribute("data-envelope-area"),
         ),
       )
-      .toBeGreaterThan(3_000);
+      .toBeLessThan(3_050);
     const area = Number(
       await stage(page).locator("[data-envelope-area]").getAttribute("data-envelope-area"),
     );
-    expect(area).toBeLessThan(3_050);
+    expect(area).toBeGreaterThan(3_000);
     await expect(stage(page).getByText("52 m at the street-side line")).toBeVisible();
     await expect(stage(page).getByText("188 m at the back")).toBeVisible();
   });

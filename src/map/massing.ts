@@ -1,5 +1,6 @@
 // The selected design as 3D massings (DESIGN §10, T048): each floor above ground is a prism of
 // its footprint from its base to its top, filled in its use colour. Basements are not drawn.
+// A failing design is drawn faded, so it never reads as a valid building (AC6).
 import { ExtrudeGeometry, Mesh, MeshBasicMaterial, Shape, Vector2 } from "three";
 import type { Design, FloorUse } from "../domain/index.ts";
 
@@ -12,7 +13,12 @@ export const USE_COLOURS: Record<FloorUse, number> = {
   office: 0x8fadcb,
 };
 
+const FAILING_OPACITY = 0.3;
+
 export function floorMeshes(design: Design): Mesh[] {
+  const fade = design.feasible
+    ? {}
+    : { transparent: true, opacity: FAILING_OPACITY, depthWrite: false };
   return design.floors
     .filter((f) => f.level >= 0)
     .flatMap((f) =>
@@ -23,7 +29,10 @@ export function floorMeshes(design: Design): Mesh[] {
           bevelEnabled: false,
         });
         geometry.translate(0, 0, f.baseM);
-        const mesh = new Mesh(geometry, new MeshBasicMaterial({ color: USE_COLOURS[f.use] }));
+        const mesh = new Mesh(
+          geometry,
+          new MeshBasicMaterial({ color: USE_COLOURS[f.use], ...fade }),
+        );
         mesh.userData["use"] = f.use;
         return mesh;
       }),
