@@ -1,0 +1,24 @@
+{
+  "ticket": "PK-58",
+  "title": "Session persistence and Start over",
+  "branch": "feat/pk-58-session-persistence",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5174,
+  "depends_on": [
+    "PK-57"
+  ],
+  "touches": [
+    "src/state/**",
+    "src/ui/**"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-06T21:44:05",
+  "history": [
+    {
+      "at": "2026-12-06T21:44:05",
+      "event": "start"
+    }
+  ]
+}
