@@ -2,7 +2,7 @@
   "ticket": "PK-61",
   "title": "Zone outline, zoom/pan limits, framed on load, tilt to 85",
   "branch": "feat/pk-61-zone-outline-limits",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [
@@ -23,6 +23,10 @@
     {
       "at": "2026-12-06T22:11:32",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-06T22:14:52",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
