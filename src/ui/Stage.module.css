@@ -417,12 +417,12 @@
 }
 
 /* The zone intro's label (PK-63): centred on the stage while zoomed out; its opacity follows the
-   zoom (ZoneIntro.tsx). Under the top bar and the "No plot yet" card. */
+   zoom (ZoneIntro.tsx). No z-index: it comes before the plot's callouts, the top bar and the
+   "No plot yet" card in the DOM, so all of them stay above it. */
 .zoneLabel {
   position: absolute;
   top: 50%;
   left: 50%;
-  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -443,6 +443,24 @@
 /* With the "No plot yet" card in the centre, the label sits in the upper part of the stage. */
 .zoneLabel[data-above-card] {
   top: 18%;
+}
+
+/* The short phone stage (52svh): with the card, a compact label pinned to the top edge. */
+@media (width < 768px) {
+  .zoneLabel[data-above-card] {
+    top: var(--s-2);
+    gap: 0;
+    padding: var(--s-2) var(--s-3);
+    transform: translateX(-50%);
+  }
+
+  .zoneLabel[data-above-card] .zoneName {
+    font-size: var(--text-h1);
+  }
+
+  .zoneLabel[data-above-card] .zonePlace {
+    font-size: var(--text-caption);
+  }
 }
 
 .zoneName {
