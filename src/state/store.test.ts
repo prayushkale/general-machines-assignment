@@ -1,7 +1,7 @@
 // Store + frame scheduler (research R10): one evaluate() per frame, lastValid kept on invalid.
 import { describe, expect, it } from "vitest";
 import { createAppStore } from "./store.ts";
-import { PRESETS } from "./presets.ts";
+import { PRESETS, parsePresets } from "./presets.ts";
 import type { LimitRow } from "../domain/index.ts";
 
 /** A manual frame clock: callbacks run only when the test calls flush(). */
@@ -86,5 +86,49 @@ describe("presets (FR-002)", () => {
   it("has the benchmark, a narrow-road plot and a non-rectangular plot", () => {
     expect(PRESETS.map((p) => p.id)).toEqual(["ratchadamri", "narrow-soi", "l-shaped"]);
     expect(PRESETS[2]?.plot.length).toBe(6);
+  });
+});
+
+describe("preset validation (fail loudly, never show wrong limits)", () => {
+  const good = {
+    id: "p1",
+    label: "P1",
+    roadName: "Road",
+    plot: [
+      [100.54, 13.74],
+      [100.541, 13.74],
+      [100.541, 13.741],
+    ],
+    frontageEdge: 0,
+    roadWidthM: 12,
+    roadWidthNote: "",
+    buildingType: "condo",
+    zone: "พ.5",
+  };
+
+  it("accepts a well-formed preset", () => {
+    expect(parsePresets([good])).toHaveLength(1);
+  });
+
+  it.each([
+    ["an unknown zone", { zone: "พ.9" }],
+    ["a mistyped building type", { buildingType: "hotel-retial" }],
+    ["fewer than 3 corners", { plot: [[100.54, 13.74]] }],
+    ["a frontage edge past the last corner", { frontageEdge: 3 }],
+    ["a road width of 0", { roadWidthM: 0 }],
+    ["a missing label", { label: undefined }],
+  ])("rejects %s, naming the preset", (_label, patch) => {
+    expect(() => parsePresets([{ ...good, ...patch }])).toThrow(/preset "p1"/);
+  });
+
+  it("rejects a file that is not a list", () => {
+    expect(() => parsePresets({})).toThrow(/presets\.json/);
+  });
+
+  it("refuses an unknown preset id instead of loading the benchmark", () => {
+    const store = createAppStore(manualFrames().request);
+    expect(() => {
+      store.getState().setPreset("no-such-plot");
+    }).toThrow(/no-such-plot/);
   });
 });

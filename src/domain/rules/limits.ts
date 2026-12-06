@@ -66,9 +66,12 @@ const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 1 
 /** Round a required minimum up to whole m², ignoring float noise (0.03 × 64,000 → 1,920). */
 const ceilM2 = (x: number) => Math.ceil(x - 1e-6);
 
-/** BMA ข้อ 50 road-side setback from the plot edge for a low-rise building (research R4). */
+/**
+ * BMA ข้อ 50 road-side setback from the plot edge for a low-rise building (research R4).
+ * Every building type here is commercial, public or over 8 m, so a road under 10 m needs
+ * 6 m from the centreline; the 3 m rule for roads under 6 m is weaker and never governs.
+ */
 export function lowRiseRoadSetbackM(roadWidthM: number): number {
-  if (roadWidthM < 6) return 3 - roadWidthM / 2;
   if (roadWidthM < 10) return 6 - roadWidthM / 2;
   if (roadWidthM <= 20) return roadWidthM / 10;
   return 2;
@@ -78,17 +81,16 @@ function rule(id: RuleId) {
   return RULES[id];
 }
 
-/** Drop repeated citations (a zone and a general rule can cite the same clause). */
+/** Drop repeated citations (a zone and a general rule can share the same citation object). */
 function unique(cites: readonly Citation[]): Citation[] {
-  return cites.filter(
-    (c, i) => cites.findIndex((d) => d.source === c.source && d.clause === c.clause) === i,
-  );
+  return cites.filter((c, i) => cites.indexOf(c) === i);
 }
 
 export function computeLimits(input: LimitInput): LimitRow[] {
   const { areaM2, frontageLengthM, roadWidthM: w, zone, buildingType } = input;
   const roadOk = w >= MIN_ROAD_M;
-  const frontageOk = frontageLengthM >= MIN_FRONTAGE_M;
+  // Frontage comes from projected corners, so allow float noise below exactly 12 m.
+  const frontageOk = frontageLengthM >= MIN_FRONTAGE_M - 1e-6;
   const highAllowed = roadOk && frontageOk;
 
   // Floor-area cap: FAR, or the MR 33 road cap, whichever is lower.
@@ -153,23 +155,45 @@ export function computeLimits(input: LimitInput): LimitRow[] {
       };
 
   // Height plane: 2 × distance to the far side of the road, at the street-side setback line.
+  // Low-rise only: the building must also stay under 23 m; the stricter of the two is shown.
   const streetLineM = 2 * (w + roadSideM);
-  const heightPlane: LimitRow = {
-    key: "height-plane",
-    ruleId: "height-plane",
-    kind: "cut",
-    label: "Height plane",
-    meaning: rule("height-plane").meaning,
-    op: "≤",
-    permitted: streetLineM,
-    unit: "m",
-    governing: false,
-    status: "in-force",
-    citations: rule("height-plane").citations,
-    note: highAllowed
-      ? `At the street-side setback line: 2 × (${fmt(w)} m road + ${fmt(roadSideM)} m). Rises further back.`
-      : `At the street-side setback line: 2 × (${fmt(w)} m road + ${fmt(roadSideM)} m). The building must also stay under ${fmt(HIGH_RISE_M)} m.`,
-  };
+  const planeText = `2 × (${fmt(w)} m road + ${fmt(roadSideM)} m)`;
+  const lowRiseCaps = !highAllowed && streetLineM >= HIGH_RISE_M;
+  const heightPlane: LimitRow = lowRiseCaps
+    ? {
+        key: "height-plane",
+        ruleId: "building-class",
+        kind: "cut",
+        label: "Height plane",
+        meaning: rule("building-class").meaning,
+        op: "<",
+        permitted: HIGH_RISE_M,
+        unit: "m",
+        governing: false,
+        status: "in-force",
+        citations: [
+          ...rule("building-class").citations,
+          ...rule("mr33-road").citations,
+          ...rule("height-plane").citations,
+        ],
+        note: `Low-rise only, so under ${fmt(HIGH_RISE_M)} m. The height plane alone would allow ${fmt(streetLineM)} m at the street-side setback line: ${planeText}.`,
+      }
+    : {
+        key: "height-plane",
+        ruleId: "height-plane",
+        kind: "cut",
+        label: "Height plane",
+        meaning: rule("height-plane").meaning,
+        op: "≤",
+        permitted: streetLineM,
+        unit: "m",
+        governing: false,
+        status: "in-force",
+        citations: rule("height-plane").citations,
+        note: highAllowed
+          ? `At the street-side setback line: ${planeText}. Rises further back.`
+          : `At the street-side setback line: ${planeText}. The building must also stay under ${fmt(HIGH_RISE_M)} m.`,
+      };
 
   // Open space: OSR (share of floor area) vs land open space (share of plot); larger wins.
   const osrReq = ceilM2(zone.osr * floorCap);

@@ -34,8 +34,8 @@ const ROAD_MIN_M = 1;
 const ROAD_MAX_M = 200;
 
 function presetById(id: string): Preset {
-  const preset = PRESETS.find((p) => p.id === id) ?? PRESETS[0];
-  if (!preset) throw new Error("presets.json is empty");
+  const preset = PRESETS.find((p) => p.id === id);
+  if (!preset) throw new Error(`Unknown preset "${id}"`);
   return preset;
 }
 

@@ -1,4 +1,5 @@
-// Always-visible assumptions (FR-052, DESIGN §7.3). The editor drawer arrives in Story 7.
+// Always-visible assumptions (FR-052, DESIGN §7.3): a collapsed bar pinned to the rail's
+// bottom edge, under the Result line, that expands to the full list. Editor: Story 7.
 import { DEFAULT_ASSUMPTIONS as A } from "../domain/index.ts";
 import styles from "./Rail.module.css";
 
@@ -16,13 +17,15 @@ const ITEMS = [
 
 export function AssumptionsLine() {
   return (
-    <section className={styles["assumptions"]}>
-      <h2 className={styles["fieldLabel"]}>Assumptions</h2>
+    <details className={styles["assumptions"]}>
+      <summary
+        className={styles["assumptionsBar"]}
+      >{`Assumptions (${String(ITEMS.length)})`}</summary>
       <ul aria-label="Assumptions" className={styles["assumptionList"]}>
         {ITEMS.map((item) => (
           <li key={item}>{item}</li>
         ))}
       </ul>
-    </section>
+    </details>
   );
 }

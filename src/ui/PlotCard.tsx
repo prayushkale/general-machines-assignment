@@ -64,7 +64,9 @@ export function PlotCard({ store }: { store: AppStore }) {
           <dt>Zone</dt>
           <dd>
             <span className={styles["chip"]}>
-              {zone?.code ?? "พ.5"} {zone?.name.split(" ")[0] ?? "Commercial"}
+              {zone
+                ? `${zone.code} ${zone.name.split(" ")[0] ?? ""}`
+                : (scenario.zoneOverride ?? "–")}
             </span>
             <span className={styles["sub"]}>
               Set by the preset. Zone detection comes with map data.

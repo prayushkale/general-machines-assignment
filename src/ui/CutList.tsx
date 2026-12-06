@@ -1,5 +1,5 @@
 // Rail: The Cuts (DESIGN §7.3). Cut rows, test rows, To settle rows, then the Result line.
-import { citationLabel, type Evaluation, type LimitRow } from "../domain/index.ts";
+import { citationLabel, type Evaluation, type InputIssue, type LimitRow } from "../domain/index.ts";
 import type { OkEvaluation } from "../state/store.ts";
 import { fmtLimit, fmtNumber } from "./format.ts";
 import styles from "./Rail.module.css";
@@ -30,16 +30,36 @@ function resultText(limits: readonly LimitRow[]): { figure: string; detail: stri
   const height = limits.find((r) => r.key === "height-plane");
   if (!cap || typeof cap.permitted !== "number") return null;
   const under = cap.op === "<" ? "under " : "";
+  const heightText = height?.op === "<" ? "under " : "up to ";
   return {
     figure: `${under}${fmtNumber(cap.permitted)} m²`,
     detail:
       height && typeof height.permitted === "number"
-        ? `of floor allowed · up to ${fmtNumber(height.permitted)} m at the street`
+        ? `of floor allowed · ${heightText}${fmtNumber(height.permitted)} m at the street`
         : "of floor allowed",
   };
 }
 
+function IssueList({ issues }: { issues: readonly InputIssue[] }) {
+  return (
+    <ul>
+      {issues.map((i) => (
+        <li key={i.code}>{i.message}</li>
+      ))}
+    </ul>
+  );
+}
+
 export function CutList({ evaluation, lastValid, onOpenRule }: Props) {
+  if (!lastValid && evaluation?.status === "invalid") {
+    // Invalid before any valid result: nothing to keep on screen, so show only the problem.
+    return (
+      <div className={styles["staleBanner"]} role="alert">
+        <strong>Fix the plot to see its limits</strong>
+        <IssueList issues={evaluation.issues} />
+      </div>
+    );
+  }
   if (!lastValid) {
     return (
       <ol className={styles["cuts"]} aria-label="The cuts" aria-busy="true">
@@ -58,11 +78,7 @@ export function CutList({ evaluation, lastValid, onOpenRule }: Props) {
       {stale && (
         <div className={styles["staleBanner"]} role="alert">
           <strong>Out of date: fix the plot to update</strong>
-          <ul>
-            {evaluation.issues.map((i) => (
-              <li key={i.code}>{i.message}</li>
-            ))}
-          </ul>
+          <IssueList issues={evaluation.issues} />
         </div>
       )}
       <ol className={styles["cuts"]} aria-label="The cuts">

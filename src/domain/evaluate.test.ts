@@ -5,10 +5,12 @@ import {
   DEFAULT_ASSUMPTIONS,
   RULESETS,
   evaluate,
+  validatePlot,
   type EvaluationInput,
   type LimitRow,
   type Vec2,
 } from "./index.ts";
+import { lowRiseRoadSetbackM } from "./rules/limits.ts";
 
 /** 80 m × 80 m square about the origin; edge 3 (west side, corner 3 → 0) faces the road. */
 const SQUARE_80: Vec2[] = [
@@ -275,5 +277,177 @@ describe("determinism", () => {
     const b = evaluate(ratchadamri({ plotLocal: reversed, frontageEdge: 2 }));
     expect(a.status === "ok" && a.plot.frontageLengthM).toBeCloseTo(10, 6);
     expect(b).toEqual(a);
+  });
+});
+
+/** Rectangle `front` m along the road × `depth` m deep; edge 0 faces the road. */
+function rect(front: number, depth: number): Vec2[] {
+  return [
+    [-front / 2, -depth / 2],
+    [front / 2, -depth / 2],
+    [front / 2, depth / 2],
+    [-front / 2, depth / 2],
+  ];
+}
+
+describe("BMA ข้อ 50 road-side setback breakpoints (research R4)", () => {
+  // Every building type here is commercial, public or over 8 m, so roads under 10 m
+  // need 6 m from the centreline; the 3 m rule for roads under 6 m is the weaker one.
+  it.each([
+    [4, 4],
+    [5.9, 3.05],
+    [6, 3],
+    [9.9, 1.05],
+    [10, 1],
+    [20, 2],
+    [21, 2],
+  ])("road %d m → %d m from the plot edge", (w, expected) => {
+    expect(lowRiseRoadSetbackM(w)).toBeCloseTo(expected, 9);
+  });
+
+  it("W = 5 m: road side 3.5 m from the edge, street-line height 2 × (5 + 3.5) = 17 m", () => {
+    const limits = okLimits(ratchadamri({ roadWidthM: 5 }));
+    expect(row(limits, "setback").note).toMatch(/road side 3\.5 m/);
+    expect(row(limits, "height-plane").permitted).toBe(17);
+  });
+});
+
+describe("height when only low-rise is allowed (strictest wins)", () => {
+  it("frontage 10 m on a 30 m road: under 23 m, not the 64 m height plane", () => {
+    const limits = okLimits(ratchadamri({ plotLocal: rect(10, 100), frontageEdge: 0 }));
+    const h = row(limits, "height-plane");
+    expect(h.permitted).toBe(23);
+    expect(h.op).toBe("<");
+    expect(h.ruleId).toBe("building-class");
+    expect(clauses(h)[0]).toBe("mr33 ข้อ 1");
+    expect(h.note).toMatch(/64 m/);
+  });
+
+  it("W = 8 m: the 20 m height plane is already under 23 m, so it still governs", () => {
+    const h = row(okLimits(ratchadamri({ roadWidthM: 8 })), "height-plane");
+    expect(h.permitted).toBe(20);
+    expect(h.op).toBe("≤");
+    expect(h.ruleId).toBe("height-plane");
+  });
+});
+
+describe("MR 33 ข้อ 2 thresholds are inclusive", () => {
+  it("W = 10 m exactly allows high-rise; W = 9 m does not", () => {
+    expect(row(okLimits(ratchadamri({ roadWidthM: 10 })), "building-class").pass).toBe(true);
+    expect(row(okLimits(ratchadamri({ roadWidthM: 9 })), "building-class").pass).toBe(false);
+  });
+
+  it("W = 17 m keeps the 30,000 m² cap; W = 18 m lifts it", () => {
+    expect(row(okLimits(ratchadamri({ roadWidthM: 17 })), "floor-area").permitted).toBe(30_000);
+    expect(row(okLimits(ratchadamri({ roadWidthM: 18 })), "floor-area").permitted).toBe(64_000);
+  });
+
+  it("frontage exactly 12 m passes, even on a rotated plot with float noise", () => {
+    const t = 0.3;
+    const rotated = rect(12, 100).map(
+      ([x, y]) => [x * Math.cos(t) - y * Math.sin(t), x * Math.sin(t) + y * Math.cos(t)] as Vec2,
+    );
+    for (const plotLocal of [rect(12, 100), rotated]) {
+      expect(row(okLimits(ratchadamri({ plotLocal, frontageEdge: 0 })), "road-frontage").pass).toBe(
+        true,
+      );
+    }
+  });
+});
+
+describe("ties pick a rule deterministically", () => {
+  it("low-rise tie (1,000 m² on an 8 m road): FAR and the cap both give 10,000, the cap governs", () => {
+    const cap = row(
+      okLimits(ratchadamri({ plotLocal: rect(25, 40), frontageEdge: 0, roadWidthM: 8 })),
+      "floor-area",
+    );
+    expect(cap.permitted).toBe(10_000);
+    expect(cap.ruleId).toBe("mr33-road");
+    expect(cap.op).toBe("<");
+  });
+
+  it("high-rise tie (3,000 m² on a 12 m road): FAR and the cap both give 30,000, FAR governs", () => {
+    const cap = row(
+      okLimits(ratchadamri({ plotLocal: rect(50, 60), frontageEdge: 0, roadWidthM: 12 })),
+      "floor-area",
+    );
+    expect(cap.permitted).toBe(30_000);
+    expect(cap.ruleId).toBe("far");
+    expect(clauses(cap)[0]).toMatch(/^bkk-plan-2556/);
+  });
+
+  it("open-space tie (condo, 30 m road): OSR and 30 % of land both give 1,920, OSR is reported", () => {
+    const open = row(okLimits(ratchadamri({ buildingType: "condo" })), "open-space");
+    expect(open.permitted).toBe(1_920);
+    expect(open.ruleId).toBe("osr");
+  });
+});
+
+describe("FAR bonus note explains the conflict (AC6)", () => {
+  it("names FAR 12:1 against MR 33's 10:1 cap", () => {
+    const note = row(okLimits(ratchadamri()), "far-bonus").note ?? "";
+    expect(note).toMatch(/FAR 12:1/);
+    expect(note).toMatch(/10:1/);
+  });
+});
+
+describe("degenerate input is reported, never shown as numbers", () => {
+  it.each<[string, Vec2[]]>([
+    [
+      "collinear corners",
+      [
+        [0, 0],
+        [5, 0],
+        [10, 0],
+      ],
+    ],
+    [
+      "a NaN corner",
+      [
+        [0, 0],
+        [10, 0],
+        [Number.NaN, 10],
+      ],
+    ],
+    [
+      "an infinite corner",
+      [
+        [0, 0],
+        [10, 0],
+        [10, Number.POSITIVE_INFINITY],
+      ],
+    ],
+  ])("%s → PLOT_ZERO_AREA", (_label, plotLocal) => {
+    const result = evaluate(ratchadamri({ plotLocal, frontageEdge: 0 }));
+    expect(result.status === "invalid" && result.issues.map((i) => i.code)).toContain(
+      "PLOT_ZERO_AREA",
+    );
+  });
+
+  it.each([0, -5, Number.NaN, Number.POSITIVE_INFINITY])(
+    "road width %d → ROAD_WIDTH_MISSING",
+    (w) => {
+      const result = evaluate(ratchadamri({ roadWidthM: w }));
+      expect(result.status === "invalid" && result.issues.map((i) => i.code)).toEqual([
+        "ROAD_WIDTH_MISSING",
+      ]);
+    },
+  );
+
+  it("validatePlot flags a flat plot and accepts a real one", () => {
+    expect(
+      validatePlot([
+        [100.54, 13.74],
+        [100.541, 13.74],
+        [100.542, 13.74],
+      ]).map((i) => i.code),
+    ).toEqual(["PLOT_ZERO_AREA"]);
+    expect(
+      validatePlot([
+        [100.54, 13.74],
+        [100.541, 13.74],
+        [100.541, 13.741],
+      ]),
+    ).toEqual([]);
   });
 });

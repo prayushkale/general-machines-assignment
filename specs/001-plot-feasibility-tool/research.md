@@ -43,9 +43,11 @@
 ## R4. Low-rise setbacks (when MR 33 does not apply)
 
 - **Decision:** per-edge offsets, largest applicable value per edge (strictest wins):
-  - **Frontage edge** (BMA ข้อ 50): road < 6 m → 3 m from the **centreline** (= 3 − W/2 from the
-    plot edge); road < 10 m → 6 m from the centreline (= 6 − W/2); road 10–20 m → W ÷ 10 from
-    the road boundary; road > 20 m → 2 m.
+  - **Frontage edge** (BMA ข้อ 50): road < 10 m → 6 m from the **centreline** (= 6 − W/2 from
+    the plot edge); road 10–20 m → W ÷ 10 from the road boundary; road > 20 m → 2 m. The 6 m
+    centreline rule covers buildings over 2 storeys or 8 m and commercial or public buildings,
+    which is every building type in scope; the weaker 3 m rule for roads < 6 m never governs.
+    *(Corrected in PK-37 Stage 9 review: an earlier draft applied 3 − W/2 to roads < 6 m.)*
   - **Other edges** (BMA ข้อ 54): 3 m, i.e. we assume openings face every neighbour and the
     building is taller than 9 m (assumption: concept massings have windows on all sides). The
     2 m variant (≤ 9 m) is not offered: stricter value applied, shown as a "To settle" note.

@@ -254,7 +254,8 @@
 
 .result {
   position: sticky;
-  bottom: 0;
+  /* Sits on top of the pinned Assumptions bar (below), which owns the rail's bottom edge. */
+  bottom: var(--assumptions-bar);
   display: grid;
   margin-top: var(--s-3);
   padding: var(--s-3) var(--s-3) var(--s-4);
@@ -293,9 +294,41 @@
 }
 
 /* Assumptions */
+/* FR-052 "always visible": pinned to the rail's bottom edge; opening it grows the panel
+   upward over the rows (z-index above the Result line) instead of scrolling away. */
 .assumptions {
-  margin-top: var(--s-5);
-  padding-bottom: var(--s-5); /* the rail's bottom spacing; see .rail in App.module.css */
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-inline: calc(-1 * var(--s-4));
+  padding-inline: var(--s-4);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.assumptionsBar {
+  display: flex;
+  align-items: center;
+  block-size: var(--assumptions-bar);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  cursor: pointer;
+}
+
+/* display:flex drops the native disclosure marker, so draw one. */
+.assumptionsBar::after {
+  margin-left: auto;
+  content: "▸";
+}
+
+.assumptions[open] > .assumptionsBar::after {
+  content: "▾";
+}
+
+.assumptions[open] .assumptionList {
+  max-block-size: 40vh;
+  overflow-y: auto;
+  padding-bottom: var(--s-3);
 }
 
 .assumptionList {

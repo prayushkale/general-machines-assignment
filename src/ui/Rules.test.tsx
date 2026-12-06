@@ -1,9 +1,17 @@
 // Story 1 UI: Plot card, The Cuts list, Rule drawer, assumptions line (DESIGN §7.2, §7.3, §7.6).
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import { createAppStore, type AppStore } from "../state/store.ts";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  DEFAULT_ASSUMPTIONS,
+  RULESETS,
+  evaluate,
+  type LimitRow,
+  type Vec2,
+} from "../domain/index.ts";
+import { createAppStore, type AppStore, type OkEvaluation } from "../state/store.ts";
 import { App } from "./App.tsx";
 import { CutList } from "./CutList.tsx";
+import { RuleDrawer } from "./RuleDrawer.tsx";
 
 afterEach(cleanup);
 
@@ -63,12 +71,12 @@ describe("Plot card (DESIGN §7.2)", () => {
 describe("The Cuts (DESIGN §7.3)", () => {
   it("lists every limit for Ratchadamri with its value (US1-3)", () => {
     renderApp();
-    const text = cuts().textContent;
-    expect(text).toContain("64,000 m²");
-    expect(text).toContain("1,920 m²");
-    expect(text).toContain("960 m²");
-    expect(text).toContain("6 m");
-    expect(text).toContain("72 m");
+    const value = (name: RegExp) => within(rowButton(name)).getByText(/^[≤≥<=]/).textContent;
+    expect(value(/Floor-area cap/)).toBe("≤ 64,000 m²");
+    expect(value(/Open space/)).toBe("≥ 1,920 m²");
+    expect(value(/Permeable green/)).toBe("≥ 960 m²");
+    expect(value(/Setback/)).toBe("≥ 6 m");
+    expect(value(/Height plane/)).toBe("≤ 72 m");
   });
 
   it("tags the floor-area cap as Governs and shows the result line", () => {
@@ -98,6 +106,47 @@ describe("The Cuts (DESIGN §7.3)", () => {
   it("shows skeleton rows while there is no result yet (Loading)", () => {
     render(<CutList evaluation={null} lastValid={null} onOpenRule={() => undefined} />);
     expect(screen.getByRole("list", { name: "The cuts" }).getAttribute("aria-busy")).toBe("true");
+  });
+
+  it("shows the problem, not an endless skeleton, when the first result is invalid", () => {
+    render(
+      <CutList
+        evaluation={{
+          status: "invalid",
+          issues: [{ code: "PLOT_ZERO_AREA", message: "The plot has no area; move a corner" }],
+        }}
+        lastValid={null}
+        onOpenRule={() => undefined}
+      />,
+    );
+    expect(screen.getByText("The plot has no area; move a corner")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "The cuts" })?.getAttribute("aria-busy")).not.toBe(
+      "true",
+    );
+  });
+
+  it("says 'under 23 m' in the Result line when only low-rise is allowed", () => {
+    const narrow: Vec2[] = [
+      [-5, -50],
+      [5, -50],
+      [5, 50],
+      [-5, 50],
+    ];
+    const result = evaluate({
+      plotLocal: narrow,
+      frontageEdge: 0,
+      roadWidthM: 30,
+      zone: RULESETS["พ.5"],
+      zoneIsWhatIf: false,
+      nearStation: false,
+      buildingType: "hotel-retail",
+      assumptions: DEFAULT_ASSUMPTIONS,
+    });
+    if (result.status !== "ok") throw new Error("expected ok");
+    render(<CutList evaluation={result} lastValid={result} onOpenRule={() => undefined} />);
+    expect(screen.getByRole("status", { name: "Result" }).textContent).toContain(
+      "under 23 m at the street",
+    );
   });
 
   it("marks the last valid result Out of date when the input is invalid", () => {
@@ -157,23 +206,91 @@ describe("Rule drawer (DESIGN §7.6, US1-4)", () => {
     expect(document.activeElement).toBe(rowButton(/Height plane/));
   });
 
-  it("keeps Tab focus inside the drawer", () => {
+  it("keeps Tab focus inside the drawer, both ways", () => {
     renderApp();
     act(() => {
       fireEvent.click(rowButton(/FAR bonus/));
     });
     const drawer = screen.getByRole("dialog");
-    const focusables = drawer.querySelectorAll<HTMLElement>("a[href], button");
-    const last = focusables[focusables.length - 1];
+    const close = within(drawer).getByRole("button", { name: "Close" });
+    const links = within(drawer).getAllByRole("link");
+    const last = links[links.length - 1];
     last?.focus();
     act(() => {
       fireEvent.keyDown(drawer, { key: "Tab" });
     });
-    expect(document.activeElement).toBe(focusables[0]);
+    expect(document.activeElement).toBe(close);
+    act(() => {
+      fireEvent.keyDown(drawer, { key: "Tab", shiftKey: true });
+    });
+    expect(document.activeElement).toBe(last);
+  });
+
+  it("still handles Escape and Tab after focus leaves the drawer (e.g. selecting text)", () => {
+    renderApp();
+    act(() => {
+      fireEvent.click(rowButton(/Height plane/));
+    });
+    const drawer = screen.getByRole("dialog");
+    expect(drawer.getAttribute("tabindex")).toBe("-1");
+    (document.activeElement as HTMLElement).blur();
+    act(() => {
+      fireEvent.keyDown(document.body, { key: "Tab" });
+    });
+    expect(drawer.contains(document.activeElement)).toBe(true);
+    (document.activeElement as HTMLElement).blur();
+    act(() => {
+      fireEvent.keyDown(document.body, { key: "Escape" });
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("gives each citation its own key (Building class cites two MR 33 ข้อ 1 definitions)", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    renderApp();
+    act(() => {
+      fireEvent.click(rowButton(/Building class/));
+    });
+    expect(within(screen.getByRole("dialog")).getAllByRole("blockquote")).toHaveLength(2);
+    expect(errors.mock.calls.flat().join(" ")).not.toMatch(/same key/);
+    errors.mockRestore();
+  });
+
+  it("shows 'Source page not archived yet' instead of a link when the page is not archived", () => {
+    const real = evaluate({
+      plotLocal: [
+        [-40, -40],
+        [40, -40],
+        [40, 40],
+        [-40, 40],
+      ],
+      frontageEdge: 3,
+      roadWidthM: 30,
+      zone: RULESETS["พ.5"],
+      zoneIsWhatIf: false,
+      nearStation: false,
+      buildingType: "hotel-retail",
+      assumptions: DEFAULT_ASSUMPTIONS,
+    }) as OkEvaluation;
+    const base = real.limits[0] as LimitRow;
+    const cite = base.citations[0];
+    if (!cite) throw new Error("expected a citation");
+    const row: LimitRow = { ...base, citations: [{ ...cite, page: 9_999 }] };
+    render(<RuleDrawer row={row} onClose={() => undefined} />);
+    const drawer = screen.getByRole("dialog");
+    expect(within(drawer).getByText("Source page not archived yet")).toBeTruthy();
+    expect(within(drawer).queryByRole("link")).toBeNull();
   });
 });
 
 describe("Assumptions and disclaimer (FR-052, FR-053)", () => {
+  it("keeps a collapsed Assumptions bar on screen that expands to the full list", () => {
+    renderApp();
+    const bar = screen.getByText(/^Assumptions \(\d+\)$/);
+    expect(bar.closest("summary")).toBeTruthy();
+    expect(bar.closest("details")?.open).toBe(false);
+  });
+
   it("always shows the assumptions list", () => {
     renderApp();
     const list = screen.getByRole("list", { name: "Assumptions" });

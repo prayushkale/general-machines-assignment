@@ -19,6 +19,10 @@ test.describe("cited rules for the benchmark plot", () => {
     await expect(cuts.getByRole("button", { name: /Setback/ })).toContainText("6 m");
     await expect(cuts.getByRole("button", { name: /Height plane/ })).toContainText("72 m");
     await expect(cuts.getByRole("button", { name: /FAR bonus/ })).toContainText("To settle");
+    // FR-052: the collapsed bar is always on screen; opening it shows the full list.
+    const bar = page.getByText(/^Assumptions \(\d+\)$/);
+    await expect(bar).toBeInViewport();
+    await bar.click();
     await expect(page.getByRole("list", { name: "Assumptions" })).toContainText(
       "strictest rule wins",
     );
@@ -38,7 +42,7 @@ test.describe("cited rules for the benchmark plot", () => {
     await expect(cap).toContainText("MR 33 ข้อ 2");
   });
 
-  test("the sticky Result line sits flush with the rail's bottom edge (no rows peek below)", async ({
+  test("the Assumptions bar owns the rail's bottom edge, the Result line sits on it", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -49,14 +53,14 @@ test.describe("cited rules for the benchmark plot", () => {
       .getByRole("button", { name: /Floor-area cap/ })
       .scrollIntoViewIfNeeded();
     const railBox = await rail.boundingBox();
-    const resultBox = await page
-      .getByText(/of floor allowed/)
-      .locator("..")
-      .boundingBox();
-    if (!railBox || !resultBox) throw new Error("rail or Result line not rendered");
-    const railBottom = railBox.y + railBox.height;
-    const resultBottom = resultBox.y + resultBox.height;
-    expect(Math.abs(railBottom - resultBottom)).toBeLessThanOrEqual(1);
+    const resultBox = await page.getByRole("status", { name: "Result" }).boundingBox();
+    const barBox = await page.getByText(/^Assumptions \(\d+\)$/).boundingBox();
+    if (!railBox || !resultBox || !barBox) throw new Error("rail, Result or Assumptions missing");
+    // The bar's box is the summary; its details wrapper adds only the 1 px top border.
+    expect(Math.abs(railBox.y + railBox.height - (barBox.y + barBox.height))).toBeLessThanOrEqual(
+      1,
+    );
+    expect(Math.abs(resultBox.y + resultBox.height - barBox.y)).toBeLessThanOrEqual(2);
   });
 
   test("V4: the FAR row opens the clause, Thai sentence and archived page", async ({ page }) => {

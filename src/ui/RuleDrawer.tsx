@@ -1,6 +1,7 @@
 // Rule drawer (DESIGN §7.6): meaning → value → clause → Thai sentence → source page link.
-// Focus-trapped; Esc closes; the parent returns focus to the opener.
-import { useEffect, useRef, type KeyboardEvent } from "react";
+// Focus-trapped; Esc closes; the parent returns focus to the opener. Keys are handled on the
+// document, so Esc and Tab still work after focus leaves the panel (e.g. selecting text).
+import { useEffect, useRef } from "react";
 import { SOURCES, citationLabel, sourcePageUrl, type LimitRow } from "../domain/index.ts";
 import { fmtLimit } from "./format.ts";
 import styles from "./Rail.module.css";
@@ -18,25 +19,29 @@ export function RuleDrawer({ row, onClose }: Props) {
     closeButton.current?.focus();
   }, []);
 
-  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      onClose();
-      return;
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (e.key !== "Tab" || !panel.current) return;
+      const focusables = panel.current.querySelectorAll<HTMLElement>("a[href], button");
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (!first || !last) return;
+      const active = document.activeElement;
+      const inside = active !== panel.current && panel.current.contains(active);
+      if (!inside || (e.shiftKey && active === first) || (!e.shiftKey && active === last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
     }
-    if (e.key !== "Tab" || !panel.current) return;
-    const focusables = panel.current.querySelectorAll<HTMLElement>("a[href], button");
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    if (!first || !last) return;
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
-  }
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [onClose]);
 
   const titleId = `rule-${row.key}-title`;
   return (
@@ -47,7 +52,7 @@ export function RuleDrawer({ row, onClose }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        onKeyDown={onKeyDown}
+        tabIndex={-1}
         onClick={(e) => {
           e.stopPropagation();
         }}
@@ -75,11 +80,12 @@ export function RuleDrawer({ row, onClose }: Props) {
 
         <h3 className={styles["drawerSection"]}>The law</h3>
         <ol className={styles["citations"]}>
-          {row.citations.map((c) => {
+          {row.citations.map((c, i) => {
             const doc = SOURCES[c.source];
-            const archived = c.page >= 1 && c.page <= doc.pages;
+            const archived = Number.isInteger(c.page) && c.page >= 1 && c.page <= doc.pages;
             return (
-              <li key={`${c.source}-${c.clause}`} className={styles["citation"]}>
+              // Index too: two definitions can share a source and clause (MR 33 ข้อ 1).
+              <li key={`${c.source}-${c.clause}-${String(i)}`} className={styles["citation"]}>
                 <p className={styles["clauseRef"]}>{citationLabel(c)}</p>
                 {/* Verbatim: the blockquote rule marks the quotation (DESIGN §205), and some
                     sentences already open with a quoted term, so no marks are added. */}
