@@ -1,0 +1,304 @@
+{
+  "base_port": 5173,
+  "spec": "specs/002-overnight-improvements/spec.md",
+  "stories": [
+    {
+      "ticket": "PK-54",
+      "title": "UI craft pass: catalog picks, be-creative, Emil motion, impeccable",
+      "slug": "ui-craft-pass",
+      "depends_on": [],
+      "touches": [
+        "src/ui/**",
+        "src/styles/**",
+        "DESIGN.md",
+        "docs/research/ux/**",
+        "package.json",
+        "pnpm-lock.yaml"
+      ],
+      "ui": true,
+      "wave": 1
+    },
+    {
+      "ticket": "PK-55",
+      "title": "Bug: office-over-retail podium bigger than the office",
+      "slug": "podium-office-share",
+      "depends_on": [],
+      "touches": [
+        "src/domain/**"
+      ],
+      "ui": false,
+      "wave": 1
+    },
+    {
+      "ticket": "PK-56",
+      "title": "Bug: hotel on a 12 m road gives 42 rooms",
+      "slug": "hotel-12m-rooms",
+      "depends_on": [
+        "PK-55"
+      ],
+      "touches": [
+        "src/domain/**"
+      ],
+      "ui": false,
+      "wave": 2
+    },
+    {
+      "ticket": "PK-57",
+      "title": "Start empty, Ratchadamri example button, remove two presets",
+      "slug": "start-empty",
+      "depends_on": [
+        "PK-54"
+      ],
+      "touches": [
+        "src/state/**",
+        "src/data/presets.json",
+        "src/ui/**",
+        "tests/e2e/**",
+        "scripts/snapshot/**"
+      ],
+      "ui": true,
+      "wave": 2
+    },
+    {
+      "ticket": "PK-58",
+      "title": "Session persistence and Start over",
+      "slug": "session-persistence",
+      "depends_on": [
+        "PK-57"
+      ],
+      "touches": [
+        "src/state/**",
+        "src/ui/**"
+      ],
+      "ui": true,
+      "wave": 3
+    },
+    {
+      "ticket": "PK-59",
+      "title": "Drawing: circle corners and three points make a parallelogram",
+      "slug": "draw-circles-parallelogram",
+      "depends_on": [
+        "PK-57"
+      ],
+      "touches": [
+        "src/map/draw.ts",
+        "src/state/**",
+        "src/styles/**",
+        "src/ui/**"
+      ],
+      "ui": true,
+      "wave": 4
+    },
+    {
+      "ticket": "PK-60",
+      "title": "Drawing: undo / redo for the plot shape",
+      "slug": "draw-undo-redo",
+      "depends_on": [
+        "PK-59"
+      ],
+      "touches": [
+        "src/state/**",
+        "src/map/draw.ts",
+        "src/ui/**"
+      ],
+      "ui": true,
+      "wave": 5
+    },
+    {
+      "ticket": "PK-61",
+      "title": "Zone outline, zoom/pan limits, framed on load, tilt to 85",
+      "slug": "zone-outline-limits",
+      "depends_on": [
+        "PK-57"
+      ],
+      "touches": [
+        "src/map/**",
+        "tests/e2e/**"
+      ],
+      "ui": true,
+      "wave": 3
+    },
+    {
+      "ticket": "PK-62",
+      "title": "Flat Plan view and Neighbours Solid / Ghost / Off",
+      "slug": "plan-flat-neighbours",
+      "depends_on": [
+        "PK-61"
+      ],
+      "touches": [
+        "src/map/**",
+        "src/ui/**"
+      ],
+      "ui": true,
+      "wave": 6
+    },
+    {
+      "ticket": "PK-63",
+      "title": "Zone intro: tint, dimmed city, centred label",
+      "slug": "zone-intro",
+      "depends_on": [
+        "PK-61"
+      ],
+      "touches": [
+        "src/map/**",
+        "src/ui/**"
+      ],
+      "ui": true,
+      "wave": 7
+    },
+    {
+      "ticket": "PK-64",
+      "title": "Find empty lots and use one as my plot",
+      "slug": "empty-lots",
+      "depends_on": [
+        "PK-63"
+      ],
+      "touches": [
+        "scripts/snapshot/**",
+        "public/data/**",
+        "src/data/**",
+        "src/map/**",
+        "src/ui/**"
+      ],
+      "ui": true,
+      "wave": 8
+    },
+    {
+      "ticket": "PK-65",
+      "title": "Satellite toggle (Esri) and Google Maps / Street View links",
+      "slug": "satellite-streetview-links",
+      "depends_on": [
+        "PK-62"
+      ],
+      "touches": [
+        "src/map/**",
+        "src/ui/**",
+        "public/_headers",
+        "docs/adr/**",
+        ".github/**"
+      ],
+      "ui": true,
+      "wave": 9
+    },
+    {
+      "ticket": "PK-66",
+      "title": "Street-level walk mode",
+      "slug": "street-level-walk",
+      "depends_on": [
+        "PK-61"
+      ],
+      "touches": [
+        "src/map/**",
+        "src/ui/**"
+      ],
+      "ui": true,
+      "wave": 10
+    },
+    {
+      "ticket": "PK-67",
+      "title": "Cinematic build and Replay build",
+      "slug": "cinematic-build",
+      "depends_on": [
+        "PK-62"
+      ],
+      "touches": [
+        "src/map/**",
+        "src/ui/**",
+        "src/state/**"
+      ],
+      "ui": true,
+      "wave": 11
+    },
+    {
+      "ticket": "PK-68",
+      "title": "Narration with captions and mute",
+      "slug": "narration",
+      "depends_on": [
+        "PK-67"
+      ],
+      "touches": [
+        "src/audio/**",
+        "src/ui/**"
+      ],
+      "ui": true,
+      "wave": 12
+    },
+    {
+      "ticket": "PK-69",
+      "title": "Game feel: missions tracker and juice",
+      "slug": "game-feel",
+      "depends_on": [
+        "PK-68"
+      ],
+      "touches": [
+        "src/ui/**",
+        "src/audio/**"
+      ],
+      "ui": true,
+      "wave": 13
+    },
+    {
+      "ticket": "PK-70",
+      "title": "AI: Worker /api/ai and Ask about this plot",
+      "slug": "ai-ask",
+      "depends_on": [
+        "PK-54"
+      ],
+      "touches": [
+        "worker/**",
+        "wrangler.jsonc",
+        "src/ui/**",
+        "docs/adr/**",
+        "package.json",
+        "pnpm-lock.yaml"
+      ],
+      "ui": true,
+      "wave": 14
+    },
+    {
+      "ticket": "PK-71",
+      "title": "AI: Describe it in words",
+      "slug": "ai-describe",
+      "depends_on": [
+        "PK-70",
+        "PK-57"
+      ],
+      "touches": [
+        "src/ui/**",
+        "worker/**"
+      ],
+      "ui": true,
+      "wave": 15
+    },
+    {
+      "ticket": "PK-72",
+      "title": "Sources panel: Thai clauses with English translation",
+      "slug": "sources-panel",
+      "depends_on": [
+        "PK-54"
+      ],
+      "touches": [
+        "src/data/sources/**",
+        "src/ui/**"
+      ],
+      "ui": true,
+      "wave": 16
+    },
+    {
+      "ticket": "PK-73",
+      "title": "impeccable check of the new UI",
+      "slug": "impeccable-new-ui",
+      "depends_on": [
+        "PK-69",
+        "PK-71",
+        "PK-72"
+      ],
+      "touches": [
+        "src/ui/**",
+        "src/styles/**"
+      ],
+      "ui": true,
+      "wave": 17
+    }
+  ]
+}
