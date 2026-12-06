@@ -50,7 +50,14 @@ export function cornerAdded(prev: AppState, next: AppState): boolean {
  */
 export function celebrationKey(s: AppState): string | null {
   if (!s.lastValid || !s.lastValidInput || s.evaluation?.status !== "ok") return null;
+  if (selectedFails(s)) return null;
+  return [s.lastValidInput.placeKey, s.scenario.buildingType, s.scenario.selectedDesign].join("|");
+}
+
+/** The current (valid) result's selected design does not work or fails a rule. False while the
+ * input is invalid: a half-typed road width says nothing about the design. */
+export function selectedFails(s: AppState): boolean {
+  if (!s.lastValid || s.evaluation?.status !== "ok") return false;
   const d = s.lastValid.designs.find((x) => x.typology === s.scenario.selectedDesign);
-  if (!d?.feasible || d.checklist.some((i) => i.verdict === "fail")) return null;
-  return [s.lastValidInput.placeKey, s.scenario.buildingType, d.typology].join("|");
+  return !d?.feasible || d.checklist.some((i) => i.verdict === "fail");
 }

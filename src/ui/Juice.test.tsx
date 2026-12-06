@@ -130,6 +130,22 @@ describe("Juice: celebration", () => {
     expect(screen.getByText("Every rule passes")).toBeTruthy();
   });
 
+  it("does not celebrate again when the input is briefly invalid (retyping the road width)", () => {
+    const store = createAppStore(sync, "ratchadamri");
+    const sfx = mount(store);
+    act(() => {
+      setVerdicts(store, "fail");
+      setVerdicts(store, "pass");
+    });
+    expect(sfx.chime).toHaveBeenCalledTimes(1);
+    const valid = store.getState().evaluation;
+    act(() => {
+      store.setState({ evaluation: { status: "invalid", issues: [] } });
+      store.setState({ evaluation: valid });
+    });
+    expect(sfx.chime).toHaveBeenCalledTimes(1);
+  });
+
   it("does not celebrate a restored result on load", () => {
     const store = createAppStore(sync, "ratchadamri");
     setVerdicts(store, "pass");

@@ -7,7 +7,7 @@ import type { Sfx } from "../audio/sfx.ts";
 import { buildProgress, onBuildReady } from "../state/build.ts";
 import type { AppStore } from "../state/store.ts";
 import styles from "./Juice.module.css";
-import { celebrationKey, cornerAdded, floorCount, thunkTimes } from "./juice.ts";
+import { celebrationKey, cornerAdded, floorCount, selectedFails, thunkTimes } from "./juice.ts";
 
 /** How long the celebration stays. */
 const CELEBRATE_MS = 2400;
@@ -34,8 +34,9 @@ export function Juice({ store, sfx }: { store: AppStore; sfx: Sfx }) {
       const s = store.getState();
       const key = celebrationKey(s);
       if (key === null) {
-        // Failing (or gone): fixing it later is worth celebrating again.
-        celebrated = null;
+        // Failing: fixing it later is worth celebrating again. (Not while the input is only
+        // half-typed, or retyping the road width would replay the celebration.)
+        if (selectedFails(s)) celebrated = null;
         return;
       }
       if (key === celebrated) return;

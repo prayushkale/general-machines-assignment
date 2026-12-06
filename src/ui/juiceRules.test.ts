@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest";
 import { FLOOR_DROP_MS, floorStart } from "../map/cinematic.ts";
 import type { ChecklistItem, Design } from "../domain/index.ts";
 import { createAppStore, type AppState, type OkEvaluation } from "../state/store.ts";
-import { celebrationKey, cornerAdded, floorCount, thunkTimes, MAX_THUNKS } from "./juice.ts";
+import {
+  celebrationKey,
+  cornerAdded,
+  floorCount,
+  selectedFails,
+  thunkTimes,
+  MAX_THUNKS,
+} from "./juice.ts";
 
 const sync = (cb: () => void) => {
   cb();
@@ -90,5 +97,15 @@ describe("celebrationKey", () => {
     const other = s.scenario.selectedDesign === "slab" ? "stepped" : "slab";
     const moved = { ...s, scenario: { ...s.scenario, selectedDesign: other } } as AppState;
     expect(celebrationKey(moved)).not.toBe(celebrationKey(s));
+  });
+});
+
+describe("selectedFails", () => {
+  it("is true only for a valid result whose selected design fails", () => {
+    expect(selectedFails(withVerdicts(["pass", "fail"]))).toBe(true);
+    expect(selectedFails(withVerdicts(["pass"], false))).toBe(true);
+    expect(selectedFails(withVerdicts(["pass", "to-settle"]))).toBe(false);
+    const s = withVerdicts(["fail"]);
+    expect(selectedFails({ ...s, evaluation: { status: "invalid", issues: [] } })).toBe(false);
   });
 });
