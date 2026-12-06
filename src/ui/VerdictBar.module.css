@@ -1,31 +1,34 @@
-/* Dock verdict bar (DESIGN §7.5): segmented 4-colour bar + counts. */
+/* Dock verdict (DESIGN §7.5, PK-54 pick #17): a small radial ring with one arc per verdict,
+   plus the counts with glyphs, so status never rests on colour alone (DESIGN §3). */
 .verdictBar {
-  display: grid;
-  gap: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
 }
 
-.segments {
-  display: flex;
-  gap: 1px;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 2px;
+@property --reveal {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 360deg;
 }
 
-.segment[data-verdict="pass"] {
-  background: var(--pass);
+.ring {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: conic-gradient(var(--arcs, var(--line) 0deg 360deg));
+  mask:
+    radial-gradient(circle, transparent 4px, #000 4.5px),
+    conic-gradient(#000 var(--reveal), transparent 0);
+  mask-composite: intersect;
+  animation: ringIn 620ms var(--ease-out) both;
 }
 
-.segment[data-verdict="fail"] {
-  background: var(--limit);
-}
-
-.segment[data-verdict="to-settle"] {
-  background: var(--settle);
-}
-
-.segment[data-verdict="checked-later"] {
-  background: var(--later);
+@keyframes ringIn {
+  from {
+    --reveal: 0deg;
+  }
 }
 
 .counts {

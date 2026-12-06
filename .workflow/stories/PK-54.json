@@ -1,0 +1,31 @@
+{
+  "ticket": "PK-54",
+  "title": "UI craft pass: catalog picks, be-creative, Emil motion, impeccable",
+  "branch": "feat/pk-54-ui-craft-pass",
+  "stage": "merged",
+  "status": "done",
+  "port": 5173,
+  "depends_on": [],
+  "touches": [
+    "src/ui/**",
+    "src/styles/**",
+    "DESIGN.md",
+    "docs/research/ux/**",
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-06T20:17:07",
+  "history": [
+    {
+      "at": "2026-12-06T20:17:07",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-06T20:53:17",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-06T20:53:17"
+}

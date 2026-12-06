@@ -14,3 +14,6 @@
 | 2026-12-06 | PK-70 | assumption | "Cloud platform APIs" = Claude API via a Cloudflare Worker; key server-side only (ADR-001 amendment) | confirmed | specs/002-overnight-improvements/spec.md |
 | 2026-12-06 | PK-72 | assumption | "Translator for the PDF" = cited Thai legal clauses translated at build time by the build session; machine translation, labelled | confirmed | specs/002-overnight-improvements/spec.md |
 | 2026-12-06 | PK-68 | assumption | Narration uses browser Web Speech API (free, varies by OS voice), fixed templates, on by default with mute | confirmed | specs/002-overnight-improvements/spec.md |
+| 2026-12-06 | PK-54 | assumption | The String line needed `src/map/threeLayer.ts` and camera easing `src/map/maplibre.ts`, outside the story's `touches` (src/ui/**); both are small, additive and covered by the existing e2e | open | docs/reviews/PK-54.md |
+| 2026-12-06 | PK-54 | limitation | The radial verdict ring and assumptions accordion height animation use newer CSS (`@property`, `::details-content`); older browsers show the final state without the animation | confirmed | src/ui/VerdictBar.module.css |
+| 2026-12-06 | PK-54 | assumption | Impeccable pass kept two detector flags on purpose: the tape-measure ribbon (user pick #5) and the snap overshoot, now used only by the String line signature | open | docs/reviews/PK-54.md |

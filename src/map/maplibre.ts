@@ -15,6 +15,10 @@ import { stagePixelRatio } from "./pixelRatio.ts";
 import { syncSiteLayers, type SiteLayerData } from "./siteLayers.ts";
 import { createThreeLayer, type EnvelopeScene, type Projector } from "./threeLayer.ts";
 
+/** Camera moves on screen use a strong ease-in-out (PK-54 Emil pass; MapLibre defaults to CSS
+ *  `ease`, which drifts at the end). Cubic in-out, close to --ease-in-out. */
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
 /** OpenFreeMap (no key; TECH_RESEARCH §3.5). */
 export const BASEMAP_URL = "https://tiles.openfreemap.org/styles/positron";
 /** No basemap answer in this time → plain haze ground; plot and envelope still draw. */
@@ -202,6 +206,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
         zoom: 17,
         ...CAMERA.plan,
         duration: cameraMs(600),
+        easing: easeInOut,
       });
     },
     setSite(next) {
@@ -211,10 +216,15 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     },
     setView(next) {
       mode = next;
-      map.easeTo({ ...CAMERA[next], duration: cameraMs(400) });
+      map.easeTo({ ...CAMERA[next], duration: cameraMs(400), easing: easeInOut });
     },
     recentre() {
-      map.fitBounds(boundsOf(plot), { padding: 40, ...CAMERA[mode], duration: cameraMs(400) });
+      map.fitBounds(boundsOf(plot), {
+        padding: 40,
+        ...CAMERA[mode],
+        duration: cameraMs(400),
+        easing: easeInOut,
+      });
     },
     onFrame(listener) {
       const off = three.onFrame(listener);

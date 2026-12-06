@@ -252,3 +252,122 @@
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+
+/* ---------- PK-54 UI craft pass ---------- */
+
+/* #19 Empty-state art: pegs drop in, then the red string runs round them, on a slow loop */
+.emptyCard {
+  animation: emptyIn var(--dur-reveal) var(--ease-out) both;
+}
+
+@keyframes emptyIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 8px));
+  }
+}
+
+.emptyArt {
+  display: block;
+  width: 120px;
+  height: 64px;
+  margin: 0 auto var(--s-3);
+  overflow: visible;
+}
+
+.emptyGround {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.emptyPeg {
+  fill: var(--ink);
+  stroke: var(--surface-raised);
+  stroke-width: 1.5;
+  animation: pegDrop 360ms var(--ease-snap) both;
+  animation-delay: calc(var(--i) * 90ms + 150ms);
+}
+
+.emptyString {
+  fill: none;
+  stroke: var(--limit);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: stringRun 2.4s var(--ease-in-out) 600ms infinite;
+}
+
+@keyframes pegDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes stringRun {
+  0% {
+    stroke-dashoffset: 1;
+  }
+
+  45%,
+  80% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+/* #5 Tape-measure on the empty card's Draw button */
+.tape {
+  position: relative;
+  overflow: hidden;
+}
+
+.tape::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  background:
+    repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 6px) bottom / 100% 2px
+      no-repeat,
+    var(--tape);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 360ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .tape:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+.tape:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.primaryButton,
+.messageButton,
+.iconButton {
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.primaryButton:active,
+.messageButton:active,
+.iconButton:active {
+  transform: scale(0.97);
+}
+
+/* Callout chips: snappier, condensed leader */
+.callout,
+.roadLabel {
+  transition: opacity var(--dur-ui) var(--ease-out);
+}

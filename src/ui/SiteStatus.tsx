@@ -5,6 +5,7 @@ import type { HeightCounts } from "../data/site.ts";
 import footer from "./Disclaimer.module.css";
 import { fmtNumber } from "./format.ts";
 import styles from "./Stage.module.css";
+import { Ring } from "./craft/primitives.tsx";
 
 export const LOADING = "Loading surrounding city…";
 export const CITY_FAILED = "The surrounding city could not load; plot and results still work.";
@@ -39,6 +40,7 @@ export function SiteChip({
   if (text === null) return null;
   return (
     <p className={styles["chip"]} data-position="top-left" role="status">
+      {text === LOADING && <Ring />}
       {text}
     </p>
   );

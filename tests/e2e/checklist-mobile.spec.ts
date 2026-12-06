@@ -22,6 +22,8 @@ test.describe("a checklist for every design, on a phone-width desktop window", (
     await dock(page).getByRole("button", { name: "Checklist for B Podium + tower" }).click();
     const drawer = page.getByRole("dialog", { name: "Checklist: B Podium + tower" });
     await expect(drawer).toBeVisible();
+    // Measure the drawer at rest, after its slide-in (PK-54 drawer entrance).
+    await drawer.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
 
     const box = await drawer.boundingBox();
     const visible = await page.evaluate(() => document.documentElement.clientWidth);

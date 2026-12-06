@@ -38,6 +38,10 @@ import { floorMeshes } from "./massing.ts";
 const LIMIT = 0xc0182a; // --limit
 const INK = 0x14181b; // --ink
 const CARVE_MS = 900; // DESIGN §9: the carve, ≤ 900 ms
+// PK-54 signature "String line": before the carve, the red plot outline runs peg to peg like a
+// surveyor's string, then snaps taut (one small overshoot). DESIGN §2 / §9.
+const STRING_MS = 440;
+const STRING_DRAW = 0.6; // share of STRING_MS spent running the string; the rest is the snap
 // DESIGN §10 line widths, CSS px.
 const PLOT_PX = 2;
 const ROAD_PX = 4;
@@ -152,6 +156,11 @@ export function createThreeLayer(): ThreeLayer {
   let finalZ: Float32Array | null = null;
   /** Set on the first frame drawn after a rebuild, so the carve is seen from its start. */
   let carveStart: number | null = null;
+  let stringStart: number | null = null;
+  let stringing = false;
+  let plotLine: LineSegments2 | null = null;
+  let plotCentre: [number, number] = [0, 0];
+  let plotSegments = 0;
   let carveTop = 0;
   let carving = false;
   const lastMvp = new Matrix4();
@@ -177,14 +186,18 @@ export function createThreeLayer(): ThreeLayer {
     const empty = envelope.insetPolygon.length === 0;
     if (empty) root.add(new Mesh(plotFill(plot, 0.02), hatchMaterial(0.35)));
 
-    root.add(
-      fatLines(
-        new LineSegmentsGeometry().setPositions(segments(plot, 0.05, true)),
-        LIMIT,
-        PLOT_PX,
-        empty,
-      ),
+    plotLine = fatLines(
+      new LineSegmentsGeometry().setPositions(segments(plot, 0.05, true)),
+      LIMIT,
+      PLOT_PX,
+      empty,
     );
+    plotSegments = plot.length;
+    plotCentre = [
+      plot.reduce((n, p) => n + p[0], 0) / Math.max(1, plot.length),
+      plot.reduce((n, p) => n + p[1], 0) / Math.max(1, plot.length),
+    ];
+    root.add(plotLine);
     const a = plot[next.frontageEdge] as Vec2;
     const b = plot[(next.frontageEdge + 1) % plot.length] as Vec2;
     root.add(
@@ -241,7 +254,29 @@ export function createThreeLayer(): ThreeLayer {
     carving = playCarve && envelopeMesh !== null && !reducedMotion();
     carveTop = ghostH;
     carveStart = null;
+    stringing = carving;
+    stringStart = null;
+    setString(stringing ? 0 : 1);
     setCarve(carving ? 0 : 1);
+  }
+
+  /** The string line: t = 0 nothing strung; draw phase runs the string edge by edge, then the
+   *  slack outline snaps taut about the plot's centre (scale 1.04 → a small dip → 1). */
+  function setString(t: number): void {
+    if (!plotLine) return;
+    const g = plotLine.geometry;
+    if (t >= 1) {
+      g.instanceCount = Infinity;
+      plotLine.scale.set(1, 1, 1);
+      plotLine.position.set(0, 0, 0);
+      return;
+    }
+    const drawn = Math.min(1, t / STRING_DRAW);
+    g.instanceCount = Math.max(1, Math.ceil(plotSegments * drawn));
+    const u = t <= STRING_DRAW ? 0 : (t - STRING_DRAW) / (1 - STRING_DRAW);
+    const k = 1 + 0.04 * (1 - u) * Math.cos(u * Math.PI * 2.5);
+    plotLine.scale.set(k, k, 1);
+    plotLine.position.set(plotCentre[0] * (1 - k), plotCentre[1] * (1 - k), 0);
   }
 
   /** t = 0: everything at the top of the block of air; t = 1: the final envelope. */
@@ -291,7 +326,13 @@ export function createThreeLayer(): ThreeLayer {
     },
     render(gl, args) {
       if (!renderer || !map) return;
-      if (carving) {
+      if (stringing) {
+        stringStart ??= performance.now();
+        const t = Math.min(1, (performance.now() - stringStart) / STRING_MS);
+        setString(t);
+        if (t >= 1) stringing = false;
+        map.triggerRepaint();
+      } else if (carving) {
         carveStart ??= performance.now();
         const t = Math.min(1, (performance.now() - carveStart) / CARVE_MS);
         setCarve(t);

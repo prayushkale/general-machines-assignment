@@ -35,6 +35,7 @@
 - **Mechanism:** the Three.js custom layer on MapLibre (stack already chosen in ADR-001/005). The envelope is built from planes (ADR-005), so **every envelope face already carries the rule id that produced it**. Hovering a cut row highlights the faces with that id and draws a 1 px SVG leader from the row to the face centroid, projected to screen each frame.
 - **When it plays:** once, when a plot is first confirmed or a preset loads (≤ 900 ms total, any input skips it). For every later input change the geometry updates **instantly** (SC-005), and the changed cut flashes for 160 ms.
 - **Cut-away ghost:** the air a rule removes is drawn as red 45° hatching at 14 % opacity. It is shown for the hovered rule, and for all rules while the "Show what the law removes" toggle is **ON (the default, user decision 2026-12-05)**; switching it off keeps only the hovered rule's ghost. The toggle state is part of the shared link.
+- **Prelude, "String line" (PK-54, user decision 2026-12-06):** before the carve, the red plot outline runs corner to corner like a surveyor's string (≈ 260 ms), then snaps taut about the plot's centre with one small overshoot (≈ 180 ms, `--ease-snap`). It shares the carve's trigger, its skip rule and its reduced-motion rule. The empty-state card shows the same string running round four pegs, in miniature.
 - **Rejected substitutes:** a static axonometric image, a decorative grid or glow behind the map, a separate "3D tab".
 - **Guardrails:** device pixel ratio capped at 2, rendering paused when the tab is hidden, `prefers-reduced-motion` gives the final state with no carve, and no WebGL2 gives a stage message while the rail and dock keep working.
 
@@ -170,6 +171,37 @@ Rules: body ≥ 16 px, inputs ≥ 16 px, a 45–70ch measure in drawers, and no 
 
 Vault previews could not be fetched (no remote credentials on this machine). The audit used catalogue metadata only, and no Vault code is copied.
 
+### 7.8 Catalog picks (PK-54 UI craft pass, user picked every ★ on 2026-12-06)
+
+The full table with preview links and alternatives is in `docs/research/ux/CATALOG_PICKS.md`. All are clean-room CSS Modules or WAAPI: no new dependency, no Tailwind. Shared primitives are in `src/ui/craft/`.
+
+| # | Element | Pattern | Where |
+|---|---|---|---|
+| 1 | Wordmark | Set-square mark: the line draws, the square snaps up, the red peg lands | `SetSquareMark` |
+| 2 | Headings | Blur-in per word, 45 ms stagger (real text kept for screen readers) | `BlurIn` |
+| 3 | Plot card buttons | Press scale 0.97, hover tint | `Rail.module.css` |
+| 4 | Place search | One "beam" sweep along the field on focus | `.beam` |
+| 5 | Draw a plot | Tape-measure ribbon on hover / focus | `.tape` |
+| 6 | Clear plot | Hold to confirm (650 ms, red fill); a keyboard press confirms at once | `HoldButton` |
+| 7 | Selects, road width | Drum roll on change (180 ms) | `rollIn` |
+| 8–10 | Building type, size radios | Chips; the chosen one fills with ink | `.sizePicker` |
+| 11 | Road width | Drafting-ruler slider: metre ticks, red hairline thumb | `.ruler` |
+| 12 | Design cards | The massing glyph stands up as the cards arrive (70 ms stagger), lifts when chosen | `DesignDock.module.css` |
+| 13 | Result figure | Rolling digits | `NumberFlow` |
+| 14 | Show what the law removes | Switch thumb with a small snap and a stretch on press | `.switch` |
+| 15 | Drawers | Slide in on the drawer curve; a red thread traces the edge once | `ThreadEdge` |
+| 16 | Assumptions | Height-animated accordion (open only; closing is instant) | `.assumptions` |
+| 17 | Verdict | Radial ring, one arc per verdict, beside the glyph counts | `VerdictBar` |
+| 18 | Compare table | Paired bars under floor area and height | `CompareTable` |
+| 19 | Empty state | Pegs drop in; the red string runs round them | `EmptyStage` |
+| 20 | Loading | Ring spinner in the "Loading surrounding city…" chip | `Ring` |
+| 21 | Plan / 3D | Segmented control with a sliding ink pill | `Segmented` |
+| — | Recentre | Tooltip: 450 ms delay, instant once one has just closed | `Tooltip` |
+| — | Stage labels | Label-maker print when a label's text changes | `printLabel` |
+| — | North arrow | Compass ring, ticks and a red half needle | `StageOverlays` |
+
+Specified now, built by later stories: #22 toast (Sonner-style, 400 ms `ease`, bottom-left of the stage; PK-58 "restored", PK-60 undo), #23 narration captions (PK-68; blur-in per phrase, bottom-centre), #24 build step tracker (PK-69; the four stages draw / rules / carve / designs, current step in ink).
+
 ### 7.1 Top bar
 Wordmark; a **scenario chip** (road name · area · zone · road width), with the zone always spelled out, e.g. "Ratchadamri Rd · 6,400 m² · Zone พ.5 (commercial) · road 30 m". Clicking it scrolls the rail to Plot. On the right: `Copy link` (secondary button) and `?`, which opens the assumptions and method drawer.
 
@@ -232,13 +264,15 @@ There is no login, so there is no access-denied state (spec: no accounts).
 ## 9. Motion
 
 - **Physical law:** *cut, then settle*, like a saw through foam: a decisive start and a soft stop. Easing `--ease-cut: cubic-bezier(.2,.8,.2,1)`.
+- **Tokens (PK-54, Emil Kowalski pass), in `src/styles/tokens.css`:** `--ease-out` `cubic-bezier(0.23, 1, 0.32, 1)` for anything entering or responding; `--ease-in-out` `cubic-bezier(0.77, 0, 0.175, 1)` for on-screen movement (the segmented pill, camera moves use the matching cubic in-out); `--ease-drawer` `cubic-bezier(0.32, 0.72, 0, 1)` for drawers; `--ease-snap` `cubic-bezier(0.34, 1.56, 0.64, 1)` for the one small overshoot (string line, switch thumb, glyph stand-up). Durations: `--dur-press` 120 ms, `--dur-ui` 180 ms, `--dur-panel` 260 ms, `--dur-reveal` 420 ms. Never `ease-in` on UI; nothing over 300 ms except drawers, the empty-state reveal and the two signature moments.
+- **Frequency rule:** things used tens of times a session (stepper, selects, chips) get a press scale and at most a 180 ms roll; nothing on them loops. The search beam runs once per focus, not while typing.
 
 | Driver | What moves | Duration | What it tells the visitor |
 |---|---|---|---|
 | State | Row hover glow, leader line draw | 120 ms | "This rule is this face." |
 | State | Changed-cut flash after an input | 160 ms | "This rule just changed the answer." |
 | State | Drawer slide, dock → compare (FLIP) | 220–240 ms | "Same data, closer look." |
-| Signature | The carve (first plot or preset only) | ≤ 900 ms, any input skips it | "The law shapes the plot, rule by rule." |
+| Signature | String line, then the carve (first plot or preset only) | 440 ms + ≤ 900 ms, any input skips both | "The law shapes the plot, rule by rule." |
 | Camera | Plan ↔ 3D, recentre | 400 ms | Orientation only; input never moves the camera (US3-6). |
 
 - `prefers-reduced-motion`: every duration becomes 0; the carve shows its end state; leader lines appear without drawing.

@@ -184,7 +184,8 @@ test.describe("draw your own plot", () => {
       plotCard(page).getByText("Search unavailable, use a preset or pan the map"),
     ).toBeVisible();
 
-    await plotCard(page).getByRole("button", { name: "Clear plot" }).click();
+    // Clear plot is hold-to-confirm for a pointer (PK-54 pick #6): hold past 650 ms.
+    await plotCard(page).getByRole("button", { name: "Clear plot" }).click({ delay: 900 });
     const empty = stage(page).getByRole("region", { name: "No plot yet" });
     await expect(
       empty.getByText("Click the corners of your plot. Or start from a preset."),

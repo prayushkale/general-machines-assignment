@@ -7,20 +7,26 @@ import { TYPOLOGY_NAMES } from "./typologyNames.ts";
 const m2 = (n: number) => `${Math.round(n).toLocaleString("en-US")} m²`;
 
 /** `always` rows show even when nothing was built; the rest show a dash then (review I6). */
-const ROWS: readonly { label: string; value: (d: Design) => string; always?: true }[] = [
+const ROWS: readonly {
+  label: string;
+  value: (d: Design) => string;
+  always?: true;
+  /** #18 Paired compare bars: the number the row's bar is drawn from. */
+  bar?: (d: Design) => number;
+}[] = [
   {
     label: "Result",
     value: (d) => (d.feasible ? "Fits" : (d.failReason ?? "Fails")),
     always: true,
   },
-  { label: "Total floor area", value: (d) => m2(d.totalGfaM2) },
+  { label: "Total floor area", value: (d) => m2(d.totalGfaM2), bar: (d) => d.totalGfaM2 },
   { label: "FAR used", value: (d) => d.farUsed.toFixed(2) },
   {
     label: "Floors",
     value: (d) =>
       `${String(d.floorsAbove)}${d.basementLevels > 0 ? ` + ${String(d.basementLevels)} basement` : ""}`,
   },
-  { label: "Height", value: (d) => fmtHeight(d.heightM) },
+  { label: "Height", value: (d) => fmtHeight(d.heightM), bar: (d) => d.heightM },
   {
     label: "Units or rooms",
     value: (d) =>
@@ -63,14 +69,27 @@ export function CompareTable({ designs }: { designs: readonly Design[] }) {
         </tr>
       </thead>
       <tbody>
-        {ROWS.map((row) => (
-          <tr key={row.label}>
-            <th scope="row">{row.label}</th>
-            {designs.map((d) => (
-              <td key={d.typology}>{row.always || d.floorsAbove > 0 ? row.value(d) : "—"}</td>
-            ))}
-          </tr>
-        ))}
+        {ROWS.map((row) => {
+          const bar = row.bar;
+          const max = bar ? Math.max(1, ...designs.map(bar)) : 1;
+          return (
+            <tr key={row.label}>
+              <th scope="row">{row.label}</th>
+              {designs.map((d, i) => (
+                <td key={d.typology}>
+                  {row.always || d.floorsAbove > 0 ? row.value(d) : "—"}
+                  {bar && d.floorsAbove > 0 && (
+                    <span
+                      className={styles["compareBar"]}
+                      aria-hidden="true"
+                      style={{ "--w": bar(d) / max, "--i": i } as React.CSSProperties}
+                    />
+                  )}
+                </td>
+              ))}
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   );

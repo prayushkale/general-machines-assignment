@@ -18,6 +18,7 @@ import { Stage } from "./Stage.tsx";
 import { useShown } from "./useShown.ts";
 import { usePlotAnswers } from "./usePlotAnswers.ts";
 import { useSite } from "./useSite.ts";
+import { BlurIn, SetSquareMark } from "./craft/primitives.tsx";
 
 /** The committed snapshot; module-level so `useSite`'s effect sees a stable function. */
 const loadCommittedSite = (signal: AbortSignal) => loadSiteData({ signal });
@@ -69,15 +70,20 @@ export function App({
     <div className={styles["app"]}>
       <header className={styles["topbar"]}>
         <p className={styles["wordmark"]}>
+          <SetSquareMark />
           Buildable Bangkok <span className={styles["byline"]}>· GM assignment</span>
         </p>
       </header>
 
       <aside className={styles["rail"]} aria-label="Plot and rules">
         <ErrorBoundary panel="Rail">
-          <h1 className={styles["title"]}>Your plot</h1>
+          <h1 className={styles["title"]}>
+            <BlurIn text="Your plot" />
+          </h1>
           <PlotCard store={store} search={search} />
-          <h2 className={styles["sectionTitle"]}>The cuts</h2>
+          <h2 className={styles["sectionTitle"]}>
+            <BlurIn text="The cuts" />
+          </h2>
           <CutList
             evaluation={evaluation}
             lastValid={shown}
