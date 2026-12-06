@@ -12,7 +12,7 @@
     "modal_gpu_tier": "",
     "notes": "Confirmed Stage 2: browser-only. MapLibre 6 + Three.js; all geometry procedural in browser; no Modal / Agent 37 / fal.ai / forma."
   },
-  "current_stage": "08-verify-and-browser",
+  "current_stage": "09-review-and-security",
   "phase_mode": "code_locked_to_ticket",
   "active_ticket": "PK-41",
   "active_story_title": "Story 5: Real surrounding city and site data",
