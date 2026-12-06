@@ -5,6 +5,7 @@ import { configDefaults, defineConfig } from "vitest/config";
 // - domain: pure core, plain Node. No DOM exists here, so accidental DOM use fails (ADR-003).
 // - ui: React components and the map glue (src/map, against a fake map) in jsdom.
 // - data: site-data schemas, loaders and the committed snapshot (manifest, privacy), plain Node.
+// - worker: the /api/ai Cloudflare Worker (PK-70), plain Node with Request/Response globals.
 // - tooling: repo-level checks (ESLint domain boundary, snapshot script transforms), plain Node.
 // The G11 speed gate (*.speed.test.ts) runs alone, after this suite: `pnpm test:speed`
 // (vitest.speed.config.ts). Timed next to the other test files it measures their load, not ours.
@@ -35,6 +36,14 @@ export default defineConfig({
           name: "data",
           environment: "node",
           include: ["src/data/**/*.test.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "worker",
+          environment: "node",
+          include: ["worker/**/*.test.ts"],
         },
       },
       {

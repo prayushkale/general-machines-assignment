@@ -5,7 +5,9 @@ the files: there is no server of ours that can go down or leak data. Map data fr
 city servers is downloaded once by us, checked, and shipped as files, because those servers only
 answer Thai internet addresses and are slow.
 
-- **Status:** Accepted · 2026-12-05 · Linear PK-32
+- **Status:** Accepted · 2026-12-05 · Linear PK-32 · **Amended** 2026-12-06 by
+  [ADR-006](006-ai-worker-for-ask-about-this-plot.md): one Worker route, `/api/ai`, runs before the
+  assets; everything else below still holds.
 - **Context:** All maths is small and instant (Stage 2 §5). The official BMA GIS answers only from a
   Thai IP; Overpass took 37–48 s. Reviewers need a public link with no sign-in.
 

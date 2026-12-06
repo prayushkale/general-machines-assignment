@@ -1,0 +1,9 @@
+{
+  // The /api/ai Worker (PK-70): typechecked on its own, without the DOM-only Vite client types.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"],
+    "types": []
+  },
+  "include": ["."]
+}

@@ -1,10 +1,12 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { LimitRow, TypologyId } from "../domain/index.ts";
 import { loadPlanData, loadSiteData, type PlanLoad, type SiteLoad } from "../data/loaders.ts";
 import { searchPlaces, type Place } from "../data/photon.ts";
 import type { AppStore } from "../state/store.ts";
 import styles from "./App.module.css";
+import { askAi, aiEnabled, type Ask } from "./askApi.ts";
+import { AskDrawer } from "./AskDrawer.tsx";
 import { AssumptionsLine } from "./AssumptionsLine.tsx";
 import { ChecklistDrawer } from "./ChecklistDrawer.tsx";
 import { CutList } from "./CutList.tsx";
@@ -36,6 +38,8 @@ export function App({
   loadPlan = loadCommittedPlan,
   search = photonSearch,
   onStartOver,
+  aiCheck = aiEnabled,
+  ask = askAi,
 }: {
   store: AppStore;
   /** "Start over" (PK-58): also clears the saved session; without one, only the store resets. */
@@ -46,6 +50,10 @@ export function App({
   loadPlan?: () => Promise<PlanLoad>;
   /** Place search (Photon); tests pass a stand-in. */
   search?: (query: string, signal: AbortSignal) => Promise<Place[]>;
+  /** Does the Worker have a Claude key (PK-70)? No: "Ask ✦" stays hidden. Tests pass a stand-in. */
+  aiCheck?: () => Promise<boolean>;
+  /** Sends one question to /api/ai; tests pass a stand-in. */
+  ask?: Ask;
 }) {
   const evaluation = useStore(store, (s) => s.evaluation);
   const noPlot = useStore(store, (s) => s.scenario.plot.length === 0);
@@ -58,15 +66,28 @@ export function App({
   const setSelectedDesign = useStore(store, (s) => s.setSelectedDesign);
   const [openRow, setOpenRow] = useState<LimitRow | null>(null);
   const [openChecklist, setOpenChecklist] = useState<TypologyId | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [canAsk, setCanAsk] = useState(false);
   const opener = useRef<HTMLButtonElement | null>(null);
   const checklistDesign = lastValid?.designs.find((d) => d.typology === openChecklist);
   const site = useSite(store, loadSite);
   usePlotAnswers(store, site, loadPlan);
 
+  useEffect(() => {
+    let live = true;
+    void aiCheck().then((on) => {
+      if (live) setCanAsk(on);
+    });
+    return () => {
+      live = false;
+    };
+  }, [aiCheck]);
+
   // Stable, so the drawer's key listener is attached once, not on every render.
   const closeDrawer = useCallback(() => {
     setOpenRow(null);
     setOpenChecklist(null);
+    setAsking(false);
     opener.current?.focus();
   }, []);
 
@@ -117,6 +138,12 @@ export function App({
               opener.current = button;
               setOpenChecklist(typology);
             }}
+            {...(canAsk && {
+              onOpenAsk: (button: HTMLButtonElement) => {
+                opener.current = button;
+                setAsking(true);
+              },
+            })}
           />
         </ErrorBoundary>
       </section>
@@ -132,6 +159,17 @@ export function App({
           <ChecklistDrawer
             design={checklistDesign}
             stale={evaluation?.status === "invalid"}
+            onClose={closeDrawer}
+          />
+        </ErrorBoundary>
+      )}
+
+      {asking && lastValid && (
+        <ErrorBoundary panel="Ask drawer">
+          <AskDrawer
+            evaluation={lastValid}
+            stale={evaluation?.status === "invalid"}
+            ask={ask}
             onClose={closeDrawer}
           />
         </ErrorBoundary>

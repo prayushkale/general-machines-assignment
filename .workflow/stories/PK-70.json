@@ -1,0 +1,53 @@
+{
+  "ticket": "PK-70",
+  "title": "AI: Worker /api/ai and Ask about this plot",
+  "branch": "feat/pk-70-ai-ask",
+  "stage": "merged",
+  "status": "done",
+  "port": 5174,
+  "depends_on": [
+    "PK-54"
+  ],
+  "touches": [
+    "worker/**",
+    "wrangler.jsonc",
+    "src/ui/**",
+    "docs/adr/**",
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "ui": true,
+  "attempts": 2,
+  "started": "2026-12-06T22:20:11",
+  "history": [
+    {
+      "at": "2026-12-06T22:20:11",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-06T22:27:44",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-06T22:32:37",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-06T22:39:24",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-06T22:40:39",
+      "event": "merge"
+    },
+    {
+      "at": "2026-12-06T22:44:14",
+      "event": "merge"
+    },
+    {
+      "at": "2026-12-06T22:50:27",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-06T22:50:27"
+}
