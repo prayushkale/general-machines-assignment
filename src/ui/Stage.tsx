@@ -455,7 +455,8 @@ export function Stage({
           </div>
         )
       )}
-      {walking && stageMap && <WalkPad onHold={holdWalk} onExit={exitWalk} />}
+      {/* Not while the 3D view is paused (lost context): there is nothing to walk in. */}
+      {walking && stageMap && status === "ready" && <WalkPad onHold={holdWalk} onExit={exitWalk} />}
     </div>
   );
 }

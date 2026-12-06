@@ -60,6 +60,19 @@ describe("WalkPad", () => {
     input.remove();
   });
 
+  it("leaves the keys to a drawer open over the page", () => {
+    const { onHold, onExit } = setup();
+    const drawer = document.createElement("div");
+    drawer.setAttribute("role", "dialog");
+    drawer.setAttribute("aria-modal", "true");
+    document.body.append(drawer);
+    fireEvent.keyDown(window, { code: "Escape", key: "Escape" });
+    fireEvent.keyDown(window, { code: "KeyW" });
+    expect(onExit).not.toHaveBeenCalled();
+    expect(onHold).not.toHaveBeenCalled();
+    drawer.remove();
+  });
+
   it("a held on-screen button walks until it is released (touch)", () => {
     const { onHold } = setup();
     const forward = screen.getByRole("button", { name: "Walk forward" });

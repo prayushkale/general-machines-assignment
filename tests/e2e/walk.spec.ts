@@ -112,3 +112,36 @@ test("AC3: with reduced motion the camera jumps to street level (no easing)", as
   );
   expect(ms).toBeLessThan(400);
 });
+
+test("Plan while walking goes back to the view before street level, top-down", async ({ page }) => {
+  await ready(page);
+  const zoom = (await mapEl(page).getAttribute("data-zoom")) ?? "";
+  const minZoom = (await mapEl(page).getAttribute("data-min-zoom")) ?? "";
+  await streetLevel(page).click();
+  await expect(mapEl(page)).toHaveAttribute("data-pitch", EYE_LEVEL);
+  await hold(page, "KeyW", 300);
+
+  await stage(page).getByRole("button", { name: "Plan", exact: true }).click();
+  await expect(stageState(page)).toHaveAttribute("data-walking", "false");
+  await expect(stageState(page)).toHaveAttribute("data-camera-idle", "true");
+  await expect(mapEl(page)).toHaveAttribute("data-pitch", "0.0");
+  await expect(mapEl(page)).toHaveAttribute("data-zoom", zoom);
+  await expect(mapEl(page)).toHaveAttribute("data-min-zoom", minZoom);
+});
+
+test("Street level again while easing back still returns to the first view", async ({ page }) => {
+  const pitch = await ready(page);
+  const zoom = (await mapEl(page).getAttribute("data-zoom")) ?? "";
+  await streetLevel(page).click();
+  await expect(mapEl(page)).toHaveAttribute("data-pitch", EYE_LEVEL);
+  // Esc puts focus back on Street level; Enter at once re-enters mid-ease.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Enter");
+  await expect(stageState(page)).toHaveAttribute("data-walking", "true");
+  await expect(mapEl(page)).toHaveAttribute("data-pitch", EYE_LEVEL);
+  await page.keyboard.press("Escape");
+  await expect(stageState(page)).toHaveAttribute("data-walking", "false");
+  await expect(stageState(page)).toHaveAttribute("data-camera-idle", "true");
+  await expect(mapEl(page)).toHaveAttribute("data-pitch", pitch);
+  await expect(mapEl(page)).toHaveAttribute("data-zoom", zoom);
+});

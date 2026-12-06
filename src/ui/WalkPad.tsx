@@ -24,6 +24,11 @@ function typing(target: EventTarget | null): boolean {
   );
 }
 
+/** A drawer (Rule, Checklist, Assumptions, Ask) is open over the page: its keys, not ours. */
+function modalOpen(): boolean {
+  return document.querySelector('[aria-modal="true"]') !== null;
+}
+
 export function StreetLevelButton({ walking, onClick }: { walking: boolean; onClick: () => void }) {
   return (
     <button
@@ -82,7 +87,8 @@ export function WalkPad({
       for (const control of [...held.current]) release(control);
     };
     const keyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (typing(e.target) || modalOpen()) return;
       const control = walkControlFor(e.code);
       if (!control) return;
       // Arrows would scroll the page.
@@ -95,12 +101,13 @@ export function WalkPad({
       if (control && control !== "exit") release(control);
     };
     const timers = pulses.current;
-    window.addEventListener("keydown", keyDown);
-    window.addEventListener("keyup", keyUp);
+    // Capture: seen before a drawer's own Esc handler closes it (and so still sees it open).
+    window.addEventListener("keydown", keyDown, true);
+    window.addEventListener("keyup", keyUp, true);
     window.addEventListener("blur", releaseAll);
     return () => {
-      window.removeEventListener("keydown", keyDown);
-      window.removeEventListener("keyup", keyUp);
+      window.removeEventListener("keydown", keyDown, true);
+      window.removeEventListener("keyup", keyUp, true);
       window.removeEventListener("blur", releaseAll);
       for (const id of timers) window.clearTimeout(id);
       timers.clear();
