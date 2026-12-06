@@ -110,3 +110,52 @@
 .stale {
   opacity: 0.6;
 }
+
+/* The floor rows are rounded one by one, so they may not add up to the exact total. */
+.stackNote {
+  margin: var(--s-2) 0 0;
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+}
+
+/* Column names inside the cells: only on phones, where the header row is out of view. */
+.cellLabel {
+  display: none;
+}
+
+/* Phones: each checklist row is a card. The rule takes the full width; permitted and proposed
+   sit side by side with their own labels; the verdict and gap run underneath. */
+@media (width < 768px) {
+  .checks thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .checks tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--s-3);
+    padding: var(--s-2) 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .checks th,
+  .checks td {
+    padding: var(--s-1) 0;
+    border-top: 0;
+  }
+
+  .checks .rule,
+  .checks td:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .cellLabel {
+    display: block;
+    color: var(--ink-2);
+  }
+}

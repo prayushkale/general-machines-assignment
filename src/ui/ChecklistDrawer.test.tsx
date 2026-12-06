@@ -130,6 +130,12 @@ describe("ChecklistDrawer: default state", () => {
     );
   });
 
+  it("says the floor rows are rounded and the total is exact", () => {
+    // Stage 8 finding: rows rounded one by one add to 64,008 m² under a 64,000 m² total.
+    render(<ChecklistDrawer design={slab} stale={false} onClose={vi.fn()} />);
+    expect(screen.getByText("Rows rounded to the nearest m²; the total is exact.")).toBeTruthy();
+  });
+
   it("states a failing design's reason at the top", () => {
     render(<ChecklistDrawer design={withFail(slab)} stale={false} onClose={vi.fn()} />);
     expect(screen.getByText("Needs 72 parking spaces, but only 70 fit.")).toBeTruthy();

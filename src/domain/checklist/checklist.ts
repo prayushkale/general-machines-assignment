@@ -227,8 +227,8 @@ export function buildChecklist(d: Sized, ctx: ChecklistContext): ChecklistItem[]
       unit: "m²",
       subject: "floor area outside the setback line",
       note: high
-        ? "6 m from every boundary, above and below ground."
-        : "Low-rise setbacks from the road and neighbours, checked for every floor.",
+        ? "6 m from every boundary, above and below ground. Measured as the floor area outside the setback line, which must be 0 m²."
+        : "Low-rise setbacks from the road and neighbours. Measured as the floor area outside the setback line on every floor, which must be 0 m².",
       citations: cites(rule(high ? "setback-high" : "setback-low")),
     }),
   );

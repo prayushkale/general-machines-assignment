@@ -54,6 +54,15 @@ const USE_NAME: Record<Floor["use"], string> = {
 const levelName = (level: number) => (level < 0 ? `B${String(-level)}` : String(level + 1));
 const m2 = (n: number) => `${Math.round(n).toLocaleString("en-US")} m²`;
 
+/** A column name shown inside the cell on phones, where each row is a card (aria: the header). */
+function CellLabel({ children }: { children: string }) {
+  return (
+    <span className={styles["cellLabel"]} aria-hidden="true">
+      {children}
+    </span>
+  );
+}
+
 function Row({ item }: { item: ChecklistItem }) {
   return (
     <tr>
@@ -81,8 +90,14 @@ function Row({ item }: { item: ChecklistItem }) {
           ))}
         </span>
       </th>
-      <td className={styles["num"]}>{permittedText(item)}</td>
-      <td className={styles["num"]}>{proposedText(item)}</td>
+      <td className={styles["num"]}>
+        <CellLabel>Permitted</CellLabel>
+        {permittedText(item)}
+      </td>
+      <td className={styles["num"]}>
+        <CellLabel>Proposed</CellLabel>
+        {proposedText(item)}
+      </td>
       <td>
         <span className={styles["verdict"]} data-verdict={item.verdict}>
           <span aria-hidden="true">{VERDICT_GLYPH[item.verdict]}</span> {VERDICT_WORD[item.verdict]}
@@ -146,7 +161,10 @@ export function ChecklistDrawer({ design, stale, onClose }: Props) {
             return (
               <section key={v}>
                 <h3 className={rail["drawerSection"]}>{heading}</h3>
-                <table className={styles["table"]} aria-label={VERDICT_WORD[v]}>
+                <table
+                  className={`${styles["table"] ?? ""} ${styles["checks"] ?? ""}`}
+                  aria-label={VERDICT_WORD[v]}
+                >
                   <thead>
                     <tr>
                       <th scope="col">Rule</th>
@@ -191,6 +209,7 @@ export function ChecklistDrawer({ design, stale, onClose }: Props) {
               </tr>
             </tfoot>
           </table>
+          <p className={styles["stackNote"]}>Rows rounded to the nearest m²; the total is exact.</p>
         </div>
       </div>
     </div>

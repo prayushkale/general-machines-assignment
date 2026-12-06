@@ -122,6 +122,19 @@ describe("every design carries a checklist (FR-034)", () => {
   });
 });
 
+describe("the setback row says what it measures", () => {
+  // Stage 8 finding: "≤ 0 m² / 0 m²" next to "6 m from every boundary" read like an error.
+  it.each([
+    ["ratchadamri", 30],
+    ["narrow-soi", 8],
+  ] as const)("%s, %i m road", (id, road) => {
+    for (const d of run(id, road, "mixed").designs) {
+      const setback = d.checklist.find((i) => i.key === "setback");
+      expect(setback?.note, d.typology).toContain("floor area outside the setback line");
+    }
+  });
+});
+
 describe("which rules apply to a design", () => {
   it.each(CASES)("$id, $road m road, $buildingType", ({ id, road, buildingType }) => {
     for (const d of run(id, road, buildingType).designs) {
