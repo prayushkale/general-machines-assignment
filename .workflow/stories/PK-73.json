@@ -2,7 +2,7 @@
   "ticket": "PK-73",
   "title": "impeccable check of the new UI",
   "branch": "feat/pk-73-impeccable-new-ui",
-  "stage": "07-implement-story",
+  "stage": "08-verify-and-browser",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [
@@ -21,6 +21,10 @@
     {
       "at": "2026-12-07T04:06:57",
       "event": "start"
+    },
+    {
+      "at": "2026-12-07T04:24:44",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
     }
   ]
 }
