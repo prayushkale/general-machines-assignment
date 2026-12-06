@@ -2,8 +2,8 @@
   "ticket": "PK-63",
   "title": "Zone intro: tint, dimmed city, centred label",
   "branch": "feat/pk-63-zone-intro",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [
     "PK-61"
@@ -31,6 +31,11 @@
     {
       "at": "2026-12-07T00:33:54",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T00:35:28",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T00:35:28"
 }
