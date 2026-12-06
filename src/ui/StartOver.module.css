@@ -1,0 +1,55 @@
+/* "Start over" in the top bar (PK-58): quiet until asked, then an inline question. */
+.button {
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    border-color var(--dur-ui) var(--ease-out);
+}
+
+.button:hover {
+  border-color: var(--ink);
+}
+
+.button:active {
+  transform: scale(0.97);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.danger {
+  border-color: var(--limit);
+  background: var(--limit);
+  color: var(--on-ink);
+}
+
+.danger:hover {
+  border-color: var(--limit);
+}
+
+.ask {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.question {
+  color: var(--ink-2);
+}
+
+@media (max-width: 640px) {
+  .question {
+    display: none;
+  }
+}

@@ -15,6 +15,7 @@ import { PlotCard } from "./PlotCard.tsx";
 import { RuleDrawer } from "./RuleDrawer.tsx";
 import { SiteCounter } from "./SiteStatus.tsx";
 import { Stage } from "./Stage.tsx";
+import { StartOver } from "./StartOver.tsx";
 import { useShown } from "./useShown.ts";
 import { usePlotAnswers } from "./usePlotAnswers.ts";
 import { useSite } from "./useSite.ts";
@@ -34,8 +35,11 @@ export function App({
   loadSite = loadCommittedSite,
   loadPlan = loadCommittedPlan,
   search = photonSearch,
+  onStartOver,
 }: {
   store: AppStore;
+  /** "Start over" (PK-58): also clears the saved session; without one, only the store resets. */
+  onStartOver?: () => void;
   /** Where the surrounding city comes from; tests pass a stand-in. Aborted on unmount. */
   loadSite?: (signal: AbortSignal) => Promise<SiteLoad>;
   /** The zone map and station buffers, loaded on the first drawn plot (Story 6). */
@@ -73,6 +77,7 @@ export function App({
           <SetSquareMark />
           Buildable Bangkok <span className={styles["byline"]}>· GM assignment</span>
         </p>
+        <StartOver onStartOver={onStartOver ?? store.getState().startOver} />
       </header>
 
       <aside className={styles["rail"]} aria-label="Plot and rules">

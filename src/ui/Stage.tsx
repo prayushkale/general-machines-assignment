@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { toLocal, validatePlot } from "../domain/index.ts";
-import type { StageMap, ViewMode } from "../map/maplibre.ts";
+import type { StageMap } from "../map/maplibre.ts";
 import type { AppStore } from "../state/store.ts";
 import { EmptyStage } from "./EmptyStage.tsx";
 import styles from "./Stage.module.css";
@@ -41,10 +41,8 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
   const [webgl2] = useState(hasWebGL2);
   const [status, setStatus] = useState<Status>(webgl2 ? "loading" : "no-webgl");
   const [basemap, setBasemap] = useState<"loading" | "loaded" | "fallback">("loading");
-  // No plot yet (first load, PK-57): the map starts top-down, as after "Clear plot".
-  const [mode, setMode] = useState<ViewMode>(() =>
-    store.getState().scenario.plot.length === 0 ? "plan" : "3d",
-  );
+  // Plan or 3D lives in the store, so it is saved with the session (PK-58).
+  const mode = useStore(store, (s) => s.view);
 
   const showRemoved = useStore(store, (s) => s.scenario.showRemoved);
   const roadWidthM = useStore(store, (s) => s.scenario.roadWidthM);
@@ -89,6 +87,10 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
         created = createStageMap({
           container: container.current,
           initialPlot: store.getState().scenario.plot,
+          // The view and camera of a restored session (PK-58), or of the example clicked while
+          // the map chunk was still on its way (Stage 9).
+          initialView: store.getState().view,
+          initialCamera: store.getState().camera,
           onContextLost: () => {
             setStatus("context-lost");
           },
@@ -111,9 +113,6 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
             },
           },
         });
-        // The map starts top-down only with no plot (maplibre.ts); the example may have been
-        // loaded while the map chunk was still on its way (Stage 9).
-        setMode(store.getState().scenario.plot.length === 0 ? "plan" : "3d");
         setStageMap(created);
         setStatus("ready");
       })
@@ -158,26 +157,19 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
       frontageEdge,
     });
   }, [stageMap, draw, corners, invalid, frontageEdge]);
-  // Drawing starts top-down, a cleared plot waits top-down for the next drawing, and a searched
-  // place is shown top-down (AC3); the example is shown in 3D. Store events, not render state, so the Plan|3D toggle follows
-  // without an effect-driven re-render.
+  // The store decides the view (drawing, clearing and a searched place go top-down, the example
+  // to 3D, AC3 / PK-57); the map follows it here. Drawing and clearing re-level the camera even
+  // when the view was already Plan. A searched place (or "Start over") flies there top-down.
   useEffect(() => {
     if (!stageMap) return;
     return store.subscribe((next, prev) => {
       const startedDrawing = next.draw.mode === "drawing" && prev.draw.mode !== "drawing";
       const cleared = next.scenario.plot.length === 0 && prev.scenario.plot.length > 0;
-      if (startedDrawing || cleared) {
-        setMode("plan");
-        stageMap.setView("plan");
-      }
-      // The example (from the empty card, or restored by Cancel) shows the massing: in 3D (PK-57).
-      if (next.presetId !== null && next.presetId !== prev.presetId) {
-        setMode("3d");
-        stageMap.setView("3d");
-      }
+      const newPreset = next.presetId !== null && next.presetId !== prev.presetId;
       if (next.viewTarget && next.viewTarget !== prev.viewTarget) {
-        setMode("plan");
         stageMap.goTo(next.viewTarget.center);
+      } else if (next.view !== prev.view || startedDrawing || cleared || newPreset) {
+        stageMap.setView(next.view);
       }
     });
   }, [store, stageMap]);
@@ -194,10 +186,12 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
     let moves = 0;
     return stageMap?.onCameraIdle((idle) => {
       if (!idle) moves += 1;
+      // Saved with the session (PK-58), so a refresh opens on the same view.
+      else store.getState().setCamera(stageMap.camera());
       stageEl.current?.setAttribute("data-camera-idle", String(idle));
       stageEl.current?.setAttribute("data-camera-moves", String(moves));
     });
-  }, [stageMap]);
+  }, [store, stageMap]);
 
   const hidden = status === "no-webgl" || status === "load-failed";
   const env = shown?.envelope;
@@ -262,8 +256,7 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
           roadWidthM={roadWidthM ?? 0}
           mode={mode}
           onMode={(m) => {
-            setMode(m);
-            stageMap.setView(m);
+            store.getState().setView(m);
           }}
           chip={chip}
         />

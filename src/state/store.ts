@@ -46,6 +46,23 @@ export type ZoneDetection =
   | { status: "outside" }
   | { status: "unavailable" };
 
+/** Top-down drawing view, or the tilted 3D view. */
+export type ViewMode = "plan" | "3d";
+
+/** How the surrounding buildings are drawn (spec S8; wired to the map there). */
+export type NeighboursMode = "solid" | "ghost" | "off";
+
+/** Where the map camera is: saved with the session so a refresh looks the same (PK-58). */
+export interface Camera {
+  center: LngLat;
+  zoom: number;
+  bearing: number;
+  pitch: number;
+}
+
+/** Where a first visit starts (central Bangkok); "Start over" goes back there. */
+export const START_CENTER: LngLat = [100.5408, 13.7453];
+
 /** Drawing (DESIGN §8): corners are clicked in "drawing", dragged in "editing". */
 export type DrawState =
   { mode: "idle" } | { mode: "drawing"; corners: readonly LngLat[] } | { mode: "editing" };
@@ -84,6 +101,15 @@ export interface AppState {
   /** "Recommend one" is evaluating the five types, one per frame (G11); the previous result
    * stays on screen meanwhile. */
   comparing: boolean;
+  /** Plan or 3D: drawing, clearing and a searched place switch to Plan, the example to 3D. */
+  view: ViewMode;
+  neighbours: NeighboursMode;
+  /** The camera when it last settled; null before the map has reported one. */
+  camera: Camera | null;
+  /** The user set the station flag on this drawn plot: re-reads after a drag keep it (A3). */
+  stationByUser: boolean;
+  /** While drawing: the place Cancel goes back to, saved with the session (PK-58 Stage 9). */
+  drawingOver: PlaceBeforeDraw | null;
   setPreset: (id: string) => void;
   setRoadWidth: (metres: number | null) => void;
   setNearStation: (near: boolean) => void;
@@ -112,6 +138,11 @@ export interface AppState {
   /** No plot: the stage's empty card (CHK010). */
   clearPlot: () => void;
   goTo: (center: LngLat) => void;
+  setView: (view: ViewMode) => void;
+  setNeighbours: (mode: NeighboursMode) => void;
+  setCamera: (camera: Camera) => void;
+  /** Back to a first visit: no plot, every setting at its default, the map at the start. */
+  startOver: () => void;
 }
 
 export type AppStore = StoreApi<AppState>;
@@ -226,29 +257,89 @@ const EMPTY_SCENARIO: Scenario = {
   showRemoved: true,
 };
 
-/** The app starts with no plot (PK-57); `startPresetId` boots on a preset instead. */
+/** The state a first visit starts in, before any plot (PK-57). */
+const EMPTY_PLACE = {
+  presetId: null,
+  scenario: EMPTY_SCENARIO,
+  zone: { status: "reading" },
+  draw: { mode: "idle" },
+  roadName: null,
+  roadNote: "",
+  view: "plan",
+  neighbours: "solid",
+  camera: null,
+  stationByUser: false,
+} as const satisfies Partial<AppState>;
+
+/** The place a drawing replaces: what Cancel brings back. */
+export type PlaceBeforeDraw = Pick<
+  AppState,
+  "presetId" | "scenario" | "zone" | "draw" | "roadName" | "roadNote" | "stationByUser"
+>;
+
+/** What a saved session (src/state/session.ts) brings back; checked before it gets here.
+ * `drawing`: corners of a drawing in progress over that place (null when not drawing). */
+export type RestoredState = { drawing: readonly LngLat[] | null } & Pick<
+  AppState,
+  | "presetId"
+  | "scenario"
+  | "zone"
+  | "draw"
+  | "roadName"
+  | "roadNote"
+  | "view"
+  | "neighbours"
+  | "camera"
+  | "stationByUser"
+>;
+
+/** A restored state without the drawing in progress (drawn again after the store exists). */
+function placeOf(r: RestoredState): Omit<RestoredState, "drawing"> {
+  return {
+    presetId: r.presetId,
+    scenario: r.scenario,
+    zone: r.zone,
+    draw: r.draw,
+    roadName: r.roadName,
+    roadNote: r.roadNote,
+    view: r.view,
+    neighbours: r.neighbours,
+    camera: r.camera,
+    stationByUser: r.stationByUser,
+  };
+}
+
+/** The full result for a scenario at once, "Recommend one" included (boot only: interactive
+ * changes compare one type per frame, see `compare`). */
+function evaluateAll(s: Scenario, zone: ZoneDetection): Evaluation {
+  if (s.buildingType !== "recommend") return evaluateScenario(s, zone);
+  const results: OkEvaluation[] = [];
+  for (const type of RECOMMENDABLE) {
+    const result = evaluateScenario(s, zone, type);
+    if (result.status === "invalid") return result;
+    results.push(result);
+  }
+  return withRecommendation(results);
+}
+
+/** The app starts with no plot (PK-57); `startPresetId` boots on a preset instead, and
+ * `restored` on a saved session (PK-58). */
 export function createAppStore(
   requestFrame: RequestFrame = browserFrame,
   startPresetId: string | null = null,
+  restored: RestoredState | null = null,
 ): AppStore {
   const first = startPresetId === null ? null : presetById(startPresetId);
-  const place = first
-    ? presetPlace(first)
-    : {
-        presetId: null,
-        scenario: EMPTY_SCENARIO,
-        zone: { status: "reading" } as const,
-        draw: { mode: "idle" } as const,
-        roadName: null,
-        roadNote: "",
-      };
-  const evaluation = first ? evaluateScenario(place.scenario, place.zone) : null;
+  const place: Omit<RestoredState, "drawing"> =
+    (restored && placeOf(restored)) ??
+    (first ? { ...EMPTY_PLACE, ...presetPlace(first), view: "3d" } : EMPTY_PLACE);
+  const evaluation =
+    place.scenario.plot.length > 0 ? evaluateAll(place.scenario, place.zone) : null;
   /** Counts drawn plots, so each new one gets its own place key (the carve re-runs). */
-  let drawnCount = 0;
+  let drawnCount =
+    restored && restored.presetId === null && restored.scenario.plot.length > 0 ? 1 : 0;
   /** The place before "Draw a plot", restored by Cancel. */
   let beforeDraw: AppState | null = null;
-  /** The user set the station flag on this drawn plot: re-reads after a drag keep it (A3). */
-  let stationSetByUser = false;
   /** Bumped by every input: a comparison still in flight for an older input stops. */
   let run = 0;
   const schedule = () => {
@@ -276,22 +367,23 @@ export function createAppStore(
     };
     return {
       ...place,
+      drawingOver: null,
       viewTarget: null,
       evaluation,
       lastValid: evaluation?.status === "ok" ? evaluation : null,
       lastValidInput:
-        first && evaluation?.status === "ok"
+        evaluation?.status === "ok"
           ? {
               plot: place.scenario.plot,
-              presetId: first.id,
-              placeKey: first.id,
-              roadName: first.roadName,
+              presetId: place.presetId,
+              placeKey: place.presetId ?? `drawn-${String(drawnCount)}`,
+              roadName: place.roadName ?? "Road",
             }
           : null,
       comparing: false,
       setPreset: (id) => {
         beforeDraw = null;
-        set(presetPlace(presetById(id)));
+        set({ ...presetPlace(presetById(id)), view: "3d", drawingOver: null });
         schedule();
       },
       setRoadWidth: (metres) => {
@@ -303,7 +395,7 @@ export function createAppStore(
         });
       },
       setNearStation: (near) => {
-        stationSetByUser = true;
+        set({ stationByUser: true });
         update({ nearStation: near });
       },
       setBuildingType: (type) => {
@@ -326,8 +418,23 @@ export function createAppStore(
         set((st) => ({ scenario: { ...st.scenario, selectedDesign: typology } }));
       },
       startDrawing: () => {
-        if (get().draw.mode !== "drawing") beforeDraw = get();
+        const st = get();
+        if (st.draw.mode !== "drawing") {
+          beforeDraw = st;
+          set({
+            drawingOver: {
+              presetId: st.presetId,
+              scenario: st.scenario,
+              zone: st.zone,
+              draw: st.draw,
+              roadName: st.roadName,
+              roadNote: st.roadNote,
+              stationByUser: st.stationByUser,
+            },
+          });
+        }
         emptyPlot({ mode: "drawing", corners: [] });
+        set({ view: "plan" });
       },
       addCorner: (corner) => {
         const { draw } = get();
@@ -357,20 +464,27 @@ export function createAppStore(
             ...beforeDraw,
             scenario: { ...beforeDraw.scenario, buildingType, assumptions },
             viewTarget: get().viewTarget,
+            // The example comes back in 3D (PK-57); a drawn plot stays in Plan, where it was drawn.
+            view: beforeDraw.presetId !== null ? "3d" : get().view,
+            // Neither is part of the place: the latest camera and neighbours setting stay.
+            camera: get().camera,
+            neighbours: get().neighbours,
+            drawingOver: null,
             comparing: false,
           });
           // Re-evaluate the kept edits, or restart a comparison that drawing stopped.
           if (edited || beforeDraw.comparing) schedule();
-        } else set({ draw: { mode: "idle" } });
+        } else set({ draw: { mode: "idle" }, drawingOver: null });
         beforeDraw = null;
       },
       confirmDrawing: () => {
         const { draw } = get();
         if (draw.mode !== "drawing" || drawingIssues(draw.corners).length > 0) return;
         beforeDraw = null;
-        stationSetByUser = false;
         drawnCount += 1;
         set((st) => ({
+          stationByUser: false,
+          drawingOver: null,
           draw: { mode: "editing" },
           zone: { status: "reading" },
           roadName: null,
@@ -396,7 +510,7 @@ export function createAppStore(
         const st = get();
         if (st.presetId !== null || a.plot !== st.scenario.plot) return;
         const patch: Partial<Scenario> = {};
-        if (a.nearStation !== undefined && !stationSetByUser) patch.nearStation = a.nearStation;
+        if (a.nearStation !== undefined && !st.stationByUser) patch.nearStation = a.nearStation;
         if (a.frontageEdge !== undefined && a.frontageEdge >= 0)
           patch.frontageEdge = a.frontageEdge;
         if (a.prefill) {
@@ -430,9 +544,30 @@ export function createAppStore(
       clearPlot: () => {
         beforeDraw = null;
         emptyPlot({ mode: "idle" });
+        set({ view: "plan", drawingOver: null });
       },
       goTo: (center) => {
-        set({ viewTarget: { center } });
+        set({ viewTarget: { center }, view: "plan" });
+      },
+      setView: (view) => {
+        set({ view });
+      },
+      setNeighbours: (mode) => {
+        set({ neighbours: mode });
+      },
+      setCamera: (camera) => {
+        set({ camera });
+      },
+      startOver: () => {
+        run += 1;
+        beforeDraw = null;
+        set({
+          ...EMPTY_PLACE,
+          ...NO_PLOT,
+          drawingOver: null,
+          comparing: false,
+          viewTarget: { center: START_CENTER },
+        });
       },
     };
   });
@@ -483,6 +618,13 @@ export function createAppStore(
     if (current.scenario.buildingType === "recommend") compare(current, run, []);
     else show(evaluateScenario(current.scenario, current.zone), current);
   }, requestFrame);
+
+  // A drawing in progress when the session was saved: drawn again over the restored place, so
+  // Cancel goes back to it as before the refresh.
+  if (restored?.drawing) {
+    store.getState().startDrawing();
+    for (const corner of restored.drawing) store.getState().addCorner(corner);
+  }
 
   return store;
 }

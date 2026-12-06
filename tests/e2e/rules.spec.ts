@@ -50,6 +50,10 @@ test.describe("cited rules for the benchmark plot", () => {
     // A laptop-height screen, measured at first paint with no scrolling: the headline result
     // must already sit on the Assumptions bar (Stage 8 defect D3: it used to sit below the fold).
     await page.setViewportSize({ width: 1440, height: 900 });
+    // A first visit: beforeEach already saved a session, which would restore the example (PK-58).
+    await page.addInitScript(() => {
+      localStorage.clear();
+    });
     await page.goto("/");
     await tryExample(page);
     const rail = page.getByRole("complementary", { name: "Plot and rules" });

@@ -1,0 +1,45 @@
+{
+  "ticket": "PK-58",
+  "title": "Session persistence and Start over",
+  "branch": "feat/pk-58-session-persistence",
+  "stage": "merged",
+  "status": "done",
+  "port": 5174,
+  "depends_on": [
+    "PK-57"
+  ],
+  "touches": [
+    "src/state/**",
+    "src/ui/**"
+  ],
+  "ui": true,
+  "attempts": 2,
+  "started": "2026-12-06T21:44:05",
+  "history": [
+    {
+      "at": "2026-12-06T21:44:05",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-06T21:54:51",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-06T22:07:18",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-06T22:14:18",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-06T22:15:07",
+      "event": "merge"
+    },
+    {
+      "at": "2026-12-06T22:19:37",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-06T22:19:37"
+}

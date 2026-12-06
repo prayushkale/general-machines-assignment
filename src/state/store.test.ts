@@ -319,3 +319,41 @@ describe("preset validation (fail loudly, never show wrong limits)", () => {
     }).toThrow(/no-such-plot/);
   });
 });
+
+describe("Plan / 3D lives in the store (PK-58: persisted with the session)", () => {
+  const now = (cb: () => void) => {
+    cb();
+  };
+
+  it("starts in Plan with no plot and in 3D on the example", () => {
+    expect(createAppStore(now).getState().view).toBe("plan");
+    expect(createAppStore(now, "ratchadamri").getState().view).toBe("3d");
+  });
+
+  it("drawing, clearing and a searched place go to Plan; the example goes to 3D", () => {
+    const store = createAppStore(now);
+    store.getState().setPreset("ratchadamri");
+    expect(store.getState().view).toBe("3d");
+    store.getState().startDrawing();
+    expect(store.getState().view).toBe("plan");
+    // Cancel restores the example, shown in 3D.
+    store.getState().cancelDrawing();
+    expect(store.getState().view).toBe("3d");
+    store.getState().goTo([100.5, 13.7]);
+    expect(store.getState().view).toBe("plan");
+    store.getState().setView("3d");
+    store.getState().clearPlot();
+    expect(store.getState().view).toBe("plan");
+  });
+
+  it("neighbours and camera are plain settings", () => {
+    const store = createAppStore(now);
+    expect(store.getState().neighbours).toBe("solid");
+    expect(store.getState().camera).toBeNull();
+    store.getState().setNeighbours("off");
+    const camera = { center: [100.5, 13.7] as const, zoom: 16, bearing: 10, pitch: 40 };
+    store.getState().setCamera(camera);
+    expect(store.getState().neighbours).toBe("off");
+    expect(store.getState().camera).toEqual(camera);
+  });
+});

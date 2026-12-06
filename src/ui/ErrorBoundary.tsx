@@ -30,7 +30,8 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.failed) {
       return (
         <div role="alert" className={styles["fallback"]}>
-          {this.props.panel} could not be shown. Reload the page to try again.
+          {this.props.panel} could not be shown. Reload the page to try again, or use Start over
+          (top right) if it keeps happening.
         </div>
       );
     }

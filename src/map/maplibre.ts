@@ -39,6 +39,14 @@ const CAMERA: Record<ViewMode, { pitch: number; bearing: number }> = {
   "3d": { pitch: 60, bearing: -20 },
 };
 
+/** Where the camera is, to save and restore it with the session (PK-58). */
+export interface CameraView {
+  center: LngLat;
+  zoom: number;
+  bearing: number;
+  pitch: number;
+}
+
 export interface StageMap {
   update(scene: EnvelopeScene, plotLngLat: readonly LngLat[]): void;
   /** No result to draw (empty stage, or a new plot being drawn). */
@@ -55,12 +63,17 @@ export interface StageMap {
   onRotate(listener: (bearing: number) => void): () => void;
   /** true once the camera has stopped and the frame is drawn; false while it moves. */
   onCameraIdle(listener: (idle: boolean) => void): () => void;
+  camera(): CameraView;
   destroy(): void;
 }
 
 export interface StageMapOptions {
   container: HTMLElement;
   initialPlot: readonly LngLat[];
+  /** Restored from the session; otherwise 3D with a plot, Plan without. */
+  initialView?: ViewMode;
+  /** Restored from the session; otherwise the plot (or central Bangkok) is framed. */
+  initialCamera?: CameraView | null;
   /** The 3D context was lost: the stage says it is paused; results stay. */
   onContextLost: () => void;
   /** The context is back and the scene is drawn again. */
@@ -88,7 +101,7 @@ setWorkerUrl(workerUrl);
 
 export function createStageMap(opts: StageMapOptions): StageMap {
   // No plot yet (the empty first load, PK-57): start top-down, ready to draw.
-  let mode: ViewMode = opts.initialPlot.length > 0 ? "3d" : "plan";
+  let mode: ViewMode = opts.initialView ?? (opts.initialPlot.length > 0 ? "3d" : "plan");
   let plot = opts.initialPlot;
   let carveKey: string | null = null;
   let site: SiteLayerData | null = null;
@@ -130,9 +143,14 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   const map = new MapLibreMap({
     container: opts.container,
     style: BASEMAP_URL,
-    bounds: startBounds,
-    fitBoundsOptions: { padding: 40 },
-    ...CAMERA[mode],
+    ...(opts.initialCamera
+      ? {
+          center: [opts.initialCamera.center[0], opts.initialCamera.center[1]] as [number, number],
+          zoom: opts.initialCamera.zoom,
+          bearing: opts.initialCamera.bearing,
+          pitch: opts.initialCamera.pitch,
+        }
+      : { bounds: startBounds, fitBoundsOptions: { padding: 40 }, ...CAMERA[mode] }),
     maxPitch: 70,
     pixelRatio: ratioFor(),
     attributionControl: { compact: true },
@@ -252,6 +270,16 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       return () => {
         map.off("movestart", moving);
         map.off("idle", idle);
+      };
+    },
+    camera() {
+      // Wrapped to ±180°: a pan across the antimeridian must not make the saved camera invalid.
+      const { lng, lat } = map.getCenter().wrap();
+      return {
+        center: [lng, lat],
+        zoom: map.getZoom(),
+        bearing: map.getBearing(),
+        pitch: map.getPitch(),
       };
     },
     destroy() {
