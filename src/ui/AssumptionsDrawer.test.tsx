@@ -2,6 +2,7 @@
 // out-of-range values are rejected in place and never reach the store.
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { DEFAULT_ASSUMPTIONS, type Assumptions } from "../domain/index.ts";
 import { createAppStore, type AppStore } from "../state/store.ts";
 import { AssumptionsLine } from "./AssumptionsLine.tsx";
 
@@ -22,6 +23,14 @@ const field = (label: string) =>
 const type = (label: string, value: string) => {
   fireEvent.change(field(label), { target: { value } });
 };
+/** Types `text` a key at a time, as a person does: "350" is "3", "35", then "350". */
+const keys = (label: string, text: string) => {
+  for (let i = 1; i <= text.length; i++) type(label, text.slice(0, i));
+};
+const used = (store: AppStore): Assumptions => ({
+  ...DEFAULT_ASSUMPTIONS,
+  ...store.getState().scenario.assumptions,
+});
 
 describe("assumptions editor", () => {
   it("shows every editable number with its current value and range", () => {
@@ -83,6 +92,47 @@ describe("assumptions editor", () => {
       drawer().getByText("The mixed-use split must be whole numbers adding up to 100 %"),
     ).toBeTruthy();
     expect(store.getState().scenario.assumptions.mixedSplit?.office).toBe(40);
+  });
+
+  // Stage 8 defect D2: a value typed key by key passes through in-range prefixes ("35" on the
+  // way to "350"); once the field is rejected, the value from before the edit is used again.
+  describe("a rejected value never leaves a half-typed one in use", () => {
+    it("a plain field goes back to its value before the edit", () => {
+      const store = setup();
+      keys("Average condo unit", "350");
+      expect(field("Average condo unit").value).toBe("350");
+      expect(field("Average condo unit").getAttribute("aria-invalid")).toBe("true");
+      expect(used(store).condoUnitM2).toBe(45);
+      expect(screen.getByRole("list", { name: "Assumptions" }).textContent).toContain(
+        "condo unit 45 m²",
+      );
+    });
+
+    it("the value before the edit is the last one kept, not the default", () => {
+      const store = setup();
+      keys("Average condo unit", "60");
+      fireEvent.blur(field("Average condo unit"));
+      fireEvent.change(field("Average condo unit"), { target: { value: "" } });
+      keys("Average condo unit", "350");
+      expect(used(store).condoUnitM2).toBe(60);
+    });
+
+    it("a floor-to-floor height goes back too", () => {
+      const store = setup();
+      keys("Hotel floor-to-floor height", "40");
+      expect(field("Hotel floor-to-floor height").getAttribute("aria-invalid")).toBe("true");
+      expect(used(store).f2f.hotel).toBe(DEFAULT_ASSUMPTIONS.f2f.hotel);
+    });
+
+    it("the mixed-use split goes back, and Residential shows the split in use", () => {
+      const store = setup();
+      keys("Mixed use: retail share", "70");
+      expect(
+        drawer().getByText("The mixed-use split must be whole numbers adding up to 100 %"),
+      ).toBeTruthy();
+      expect(used(store).mixedSplit).toEqual({ retail: 20, office: 40, residential: 40 });
+      expect(drawer().getByText("Residential: 40 %")).toBeTruthy();
+    });
   });
 
   it("resets to the defaults", () => {

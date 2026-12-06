@@ -7,7 +7,7 @@ import { heightAt, type Design, type Vec2 } from "../domain/index.ts";
 import type { StageMap, ViewMode } from "../map/maplibre.ts";
 import type { OkEvaluation } from "../state/store.ts";
 import { layoutChips, type ChipRequest, type Rect } from "./chipLayout.ts";
-import { fmtHeight, fmtNumber } from "./format.ts";
+import { fmtFloors, fmtHeight, fmtNumber } from "./format.ts";
 import styles from "./Stage.module.css";
 
 type Point3 = readonly [number, number, number];
@@ -74,7 +74,7 @@ function anchors(
     const cy = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
     list.push({
       id: "design",
-      text: `${String(design.floorsAbove)} floors · ${fmtHeight(design.heightM)}${design.feasible ? "" : " · fails"}`,
+      text: `${fmtFloors(design.floorsAbove)} · ${fmtHeight(design.heightM)}${design.feasible ? "" : " · fails"}`,
       at: [cx, cy, topFloor.topM],
     });
   }

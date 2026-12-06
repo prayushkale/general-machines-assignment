@@ -1,6 +1,8 @@
 // Assumptions editor (DESIGN §7.3 "editable defaults ▸", US3-5, FR-052). Each field shows its
 // range; an out-of-range value is rejected in place (kept in the field, marked, never stored);
-// an in-range one applies at once. Focus-trapped; Esc closes (useDrawerKeys).
+// an in-range one applies at once. Typing "350" passes through "35", which is in range and
+// applies; so a rejected field puts back the value from before the edit (Stage 8 defect D2).
+// Focus-trapped; Esc closes (useDrawerKeys).
 import { useEffect, useId, useRef, useState } from "react";
 import { useStore } from "zustand";
 import {
@@ -19,6 +21,9 @@ import { useDrawerKeys } from "./useDrawerKeys.ts";
 
 type Field = AssumptionRange["field"];
 type SplitField = "retail" | "office";
+type Key = keyof Assumptions;
+
+const keyOf = (field: Field): Key => (field.startsWith("f2f.") ? "f2f" : (field as Key));
 
 const shown = (r: AssumptionRange, v: number) => String(Math.round(v * r.scale * 100) / 100);
 const rangeText = (r: AssumptionRange) =>
@@ -46,6 +51,8 @@ export function AssumptionsDrawer({ store, onClose }: Props) {
   const merged: Assumptions = { ...DEFAULT_ASSUMPTIONS, ...overrides };
   const [draft, setDraft] = useState(() => drafts(merged));
   const [errors, setErrors] = useState<Partial<Record<Field | "mixedSplit", string>>>({});
+  /** The values in use when each edit began; an edit ends when its field loses focus. */
+  const before = useRef(new Map<Key, Assumptions>());
 
   useEffect(() => {
     closeButton.current?.focus();
@@ -56,16 +63,37 @@ export function AssumptionsDrawer({ store, onClose }: Props) {
     setErrors((e) => ({ ...e, [field]: message }));
   };
 
+  const inUse = (): Assumptions => ({
+    ...DEFAULT_ASSUMPTIONS,
+    ...store.getState().scenario.assumptions,
+  });
+  const begin = (key: Key) => {
+    if (!before.current.has(key)) before.current.set(key, inUse());
+  };
+  const end = (key: Key) => {
+    before.current.delete(key);
+  };
+  /** Puts back the value from before the edit, if a half-typed one replaced it. */
+  const restore = (key: Key) => {
+    const was = before.current.get(key);
+    if (was && JSON.stringify(inUse()[key]) !== JSON.stringify(was[key])) {
+      store.getState().setAssumptions({ [key]: was[key] });
+    }
+  };
+
   const edit = (r: AssumptionRange, text: string) => {
+    const key = keyOf(r.field);
+    begin(key);
     setDraft((d) => ({ ...d, [r.field]: text }));
     const typed = text.trim() === "" ? NaN : Number(text) / r.scale;
     if (!Number.isFinite(typed)) {
       setError(r.field, rangeMessage(r));
+      restore(key);
       return;
     }
     // Round away the % scaling's float noise (60 / 100 → 0.6, not 0.6000000000000001).
     const value = Math.round(typed * 1e6) / 1e6;
-    const next = writeField(merged, r.field, value);
+    const next = writeField(inUse(), r.field, value);
     const patch: Partial<Assumptions> = r.field.startsWith("f2f.")
       ? { f2f: next.f2f }
       : { [r.field]: value };
@@ -74,9 +102,11 @@ export function AssumptionsDrawer({ store, onClose }: Props) {
       .setAssumptions(patch)
       .find((i) => i.field === r.field);
     setError(r.field, issue?.message);
+    if (issue) restore(key);
   };
 
   const editSplit = (field: SplitField, text: string) => {
+    begin("mixedSplit");
     const d = { ...draft, [field]: text };
     setDraft(d);
     const retail = d.retail.trim() === "" ? NaN : Number(d.retail);
@@ -84,14 +114,14 @@ export function AssumptionsDrawer({ store, onClose }: Props) {
     const issues = store
       .getState()
       .setAssumptions({ mixedSplit: { retail, office, residential: 100 - retail - office } });
-    setError(
-      "mixedSplit",
-      issues.some((i) => i.field === "mixedSplit") ? MIXED_SPLIT_MESSAGE : undefined,
-    );
+    const rejected = issues.some((i) => i.field === "mixedSplit");
+    setError("mixedSplit", rejected ? MIXED_SPLIT_MESSAGE : undefined);
+    if (rejected) restore("mixedSplit");
   };
 
   const reset = () => {
     store.getState().resetAssumptions();
+    before.current.clear();
     setDraft(drafts(DEFAULT_ASSUMPTIONS));
     setErrors({});
   };
@@ -152,6 +182,9 @@ export function AssumptionsDrawer({ store, onClose }: Props) {
                   onChange={(e) => {
                     edit(r, e.target.value);
                   }}
+                  onBlur={() => {
+                    end(keyOf(r.field));
+                  }}
                 />
                 <span id={`${id}-range`} className={styles["sub"]}>
                   {rangeText(r)}
@@ -189,6 +222,9 @@ export function AssumptionsDrawer({ store, onClose }: Props) {
                   aria-describedby={describedBy(`${ids}-split`, error)}
                   onChange={(e) => {
                     editSplit(f, e.target.value);
+                  }}
+                  onBlur={() => {
+                    end("mixedSplit");
                   }}
                 />
               </div>
