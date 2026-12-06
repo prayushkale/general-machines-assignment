@@ -5,11 +5,12 @@ import { createNarrator, MUTE_KEY, pickVoice, type SpeechPort } from "./narrator
 /** A stand-in for SpeechSynthesisUtterance: jsdom has none. */
 class FakeUtterance {
   voice: SpeechSynthesisVoice | null = null;
+  volume = 1;
   lang = "";
   rate = 1;
   onstart: (() => void) | null = null;
   onend: (() => void) | null = null;
-  onerror: (() => void) | null = null;
+  onerror: ((e: { error: string }) => void) | null = null;
   onboundary: ((e: { charIndex: number }) => void) | null = null;
   constructor(public text: string) {}
 }
@@ -23,8 +24,9 @@ function fakeSynth(voices: SpeechSynthesisVoice[] = [voice("Samantha", "en-US")]
     {
       spoken,
       current: () => spoken.at(-1),
+      // The silent "" the narrator speaks inside the first gesture (iOS) is not a line.
       speak: vi.fn((u: SpeechSynthesisUtterance) => {
-        spoken.push(u as unknown as FakeUtterance);
+        if (u.text !== "") spoken.push(u as unknown as FakeUtterance);
       }),
       // Like Chrome: cancelling ends the utterance that is speaking.
       cancel: vi.fn(() => {
@@ -48,6 +50,7 @@ function memoryStorage(init: Record<string, string> = {}) {
 const PLOT = plotLine({
   areaM2: 6400,
   zone: { code: "พ.5", name: "Commercial (x)", whatIf: false, outside: false },
+  roadFound: true,
   roadName: "Ratchadamri Rd",
   roadWidthM: 30,
 });
@@ -72,7 +75,7 @@ function setup(
     storage: opts.storage ?? memoryStorage(),
     gestureTarget: target,
   });
-  const gesture = () => target.dispatchEvent(new Event("pointerdown"));
+  const gesture = () => target.dispatchEvent(new Event("click"));
   return { narrator, synth, gesture };
 }
 
@@ -203,6 +206,92 @@ describe("narrator (S14 AC1, AC3)", () => {
     narrator.say(PLOT);
     expect(listener).toHaveBeenCalledTimes(1);
     expect(synth?.speak).not.toHaveBeenCalled();
+  });
+});
+
+describe("narrator: stopping and stuck speech (Stage 9 review)", () => {
+  it("muting mid-line shows the whole caption, then hides it", () => {
+    const { narrator, synth, gesture } = setup();
+    const fake = synth as ReturnType<typeof fakeSynth>;
+    gesture();
+    narrator.say(PLOT);
+    fake.current()?.onstart?.();
+    narrator.setMuted(true);
+    const caption = narrator.get().caption;
+    expect(caption?.reached).toBe(caption?.phrases.length);
+    vi.advanceTimersByTime(10_000);
+    expect(narrator.get().caption).toBeNull();
+  });
+
+  it("hush stops the line, drops the queue and hides the caption", () => {
+    const { narrator, synth, gesture } = setup();
+    const fake = synth as ReturnType<typeof fakeSynth>;
+    gesture();
+    narrator.say(PLOT);
+    fake.current()?.onstart?.();
+    narrator.say(BUILD);
+    narrator.hush();
+    expect(fake.cancel).toHaveBeenCalled();
+    expect(narrator.get().caption).toBeNull();
+    vi.advanceTimersByTime(60_000);
+    expect(fake.spoken).toHaveLength(1);
+  });
+
+  it("speech that never starts still shows its caption, and a stuck line lets the next one go", () => {
+    const { narrator, synth, gesture } = setup();
+    const fake = synth as ReturnType<typeof fakeSynth>;
+    gesture();
+    narrator.say(PLOT);
+    narrator.say(BUILD);
+    expect(narrator.get().caption).toBeNull();
+    vi.advanceTimersByTime(1500);
+    expect(narrator.get().caption?.phrases[0]).toMatch(/^Plot chosen/);
+    // The engine never ends it: the watchdog gives up and the building line follows.
+    vi.advanceTimersByTime(30_000);
+    expect(fake.spoken).toHaveLength(2);
+    expect(fake.current()?.text).toMatch(/^Building ready/);
+  });
+
+  it("without word boundaries, phrases are revealed at speaking pace", () => {
+    const { narrator, synth, gesture } = setup();
+    const fake = synth as ReturnType<typeof fakeSynth>;
+    gesture();
+    narrator.say(BUILD);
+    fake.current()?.onstart?.();
+    expect(narrator.get().caption?.reached).toBe(0);
+    vi.advanceTimersByTime(4000);
+    expect(narrator.get().caption?.reached).toBeGreaterThan(0);
+  });
+
+  it("a speech error still ends the line with its caption shown", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { narrator, synth, gesture } = setup();
+    const fake = synth as ReturnType<typeof fakeSynth>;
+    gesture();
+    narrator.say(PLOT);
+    fake.current()?.onerror?.({ error: "not-allowed" });
+    const caption = narrator.get().caption;
+    expect(caption?.reached).toBe(caption?.phrases.length);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("unlocks on a click or key, not on a touch's pointerdown, and primes speech when idle", () => {
+    const target = new EventTarget();
+    const synth = fakeSynth();
+    const narrator = createNarrator({
+      synth,
+      Utterance: FakeUtterance as unknown as typeof SpeechSynthesisUtterance,
+      gestureTarget: target,
+    });
+    target.dispatchEvent(new Event("pointerdown"));
+    narrator.say(PLOT);
+    expect(synth.spoken).toHaveLength(0);
+    narrator.hush();
+    target.dispatchEvent(new Event("keydown"));
+    // Nothing queued: a silent utterance inside the gesture lets iOS speak later.
+    expect(synth.speak).toHaveBeenCalledTimes(1);
+    expect((vi.mocked(synth.speak).mock.calls[0]?.[0] as unknown as FakeUtterance).volume).toBe(0);
   });
 });
 

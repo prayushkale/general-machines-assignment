@@ -18,7 +18,8 @@ async function open(page: Page): Promise<void> {
     let current: SpeechSynthesisUtterance | null = null;
     const synth = {
       speak(u: SpeechSynthesisUtterance) {
-        w.spoken.push(u.text);
+        // The silent "" spoken inside the first gesture (for iOS) is not a line.
+        if (u.text !== "") w.spoken.push(u.text);
         current = u;
         setTimeout(() => {
           if (current === u) u.onstart?.(new Event("start") as SpeechSynthesisEvent);

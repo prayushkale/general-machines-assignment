@@ -11,10 +11,18 @@ export function useNarration(store: AppStore, narrator: Narrator): void {
   useEffect(() => {
     /** The last building line spoken: a build that lands again unchanged is not repeated. */
     let lastBuild = "";
-    const offStore = subscribeCues(store, (line) => {
-      if (line.kind === "plot") lastBuild = "";
-      narrator.say(line);
-    });
+    const offStore = subscribeCues(
+      store,
+      (line) => {
+        if (line.kind === "plot") lastBuild = "";
+        narrator.say(line);
+      },
+      () => {
+        // The plot is gone (Start over, Clear, a new drawing): stop talking about it.
+        lastBuild = "";
+        narrator.hush();
+      },
+    );
     const offBuild = onBuildReady(() => {
       const line = buildCue(store.getState());
       if (!line) return;

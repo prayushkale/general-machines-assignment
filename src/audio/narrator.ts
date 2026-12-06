@@ -27,6 +27,8 @@ export interface Narrator {
   get: () => NarratorState;
   subscribe: (listener: () => void) => () => void;
   say: (line: Line) => void;
+  /** Stops speech, drops what is queued and hides the caption (the plot it was about is gone). */
+  hush: () => void;
   setMuted: (muted: boolean) => void;
   dispose: () => void;
 }
@@ -40,9 +42,17 @@ export interface NarratorOptions {
   gestureTarget?: EventTarget | null;
 }
 
-const GESTURES = ["pointerdown", "keydown", "touchend"] as const;
+/** Events that give the page user activation (HTML spec); `pointerdown` does only for a mouse,
+ * so a touch would unlock too early and the browser would refuse the speech. */
+const GESTURES = ["click", "keydown", "touchend"] as const;
 /** How long a caption stays after its speech ends. */
 const LINGER_MS = 2500;
+/** Speech that has not started by then shows its caption anyway. */
+const START_WAIT_MS = 1500;
+/** Speaking rate used to reveal phrases when the voice sends no word boundaries (Chrome's
+ * network voices): about 170 words a minute. */
+const CHARS_PER_MS = 0.014;
+const TICK_MS = 200;
 
 /** Reading time for a caption shown without speech. */
 const readMs = (line: Line) => {
@@ -88,7 +98,8 @@ export function createNarrator({
   let unlocked = false;
   let disposed = false;
   let queue: Line[] = [];
-  let current: { line: Line; u: SpeechSynthesisUtterance } | null = null;
+  /** The line being spoken and how to stop its timers. */
+  let current: { line: Line; u: SpeechSynthesisUtterance; stopTimers: () => void } | null = null;
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
   let captionId = 0;
   const listeners = new Set<() => void>();
@@ -115,10 +126,18 @@ export function createNarrator({
       set({ caption: null });
     }, ms);
   };
+  /** Shows the whole caption, then lets it go. */
+  const finishCaption = (ms: number) => {
+    const c = state.caption;
+    if (!c) return;
+    reach(c.id, c.phrases.length);
+    hideAfter(ms);
+  };
 
   /** Stops the line being spoken; its end / error callbacks then do nothing. */
   const interrupt = () => {
     if (!current) return;
+    current.stopTimers();
     current = null;
     synth?.cancel();
   };
@@ -137,18 +156,22 @@ export function createNarrator({
       starts.push(at);
       at += p.speech.length + 1;
     }
+    const phraseAt = (charIndex: number) =>
+      Math.max(
+        0,
+        starts.findLastIndex((s) => s <= charIndex),
+      );
     let shown: number | null = null;
-    current = { line, u };
-    u.onstart = () => {
-      if (current?.u === u) shown = showCaption(line, 0);
+    let boundaries = false;
+    let tick: ReturnType<typeof setInterval> | undefined;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const stopTimers = () => {
+      clearInterval(tick);
+      for (const t of timers) clearTimeout(t);
     };
-    u.onboundary = (e) => {
-      if (current?.u !== u || shown === null) return;
-      const index = starts.findLastIndex((s) => s <= e.charIndex);
-      reach(shown, Math.max(0, index));
-    };
-    u.onend = u.onerror = () => {
+    const end = (spoken: boolean) => {
       if (current?.u !== u) return;
+      stopTimers();
       current = null;
       if (shown === null) {
         // Never started (no voice, or the browser refused): still show the words.
@@ -156,10 +179,61 @@ export function createNarrator({
         hideAfter(readMs(line));
       } else {
         reach(shown, line.phrases.length);
-        hideAfter(LINGER_MS);
+        hideAfter(spoken ? LINGER_MS : readMs(line));
       }
       pump();
     };
+    /** Shows the caption as speech starts; returns its id (null if this line is no longer on). */
+    const start = (): number | null => {
+      if (current?.u !== u) return null;
+      if (shown !== null) return shown;
+      const id = showCaption(line, 0);
+      shown = id;
+      const began = Date.now();
+      // No word boundaries (Chrome's network voices send none): reveal by the expected pace.
+      tick = setInterval(() => {
+        if (!boundaries) reach(id, phraseAt((Date.now() - began) * CHARS_PER_MS));
+      }, TICK_MS);
+      return id;
+    };
+    current = { line, u, stopTimers };
+    u.onstart = () => {
+      start();
+    };
+    u.onboundary = (e) => {
+      if (current?.u !== u || shown === null) return;
+      boundaries = true;
+      reach(shown, phraseAt(e.charIndex));
+    };
+    u.onend = () => {
+      end(true);
+    };
+    u.onerror = (e) => {
+      if (e.error !== "interrupted" && e.error !== "canceled") {
+        console.warn(`[narration] speech failed (${e.error}); showing the caption only`);
+      }
+      end(false);
+    };
+    // A stuck engine must not stall narration: start the caption, then give up on the speech.
+    timers.push(
+      setTimeout(() => {
+        if (shown !== null) return;
+        const id = start();
+        if (id !== null) reach(id, line.phrases.length);
+      }, START_WAIT_MS),
+      setTimeout(
+        () => {
+          if (current?.u !== u) return;
+          interrupt();
+          if (shown !== null) {
+            reach(shown, line.phrases.length);
+            hideAfter(LINGER_MS);
+          }
+          pump();
+        },
+        START_WAIT_MS + text.length / CHARS_PER_MS + 4000,
+      ),
+    );
     synth.speak(u);
   };
 
@@ -172,6 +246,12 @@ export function createNarrator({
   const unlock = () => {
     unlocked = true;
     for (const g of GESTURES) gestureTarget?.removeEventListener(g, unlock, true);
+    if (queue.length === 0 && canSpeak() && synth && Utterance) {
+      // iOS allows speech only after a speak() inside a gesture: say nothing, silently, now.
+      const prime = new Utterance("");
+      prime.volume = 0;
+      synth.speak(prime);
+    }
     pump();
   };
   for (const g of GESTURES) gestureTarget?.addEventListener(g, unlock, true);
@@ -197,16 +277,24 @@ export function createNarrator({
       if (current && (line.kind === "plot" || current.line.kind === line.kind)) interrupt();
       pump();
     },
+    hush() {
+      queue = [];
+      interrupt();
+      clearTimeout(hideTimer);
+      if (state.caption) set({ caption: null });
+    },
     setMuted(muted) {
       if (disposed || muted === state.muted) return;
       try {
         storage?.setItem(MUTE_KEY, muted ? "muted" : "on");
-      } catch {
-        // Private mode / storage full: the choice lasts for this visit only.
+      } catch (error) {
+        console.warn("[narration] could not save the mute choice; it lasts for this visit", error);
       }
       if (muted) {
         queue = [];
         interrupt();
+        // The line cut off mid-way: show all of it, then let it go.
+        finishCaption(LINGER_MS);
       }
       set({ muted });
     },

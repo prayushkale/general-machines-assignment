@@ -28,22 +28,28 @@ const say = (caption: string): Phrase => ({
 export interface PlotFacts {
   areaM2: number;
   zone: { code: string; name: string; whatIf: boolean; outside: boolean };
+  /** A road was found (it may have no name in the map data). */
+  roadFound: boolean;
   roadName: string | null;
   roadWidthM: number | null;
 }
 
 /** "Plot chosen": area, zone and road (AC2). */
-export function plotLine({ areaM2, zone, roadName, roadWidthM }: PlotFacts): Line {
+export function plotLine({ areaM2, zone, roadFound, roadName, roadWidthM }: PlotFacts): Line {
   // "Commercial (main commercial centre)" → "commercial".
   const kind = (zone.name.split(/[\s(]/)[0] ?? "").toLowerCase();
   const whatIf = zone.whatIf ? " as a what-if" : "";
   const outside = zone.outside ? "outside the zone map, " : "";
-  const road =
-    roadName === null
-      ? "no road found yet."
-      : roadWidthM === null
-        ? `on ${roadName}, width not set.`
-        : `on ${roadName}, ${n(roadWidthM)} metres wide.`;
+  const width = roadWidthM === null ? "width not set." : `${n(roadWidthM)} metres wide.`;
+  // A Thai-only name is shown but not spoken: an English voice cannot read it.
+  const thaiOnly = roadName !== null && !/[A-Za-z]/.test(roadName);
+  const road: Phrase = !roadFound
+    ? say("no road found yet.")
+    : roadName === null
+      ? say(`on an unnamed road, ${width}`)
+      : thaiOnly
+        ? { caption: `on ${roadName}, ${width}`, speech: `on the road, ${width}` }
+        : say(`on ${roadName}, ${width}`);
   return {
     kind: "plot",
     phrases: [
@@ -52,7 +58,7 @@ export function plotLine({ areaM2, zone, roadName, roadWidthM }: PlotFacts): Lin
         caption: `${outside}zone ${zone.code} ${kind}${whatIf},`,
         speech: `${outside}a ${kind} zone${whatIf},`,
       },
-      say(road),
+      road,
     ],
   };
 }

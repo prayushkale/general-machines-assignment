@@ -10,6 +10,7 @@ import {
   type VacantLoad,
 } from "../data/loaders.ts";
 import { searchPlaces, type Place } from "../data/photon.ts";
+import { browserStorage } from "../state/session.ts";
 import type { AppStore } from "../state/store.ts";
 import { createNarrator, type Narrator } from "../audio/narrator.ts";
 import styles from "./App.module.css";
@@ -46,7 +47,8 @@ const photonSearch = (query: string, signal: AbortSignal) => searchPlaces(query,
 const browserNarrator = () =>
   createNarrator({
     synth: "speechSynthesis" in window ? window.speechSynthesis : null,
-    storage: localStorage,
+    // Blocked storage throws on access; then the mute choice lasts for this visit only.
+    storage: browserStorage(),
     gestureTarget: window,
   });
 

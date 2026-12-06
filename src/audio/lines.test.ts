@@ -10,6 +10,7 @@ describe("plotLine (S14 AC2: plot chosen — area, zone, road)", () => {
       whatIf: false,
       outside: false,
     },
+    roadFound: true,
     roadName: "Ratchadamri Rd",
     roadWidthM: 30,
   };
@@ -30,12 +31,25 @@ describe("plotLine (S14 AC2: plot chosen — area, zone, road)", () => {
   });
 
   it("says when the road is not found or its width is not set", () => {
-    expect(captionOf(plotLine({ ...base, roadName: null, roadWidthM: null }))).toContain(
-      "no road found yet",
-    );
+    expect(
+      captionOf(plotLine({ ...base, roadFound: false, roadName: null, roadWidthM: null })),
+    ).toContain("no road found yet");
     expect(captionOf(plotLine({ ...base, roadWidthM: null }))).toContain(
       "on Ratchadamri Rd, width not set",
     );
+  });
+
+  it("says an unnamed road was found, rather than no road", () => {
+    expect(captionOf(plotLine({ ...base, roadName: null, roadWidthM: 8 }))).toContain(
+      "on an unnamed road, 8 metres wide.",
+    );
+  });
+
+  it("shows a Thai-only road name but does not speak it", () => {
+    const line = plotLine({ ...base, roadName: "ซอยร่วมฤดี" });
+    expect(captionOf(line)).toContain("on ซอยร่วมฤดี, 30 metres wide.");
+    expect(speechOf(line)).toContain("on the road, 30 metres wide.");
+    expect(speechOf(line)).not.toMatch(/[\u0E00-\u0E7F]/);
   });
 
   it("marks a what-if zone", () => {
