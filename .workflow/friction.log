@@ -16,5 +16,5 @@
 2026-12-06 | 10-commit-pr-merge PK-60 | PK-60 autopilot: story port 5173 was already taken by the main checkout's own dev server; story previews should get a port distinct from the main checkout's default (used 5180)
 2026-12-06 | 10-commit-pr-merge PK-60 | PK-60 autopilot: wrote an unbounded while-loop in a RED test, which hung vitest for 2 minutes until the task was stopped; RED tests should use bounded loops
 2026-12-07 | 10-commit-pr-merge PK-62 | PK-62 autopilot: story port 5173 was already held by the main checkout's dev server; used 5183. story.sh could pick a free port when the default is busy.
-2026-12-07 | 10-commit-pr-merge PK-62 | PK-62 autopilot: designs.spec.ts '375 px: the dock is a list' fails under local parallel e2e load on main too (PK-80); cost a bisect against origin/main to prove it was pre-existing.
+2026-12-07 | 10-commit-pr-merge PK-62 | PK-62 autopilot: designs.spec.ts '375 px: the dock is a list' fails under local parallel e2e load on main too (known PK-76; I filed duplicate PK-80 before finding it). Cost a bisect against origin/main; a known-flakes list the autopilot reads would have saved it.
 2026-12-07 | 10-commit-pr-merge PK-62 | PK-62 autopilot: first full 'pnpm test' run had 2 unit-test failures that did not reproduce in 3 reruns (likely timing under load while e2e/dev server ran); names not captured.
