@@ -138,6 +138,18 @@
   .neighbours > span {
     display: none;
   }
+
+  /* PK-67: "Replay build" made the first row too wide for 375 px beside the status chip; it
+     wraps (right-aligned) instead of pushing Plan|3D off the stage. */
+  .controls {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .controlRow {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
 }
 
 .segmented {

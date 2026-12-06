@@ -1,0 +1,42 @@
+{
+  "ticket": "PK-67",
+  "title": "Cinematic build and Replay build",
+  "branch": "feat/pk-67-cinematic-build",
+  "stage": "merged",
+  "status": "done",
+  "port": 5173,
+  "depends_on": [
+    "PK-62"
+  ],
+  "touches": [
+    "src/map/**",
+    "src/ui/**",
+    "src/state/**"
+  ],
+  "ui": true,
+  "attempts": 2,
+  "started": "2026-12-07T02:04:27",
+  "history": [
+    {
+      "at": "2026-12-07T02:04:27",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T02:12:03",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T02:31:15",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T02:39:20",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T02:41:46",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T02:41:46"
+}

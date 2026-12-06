@@ -105,6 +105,8 @@ interface Props {
   links?: ReactNode;
   /** The "Street level" button (PK-66), after recentre on the first row. */
   streetLevel?: ReactNode;
+  /** "Replay build" (PK-67): plays the cinematic build again. */
+  onReplay?: () => void;
 }
 
 export function StageOverlays({
@@ -122,6 +124,7 @@ export function StageOverlays({
   baseToggle,
   links,
   streetLevel,
+  onReplay,
 }: Props) {
   const list = useMemo(
     () => anchors(evaluation, roadName, roadWidthM, design),
@@ -259,6 +262,39 @@ export function StageOverlays({
                 </svg>
               </button>
             </Tooltip>
+            {onReplay && (
+              <Tooltip text="Replay build">
+                <button
+                  type="button"
+                  className={styles["iconButton"]}
+                  aria-label="Replay build"
+                  onClick={onReplay}
+                >
+                  <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                    {/* Three floors stacked, the top one landing. */}
+                    <rect
+                      x="4"
+                      y="13"
+                      width="12"
+                      height="4"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    />
+                    <rect
+                      x="4"
+                      y="8"
+                      width="12"
+                      height="4"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    />
+                    <rect x="5" y="2" width="10" height="3.5" fill="var(--limit)" />
+                  </svg>
+                </button>
+              </Tooltip>
+            )}
             {streetLevel}
           </div>
           {mode === "3d" && (

@@ -32,16 +32,16 @@ import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { Design, Envelope, LngLat, Vec2 } from "../domain/index.ts";
+import { createBuildClock, DROP_M, type BuildFrame, type BuildState } from "./cinematic.ts";
 import { ghostGeometry, plotFill } from "./ghost.ts";
 import { floorMeshes } from "./massing.ts";
 
 const LIMIT = 0xc0182a; // --limit
 const INK = 0x14181b; // --ink
-const CARVE_MS = 900; // DESIGN §9: the carve, ≤ 900 ms
 // PK-54 signature "String line": before the carve, the red plot outline runs peg to peg like a
-// surveyor's string, then snaps taut (one small overshoot). DESIGN §2 / §9.
-const STRING_MS = 440;
-const STRING_DRAW = 0.6; // share of STRING_MS spent running the string; the rest is the snap
+// surveyor's string, then snaps taut (one small overshoot). DESIGN §2 / §9. The build's timing
+// (string → carve → floors → totals) lives in cinematic.ts (PK-67).
+const STRING_DRAW = 0.6; // share of the string time spent running the string; the rest is the snap
 // DESIGN §10 line widths, CSS px.
 const PLOT_PX = 2;
 const ROAD_PX = 4;
@@ -55,7 +55,7 @@ export interface EnvelopeScene {
   /** The selected design, drawn as massings coloured by use inside the envelope (T048). */
   design: Design | null;
   showRemoved: boolean;
-  /** A new key plays the carve once (preset loaded, plot confirmed); same key updates instantly. */
+  /** A new key plays the build once (preset loaded, plot confirmed); same key updates instantly. */
   carveKey: string;
 }
 
@@ -69,6 +69,12 @@ export interface ThreeLayer {
   clear(): void;
   /** Called after every frame the layer draws, with a projector for overlay labels. */
   onFrame(listener: (project: Projector) => void): () => void;
+  /** Plays the current scene's build again ("Replay build", PK-67). */
+  replay(): void;
+  /** Ends a playing build at once (any input, AC3). Returns whether one was playing. */
+  skip(): boolean;
+  /** The build's progress while it plays, then "ready" once it has landed. */
+  onBuild(listener: (state: BuildState) => void): () => void;
 }
 
 const easeCut = (t: number) => 1 - Math.pow(1 - t, 3); // close to --ease-cut's soft stop
@@ -153,21 +159,21 @@ export function createThreeLayer(): ThreeLayer {
   let current: EnvelopeScene | null = null;
   let envelopeMesh: Mesh | null = null;
   let massing: Group | null = null;
+  /** The massing's floor meshes, grouped by level, bottom first (the build stacks them). */
+  let floors: Mesh[][] = [];
   let finalZ: Float32Array | null = null;
-  /** Set on the first frame drawn after a rebuild, so the carve is seen from its start. */
-  let carveStart: number | null = null;
-  let stringStart: number | null = null;
-  let stringing = false;
   let plotLine: LineSegments2 | null = null;
   let plotCentre: [number, number] = [0, 0];
   let plotSegments = 0;
   let carveTop = 0;
-  let carving = false;
   const lastMvp = new Matrix4();
   const listeners = new Set<(project: Projector) => void>();
+  const buildListeners = new Set<(state: BuildState) => void>();
   const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /** The build playing (PK-67): string line → carve → floors → totals, on one clock. */
+  const clock = createBuildClock(() => performance.now(), reducedMotion);
 
-  function rebuild(next: EnvelopeScene, playCarve: boolean): void {
+  function rebuild(next: EnvelopeScene): void {
     disposeTree(root);
     root.clear();
     const { envelope, plot } = next;
@@ -236,9 +242,13 @@ export function createThreeLayer(): ThreeLayer {
 
     // The design: one prism per floor in its use colour, a faint darker line at each floor edge.
     massing = null;
+    floors = [];
     if (next.design) {
       massing = new Group();
+      const byLevel = new Map<number, Mesh[]>();
       for (const mesh of floorMeshes(next.design)) {
+        const level = mesh.userData["level"] as number;
+        byLevel.set(level, [...(byLevel.get(level) ?? []), mesh]);
         const edges = new EdgesGeometry(mesh.geometry, 30);
         mesh.add(
           new LineSegments(
@@ -248,16 +258,40 @@ export function createThreeLayer(): ThreeLayer {
         );
         massing.add(mesh);
       }
+      floors = [...byLevel.keys()].sort((x, y) => x - y).map((l) => byLevel.get(l) ?? []);
       root.add(massing);
     }
 
-    carving = playCarve && envelopeMesh !== null && !reducedMotion();
     carveTop = ghostH;
-    carveStart = null;
-    stringing = carving;
-    stringStart = null;
-    setString(stringing ? 0 : 1);
-    setCarve(carving ? 0 : 1);
+    // A what-if tweak mid-build keeps the build going on the new geometry.
+    applyFrame(clock.frame(floors.length));
+  }
+
+  function applyFrame(f: BuildFrame): void {
+    setString(f.string);
+    setCarve(f.carve);
+    setFloors(f.floors);
+  }
+
+  /** Start the build from the beginning; with reduced motion it lands at once (AC3). */
+  function play(key: string): void {
+    clock.play(key);
+    applyFrame(clock.frame(floors.length));
+  }
+
+  /** Each floor appears when its turn comes and falls DROP_M onto the one below (ease-out). */
+  function setFloors(progress: readonly number[]): void {
+    floors.forEach((meshes, i) => {
+      const p = progress[i] ?? 1;
+      for (const mesh of meshes) {
+        mesh.visible = p > 0;
+        mesh.position.z = DROP_M * (1 - easeCut(p));
+      }
+    });
+  }
+
+  function report(state: BuildState): void {
+    for (const l of buildListeners) l(state);
   }
 
   /** The string line: t = 0 nothing strung; draw phase runs the string edge by edge, then the
@@ -281,8 +315,6 @@ export function createThreeLayer(): ThreeLayer {
 
   /** t = 0: everything at the top of the block of air; t = 1: the final envelope. */
   function setCarve(t: number): void {
-    // The design appears once the air has been carved away.
-    if (massing) massing.visible = t >= 1;
     if (!envelopeMesh || !finalZ) return;
     const attr = envelopeMesh.geometry.getAttribute("position") as BufferAttribute;
     const e = easeCut(t);
@@ -326,18 +358,12 @@ export function createThreeLayer(): ThreeLayer {
     },
     render(gl, args) {
       if (!renderer || !map) return;
-      if (stringing) {
-        stringStart ??= performance.now();
-        const t = Math.min(1, (performance.now() - stringStart) / STRING_MS);
-        setString(t);
-        if (t >= 1) stringing = false;
-        map.triggerRepaint();
-      } else if (carving) {
-        carveStart ??= performance.now();
-        const t = Math.min(1, (performance.now() - carveStart) / CARVE_MS);
-        setCarve(t);
-        if (t >= 1) carving = false;
-        else map.triggerRepaint(); // rAF: the browser pauses this while the tab is hidden
+      const { frame, state } = clock.tick(floors.length);
+      if (state) {
+        applyFrame(frame);
+        report(state);
+        // rAF: the browser pauses this while the tab is hidden.
+        if (state.phase === "playing") map.triggerRepaint();
       }
       // Follow canvas resizes: three keeps its own viewport, and wide lines need the real size.
       renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -360,11 +386,28 @@ export function createThreeLayer(): ThreeLayer {
   return {
     layer,
     update(next) {
-      const playCarve = current?.carveKey !== next.carveKey;
-      // Any input during the carve skips to the end (DESIGN §2).
+      const isNew = current?.carveKey !== next.carveKey;
       current = next;
-      rebuild(next, playCarve);
+      // A new place: a new build (a still-playing one for the old place is dropped, not ended).
+      if (isNew) clock.drop();
+      rebuild(next);
+      if (isNew) play(next.carveKey);
       map?.triggerRepaint();
+    },
+    replay() {
+      if (!current) return;
+      play(current.carveKey);
+      map?.triggerRepaint();
+    },
+    skip() {
+      if (!clock.skip()) return false;
+      applyFrame(clock.frame(floors.length));
+      map?.triggerRepaint();
+      return true;
+    },
+    onBuild(listener) {
+      buildListeners.add(listener);
+      return () => buildListeners.delete(listener);
     },
     clear() {
       disposeTree(root);
@@ -372,8 +415,10 @@ export function createThreeLayer(): ThreeLayer {
       current = null;
       envelopeMesh = null;
       massing = null;
+      floors = [];
       finalZ = null;
-      carving = false;
+      // Nothing is built for no plot: the stage resets the build's progress itself.
+      clock.drop();
       map?.triggerRepaint();
     },
     onFrame(listener) {
