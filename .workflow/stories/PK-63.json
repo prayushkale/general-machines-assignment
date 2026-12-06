@@ -2,7 +2,7 @@
   "ticket": "PK-63",
   "title": "Zone intro: tint, dimmed city, centred label",
   "branch": "feat/pk-63-zone-intro",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [
@@ -23,6 +23,10 @@
     {
       "at": "2026-12-07T00:15:58",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T00:20:31",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
