@@ -109,6 +109,12 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
             onMoveCorner: (i, c) => {
               store.getState().moveCorner(i, c);
             },
+            onDragStart: () => {
+              store.getState().beginCornerDrag();
+            },
+            onDragEnd: () => {
+              store.getState().endCornerDrag();
+            },
             onPickEdge: (edge) => {
               store.getState().setFrontageEdge(edge);
             },

@@ -61,6 +61,8 @@ export function PlotCard({
   const roadNote = useStore(store, (s) => s.roadNote);
   const evaluation = useStore(store, (s) => s.evaluation);
   const comparing = useStore(store, (s) => s.comparing);
+  const canUndo = useStore(store, (s) => s.canUndo);
+  const canRedo = useStore(store, (s) => s.canRedo);
   const recommendation = useStore(store, (s) => s.lastValid?.recommendation ?? null);
   const stale = evaluation?.status === "invalid";
   const lastPlot = useStore(store, (s) => s.lastValid?.plot ?? null);
@@ -167,14 +169,6 @@ export function PlotCard({
             >
               Confirm plot
             </button>
-            <button
-              type="button"
-              className={styles["secondaryButton"]}
-              disabled={draw.corners.length === 0}
-              onClick={st.undoCorner}
-            >
-              Undo corner
-            </button>
             <button type="button" className={styles["secondaryButton"]} onClick={st.cancelDrawing}>
               Cancel
             </button>
@@ -215,6 +209,33 @@ export function PlotCard({
               </button>
             )}
           </div>
+        </div>
+      )}
+
+      {/* PK-60: undo / redo of the plot shape (also ⌘Z / Ctrl+Z, ⇧⌘Z / Ctrl+Y). Settings are
+          not part of it. Shown once there is a shape to work on. */}
+      {(drawing || corners > 0 || canUndo || canRedo) && (
+        <div role="group" aria-label="Plot shape history" className={styles["actions"]}>
+          <button
+            type="button"
+            className={styles["secondaryButton"]}
+            disabled={!canUndo}
+            aria-keyshortcuts="Meta+Z Control+Z"
+            title="Undo (⌘Z / Ctrl+Z)"
+            onClick={st.undo}
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            className={styles["secondaryButton"]}
+            disabled={!canRedo}
+            aria-keyshortcuts="Meta+Shift+Z Control+Shift+Z Control+Y"
+            title="Redo (⇧⌘Z / Ctrl+Y)"
+            onClick={st.redo}
+          >
+            Redo
+          </button>
         </div>
       )}
 

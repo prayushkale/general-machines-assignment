@@ -20,6 +20,7 @@ import { Stage } from "./Stage.tsx";
 import { StartOver } from "./StartOver.tsx";
 import { useShown } from "./useShown.ts";
 import { usePlotAnswers } from "./usePlotAnswers.ts";
+import { useUndoKeys } from "./useUndoKeys.ts";
 import { useSite } from "./useSite.ts";
 import { BlurIn, SetSquareMark } from "./craft/primitives.tsx";
 
@@ -72,6 +73,7 @@ export function App({
   const checklistDesign = lastValid?.designs.find((d) => d.typology === openChecklist);
   const site = useSite(store, loadSite);
   usePlotAnswers(store, site, loadPlan);
+  useUndoKeys(store);
 
   useEffect(() => {
     let live = true;
