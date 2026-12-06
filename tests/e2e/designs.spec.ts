@@ -65,6 +65,10 @@ test.describe("three concept designs", () => {
   // massing and the Plan|3D control. DESIGN §6: stage, then the dock as a vertical list.
   test("375 px: the dock is a list below the 3D view, not over it", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
+    // A first visit: beforeEach already saved a session, which would restore the example (PK-58).
+    await page.addInitScript(() => {
+      localStorage.clear();
+    });
     await page.goto("/");
     await tryExample(page);
     await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-status", "ready");

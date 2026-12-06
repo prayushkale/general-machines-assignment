@@ -45,10 +45,12 @@ export function usePlotAnswers(
   const answered = useRef<readonly unknown[] | null>(null);
 
   // Runs when a plot is newly confirmed (the zone turns "reading"): the first load, or a retry
-  // after a failure. Not on every render, so a failure is not retried in a loop.
+  // after a failure. Not on every render, so a failure is not retried in a loop. A drawn plot
+  // restored from the session (PK-58) keeps its saved zone, but loads the map once so a later
+  // corner drag is re-read like any other.
   useEffect(() => {
-    if (!drawn || !reading) return;
     const current = planState.current;
+    if (!drawn || (!reading && current !== null)) return;
     if (current === "loading" || current?.status === "ok") return;
     planState.current = "loading";
     setPlan(null);

@@ -227,3 +227,59 @@ describe("usePlotAnswers", () => {
     );
   });
 });
+
+describe("a drawn plot restored from the session (PK-58)", () => {
+  function restored(stationByUser: boolean) {
+    const store = createAppStore(
+      (cb) => {
+        cb();
+      },
+      null,
+      {
+        presetId: null,
+        scenario: {
+          plot: SQUARE,
+          frontageEdge: 2,
+          roadWidthM: 24,
+          roadWidthSource: "user",
+          zoneOverride: null,
+          nearStation: false,
+          buildingType: "condo",
+          assumptions: {},
+          selectedDesign: "slab",
+          showRemoved: true,
+        },
+        zone: { status: "known", code: "พ.5" },
+        draw: { mode: "editing" },
+        roadName: "Soi 1",
+        roadNote: "Width set by you.",
+        view: "3d",
+        neighbours: "solid",
+        camera: null,
+        stationByUser,
+      },
+    );
+    const loadPlan = vi.fn(() => Promise.resolve(PLAN));
+    renderHook(() => {
+      usePlotAnswers(store, SITE_OK, loadPlan);
+    });
+    return { store, loadPlan };
+  }
+
+  it("keeps the user's road edge, width and station answer; a corner drag is re-read", async () => {
+    const { store, loadPlan } = restored(true);
+    await settle(300);
+    expect(loadPlan).toHaveBeenCalledTimes(1);
+    expect(suggestRoad).not.toHaveBeenCalled();
+    let s = store.getState().scenario;
+    expect([s.frontageEdge, s.roadWidthM, s.nearStation]).toEqual([2, 24, false]);
+    detectZone.mockClear();
+    act(() => {
+      store.getState().moveCorner(0, at(-25, -20));
+    });
+    await settle(300);
+    expect(detectZone).toHaveBeenCalledTimes(1);
+    s = store.getState().scenario;
+    expect([s.frontageEdge, s.roadWidthM, s.nearStation]).toEqual([2, 24, false]);
+  });
+});

@@ -3,15 +3,21 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { toLngLat, type LngLat, type Vec2 } from "../domain/index.ts";
-import type { StageMap } from "../map/maplibre.ts";
+import type { StageMap, StageMapOptions } from "../map/maplibre.ts";
 import { createAppStore, type AppStore } from "../state/store.ts";
 import { Stage } from "./Stage.tsx";
 
-const stageMap = vi.hoisted(() => ({ current: null as StageMap | null }));
+const stageMap = vi.hoisted(() => ({
+  current: null as StageMap | null,
+  opts: null as StageMapOptions | null,
+}));
 /** The stand-in map's spies, kept apart so tests never pull methods off the map object. */
 const spies = { setDraw: vi.fn(), setView: vi.fn() };
 vi.mock("../map/maplibre.ts", () => ({
-  createStageMap: () => stageMap.current,
+  createStageMap: (opts: StageMapOptions) => {
+    stageMap.opts = opts;
+    return stageMap.current;
+  },
 }));
 
 function fakeStageMap(): StageMap {
@@ -28,6 +34,7 @@ function fakeStageMap(): StageMap {
     clear: vi.fn(),
     setDraw: spies.setDraw,
     goTo: vi.fn(),
+    camera: () => ({ center: [100.54, 13.745], zoom: 16, bearing: 0, pitch: 0 }),
   };
 }
 
@@ -130,4 +137,47 @@ it("the example clicked while the map is still loading shows 3D once it is ready
   const view = await screen.findByRole("button", { name: "3D" });
   expect(view.getAttribute("aria-pressed")).toBe("true");
   expect(document.querySelector("[data-status]")?.getAttribute("data-view")).toBe("3d");
+});
+
+it("a restored session opens the map on its saved view and camera (PK-58)", async () => {
+  const camera = { center: [100.541, 13.746] as LngLat, zoom: 18.5, bearing: 30, pitch: 60 };
+  const store = createAppStore((cb) => {
+    cb();
+  }, "ratchadamri");
+  act(() => {
+    store.getState().setView("plan");
+    store.getState().setCamera(camera);
+  });
+  render(<Stage store={store} site={{ status: "loading" }} />);
+  await screen.findByRole("button", { name: "Recentre on the plot" });
+  expect(stageMap.opts?.initialView).toBe("plan");
+  expect(stageMap.opts?.initialCamera).toEqual(camera);
+  expect(document.querySelector("[data-status]")?.getAttribute("data-view")).toBe("plan");
+});
+
+it("the settled camera and the Plan|3D toggle are kept in the store, to be saved (PK-58)", async () => {
+  let report: ((idle: boolean) => void) | null = null;
+  const map = fakeStageMap();
+  map.onCameraIdle = (listener) => {
+    report = listener;
+    return () => undefined;
+  };
+  map.camera = () => ({ center: [100.55, 13.75], zoom: 17, bearing: 12, pitch: 45 });
+  stageMap.current = map;
+  const { store } = await mount();
+  act(() => {
+    report?.(true);
+  });
+  expect(store.getState().camera).toEqual({
+    center: [100.55, 13.75],
+    zoom: 17,
+    bearing: 12,
+    pitch: 45,
+  });
+  spies.setView.mockClear();
+  act(() => {
+    screen.getByRole("button", { name: "Plan" }).click();
+  });
+  expect(store.getState().view).toBe("plan");
+  expect(spies.setView).toHaveBeenCalledWith("plan");
 });
