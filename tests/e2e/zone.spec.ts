@@ -86,9 +86,14 @@ test.describe("PK-61 zone framing and limits", () => {
     const { x, y, box } = await canvasPoint(page);
     // Zoom in (about 2 levels) first, so there is room to pan at all.
     await page.mouse.move(x, y);
-    const start = await camera(page);
-    for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -600);
-    await expect.poll(async () => (await camera(page)).zoom).toBeGreaterThan(start.zoom + 1);
+    // The centre clamp (not maxBounds) stops the pan from about minZoom + 1.8 up: go past it.
+    for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -600);
+    await expect
+      .poll(async () => {
+        const c = await camera(page);
+        return c.zoom - c.minZoom;
+      })
+      .toBeGreaterThan(2.2);
     // Drag hard towards the south-east many times: unclamped, the view would leave the zone far
     // to the north-west.
     const [x0, y0] = [box.x + 40, box.y + 40];
@@ -123,6 +128,28 @@ test.describe("PK-61 zone framing and limits", () => {
     await page.mouse.up();
     await page.mouse.click(x, y);
     expect((await camera(page)).view).toEqual(view);
+  });
+
+  test("AC2: a window of another shape gets new limits, and the zone still fits", async ({
+    page,
+  }) => {
+    const before = await camera(page);
+    await page.setViewportSize({ width: 700, height: 1000 });
+    await expect.poll(async () => (await camera(page)).minZoom).not.toBeCloseTo(before.minZoom, 2);
+    const { x, y } = await canvasPoint(page);
+    await page.mouse.move(x, y);
+    for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 600);
+    await expect
+      .poll(async () => {
+        const c = await camera(page);
+        return c.zoom - c.minZoom;
+      })
+      .toBeLessThan(0.01);
+    const { view } = await camera(page);
+    expect(view.w).toBeLessThanOrEqual(ZONE.w);
+    expect(view.e).toBeGreaterThanOrEqual(ZONE.e);
+    expect(view.s).toBeLessThanOrEqual(ZONE.s);
+    expect(view.n).toBeGreaterThanOrEqual(ZONE.n);
   });
 
   test("AC4: the camera tilts up to 85°, not further", async ({ page }) => {

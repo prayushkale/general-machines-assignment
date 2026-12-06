@@ -34,7 +34,8 @@ const drawn = new WeakMap<MapLibreMap, SiteData>();
 export function syncSiteLayers(
   map: MapLibreMap,
   site: SiteLayerData | null,
-  opts: { beforeId: string | undefined; fadeMs: number },
+  /** `labelBeforeId`: where road names go, when not with the city (default `beforeId`). */
+  opts: { beforeId: string | undefined; labelBeforeId?: string | undefined; fadeMs: number },
 ): void {
   if (!site) {
     for (const id of [ROAD_NAMES, BUILDINGS, ROADS]) if (map.getLayer(id)) map.removeLayer(id);
@@ -104,7 +105,7 @@ export function syncSiteLayers(
           },
           paint: { "text-color": "#1f2a2e", "text-halo-color": "#ffffff", "text-halo-width": 1.5 },
         },
-        opts.beforeId,
+        opts.labelBeforeId ?? opts.beforeId,
       );
     }
   }

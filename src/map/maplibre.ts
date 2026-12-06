@@ -119,8 +119,13 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   // envelope (it runs inside MapLibre's "style.load" handler below).
   const drawSite = () => {
     try {
-      // Under the zone outline: zone lines mostly run along roads, which would hide them.
-      syncSiteLayers(map, site, { beforeId: ZONE_OUTLINE_LAYER, fadeMs: cameraMs(200) });
+      // Under the zone outline: zone lines mostly run along roads, which would hide them. The
+      // road names stay above it, so the dashed line never runs through them.
+      syncSiteLayers(map, site, {
+        beforeId: ZONE_OUTLINE_LAYER,
+        labelBeforeId: three.layer.id,
+        fadeMs: cameraMs(200),
+      });
     } catch (error) {
       console.error(error);
     }
