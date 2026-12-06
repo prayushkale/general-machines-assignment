@@ -1,0 +1,26 @@
+{
+  "ticket": "PK-73",
+  "title": "impeccable check of the new UI",
+  "branch": "feat/pk-73-impeccable-new-ui",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5173,
+  "depends_on": [
+    "PK-69",
+    "PK-71",
+    "PK-72"
+  ],
+  "touches": [
+    "src/ui/**",
+    "src/styles/**"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T04:06:57",
+  "history": [
+    {
+      "at": "2026-12-07T04:06:57",
+      "event": "start"
+    }
+  ]
+}
