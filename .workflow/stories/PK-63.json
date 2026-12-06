@@ -1,0 +1,41 @@
+{
+  "ticket": "PK-63",
+  "title": "Zone intro: tint, dimmed city, centred label",
+  "branch": "feat/pk-63-zone-intro",
+  "stage": "merged",
+  "status": "done",
+  "port": 5173,
+  "depends_on": [
+    "PK-61"
+  ],
+  "touches": [
+    "src/map/**",
+    "src/ui/**"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T00:10:12",
+  "history": [
+    {
+      "at": "2026-12-07T00:10:12",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T00:15:58",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T00:20:31",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T00:33:54",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T00:35:28",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T00:35:28"
+}

@@ -415,3 +415,72 @@
 .roadLabel {
   transition: opacity var(--dur-ui) var(--ease-out);
 }
+
+/* The zone intro's label (PK-63): centred on the stage while zoomed out; its opacity follows the
+   zoom (ZoneIntro.tsx). No z-index: it comes before the plot's callouts, the top bar and the
+   "No plot yet" card in the DOM, so all of them stay above it. */
+.zoneLabel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-1);
+  width: max-content;
+  max-width: min(36rem, calc(100% - 2 * var(--s-4)));
+  margin: 0;
+  padding: var(--s-3) var(--s-5);
+  border-radius: var(--r-2);
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  text-align: center;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+/* No confirmed plot (the "No plot yet" card, or corners being placed): the upper part. */
+.zoneLabel[data-at-top] {
+  top: 18%;
+}
+
+/* The short single-column stage (52svh below 1024 px, App.module.css): a compact label pinned
+   to the top edge, so it is neither clipped nor under the card. */
+@media (width < 1024px) {
+  .zoneLabel[data-at-top] {
+    top: var(--s-2);
+    gap: 0;
+    padding: var(--s-2) var(--s-3);
+    transform: translateX(-50%);
+  }
+
+  .zoneLabel[data-at-top] .zoneName {
+    font-size: var(--text-h1);
+  }
+
+  .zoneLabel[data-at-top] .zonePlace {
+    font-size: var(--text-caption);
+  }
+}
+
+.zoneName {
+  font-size: var(--text-result);
+  line-height: 1.1;
+  font-weight: var(--weight-semibold);
+}
+
+.zonePlace {
+  color: var(--ink-2);
+  font-size: var(--text-body);
+}
+
+/* The " · " between the two lines: read out, not shown. */
+.zoneSep {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -17,12 +17,22 @@ import {
   neighboursLook,
   readNeighboursLook,
   setNeighboursLook,
+  SITE_CITY_LAYERS,
   syncSiteLayers,
   type NeighboursMode,
   type SiteLayerData,
 } from "./siteLayers.ts";
 import { createThreeLayer, type EnvelopeScene, type Projector } from "./threeLayer.ts";
-import { clampToZone, syncZoneOutline, ZONE_BBOX, ZONE_OUTLINE_LAYER, zoneLimits } from "./zone.ts";
+import {
+  clampToZone,
+  syncZoneIntro,
+  syncZoneOutline,
+  ZONE_BBOX,
+  ZONE_INTRO_BOTTOM_LAYER,
+  ZONE_OUTLINE_LAYER,
+  zoneIntroPlacement,
+  zoneLimits,
+} from "./zone.ts";
 
 /** Camera moves on screen use a strong ease-in-out (PK-54 Emil pass; MapLibre defaults to CSS
  *  `ease`, which drifts at the end). Cubic in-out, close to --ease-in-out. */
@@ -72,6 +82,8 @@ export interface StageMap {
   recentre(): void;
   onFrame(listener: (project: Projector) => void): () => void;
   onRotate(listener: (bearing: number) => void): () => void;
+  /** Called with the zoom now and on every zoom change (PK-63). Returns an unsubscribe. */
+  onZoom(listener: (zoom: number) => void): () => void;
   /** true once the camera has stopped and the frame is drawn; false while it moves. */
   onCameraIdle(listener: (idle: boolean) => void): () => void;
   camera(): CameraView;
@@ -136,6 +148,20 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       look = "error";
     }
     opts.container.dataset["neighboursLook"] = look;
+    // The zone intro's place in the layer stack (PK-63), for the same tests.
+    let intro: string;
+    try {
+      intro = styleReady
+        ? zoneIntroPlacement(
+            map.getStyle().layers.map((l) => l.id),
+            SITE_CITY_LAYERS,
+          )
+        : "none";
+    } catch (error) {
+      console.error(error);
+      intro = "error";
+    }
+    opts.container.dataset["zoneIntro"] = intro;
   };
   const applyLook = () => {
     try {
@@ -149,10 +175,11 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   // envelope (it runs inside MapLibre's "style.load" handler below).
   const drawSite = () => {
     try {
-      // Under the zone outline: zone lines mostly run along roads, which would hide them. The
-      // road names stay above it, so the dashed line never runs through them.
+      // Under the zone outline: zone lines mostly run along roads, which would hide them. And
+      // under the zone intro (PK-63), whose dim and tint must cover the city. The road names stay
+      // above both, so the dashed line never runs through them and they stay readable.
       syncSiteLayers(map, site, {
-        beforeId: ZONE_OUTLINE_LAYER,
+        beforeId: ZONE_INTRO_BOTTOM_LAYER,
         labelBeforeId: three.layer.id,
         fadeMs: cameraMs(200),
         look: neighboursLook(mode, neighbours),
@@ -257,6 +284,8 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     if (!map.getLayer(three.layer.id)) map.addLayer(three.layer);
     // Above the basemap and the city, under the plot outline and the envelope (PK-61).
     syncZoneOutline(map, three.layer.id);
+    // The zone intro's tint and dimmed city, under the outline (PK-63).
+    syncZoneIntro(map, ZONE_OUTLINE_LAYER);
     // The outline and its pick lines sit under the 3D layer, so the envelope stays on top.
     draw.restyle(three.layer.id);
     styleReady = true;
@@ -337,6 +366,14 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       };
       map.on("rotate", handler);
       return () => map.off("rotate", handler);
+    },
+    onZoom(listener) {
+      const handler = () => {
+        listener(map.getZoom());
+      };
+      handler();
+      map.on("zoom", handler);
+      return () => map.off("zoom", handler);
     },
     onCameraIdle(listener) {
       const moving = () => {
