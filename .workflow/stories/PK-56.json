@@ -1,0 +1,23 @@
+{
+  "ticket": "PK-56",
+  "title": "Bug: hotel on a 12 m road gives 42 rooms",
+  "branch": "feat/pk-56-hotel-12m-rooms",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5173,
+  "depends_on": [
+    "PK-55"
+  ],
+  "touches": [
+    "src/domain/**"
+  ],
+  "ui": false,
+  "attempts": 0,
+  "started": "2026-12-06T21:30:26",
+  "history": [
+    {
+      "at": "2026-12-06T21:30:26",
+      "event": "start"
+    }
+  ]
+}
