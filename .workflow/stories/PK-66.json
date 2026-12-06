@@ -2,7 +2,7 @@
   "ticket": "PK-66",
   "title": "Street-level walk mode",
   "branch": "feat/pk-66-street-level-walk",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [
@@ -23,6 +23,10 @@
     {
       "at": "2026-12-07T01:49:41",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T01:56:13",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
