@@ -48,7 +48,7 @@ function offset(rings: readonly (readonly Vec2[])[], delta: number): Rings {
 }
 
 /** A result may fall short of the target by at most this (m²). */
-const SHORT_BY_M2 = 0.25;
+export const SHORT_BY_M2 = 0.25;
 /** Steps aim this far under the target, so they land inside [target − SHORT_BY_M2, target]. */
 const AIM_UNDER_M2 = 0.1;
 const MAX_STEPS = 40;
