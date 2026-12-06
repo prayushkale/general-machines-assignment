@@ -1,0 +1,24 @@
+{
+  "ticket": "PK-69",
+  "title": "Game feel: missions tracker and juice",
+  "branch": "feat/pk-69-game-feel",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5173,
+  "depends_on": [
+    "PK-68"
+  ],
+  "touches": [
+    "src/ui/**",
+    "src/audio/**"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T03:15:42",
+  "history": [
+    {
+      "at": "2026-12-07T03:15:42",
+      "event": "start"
+    }
+  ]
+}
