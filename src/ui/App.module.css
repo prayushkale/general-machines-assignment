@@ -33,6 +33,13 @@
   font-weight: var(--weight-regular);
 }
 
+.actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--s-2);
+}
+
 .rail {
   grid-area: rail;
   overflow-y: auto;

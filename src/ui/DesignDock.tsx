@@ -56,7 +56,7 @@ export function DesignDock({ evaluation, selected, onSelect, onOpenChecklist, on
   const totals = useSyncExternalStore(buildProgress.subscribe, () => buildProgress.get().totals);
   if (!evaluation) {
     return (
-      <section className={styles["dock"]} aria-label="Designs">
+      <section className={styles["dock"]} aria-label="Designs" data-dock>
         <p className={styles["empty"]}>{EMPTY}</p>
       </section>
     );
@@ -65,7 +65,7 @@ export function DesignDock({ evaluation, selected, onSelect, onOpenChecklist, on
   const allFail = designs.every((d) => !d.feasible);
 
   return (
-    <section className={styles["dock"]} aria-label="Designs" data-comparing={comparing}>
+    <section className={styles["dock"]} aria-label="Designs" data-dock data-comparing={comparing}>
       {allFail && (
         <p className={styles["headline"]} role="status">
           {ALL_FAIL}

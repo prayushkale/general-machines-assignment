@@ -201,7 +201,8 @@ export interface RoadWidthPrefill {
 /** Why there is no road to prefill from. */
 export type NoRoadReason = "none-near" | "no-site-data" | "failed";
 
-const NO_ROAD_NOTE: Record<NoRoadReason, string> = {
+/** The road notes for "no road found" (narration tells these apart from a found road). */
+export const NO_ROAD_NOTE: Readonly<Record<NoRoadReason, string>> = {
   "none-near": "No mapped road near the plot; pick the road edge and enter the width",
   "no-site-data": "Road data unavailable; pick the road edge and enter the width",
   failed: "Couldn't read the road here; pick the edge and enter the width",

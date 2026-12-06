@@ -1,0 +1,125 @@
+/* Narration (DESIGN.md §7 #23): captions bottom-centre of the stage, blur-in per phrase; the
+   mute toggle in the top bar beside "Start over". */
+/* A grid item in the app's stage area, over the stage section, just above the design dock. */
+.captions {
+  grid-area: stage;
+  align-self: end;
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  margin: 0 var(--s-4) calc(var(--dock-clearance, 0px) + var(--s-3));
+  /* Never in the way of the map or the dock under it. */
+  pointer-events: none;
+}
+
+.line {
+  max-width: min(62ch, 100%);
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-2);
+  background: rgb(20 24 27 / 0.86);
+  color: var(--on-ink);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+  box-shadow: var(--shadow-float);
+  animation: rise var(--dur-ui) var(--ease-out) both;
+}
+
+@media (width < 768px) {
+  .line {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+}
+
+/* Not spoken yet: readable but quiet. */
+.phrase {
+  opacity: 0.45;
+}
+
+.phrase[data-on="true"] {
+  opacity: 1;
+  animation: blur-in var(--dur-reveal) var(--ease-out) both;
+}
+
+.line[data-at-once="true"] .phrase {
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+@keyframes blur-in {
+  from {
+    opacity: 0.45;
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line,
+  .phrase[data-on="true"] {
+    animation: none;
+  }
+}
+
+.mute {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    border-color var(--dur-ui) var(--ease-out),
+    background-color var(--dur-ui) var(--ease-out);
+}
+
+.mute:hover {
+  border-color: var(--ink);
+}
+
+.mute:active {
+  transform: scale(0.97);
+}
+
+.mute:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.mute[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+@media (pointer: coarse) {
+  .mute {
+    min-height: 44px;
+  }
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+}
