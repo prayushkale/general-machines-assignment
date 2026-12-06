@@ -983,3 +983,28 @@
     opacity: 0;
   }
 }
+
+/* "Describe it in words" (PK-71): a field Claude just filled glows ochre, then settles. With
+   reduced motion it holds a still outline for the same time instead. */
+[data-flash="on"] {
+  border-radius: var(--r-1);
+  outline: 2px solid var(--settle);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-flash="on"] {
+    animation: describe-flash 1200ms var(--ease-out) forwards;
+  }
+}
+
+@keyframes describe-flash {
+  from {
+    background: var(--settle-tint);
+    outline-color: var(--settle);
+  }
+  to {
+    background: transparent;
+    outline-color: transparent;
+  }
+}

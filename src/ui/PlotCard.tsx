@@ -1,5 +1,6 @@
 // Rail: Plot card (DESIGN §7.2, §8 Plot card row). Place search, draw / edit corners,
 // area, zone (detected, with an override), road edge and width, station, building type.
+// With a Claude key, "Describe it in words" (PK-71) sits at the top and fills the settings.
 import { useEffect, useId, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { Place } from "../data/photon.ts";
@@ -24,6 +25,8 @@ import {
   type ZoneDetection,
 } from "../state/store.ts";
 import { HoldButton, rollIn } from "./craft/primitives.tsx";
+import type { Describe } from "./describeApi.ts";
+import { DescribeField, type FilledField } from "./DescribeField.tsx";
 import { fmtNumber } from "./format.ts";
 import { FindLotButton } from "./LotFinder.tsx";
 import type { LotFinder } from "./lotFinder.ts";
@@ -31,6 +34,8 @@ import { PlaceSearch } from "./PlaceSearch.tsx";
 import styles from "./Rail.module.css";
 
 const BUILDING_TYPES: readonly BuildingType[] = [...RECOMMENDABLE, "recommend"];
+/** How long a field filled from the description stays highlighted (matches the CSS). */
+const FLASH_MS = 1200;
 
 const ZONE_WHATIF = "This zone's rules aren't loaded; showing พ.5 rules as a what-if.";
 const OUTSIDE = "This plot is outside the Bangkok plan area; showing พ.5 rules as a what-if.";
@@ -52,11 +57,14 @@ export function PlotCard({
   store,
   search,
   finder,
+  describe,
 }: {
   store: AppStore;
   search: (query: string, signal: AbortSignal) => Promise<Place[]>;
   /** "Find an empty lot" (PK-64); absent in tests that do not need it. */
   finder?: LotFinder | undefined;
+  /** "Describe it in words" (PK-71); absent (field hidden) when the Worker has no Claude key. */
+  describe?: Describe | undefined;
 }) {
   const presetId = useStore(store, (s) => s.presetId);
   const scenario = useStore(store, (s) => s.scenario);
@@ -80,6 +88,18 @@ export function PlotCard({
   /** The width as typed, while the field has focus; null shows the stored width. */
   const [widthDraft, setWidthDraft] = useState<string | null>(null);
   const widthInput = useRef<HTMLInputElement>(null);
+  /** The fields "Describe it in words" just changed, highlighted for FLASH_MS. */
+  const [flashed, setFlashed] = useState<readonly FilledField[]>([]);
+  useEffect(() => {
+    if (flashed.length === 0) return;
+    const t = setTimeout(() => {
+      setFlashed([]);
+    }, FLASH_MS);
+    return () => {
+      clearTimeout(t);
+    };
+  }, [flashed]);
+  const flash = (f: FilledField) => (flashed.includes(f) ? "on" : undefined);
   const road = scenario.roadWidthM;
   const drawn = presetId === null;
   const corners = scenario.plot.length;
@@ -133,6 +153,8 @@ export function PlotCard({
   return (
     <section className={styles["card"]} aria-label="Plot">
       <h2 className={styles["cardTitle"]}>Plot</h2>
+
+      {describe && <DescribeField store={store} describe={describe} onFilled={setFlashed} />}
 
       <PlaceSearch
         search={search}
@@ -320,7 +342,7 @@ export function PlotCard({
             <p className={styles["notice"]}>{resolved.outside ? OUTSIDE : ZONE_WHATIF}</p>
           )}
 
-          <div className={styles["field"]}>
+          <div className={styles["field"]} data-flash={flash("roadWidthM")}>
             <span className={styles["fieldLabel"]} id={roadLabelId}>
               {roadName ? `Road: ${roadName}` : "Road"}
             </span>
@@ -434,7 +456,10 @@ export function PlotCard({
         </>
       )}
 
-      <fieldset className={`${styles["fieldset"] ?? ""} ${styles["sizePicker"] ?? ""}`}>
+      <fieldset
+        className={`${styles["fieldset"] ?? ""} ${styles["sizePicker"] ?? ""}`}
+        data-flash={flash("nearStation")}
+      >
         <legend className={styles["fieldLabel"]}>Rail station within 500 m</legend>
         {[true, false].map((near) => (
           <label key={String(near)} className={styles["radio"]}>
@@ -451,7 +476,10 @@ export function PlotCard({
         ))}
       </fieldset>
 
-      <fieldset className={`${styles["fieldset"] ?? ""} ${styles["sizePicker"] ?? ""}`}>
+      <fieldset
+        className={`${styles["fieldset"] ?? ""} ${styles["sizePicker"] ?? ""}`}
+        data-flash={flash("buildingType")}
+      >
         <legend className={styles["fieldLabel"]}>Building type</legend>
         {BUILDING_TYPES.map((t) => (
           <label key={t} className={styles["radio"]}>
