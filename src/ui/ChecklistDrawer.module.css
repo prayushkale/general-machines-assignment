@@ -1,0 +1,112 @@
+/* Checklist drawer (DESIGN §7.6): grouped verdict rows and the floor stack. */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-caption);
+}
+
+.table th,
+.table td {
+  padding: var(--s-2) var(--s-1);
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  border-top: 0;
+  color: var(--ink-2);
+  font-weight: var(--weight-semibold);
+}
+
+.rule {
+  display: grid;
+  gap: var(--s-1);
+  font-weight: normal;
+}
+
+.label {
+  font-weight: var(--weight-semibold);
+}
+
+.note {
+  color: var(--ink-2);
+}
+
+.readings {
+  margin: 0;
+  padding-left: var(--s-4);
+  color: var(--settle-text-on-tint);
+}
+
+.clauses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-2);
+}
+
+.num {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.verdict {
+  display: inline-block;
+  padding: 0 var(--s-1);
+  border-radius: var(--r-1);
+  white-space: nowrap;
+  font-weight: var(--weight-semibold);
+}
+
+.verdict[data-verdict="pass"] {
+  background: var(--pass-tint);
+  color: var(--pass);
+}
+
+.verdict[data-verdict="fail"] {
+  background: var(--limit-tint);
+  color: var(--limit-text-on-tint);
+}
+
+.verdict[data-verdict="to-settle"] {
+  background: var(--settle-tint);
+  color: var(--settle-text-on-tint);
+}
+
+.verdict[data-verdict="checked-later"] {
+  background: var(--later-tint);
+  color: var(--later);
+}
+
+.gap {
+  display: block;
+  margin-top: var(--s-1);
+  color: var(--limit-text-on-tint);
+}
+
+.gapTag {
+  justify-self: start;
+  padding: 0 var(--s-1);
+  border: 1px dashed var(--later);
+  border-radius: var(--r-1);
+  color: var(--later);
+}
+
+.failNote {
+  margin: var(--s-3) 0 0;
+  padding: var(--s-2) var(--s-3);
+  border-left: 3px solid var(--limit);
+  background: var(--limit-tint);
+  color: var(--limit-text-on-tint);
+}
+
+.total th,
+.total td {
+  border-top: 2px solid var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+/* DESIGN §8: the last valid result stays readable under the out-of-date stripe. */
+.stale {
+  opacity: 0.6;
+}

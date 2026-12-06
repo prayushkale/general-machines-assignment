@@ -9,6 +9,7 @@ import styles from "./DesignDock.module.css";
 import { fmtHeight } from "./format.ts";
 import { glyphPolygons } from "./glyph.ts";
 import { TYPOLOGY_NAMES } from "./typologyNames.ts";
+import { VerdictBar } from "./VerdictBar.tsx";
 
 const EMPTY = "Designs appear once the plot and road are set";
 const ALL_FAIL = "No design fits these rules. Each card says why.";
@@ -19,6 +20,7 @@ interface Props {
   evaluation: OkEvaluation | null;
   selected: TypologyId;
   onSelect: (typology: TypologyId) => void;
+  onOpenChecklist?: (typology: TypologyId, opener: HTMLButtonElement) => void;
 }
 
 const gfaText = (d: Design) =>
@@ -43,7 +45,7 @@ function Glyph({ design }: { design: Design }) {
   );
 }
 
-export function DesignDock({ evaluation, selected, onSelect }: Props) {
+export function DesignDock({ evaluation, selected, onSelect, onOpenChecklist }: Props) {
   const [comparing, setComparing] = useState(false);
   if (!evaluation) {
     return (
@@ -70,36 +72,50 @@ export function DesignDock({ evaluation, selected, onSelect }: Props) {
               ? `${letter} ${name}: ${gfaText(d)}, ${sizeText(d)}`
               : `${letter} ${name}: fails. ${d.failReason ?? ""}`;
             return (
-              <button
-                key={d.typology}
-                type="button"
-                className={styles["card"]}
-                aria-pressed={selected === d.typology}
-                aria-label={label}
-                data-typology={d.typology}
-                data-feasible={d.feasible}
-                onClick={() => {
-                  onSelect(d.typology);
-                }}
-              >
-                <Glyph design={d} />
-                <span className={styles["text"]}>
-                  <span className={styles["title"]}>
-                    <span className={styles["letter"]}>{letter}</span> <span>{name}</span>
+              <div key={d.typology} className={styles["slot"]}>
+                <button
+                  type="button"
+                  className={styles["card"]}
+                  aria-pressed={selected === d.typology}
+                  aria-label={label}
+                  data-typology={d.typology}
+                  data-feasible={d.feasible}
+                  onClick={() => {
+                    onSelect(d.typology);
+                  }}
+                >
+                  <Glyph design={d} />
+                  <span className={styles["text"]}>
+                    <span className={styles["title"]}>
+                      <span className={styles["letter"]}>{letter}</span> <span>{name}</span>
+                    </span>
+                    {d.feasible ? (
+                      <>
+                        <span className={styles["figure"]}>{gfaText(d)}</span>
+                        <span className={styles["figure"]}>{sizeText(d)}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className={styles["failTag"]}>✕ Fails</span>
+                        <span className={styles["reason"]}>{d.failReason}</span>
+                      </>
+                    )}
+                    <VerdictBar items={d.checklist} />
                   </span>
-                  {d.feasible ? (
-                    <>
-                      <span className={styles["figure"]}>{gfaText(d)}</span>
-                      <span className={styles["figure"]}>{sizeText(d)}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span className={styles["failTag"]}>✕ Fails</span>
-                      <span className={styles["reason"]}>{d.failReason}</span>
-                    </>
-                  )}
-                </span>
-              </button>
+                </button>
+                {onOpenChecklist && (
+                  <button
+                    type="button"
+                    className={styles["checklistButton"]}
+                    aria-label={`Checklist for ${letter} ${name}`}
+                    onClick={(e) => {
+                      onOpenChecklist(d.typology, e.currentTarget);
+                    }}
+                  >
+                    Checklist
+                  </button>
+                )}
+              </div>
             );
           })}
         </div>

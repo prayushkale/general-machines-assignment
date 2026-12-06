@@ -1,0 +1,422 @@
+// The checklist for a design (FR-034, FR-035; data-model.md ChecklistItem). One row per
+// applicable rule, each with exactly one verdict:
+// - pass / fail: a numeric comparison of the design against the limit (G10); a fail says the gap;
+// - to-settle: the law reads two ways; both readings are shown and the stricter one applied;
+// - checked-later: not measurable on a concept massing (fire, accessibility, energy code), plus
+//   the EIA, listed as a known gap because its trigger source is not archived (FR-035).
+// Every row cites at least one clause that resolves in SOURCES (G9).
+import type { Design, FloorUse } from "../design/types.ts";
+import { subtract, totalArea } from "../geometry/clip.ts";
+import { heightAt } from "../geometry/skyPlane.ts";
+import { CITES } from "../rules/data/citations.ts";
+import { RULES } from "../rules/data/pa5.ts";
+import {
+  FAR_BONUS_MAX,
+  HIGH_RISE_M,
+  MIN_FRONTAGE_M,
+  MIN_ROAD_M,
+  MIN_ROAD_OVER_CAP_M,
+  MR33_FAR,
+  ROAD_CAP_M2,
+} from "../rules/limits.ts";
+import type { Citation, RuleId, UseKind, ZoneRules } from "../rules/types.ts";
+
+export type Verdict = "pass" | "fail" | "to-settle" | "checked-later";
+
+export type ChecklistKey =
+  | "setback"
+  | "height-plane"
+  | "low-rise-height"
+  | "floor-area"
+  | "road"
+  | "frontage"
+  | "open-space"
+  | "permeable"
+  | "parking"
+  | "use-hotel"
+  | "use-retail"
+  | "use-office"
+  | "far-bonus"
+  | "fire"
+  | "accessibility"
+  | "energy"
+  | "eia";
+
+type Op = "≤" | "≥" | "<";
+
+export interface ChecklistItem {
+  key: ChecklistKey;
+  label: string;
+  verdict: Verdict;
+  /** Pass and fail rows only: `proposed op permitted` is the test, in `unit`. */
+  op?: Op;
+  permitted?: number;
+  proposed?: number;
+  unit?: string;
+  /** Fail rows: "needs road ≥ 18 m, have 12 m". */
+  gap?: string;
+  /** To-settle rows: the two readings of the law. */
+  readings?: readonly [string, string];
+  note?: string;
+  /** The rule's source is not archived, so the tool cannot check it at all (FR-035). */
+  knownGap?: true;
+  citations: readonly [Citation, ...Citation[]];
+}
+
+export interface ChecklistContext {
+  plotAreaM2: number;
+  roadWidthM: number;
+  frontageLengthM: number;
+  zone: ZoneRules;
+  nearStation: boolean;
+}
+
+const EPS = 1e-6;
+const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
+
+function holds(proposed: number, op: Op, permitted: number): boolean {
+  if (op === "≤") return proposed <= permitted + EPS;
+  if (op === "≥") return proposed >= permitted - EPS;
+  return proposed < permitted;
+}
+
+/** Citations of the given rules and extra clauses, repeats dropped; never empty. */
+function cites(...lists: readonly (readonly Citation[])[]): readonly [Citation, ...Citation[]] {
+  const all = lists.flat();
+  const unique = all.filter((c, i) => all.indexOf(c) === i);
+  const [first, ...rest] = unique;
+  if (!first) throw new Error("checklist: a row needs at least one citation");
+  return [first, ...rest];
+}
+const rule = (id: RuleId) => RULES[id].citations;
+
+interface Measured {
+  key: ChecklistKey;
+  label: string;
+  op: Op;
+  permitted: number;
+  proposed: number;
+  unit: string;
+  /** What the gap text names, e.g. "road" in "needs road ≥ 18 m". */
+  subject?: string;
+  note?: string;
+  citations: readonly [Citation, ...Citation[]];
+}
+
+function measured(m: Measured): ChecklistItem {
+  const { subject, ...row } = m;
+  const pass = holds(m.proposed, m.op, m.permitted);
+  const u = m.unit ? ` ${m.unit}` : "";
+  const what = subject ? `${subject} ` : "";
+  return {
+    ...row,
+    verdict: pass ? "pass" : "fail",
+    ...(pass
+      ? {}
+      : { gap: `needs ${what}${m.op} ${fmt(m.permitted)}${u}, have ${fmt(m.proposed)}${u}` }),
+  };
+}
+
+type Sized = Omit<Design, "checklist">;
+
+/** Floor area outside the setback line, summed over every floor, basements included. */
+function outsideSetbackM2(d: Sized): number {
+  return d.floors.reduce(
+    (s, f) => s + totalArea(subtract(f.footprint, d.envelope.insetPolygon)),
+    0,
+  );
+}
+
+/** The floor corner that comes closest to (or furthest through) the height plane. */
+function worstPlanePoint(d: Sized): { planeM: number; topM: number } {
+  let worst = { planeM: d.envelope.streetLineHeightM, topM: 0 };
+  let margin = Infinity;
+  for (const f of d.floors) {
+    if (f.level < 0) continue;
+    for (const ring of f.footprint) {
+      for (const v of ring) {
+        const planeM = heightAt(d.envelope.plane, v);
+        if (planeM - f.topM < margin) {
+          margin = planeM - f.topM;
+          worst = { planeM, topM: f.topM };
+        }
+      }
+    }
+  }
+  return worst;
+}
+
+const useArea = (d: Sized, use: FloorUse) =>
+  d.floors.filter((f) => f.use === use).reduce((s, f) => s + f.areaM2, 0);
+
+const USE_LABEL: Record<UseKind, string> = {
+  hotel: "Hotel rooms (zone use test)",
+  retail: "Retail floor area (zone use test)",
+  office: "Office floor area (zone use test)",
+};
+
+/** Plan ข้อ 22 use-in-zone road tests (FR-015) for the uses this design contains. */
+function useRows(d: Sized, ctx: ChecklistContext): ChecklistItem[] {
+  return ctx.zone.useTests.flatMap((t): ChecklistItem[] => {
+    if (!d.floors.some((f) => f.use === t.use)) return [];
+    const key: ChecklistKey = `use-${t.use}`;
+    const isRooms = t.threshold.rooms !== undefined;
+    const value = isRooms ? (d.rooms ?? 0) : useArea(d, t.use);
+    const threshold = t.threshold.rooms ?? t.threshold.gfaM2 ?? 0;
+    const unit = isRooms ? "rooms" : "m²";
+    const base = { key, label: USE_LABEL[t.use], citations: cites([t.citation]) };
+    const roadOk = ctx.roadWidthM >= t.minRoadM - EPS;
+
+    if (value <= threshold + EPS) {
+      const note = roadOk
+        ? `At or under ${fmt(threshold)} ${unit}, so the road test does not apply.`
+        : `Capped at ${fmt(threshold)} ${unit} by ข้อ 22: the road is under ${fmt(t.minRoadM)} m${ctx.nearStation ? "" : " and no station is within 500 m"}.`;
+      return [measured({ ...base, op: "≤", permitted: threshold, proposed: value, unit, note })];
+    }
+    if (roadOk || !ctx.nearStation) {
+      return [
+        measured({
+          ...base,
+          op: "≥",
+          permitted: t.minRoadM,
+          proposed: ctx.roadWidthM,
+          unit: "m",
+          subject: "road",
+          note: `Over ${fmt(threshold)} ${unit} needs a road at least ${fmt(t.minRoadM)} m wide or a station within 500 m.`,
+        }),
+      ];
+    }
+    // Over the threshold on a narrow road: allowed only by the station, whose distance is not
+    // measured here (the user's tick box), so it cannot be a Pass (G10).
+    return [
+      {
+        ...base,
+        verdict: "checked-later",
+        note: `Over ${fmt(threshold)} ${unit} on a road under ${fmt(t.minRoadM)} m: allowed only because a station is within 500 m. Confirm the distance on the site plan.`,
+      },
+    ];
+  });
+}
+
+/** BMA ข้อ 84–85 clauses for the uses this design contains. */
+function parkingCites(d: Sized): readonly [Citation, ...Citation[]] {
+  const uses = new Set(d.floors.map((f) => f.use));
+  uses.delete("parking");
+  const list: Citation[] = [];
+  if (d.parking.governs === "large-building") list.push(CITES.bmaParkingLarge);
+  if (uses.has("hotel")) list.push(CITES.bmaParkingHotel);
+  if (uses.has("residential")) list.push(CITES.bmaParkingCondo);
+  if (uses.has("retail")) list.push(CITES.bmaParkingRetail);
+  if (uses.has("office")) list.push(CITES.bmaParkingOffice);
+  if (uses.size > 1) list.push(CITES.bmaParkingMixed);
+  return cites(list, [CITES.bmaParkingLarge]);
+}
+
+export function buildChecklist(d: Sized, ctx: ChecklistContext): ChecklistItem[] {
+  const { zone } = ctx;
+  const high = d.class === "high";
+  const items: ChecklistItem[] = [];
+
+  items.push(
+    measured({
+      key: "setback",
+      label: "Setback",
+      op: "≤",
+      permitted: 0,
+      proposed: Math.round(outsideSetbackM2(d)),
+      unit: "m²",
+      subject: "floor area outside the setback line",
+      note: high
+        ? "6 m from every boundary, above and below ground."
+        : "Low-rise setbacks from the road and neighbours, checked for every floor.",
+      citations: cites(rule(high ? "setback-high" : "setback-low")),
+    }),
+  );
+
+  const plane = worstPlanePoint(d);
+  items.push(
+    measured({
+      key: "height-plane",
+      label: "Height plane",
+      op: "≤",
+      permitted: plane.planeM,
+      proposed: plane.topM,
+      unit: "m",
+      subject: "height",
+      note: "Checked at every floor corner: no taller than twice the distance to the far side of the road.",
+      citations: cites(rule("height-plane")),
+    }),
+  );
+
+  if (!high) {
+    items.push(
+      measured({
+        key: "low-rise-height",
+        label: "Under 23 m (low-rise)",
+        op: "<",
+        permitted: HIGH_RISE_M,
+        proposed: d.heightM,
+        unit: "m",
+        subject: "height",
+        note: "A low-rise building stays under 23 m and under 10,000 m² of floor area.",
+        citations: cites(rule("building-class")),
+      }),
+    );
+  }
+
+  const farCap = Math.floor(zone.far * ctx.plotAreaM2 + EPS);
+  const capBy: RuleId = d.gfaCapM2 >= farCap ? "far" : high ? "mr33-road" : "building-class";
+  items.push(
+    measured({
+      key: "floor-area",
+      label: "Floor-area cap",
+      op: "≤",
+      permitted: d.gfaCapM2,
+      proposed: d.totalGfaM2,
+      unit: "m²",
+      note:
+        capBy === "far"
+          ? `FAR ${fmt(zone.far)}:1 × ${fmt(ctx.plotAreaM2)} m² of land; parking floors count.`
+          : capBy === "mr33-road"
+            ? `The road caps it below FAR ${fmt(zone.far)}:1 (${fmt(farCap)} m²); parking floors count.`
+            : `Low-rise: under ${fmt(10_000)} m², below FAR ${fmt(zone.far)}:1 (${fmt(farCap)} m²).`,
+      citations:
+        capBy === "far" ? cites(zone.farCitations, rule("far")) : cites(rule(capBy), rule("far")),
+    }),
+  );
+
+  if (high) {
+    const big = d.totalGfaM2 > ROAD_CAP_M2;
+    items.push(
+      measured({
+        key: "road",
+        label: "Road width (MR 33)",
+        op: "≥",
+        permitted: big ? MIN_ROAD_OVER_CAP_M : MIN_ROAD_M,
+        proposed: ctx.roadWidthM,
+        unit: "m",
+        subject: "road",
+        note: big
+          ? `Over ${fmt(ROAD_CAP_M2)} m² of floor area needs a road at least ${fmt(MIN_ROAD_OVER_CAP_M)} m wide.`
+          : `A high-rise or extra-large building needs a road at least ${fmt(MIN_ROAD_M)} m wide.`,
+        citations: cites(rule("mr33-road")),
+      }),
+      measured({
+        key: "frontage",
+        label: "Frontage (MR 33)",
+        op: "≥",
+        permitted: MIN_FRONTAGE_M,
+        proposed: ctx.frontageLengthM,
+        unit: "m",
+        subject: "frontage",
+        note: "At least 12 m of the plot must touch that road.",
+        citations: cites(rule("mr33-road")),
+      }),
+    );
+  }
+
+  const open = d.openSpace;
+  items.push(
+    measured({
+      key: "open-space",
+      label: "Open space",
+      op: "≥",
+      permitted: open.requiredM2,
+      proposed: open.m2,
+      unit: "m²",
+      subject: "open space",
+      note: "Plot land with no building above ground; the larger of OSR and the open-land share.",
+      citations: cites(zone.osrCitations, rule("osr"), rule("land-open")),
+    }),
+    measured({
+      key: "permeable",
+      label: "Permeable green",
+      op: "≥",
+      permitted: open.permeableRequiredM2,
+      proposed: open.permeableM2,
+      unit: "m²",
+      subject: "permeable ground",
+      note: "Natural ground with nothing over or under it, basements included.",
+      citations: cites(zone.permeableCitations, rule("permeable")),
+    }),
+  );
+
+  if (d.floors.length > 0) {
+    items.push(
+      measured({
+        key: "parking",
+        label: "Parking",
+        op: "≥",
+        permitted: d.parking.required,
+        proposed: d.parking.provided,
+        unit: "spaces",
+        note:
+          d.parking.governs === "large-building"
+            ? "The large-building minimum (1 space per 120 m²) governs."
+            : "Spaces per use, each use rounded up.",
+        citations: parkingCites(d),
+      }),
+    );
+  }
+
+  items.push(...useRows(d, ctx));
+
+  const bonusFar = zone.far * (1 + FAR_BONUS_MAX);
+  items.push(
+    {
+      key: "far-bonus",
+      label: "FAR bonus",
+      verdict: "to-settle",
+      readings: [
+        `Plan 2556 ข้อ 57: up to +${fmt(FAR_BONUS_MAX * 100)} % floor area (FAR ${fmt(bonusFar)}:1), with approval.`,
+        `MR 33 ข้อ 5: high-rise and extra-large buildings are capped at FAR ${fmt(MR33_FAR)}:1.`,
+      ],
+      note: "The stricter reading applies: no bonus is counted.",
+      citations: cites(rule("far-bonus")),
+    },
+    {
+      key: "fire",
+      label: "Fire safety",
+      verdict: "checked-later",
+      note: "Escape stairs, alarms, sprinklers and fire-fighting access are checked on the permit drawings.",
+      citations: cites([CITES.bcaS8Fire, CITES.bcaS39bis6]),
+    },
+    {
+      key: "accessibility",
+      label: "Accessibility",
+      verdict: "checked-later",
+      note: "Access for disabled and elderly people is certified by the architect and engineer on the permit drawings.",
+      citations: cites([CITES.bcaS39bis6]),
+    },
+    {
+      key: "energy",
+      label: "Energy code",
+      verdict: "checked-later",
+      note: "Lighting, ventilation and air-conditioning rules are checked on the permit drawings.",
+      citations: cites([CITES.bcaS8Systems, CITES.bcaS39bis6]),
+    },
+    {
+      key: "eia",
+      label: "Environmental impact assessment (EIA)",
+      verdict: "checked-later",
+      knownGap: true,
+      note: "Known gap: the EIA trigger thresholds are not archived, so this tool cannot say whether a report is required.",
+      citations: cites([CITES.bcaS39bis6, CITES.bcaS8Fire]),
+    },
+  );
+
+  return items;
+}
+
+const ORDER: Record<Verdict, number> = { fail: 0, "to-settle": 1, pass: 2, "checked-later": 3 };
+
+/** Drawer order (DESIGN §7.6): Fail → To settle → Pass → On drawings, stable within a group. */
+export function sortChecklist(items: readonly ChecklistItem[]): ChecklistItem[] {
+  return [...items].sort((a, b) => ORDER[a.verdict] - ORDER[b.verdict]);
+}
+
+export function verdictCounts(items: readonly ChecklistItem[]): Record<Verdict, number> {
+  const counts: Record<Verdict, number> = { pass: 0, fail: 0, "to-settle": 0, "checked-later": 0 };
+  for (const i of items) counts[i.verdict]++;
+  return counts;
+}

@@ -284,4 +284,30 @@ export const CITES = {
     english:
       "In zone Por.5 an office with more than 10,000 m² of business floor area is banned unless it fronts a public road with a right-of-way of at least 12 m, or lies within 500 m of a mass-transit station.",
   },
+  // Checked later, on drawings (FR-034, Story 4). The detailed fire, accessibility and energy
+  // codes are not archived; these Act clauses are what make them apply to the drawings.
+  bcaS8Fire: {
+    source: "bca-2522",
+    clause: "มาตรา 8 para 1(4)",
+    page: 4,
+    thai: "มาตรา 8 เพื่อประโยชน์แห่งความมั่นคงแข็งแรง ความปลอดภัย การป้องกันอัคคีภัย การสาธารณสุข การรักษาคุณภาพสิ่งแวดล้อม การผังเมือง การสถาปัตยกรรม และการอำนวยความสะดวกแก่การจราจร ตลอดจนการอื่นที่จำเป็นเพื่อปฏิบัติตามพระราชบัญญัตินี้ ให้รัฐมนตรีโดยคำแนะนำของคณะกรรมการควบคุมอาคารมีอำนาจออกกฎกระทรวงกำหนด (4) แบบและวิธีการเกี่ยวกับการติดตั้งระบบประปา ก๊าซ ไฟฟ้า เครื่องกล ความปลอดภัยเกี่ยวกับอัคคีภัยหรือภัยพิบัติอย่างอื่น และการป้องกันอันตรายเมื่อมีเหตุชุลมุนวุ่นวาย",
+    english:
+      "For strength, safety, fire prevention, public health, environmental quality, town planning, architecture and traffic, the Minister may issue Ministerial Regulations setting (4) the design and installation of water, gas, electrical and mechanical systems, safety against fire and other disasters, and protection in a disturbance.",
+  },
+  bcaS8Systems: {
+    source: "bca-2522",
+    clause: "มาตรา 8 para 1(6)",
+    page: 4,
+    thai: "(6) ระบบการจัดการเกี่ยวกับสภาพแวดล้อมของอาคาร เช่น ระบบการจัดแสงสว่าง การระบายอากาศ การปรับอากาศ การฟอกอากาศ การระบายน้ำ การบำบัดน้ำเสีย และการกำจัดขยะมูลฝอยและสิ่งปฏิกูล",
+    english:
+      "Ministerial Regulations may also set (6) the building's environmental systems, such as lighting, ventilation, air conditioning, air purification, drainage, wastewater treatment and refuse disposal.",
+  },
+  bcaS39bis6: {
+    source: "bca-2522",
+    clause: "มาตรา 39 ทวิ para 1(6)",
+    page: 12,
+    thai: "(6) หนังสือรับรองของบุคคลตาม (1) และ (2) ซึ่งรับรองว่าตนเป็นผู้รับผิดชอบงานออกแบบอาคาร หรือเป็นผู้รับผิดชอบงานออกแบบและคำนวณอาคาร แล้วแต่กรณี พร้อมทั้งรับรองว่าการออกแบบอาคาร และการออกแบบและคำนวณอาคารดังกล่าว ถูกต้องตามบทบัญญัติแห่งพระราชบัญญัตินี้ กฎกระทรวงและข้อบัญญัติท้องถิ่นที่ออกตามพระราชบัญญัตินี้ และกฎหมายอื่นที่เกี่ยวข้อง ทั้งนี้ สำหรับอาคารที่ต้องจัดให้มีสิ่งอำนวยความสะดวกสำหรับผู้พิการ ผู้ทุพพลภาพ คนชรา หรือผู้สูงอายุ ตามที่กฎหมายกำหนด ให้รับรองการเข้าถึงและใช้ประโยชน์ได้จากอาคารและสิ่งอำนวยความสะดวกนั้นด้วย",
+    english:
+      "When building by notification, the architect and engineer certify that the design complies with this Act, its Ministerial Regulations and local ordinances, and other relevant laws; where the law requires facilities for disabled, infirm or elderly people, they also certify that the building and those facilities can be reached and used.",
+  },
 } as const satisfies Record<string, Citation>;

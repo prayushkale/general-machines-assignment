@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { useStore } from "zustand";
-import type { LimitRow } from "../domain/index.ts";
+import type { LimitRow, TypologyId } from "../domain/index.ts";
 import type { AppStore } from "../state/store.ts";
 import styles from "./App.module.css";
 import { AssumptionsLine } from "./AssumptionsLine.tsx";
+import { ChecklistDrawer } from "./ChecklistDrawer.tsx";
 import { CutList } from "./CutList.tsx";
 import { DesignDock } from "./DesignDock.tsx";
 import { Disclaimer } from "./Disclaimer.tsx";
@@ -27,10 +28,13 @@ export function App({ store }: { store: AppStore }) {
   const selectedDesign = useStore(store, (s) => s.scenario.selectedDesign);
   const setSelectedDesign = useStore(store, (s) => s.setSelectedDesign);
   const [openRow, setOpenRow] = useState<LimitRow | null>(null);
+  const [openChecklist, setOpenChecklist] = useState<TypologyId | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
+  const checklistDesign = lastValid?.designs.find((d) => d.typology === openChecklist);
 
   function closeDrawer() {
     setOpenRow(null);
+    setOpenChecklist(null);
     opener.current?.focus();
   }
 
@@ -70,6 +74,10 @@ export function App({ store }: { store: AppStore }) {
             evaluation={lastValid}
             selected={selectedDesign}
             onSelect={setSelectedDesign}
+            onOpenChecklist={(typology, button) => {
+              opener.current = button;
+              setOpenChecklist(typology);
+            }}
           />
         </ErrorBoundary>
       </section>
@@ -77,6 +85,16 @@ export function App({ store }: { store: AppStore }) {
       {openRow && (
         <ErrorBoundary panel="Rule drawer">
           <RuleDrawer row={openRow} onClose={closeDrawer} />
+        </ErrorBoundary>
+      )}
+
+      {checklistDesign && (
+        <ErrorBoundary panel="Checklist drawer">
+          <ChecklistDrawer
+            design={checklistDesign}
+            stale={evaluation?.status === "invalid"}
+            onClose={closeDrawer}
+          />
         </ErrorBoundary>
       )}
 

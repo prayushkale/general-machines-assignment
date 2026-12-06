@@ -1,4 +1,5 @@
 // Design outputs (data-model.md §3 Floor, Design). Local metres, m², metres above ground.
+import type { ChecklistItem } from "../checklist/checklist.ts";
 import type { Envelope, EnvelopeClass } from "../geometry/envelope.ts";
 import type { TypologyId } from "../scenario/scenario.ts";
 import type { Vec2 } from "../types.ts";
@@ -60,4 +61,6 @@ export interface Design {
   feasible: boolean;
   /** Why the design does not work, when `feasible` is false (FR-036). */
   failReason?: string;
+  /** One verdict per applicable rule (FR-034). */
+  checklist: ChecklistItem[];
 }
