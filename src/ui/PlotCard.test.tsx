@@ -71,6 +71,14 @@ describe("drawing (AC1, AC5)", () => {
     expect(card().getByText("1 rai 0 ngan 0 wah")).toBeTruthy();
   });
 
+  it("shows the area as soon as the plot is confirmed, before any road width (Stage 8 defect D1)", () => {
+    const store = setup();
+    drawSquare(store);
+    expect(store.getState().scenario.roadWidthM).toBeNull();
+    expect(card().getByText("1,600 m²")).toBeTruthy();
+    expect(card().getByText("1 rai 0 ngan 0 wah")).toBeTruthy();
+  });
+
   it("the preset menu shows 'Drawn plot' for a drawn plot", () => {
     const store = setup();
     drawSquare(store);

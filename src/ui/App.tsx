@@ -43,6 +43,7 @@ export function App({
   search?: (query: string, signal: AbortSignal) => Promise<Place[]>;
 }) {
   const evaluation = useStore(store, (s) => s.evaluation);
+  const noPlot = useStore(store, (s) => s.scenario.plot.length === 0);
   const lastValid = useStore(store, (s) => s.lastValid);
   // The Cuts describes the class the selected design was sized against, like the stage.
   const { shown } = useShown(store);
@@ -80,6 +81,7 @@ export function App({
           <CutList
             evaluation={evaluation}
             lastValid={shown}
+            noPlot={noPlot}
             onOpenRule={(row, button) => {
               opener.current = button;
               setOpenRow(row);

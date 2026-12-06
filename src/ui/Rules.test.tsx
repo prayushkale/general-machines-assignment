@@ -108,6 +108,7 @@ describe("The Cuts (DESIGN §7.3)", () => {
       <CutList
         evaluation={null}
         lastValid={null}
+        noPlot={false}
         onOpenRule={() => undefined}
         showRemoved
         onToggleRemoved={() => undefined}
@@ -124,6 +125,7 @@ describe("The Cuts (DESIGN §7.3)", () => {
           issues: [{ code: "PLOT_ZERO_AREA", message: "The plot has no area; move a corner" }],
         }}
         lastValid={null}
+        noPlot={false}
         onOpenRule={() => undefined}
         showRemoved
         onToggleRemoved={() => undefined}
@@ -157,6 +159,7 @@ describe("The Cuts (DESIGN §7.3)", () => {
       <CutList
         evaluation={result}
         lastValid={result}
+        noPlot={false}
         onOpenRule={() => undefined}
         showRemoved
         onToggleRemoved={() => undefined}

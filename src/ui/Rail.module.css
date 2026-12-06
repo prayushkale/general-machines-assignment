@@ -137,11 +137,17 @@
   list-style: none;
 }
 
-.skeleton {
+.skeleton,
+.ghost {
   height: 4.5rem;
   border-radius: var(--r-1);
   background: var(--line);
   opacity: 0.5;
+}
+
+/* DESIGN §8 Cut List Empty: 5 ghost rows at 40 % opacity under the prompt. */
+.ghost {
+  opacity: 0.4;
 }
 
 .row {
@@ -342,8 +348,10 @@
 }
 
 /* DESIGN §8 Cut List Error "Out of date": 6 px diagonal ink-3 stripe band. */
+/* The Result line is sticky over the scrolling rail: fade its contents, not its background
+   (Stage 8 defect D2), or the rows scrolling under it show through. */
 .stale .cuts,
-.stale .result {
+.stale .result > * {
   opacity: 0.6;
 }
 
@@ -537,7 +545,7 @@
 
 .primaryButton:focus-visible,
 .secondaryButton:focus-visible,
-.place:focus-visible {
+.place[aria-selected="true"] {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
@@ -587,4 +595,17 @@
 
 .place:hover {
   background: var(--surface);
+}
+
+/* DESIGN §6: phones get a note that drawing needs a mouse; hidden from 768 px up. */
+.mobileNote {
+  display: none;
+}
+
+@media (width < 768px) {
+  .mobileNote {
+    display: block;
+    margin-bottom: var(--s-2);
+    color: var(--ink-2);
+  }
 }

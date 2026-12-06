@@ -89,6 +89,7 @@ describe("no buildable area (DESIGN §8, AC5)", () => {
       <CutList
         evaluation={r}
         lastValid={r}
+        noPlot={false}
         onOpenRule={vi.fn()}
         showRemoved
         onToggleRemoved={vi.fn()}

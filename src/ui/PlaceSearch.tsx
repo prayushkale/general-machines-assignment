@@ -20,6 +20,8 @@ export function PlaceSearch({
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [places, setPlaces] = useState<Place[]>([]);
+  /** Highlighted option for ↑/↓ (WAI-ARIA combobox pattern); focus stays on the input. */
+  const [active, setActive] = useState(-1);
   const listId = useId();
 
   useEffect(() => {
@@ -32,6 +34,7 @@ export function PlaceSearch({
         (found) => {
           if (ctl.signal.aborted) return;
           setPlaces(found);
+          setActive(-1);
           setStatus("done");
         },
         (error: unknown) => {
@@ -49,6 +52,11 @@ export function PlaceSearch({
   }, [query, search]);
 
   const open = status === "done" && places.length > 0;
+  const optionId = (i: number) => `${listId}-option-${String(i)}`;
+  const pick = (p: Place) => {
+    onPick(p);
+    setStatus("idle");
+  };
   return (
     <div className={styles["field"]}>
       <label className={styles["fieldLabel"]} htmlFor={`${listId}-input`}>
@@ -62,6 +70,7 @@ export function PlaceSearch({
         aria-expanded={open}
         aria-controls={listId}
         aria-autocomplete="list"
+        aria-activedescendant={open && active >= 0 ? optionId(active) : undefined}
         aria-busy={status === "searching"}
         autoComplete="off"
         placeholder="e.g. Silom"
@@ -71,6 +80,22 @@ export function PlaceSearch({
           if (e.target.value.trim().length < MIN_CHARS) {
             setStatus("idle");
             setPlaces([]);
+          }
+        }}
+        onKeyDown={(e) => {
+          if (!open) return;
+          const n = places.length;
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            const step = e.key === "ArrowDown" ? 1 : -1;
+            setActive((i) => (i < 0 && step < 0 ? n - 1 : (i + step + n) % n));
+          } else if (e.key === "Enter" && active >= 0) {
+            e.preventDefault();
+            const p = places[active];
+            if (p) pick(p);
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            setStatus("idle");
           }
         }}
       />
@@ -95,19 +120,12 @@ export function PlaceSearch({
         {places.map((p, i) => (
           <li
             key={`${p.label}-${String(i)}`}
+            id={optionId(i)}
             role="option"
-            aria-selected={false}
-            tabIndex={0}
+            aria-selected={i === active}
             className={styles["place"]}
             onClick={() => {
-              onPick(p);
-              setStatus("idle");
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                onPick(p);
-                setStatus("idle");
-              }
+              pick(p);
             }}
           >
             {p.label}

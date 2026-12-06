@@ -3,7 +3,13 @@
 import { useStore } from "zustand";
 import type { Place } from "../data/photon.ts";
 import { resolveZone } from "../data/siteQueries.ts";
-import { RULESETS, type BuildingType, type ZoneCode } from "../domain/index.ts";
+import {
+  RULESETS,
+  plotArea,
+  validatePlot,
+  type BuildingType,
+  type ZoneCode,
+} from "../domain/index.ts";
 import { PRESETS } from "../state/presets.ts";
 import type { AppStore, ZoneDetection } from "../state/store.ts";
 import { fmtNumber } from "./format.ts";
@@ -49,12 +55,18 @@ export function PlotCard({
   const roadName = useStore(store, (s) => s.roadName);
   const roadNote = useStore(store, (s) => s.roadNote);
   const evaluation = useStore(store, (s) => s.evaluation);
-  const plot = useStore(store, (s) => s.lastValid?.plot ?? null);
+  const lastPlot = useStore(store, (s) => s.lastValid?.plot ?? null);
   const zoneRules = useStore(store, (s) => s.lastValid?.zone ?? null);
   const st = store.getState();
   const road = scenario.roadWidthM;
   const drawn = presetId === null;
   const corners = scenario.plot.length;
+  // The area is the shape's alone, so it shows as soon as the shape is good, before the road
+  // width (Stage 8 defect D1); a broken shape keeps the last good area, marked out of date.
+  const area =
+    corners > 0 && validatePlot(scenario.plot).length === 0
+      ? plotArea(scenario.plot)
+      : lastPlot && { m2: lastPlot.areaM2, ...lastPlot.areaRaiNganWah };
   const drawing = draw.mode === "drawing";
   const resolved = resolveZone(
     zone.status === "known" ? { code: zone.code } : zone.status === "outside" ? null : { code: "" },
@@ -131,6 +143,8 @@ export function PlotCard({
         </div>
       ) : (
         <div className={styles["field"]}>
+          {/* DESIGN §6 < 768 px; hidden wider by CSS (Stage 8 defect D5). */}
+          <p className={styles["mobileNote"]}>Best on a laptop: drawing a plot needs a mouse</p>
           {draw.mode === "editing" && (
             <p className={styles["sub"]}>
               Drag the corner pegs to adjust; click an edge to make it the road edge.
@@ -164,12 +178,11 @@ export function PlotCard({
               <dt>Area</dt>
               <dd>
                 <span className={styles["value"]}>
-                  {plot ? `${fmtNumber(Math.round(plot.areaM2))} m²` : "–"}
+                  {area ? `${fmtNumber(Math.round(area.m2))} m²` : "–"}
                 </span>
-                {plot && (
+                {area && (
                   <span className={styles["sub"]}>
-                    {plot.areaRaiNganWah.rai} rai {plot.areaRaiNganWah.ngan} ngan{" "}
-                    {plot.areaRaiNganWah.wah} wah
+                    {area.rai} rai {area.ngan} ngan {area.wah} wah
                   </span>
                 )}
               </dd>

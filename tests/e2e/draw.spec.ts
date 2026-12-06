@@ -134,7 +134,23 @@ test.describe("draw your own plot", () => {
       "Plot edges cross; drag a corner to fix",
     );
     await expect(page.getByText("Out of date: fix the plot to update").first()).toBeVisible();
-    await expect(page.getByRole("status", { name: "Result" })).toBeVisible();
+    const result = page.getByRole("status", { name: "Result" });
+    await expect(result).toBeVisible();
+    // Stage 8 defect D2: the sticky Result line fades its text, never its background, so the
+    // rail scrolling under it does not show through.
+    const sticky = result.locator("xpath=..");
+    expect(await sticky.evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+    expect(await sticky.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  });
+
+  test("the 'Best on a laptop' note shows below 768 px only (DESIGN §6, Stage 8 defect D5)", async ({
+    page,
+  }) => {
+    const note = plotCard(page).getByText("Best on a laptop: drawing a plot needs a mouse");
+    await page.goto("/");
+    await expect(note).toBeHidden();
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(note).toBeVisible();
   });
 
   test("AC5: with 2 corners Confirm is disabled and says to add at least 3", async ({ page }) => {
