@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "project_name": "general-machines-assignment",
   "project_mode": "new",
   "environment": "auto",
@@ -14,8 +14,8 @@
   },
   "current_stage": "10-commit-pr-merge",
   "phase_mode": "code_locked_to_ticket",
-  "active_ticket": "PK-52",
-  "active_story_title": "Bug: MapLibre canvas larger than maxCanvasSize warning",
+  "active_ticket": "",
+  "active_story_title": "",
   "linear_project": "https://linear.app/pk-projects/project/general-machines-assignment-313105404957",
   "stage_tickets": {
     "01a-domain-research": "PK-29",
@@ -53,7 +53,12 @@
     "DESIGN.md",
     "AI_USAGE.md",
     "CLAUDE.md",
-    "task.txt"
+    "task.txt",
+    ".workflow/backlog.json",
+    ".workflow/stories/**",
+    ".workflow/friction.log",
+    ".workflow/preview.json"
   ],
-  "notes": "Assignment STARTED 2026-12-05T13:43:07Z; DEADLINE 2026-12-07T13:43:07Z (19:13 IST). Brief: docs/research/domain/sources/01-assignment-brief.md. Access key stored in scratchpad start_response.json + user saving it privately. Submission email: candidate-provided (see brief header). | STAGE 9 PK-43 (2026-12-06): review done; user approved ALL fixes (bundles A-D + nits N1-N9 + tests T1-T8). APPLIED 2026-12-06 (all 27 ticked; typecheck/lint/format/test 776/test:speed/e2e 40 green; Linear checkpoint posted). Next: user reviews git diff main, then /advance. Hotel 12 m 42-rooms issue (pre-existing on main) -> separate /bug later."
+  "notes": "Assignment STARTED 2026-12-05T13:43:07Z; DEADLINE 2026-12-07T13:43:07Z (19:13 IST). Brief: docs/research/domain/sources/01-assignment-brief.md. Access key stored in scratchpad start_response.json + user saving it privately. Submission email: candidate-provided (see brief header). | STAGE 9 PK-43 (2026-12-06): review done; user approved ALL fixes (bundles A-D + nits N1-N9 + tests T1-T8). APPLIED 2026-12-06 (all 27 ticked; typecheck/lint/format/test 776/test:speed/e2e 40 green; Linear checkpoint posted). Next: user reviews git diff main, then /advance. Hotel 12 m 42-rooms issue (pre-existing on main) -> separate /bug later.",
+  "repo_url": ""
 }
