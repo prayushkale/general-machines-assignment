@@ -2,8 +2,8 @@
   "ticket": "PK-65",
   "title": "Satellite toggle (Esri) and Google Maps / Street View links",
   "branch": "feat/pk-65-satellite-streetview-links",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [
     "PK-62"
@@ -34,6 +34,11 @@
     {
       "at": "2026-12-07T01:36:18",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T01:37:34",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T01:37:34"
 }
