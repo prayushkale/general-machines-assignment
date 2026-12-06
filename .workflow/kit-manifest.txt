@@ -40,6 +40,8 @@
 .workflow/scripts/ready.sh
 .workflow/scripts/story.sh
 .workflow/scripts/stream-view.py
+.workflow/scripts/tts-setup.sh
+.workflow/scripts/tts-speak.py
 .workflow/scripts/wf.py
 .workflow/stage-check.sh
 .workflow/stages/00-init.md
