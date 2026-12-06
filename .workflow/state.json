@@ -12,8 +12,8 @@
     "modal_gpu_tier": "",
     "notes": "Confirmed Stage 2: browser-only. MapLibre 6 + Three.js; all geometry procedural in browser; no Modal / Agent 37 / fal.ai / forma."
   },
-  "current_stage": "05-stories-and-linear",
-  "phase_mode": "docs_only",
+  "current_stage": "06-story-0-foundation",
+  "phase_mode": "code_locked_to_ticket",
   "active_ticket": "",
   "active_story_title": "",
   "linear_project": "https://linear.app/pk-projects/project/general-machines-assignment-313105404957",
@@ -32,7 +32,8 @@
     "01b-grill-and-spec",
     "02-tech-research",
     "03-architecture",
-    "04a-ui-ux-opendesign"
+    "04a-ui-ux-opendesign",
+    "05-stories-and-linear"
   ],
   "return_stage": "",
   "return_phase_mode": "",
