@@ -1,0 +1,24 @@
+{
+  "ticket": "PK-61",
+  "title": "Zone outline, zoom/pan limits, framed on load, tilt to 85",
+  "branch": "feat/pk-61-zone-outline-limits",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5173,
+  "depends_on": [
+    "PK-57"
+  ],
+  "touches": [
+    "src/map/**",
+    "tests/e2e/**"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-06T21:50:49",
+  "history": [
+    {
+      "at": "2026-12-06T21:50:49",
+      "event": "start"
+    }
+  ]
+}
