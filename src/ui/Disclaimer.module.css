@@ -1,0 +1,9 @@
+.footer {
+  grid-area: footer;
+  padding: var(--s-2) var(--s-4);
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-3);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}

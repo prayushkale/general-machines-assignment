@@ -1,0 +1,95 @@
+/* DESIGN.md §6: top bar 56 px, rail 380 px (340 px at 1024–1279), stage full bleed. */
+.app {
+  display: grid;
+  grid-template:
+    "top top" var(--topbar-h)
+    "rail stage" 1fr
+    "rail footer" auto
+    / var(--rail-w) 1fr;
+  height: 100%;
+}
+
+.topbar {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--s-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.wordmark {
+  font-weight: var(--weight-semibold);
+}
+
+.byline {
+  color: var(--ink-3);
+  font-weight: var(--weight-regular);
+}
+
+.rail {
+  grid-area: rail;
+  overflow-y: auto;
+  padding: var(--s-5) var(--s-4);
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.title {
+  font-size: var(--text-h1);
+  line-height: var(--lh-h1);
+  font-weight: var(--weight-semibold);
+}
+
+.caption {
+  margin-top: var(--s-2);
+  color: var(--ink-3);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.stage {
+  grid-area: stage;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: var(--s-5);
+  background: var(--bg-stage);
+}
+
+/* DESIGN.md §8 Stage "Empty": centred raised card. Controls over the stage sit on raised surfaces. */
+.emptyCard {
+  max-width: 28rem;
+  padding: var(--s-5);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+  text-align: center;
+}
+
+.cardTitle {
+  margin-bottom: var(--s-2);
+  font-size: var(--text-h2);
+  line-height: var(--lh-h2);
+  font-weight: var(--weight-semibold);
+}
+
+/* Below 1024 px: single column (DESIGN.md §6). The collapsible rail sheet arrives with the rail's content. */
+@media (width < 1024px) {
+  .app {
+    grid-template:
+      "top" var(--topbar-h)
+      "stage" 52svh
+      "rail" auto
+      "footer" auto
+      / 1fr;
+    height: auto;
+    min-height: 100%;
+  }
+
+  .rail {
+    border-right: 0;
+    border-top: 1px solid var(--line);
+  }
+}
