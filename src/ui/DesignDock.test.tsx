@@ -1,7 +1,8 @@
 // T047: the design dock and Compare table (DESIGN §7.5, §8 Design dock row; Story 3 AC1, AC6, AC7).
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_ASSUMPTIONS, RULESETS, evaluate, type Vec2 } from "../domain/index.ts";
+import { buildProgress } from "../state/build.ts";
 import { createAppStore, type OkEvaluation } from "../state/store.ts";
 import { CompareTable } from "./CompareTable.tsx";
 import { DesignDock } from "./DesignDock.tsx";
@@ -220,5 +221,31 @@ describe("DesignDock: a design note (PK-55)", () => {
     const card = screen.getByRole("button", { name: /^B / });
     expect(within(card).getByText(note)).toBeTruthy();
     expect(card.getAttribute("aria-label")).toContain(note);
+  });
+});
+
+describe("DesignDock: totals count up during the build (PK-67 AC2)", () => {
+  afterEach(() => {
+    act(() => {
+      buildProgress.set({ playing: false, totals: 1 });
+    });
+  });
+
+  it("shows 0 m² at the start of the count and the real figure at the end; the label never counts", () => {
+    const d = ratchadamri.designs.find((x) => x.feasible);
+    if (!d) throw new Error("expected a feasible design");
+    const full = `${Math.round(d.totalGfaM2).toLocaleString("en-US")} m² · FAR ${d.farUsed.toFixed(2)}`;
+    act(() => {
+      buildProgress.set({ playing: true, totals: 0 });
+    });
+    render(<DesignDock evaluation={ratchadamri} selected={d.typology} onSelect={vi.fn()} />);
+    const card = document.querySelector(`[data-typology="${d.typology}"]`) as HTMLElement;
+    expect(within(card).getByText("0 m² · FAR 0.00")).toBeTruthy();
+    // Screen readers hear the final figures, not the count.
+    expect(card.getAttribute("aria-label")).toContain(full);
+    act(() => {
+      buildProgress.set({ playing: false, totals: 1 });
+    });
+    expect(within(card).getByText(full)).toBeTruthy();
   });
 });

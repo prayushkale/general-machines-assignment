@@ -30,6 +30,8 @@ vi.mock("../map/maplibre.ts", () => ({
       showLot: () => undefined,
       onLotClick: () => () => undefined,
       recentre: () => undefined,
+      replayBuild: () => undefined,
+      onBuild: () => off,
       onFrame: () => off,
       onRotate: () => off,
       onZoom: () => off,

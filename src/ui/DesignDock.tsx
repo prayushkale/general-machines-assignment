@@ -1,8 +1,9 @@
 // Design dock (DESIGN §7.5, §8 Design dock row; T047): three cards, each with a glyph drawn from
 // the design's real floors and its figures. A failing design shows its reason and is never
 // hidden (FR-036). Selecting a card draws that design in 3D. Compare expands a full table.
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { Design, TypologyId } from "../domain/index.ts";
+import { buildProgress, countUp } from "../state/build.ts";
 import type { OkEvaluation } from "../state/store.ts";
 import { CompareTable } from "./CompareTable.tsx";
 import styles from "./DesignDock.module.css";
@@ -26,8 +27,9 @@ interface Props {
   onOpenAsk?: (opener: HTMLButtonElement) => void;
 }
 
-const gfaText = (d: Design) =>
-  `${Math.round(d.totalGfaM2).toLocaleString("en-US")} m² · FAR ${d.farUsed.toFixed(2)}`;
+/** Floor area and FAR; `t` < 1 while the build's totals count up (PK-67). */
+const gfaText = (d: Design, t = 1) =>
+  `${Math.round(countUp(d.totalGfaM2, t)).toLocaleString("en-US")} m² · FAR ${countUp(d.farUsed, t).toFixed(2)}`;
 const sizeText = (d: Design) => `${fmtFloors(d.floorsAbove)} · ${fmtHeight(d.heightM)}`;
 
 function Glyph({ design }: { design: Design }) {
@@ -50,6 +52,8 @@ function Glyph({ design }: { design: Design }) {
 
 export function DesignDock({ evaluation, selected, onSelect, onOpenChecklist, onOpenAsk }: Props) {
   const [comparing, setComparing] = useState(false);
+  // The totals count up as the cinematic build lands (PK-67); 1 whenever no build plays.
+  const totals = useSyncExternalStore(buildProgress.subscribe, () => buildProgress.get().totals);
   if (!evaluation) {
     return (
       <section className={styles["dock"]} aria-label="Designs">
@@ -96,7 +100,7 @@ export function DesignDock({ evaluation, selected, onSelect, onOpenChecklist, on
                     </span>
                     {d.feasible ? (
                       <>
-                        <span className={styles["figure"]}>{gfaText(d)}</span>
+                        <span className={styles["figure"]}>{gfaText(d, totals)}</span>
                         <span className={styles["figure"]}>{sizeText(d)}</span>
                         {d.note && <span className={styles["reason"]}>{d.note}</span>}
                       </>

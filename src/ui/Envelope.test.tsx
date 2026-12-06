@@ -130,6 +130,8 @@ function fakeStageMap(update = vi.fn()): StageMap {
     showLot: vi.fn(),
     onLotClick: () => () => undefined,
     recentre: vi.fn(),
+    replayBuild: vi.fn(),
+    onBuild: () => off,
     onFrame: () => off,
     onRotate: () => off,
     onZoom: () => off,

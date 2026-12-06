@@ -8,6 +8,7 @@ import { toLocal, validatePlot } from "../domain/index.ts";
 import type { StageMap } from "../map/maplibre.ts";
 import { esriKey, type BaseLayer } from "../map/satellite.ts";
 import { walkStart, type WalkControl } from "../map/walk.ts";
+import { buildProgress, emitBuildReady } from "../state/build.ts";
 import { parallelogramCorner } from "../state/parallelogram.ts";
 import { drawingIssues, type AppStore } from "../state/store.ts";
 import { Segmented } from "./craft/primitives.tsx";
@@ -30,6 +31,7 @@ const LOAD_FAILED = "The 3D view could not load. Results are still shown.";
 const PAUSED = "3D view paused; restoring…";
 /** The map chunk has not arrived in this time: treat it as failed (offer a reload). */
 const LOAD_TIMEOUT_MS = 15_000;
+const IDLE_BUILD = { playing: false, totals: 1 };
 
 /** Room around a lot shown on the map, clear of the empty-lots card (LotFinder.module.css):
  * top-left on wide screens (22rem + margins), along the bottom of the short stage below 768 px.
@@ -186,12 +188,40 @@ export function Stage({
     };
   }, [store, webgl2, satelliteKey]);
 
+  // The cinematic build (PK-67): its progress drives the dock's count-up; when it lands, the
+  // "build ready" event goes out (AC4). Subscribed before the first update below.
+  useEffect(() => {
+    if (!stageMap) return;
+    const off = stageMap.onBuild((state) => {
+      stageEl.current?.setAttribute("data-build", state.phase);
+      if (state.phase === "playing") {
+        buildProgress.set({ playing: true, totals: state.totals });
+      } else {
+        buildProgress.set(IDLE_BUILD);
+        emitBuildReady({ key: state.key });
+      }
+    });
+    return () => {
+      off();
+      buildProgress.set(IDLE_BUILD);
+    };
+  }, [stageMap]);
+
+  // The place last drawn: null before the first (a restored session keeps its view), "" after
+  // a clear (the next place is new). Mirrors the map's own framing rule.
+  const place = useRef<string | null>(null);
   useEffect(() => {
     if (!stageMap) return;
     if (!shown || !input || !origin) {
       stageMap.clear();
+      buildProgress.set(IDLE_BUILD);
+      stageEl.current?.removeAttribute("data-build");
+      place.current = "";
       return;
     }
+    // A new place (drawn, a lot, an example) builds in 3D (AC1); a what-if tweak keeps the view.
+    const newPlace = place.current !== null && place.current !== input.placeKey;
+    place.current = input.placeKey;
     stageMap.update(
       {
         origin,
@@ -204,7 +234,8 @@ export function Stage({
       },
       input.plot,
     );
-  }, [stageMap, shown, design, input, origin, showRemoved]);
+    if (newPlace && store.getState().view !== "3d") store.getState().setView("3d");
+  }, [store, stageMap, shown, design, input, origin, showRemoved]);
 
   // Corners being drawn or edited (Story 6). Drawing is done top-down.
   useEffect(() => {
@@ -413,6 +444,11 @@ export function Stage({
           }}
           chip={chip}
           baseToggle={baseToggle}
+          onReplay={() => {
+            // The map heads for 3D first, so the store's switch does not restart the camera.
+            stageMap.replayBuild();
+            store.getState().setView("3d");
+          }}
           streetLevel={
             origin && (
               <StreetLevelButton

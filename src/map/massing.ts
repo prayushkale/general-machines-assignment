@@ -34,6 +34,8 @@ export function floorMeshes(design: Design): Mesh[] {
           new MeshBasicMaterial({ color: USE_COLOURS[f.use], ...fade }),
         );
         mesh.userData["use"] = f.use;
+        // The cinematic build stacks floors one by one, by level (PK-67).
+        mesh.userData["level"] = f.level;
         return mesh;
       }),
     );

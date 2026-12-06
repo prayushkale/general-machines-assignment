@@ -6,6 +6,7 @@ import {
   LngLatBounds,
   Map as MapLibreMap,
   setWorkerUrl,
+  type JumpToOptions,
   type PaddingOptions,
   type StyleSpecification,
 } from "maplibre-gl";
@@ -14,6 +15,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import type { VacantLotCollection } from "../data/schemas.ts";
 import type { VacantLot } from "../data/vacantLots.ts";
 import type { LngLat } from "../domain/index.ts";
+import { BUILD_MS, orbitBearing, type BuildState } from "./cinematic.ts";
 import { createDrawControl, type DrawHandlers, type DrawView } from "./draw.ts";
 import { stagePixelRatio } from "./pixelRatio.ts";
 import {
@@ -52,6 +54,8 @@ import {
 /** Camera moves on screen use a strong ease-in-out (PK-54 Emil pass; MapLibre defaults to CSS
  *  `ease`, which drifts at the end). Cubic in-out, close to --ease-in-out. */
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+/** The build's camera (PK-67) settles slowly into place: cubic ease-out. */
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
 /** OpenFreeMap (no key; TECH_RESEARCH §3.5). */
 export const BASEMAP_URL = "https://tiles.openfreemap.org/styles/positron";
@@ -105,6 +109,10 @@ export interface StageMap {
   /** The street map or Esri's satellite imagery under the city (PK-65; needs `satelliteKey`). */
   setBaseLayer(layer: BaseLayer): void;
   recentre(): void;
+  /** "Replay build" (PK-67): the camera eases to 3D with a slow orbit while the build replays. */
+  replayBuild(): void;
+  /** The build's progress while it plays, then "ready" once it lands (AC4). */
+  onBuild(listener: (state: BuildState) => void): () => void;
   onFrame(listener: (project: Projector) => void): () => void;
   onRotate(listener: (bearing: number) => void): () => void;
   /** The OSM "possibly vacant" lots (PK-64), or null for none. */
@@ -194,6 +202,11 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   // also waits for tiles, so a city arriving mid-load would be dropped.)
   let styleReady = false;
   const three = createThreeLayer();
+  /** Where the playing build's camera is heading (PK-67), so a skip can land there. */
+  let buildCamera: JumpToOptions | null = null;
+  three.onBuild((state) => {
+    if (state.phase === "ready") buildCamera = null;
+  });
   // No plot yet (the empty first load): the whole พ.5 zone, top-down (PK-61).
   const startBounds = plot.length > 0 ? boundsOf(plot) : new LngLatBounds([...ZONE_BBOX]);
   const cameraMs = (ms: number) =>
@@ -523,6 +536,28 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     if (map.isMoving()) map.once("moveend", restoreWhenStill);
     else restoreLimits();
   };
+  /** The build's camera (PK-67 AC2): from wherever it is, ease to the plot framed in 3D while
+   *  orbiting 15°, as long as the build plays (a jump with reduced motion). */
+  const playBuildCamera = () => {
+    const bearing = orbitBearing(map.getBearing());
+    const { pitch } = CAMERA["3d"];
+    const fit = map.cameraForBounds(boundsOf(plot), { padding: 40, bearing, pitch });
+    if (!fit) return;
+    mode = "3d";
+    if (styleReady) applyLook();
+    buildCamera = { ...fit, bearing, pitch };
+    map.easeTo({ ...buildCamera, duration: cameraMs(BUILD_MS), easing: easeOut });
+  };
+  /** Any click, drag, wheel or key while the build plays lands it at once (AC3). */
+  const skipBuild = () => {
+    const playing = three.skip();
+    if (playing && buildCamera) map.jumpTo(buildCamera);
+    buildCamera = null;
+  };
+  window.addEventListener("pointerdown", skipBuild, true);
+  window.addEventListener("keydown", skipBuild, true);
+  window.addEventListener("wheel", skipBuild, { capture: true, passive: true });
+
   /**
    * Leave street level. With `look`, ease back to the view before it (with `look`'s pitch and
    * bearing). With null, another camera move follows at once.
@@ -593,10 +628,11 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     update(scene, plotLngLat) {
       plot = plotLngLat;
       three.update(scene);
-      // A new preset or plot is a new place: frame it. What-if inputs keep the camera (US3-6).
+      // A new preset or plot is a new place: its build frames it in 3D (PK-67). What-if inputs
+      // keep the camera (US3-6). The first place (a restored session) keeps its saved camera.
       if (carveKey !== null && carveKey !== scene.carveKey) {
         leaveWalk(null);
-        map.fitBounds(boundsOf(plot), { padding: 40, ...CAMERA[mode], duration: 0 });
+        playBuildCamera();
       }
       carveKey = scene.carveKey;
     },
@@ -655,6 +691,11 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     },
     setView(next) {
       mode = next;
+      // The store catching up with the build's own move to 3D: let the build's camera run.
+      if (buildCamera && next === "3d") {
+        if (styleReady) applyLook();
+        return;
+      }
       // Plan / 3D while walking: back to the view before street level, in the chosen view.
       if (walk) {
         leaveWalk(CAMERA[next]);
@@ -687,6 +728,14 @@ export function createStageMap(opts: StageMapOptions): StageMap {
         duration: cameraMs(400),
         easing: easeInOut,
       });
+    },
+    replayBuild() {
+      leaveWalk(null);
+      three.replay();
+      playBuildCamera();
+    },
+    onBuild(listener) {
+      return three.onBuild(listener);
     },
     onFrame(listener) {
       const off = three.onFrame(listener);
@@ -727,6 +776,9 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       return walk ? walk.prev : cameraNow();
     },
     destroy() {
+      window.removeEventListener("pointerdown", skipBuild, true);
+      window.removeEventListener("keydown", skipBuild, true);
+      window.removeEventListener("wheel", skipBuild, true);
       if (walk?.frame != null) cancelAnimationFrame(walk.frame);
       walk = null;
       walkListeners.clear();

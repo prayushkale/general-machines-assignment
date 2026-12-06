@@ -3,7 +3,9 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { toLngLat, type LngLat, type Vec2 } from "../domain/index.ts";
+import type { BuildState } from "../map/cinematic.ts";
 import type { StageMap, StageMapOptions } from "../map/maplibre.ts";
+import { buildProgress, onBuildReady } from "../state/build.ts";
 import { createAppStore, type AppStore } from "../state/store.ts";
 import type { VacantLotCollection } from "../data/schemas.ts";
 import { createLotFinder } from "./lotFinder.ts";
@@ -22,6 +24,8 @@ const spies = {
   setLots: vi.fn(),
   showLot: vi.fn(),
   lotClick: null as ((id: number) => void) | null,
+  replayBuild: vi.fn(),
+  build: null as ((state: BuildState) => void) | null,
 };
 vi.mock("../map/maplibre.ts", () => ({
   createStageMap: (opts: StageMapOptions) => {
@@ -45,6 +49,11 @@ function fakeStageMap(): StageMap {
       return () => (spies.lotClick = null);
     },
     recentre: vi.fn(),
+    replayBuild: spies.replayBuild,
+    onBuild: (listener) => {
+      spies.build = listener;
+      return () => (spies.build = null);
+    },
     onFrame: () => off,
     onRotate: () => off,
     onZoom: () => off,
@@ -69,6 +78,7 @@ beforeEach(() => {
   spies.setView.mockReset();
   spies.setNeighbours.mockReset();
   spies.setBaseLayer.mockReset();
+  spies.replayBuild.mockReset();
   stageMap.current = fakeStageMap();
 });
 afterEach(() => {
@@ -390,4 +400,56 @@ it("PK-65 Stage 9: the link-outs say they open a new tab", async () => {
     screen.getByRole("link", { name: "Open in Google Maps (opens in a new tab)" }),
   ).toBeTruthy();
   expect(screen.getByRole("link", { name: "Street View (opens in a new tab)" })).toBeTruthy();
+});
+
+// PK-67 cinematic build.
+it('"Replay build" replays the build in 3D (AC1)', async () => {
+  const { store } = await mount();
+  act(() => {
+    store.getState().setView("plan");
+  });
+  act(() => {
+    screen.getByRole("button", { name: "Replay build" }).click();
+  });
+  expect(spies.replayBuild).toHaveBeenCalledTimes(1);
+  expect(store.getState().view).toBe("3d");
+});
+
+it("a new place (a lot used as the plot) switches to 3D for its build; a what-if tweak does not (AC1)", async () => {
+  const { store } = await mount();
+  act(() => {
+    store.getState().adoptPlot([at(-20, -20), at(20, -20), at(20, 20), at(-20, 20)]);
+    store.getState().setRoadWidth(20);
+    // The zone map is not loaded here: a what-if zone lets the result through.
+    store.getState().setZoneOverride("พ.5");
+  });
+  await vi.waitFor(() => {
+    expect(store.getState().lastValidInput?.placeKey).toMatch(/^drawn-/);
+  });
+  expect(store.getState().view).toBe("3d");
+  act(() => {
+    store.getState().setView("plan");
+    store.getState().setRoadWidth(24);
+  });
+  expect(store.getState().view).toBe("plan");
+});
+
+it('reports the build on the stage and emits "build ready" when it lands (AC4)', async () => {
+  await mount();
+  const ready = vi.fn();
+  const off = onBuildReady(ready);
+  const el = document.querySelector("[data-status]");
+  act(() => {
+    spies.build?.({ phase: "playing", totals: 0.25, key: "ratchadamri" });
+  });
+  expect(el?.getAttribute("data-build")).toBe("playing");
+  expect(buildProgress.get()).toEqual({ playing: true, totals: 0.25 });
+  expect(ready).not.toHaveBeenCalled();
+  act(() => {
+    spies.build?.({ phase: "ready", key: "ratchadamri" });
+  });
+  expect(el?.getAttribute("data-build")).toBe("ready");
+  expect(buildProgress.get()).toEqual({ playing: false, totals: 1 });
+  expect(ready).toHaveBeenCalledWith({ key: "ratchadamri" });
+  off();
 });
