@@ -2,7 +2,7 @@
   "ticket": "PK-67",
   "title": "Cinematic build and Replay build",
   "branch": "feat/pk-67-cinematic-build",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [
@@ -14,7 +14,7 @@
     "src/state/**"
   ],
   "ui": true,
-  "attempts": 0,
+  "attempts": 1,
   "started": "2026-12-07T02:04:27",
   "history": [
     {
@@ -24,6 +24,10 @@
     {
       "at": "2026-12-07T02:12:03",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T02:31:15",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
