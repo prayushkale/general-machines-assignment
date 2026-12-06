@@ -2,8 +2,8 @@
   "ticket": "PK-57",
   "title": "Start empty, Ratchadamri example button, remove two presets",
   "branch": "feat/pk-57-start-empty",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5174,
   "depends_on": [
     "PK-54"
@@ -34,6 +34,11 @@
     {
       "at": "2026-12-06T21:37:03",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-06T21:38:25",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-06T21:38:25"
 }
