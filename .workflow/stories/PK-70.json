@@ -1,0 +1,28 @@
+{
+  "ticket": "PK-70",
+  "title": "AI: Worker /api/ai and Ask about this plot",
+  "branch": "feat/pk-70-ai-ask",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5174,
+  "depends_on": [
+    "PK-54"
+  ],
+  "touches": [
+    "worker/**",
+    "wrangler.jsonc",
+    "src/ui/**",
+    "docs/adr/**",
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-06T22:20:11",
+  "history": [
+    {
+      "at": "2026-12-06T22:20:11",
+      "event": "start"
+    }
+  ]
+}
