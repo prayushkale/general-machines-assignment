@@ -25,8 +25,13 @@ export interface LotFinderState {
   next: () => void;
   previous: () => void;
   close: () => void;
-  /** The lot on show, or null. */
-  selected: () => VacantLot | null;
+}
+
+/** The lot on show in `s`, or null. A function of the snapshot it is given, so a listener can
+ * compare the previous state's lot with the new one. */
+export function selectedLot(s: LotFinderState): VacantLot | null {
+  const i = s.order[s.index];
+  return s.open && s.lots && i !== undefined ? (s.lots.features[i] ?? null) : null;
 }
 
 export type LotFinder = StoreApi<LotFinderState>;
@@ -80,11 +85,6 @@ export function createLotFinder(loadLots: () => Promise<VacantLoad>): LotFinder 
       },
       close: () => {
         set({ open: false });
-      },
-      selected: () => {
-        const { lots, open, order, index } = get();
-        const i = order[index];
-        return open && lots && i !== undefined ? (lots.features[i] ?? null) : null;
       },
     };
   });

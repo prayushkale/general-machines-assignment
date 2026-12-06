@@ -9,7 +9,7 @@ import { toLngLat, type LngLat, type Vec2 } from "../domain/index.ts";
 import { createAppStore } from "../state/store.ts";
 import { EmptyStage } from "./EmptyStage.tsx";
 import { FindLotButton, LotFinderCard } from "./LotFinder.tsx";
-import { createLotFinder } from "./lotFinder.ts";
+import { createLotFinder, selectedLot } from "./lotFinder.ts";
 
 afterEach(cleanup);
 
@@ -82,12 +82,12 @@ describe("Find an empty lot", () => {
     expect(card.textContent).toContain("Tower site");
     expect(card.textContent).toContain("Construction site");
     expect(card.textContent).toContain(LOT_LABEL);
-    expect(finder.getState().selected()?.properties.id).toBe(2);
+    expect(selectedLot(finder.getState())?.properties.id).toBe(2);
   });
 
   it("steps through the lots with Next and Previous, wrapping round", async () => {
     const { finder } = await openFinder();
-    const id = () => finder.getState().selected()?.properties.id;
+    const id = () => selectedLot(finder.getState())?.properties.id;
     fireEvent.click(screen.getByRole("button", { name: "Next lot" }));
     expect(id()).toBe(1);
     expect(screen.getByRole("region", { name: "Empty lots" }).textContent).toContain("Lot 2 of 3");
@@ -130,12 +130,12 @@ describe("Find an empty lot", () => {
     act(() => {
       finder.getState().pick(1);
     });
-    expect(finder.getState().selected()?.properties.id).toBe(1);
+    expect(selectedLot(finder.getState())?.properties.id).toBe(1);
     expect(screen.getByRole("region", { name: "Empty lots" }).textContent).toContain(
       "Disused land (brownfield)",
     );
     fireEvent.click(screen.getByRole("button", { name: "Next lot" }));
-    expect(finder.getState().selected()?.properties.id).toBe(2);
+    expect(selectedLot(finder.getState())?.properties.id).toBe(2);
   });
 
   it("says so when the lots cannot load, and Close closes", async () => {

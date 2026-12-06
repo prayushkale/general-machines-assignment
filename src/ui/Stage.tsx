@@ -10,7 +10,7 @@ import { parallelogramCorner } from "../state/parallelogram.ts";
 import { drawingIssues, type AppStore } from "../state/store.ts";
 import { EmptyStage } from "./EmptyStage.tsx";
 import { LotFinderCard } from "./LotFinder.tsx";
-import type { LotFinder } from "./lotFinder.ts";
+import { selectedLot, type LotFinder, type LotFinderState } from "./lotFinder.ts";
 import styles from "./Stage.module.css";
 import { useShown } from "./useShown.ts";
 import { SiteChip } from "./SiteStatus.tsx";
@@ -25,6 +25,17 @@ const LOAD_FAILED = "The 3D view could not load. Results are still shown.";
 const PAUSED = "3D view paused; restoring…";
 /** The map chunk has not arrived in this time: treat it as failed (offer a reload). */
 const LOAD_TIMEOUT_MS = 15_000;
+
+/** Room around a lot shown on the map, clear of the empty-lots card (LotFinder.module.css):
+ * top-left on wide screens (22rem + margins), along the bottom of the short stage below 768 px.
+ * The bottom also clears the design dock on wide screens. */
+function lotPadding() {
+  const narrow =
+    typeof window.matchMedia === "function" && window.matchMedia("(width < 768px)").matches;
+  return narrow
+    ? { top: 40, right: 32, bottom: 260, left: 32 }
+    : { top: 80, right: 80, bottom: 120, left: 420 };
+}
 
 /** Whether the empty-lots card is open; false without a finder. */
 function useFinderOpen(finder: LotFinder | undefined): boolean {
@@ -220,17 +231,14 @@ export function Stage({
   useEffect(() => {
     if (!stageMap || !finder) return;
     void finder.getState().ensureLoaded();
-    const show = (
-      s: ReturnType<LotFinder["getState"]>,
-      prev?: ReturnType<LotFinder["getState"]>,
-    ) => {
+    const show = (s: LotFinderState, prev?: LotFinderState) => {
       if (s.lots !== prev?.lots) stageMap.setLots(s.lots);
-      const lot = s.selected();
-      const before = prev?.selected() ?? null;
+      const lot = selectedLot(s);
+      const before = prev ? selectedLot(prev) : null;
       if (lot === before) return;
       // Looking at a lot is a top-down job: the store's view follows, then the map flies to it.
       if (lot && store.getState().view !== "plan") store.getState().setView("plan");
-      stageMap.showLot(lot);
+      stageMap.showLot(lot, lotPadding());
     };
     show(finder.getState());
     const offFinder = finder.subscribe(show);

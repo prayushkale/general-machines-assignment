@@ -6,6 +6,7 @@ import {
   LngLatBounds,
   Map as MapLibreMap,
   setWorkerUrl,
+  type PaddingOptions,
   type StyleSpecification,
 } from "maplibre-gl";
 // MapLibre parses tiles in a Web Worker shipped as its own file; Vite bundles it and gives its URL.
@@ -87,8 +88,9 @@ export interface StageMap {
   onRotate(listener: (bearing: number) => void): () => void;
   /** The OSM "possibly vacant" lots (PK-64), or null for none. */
   setLots(lots: VacantLotCollection | null): void;
-  /** Outline this lot and fly to it, top-down; null only removes the outline. */
-  showLot(lot: VacantLot | null): void;
+  /** Outline this lot and fly to it, top-down, inside `padding` (px, clear of the card over
+   * the map); null only removes the outline. */
+  showLot(lot: VacantLot | null, padding?: PaddingOptions): void;
   /** A lot was clicked (not while drawing, nor on a plot edge). Returns an unsubscribe. */
   onLotClick(listener: (id: number) => void): () => void;
   /** Called with the zoom now and on every zoom change (PK-63). Returns an unsubscribe. */
@@ -369,7 +371,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       lots = next;
       if (styleReady) drawLots();
     },
-    showLot(lot) {
+    showLot(lot, padding = { top: 80, right: 80, bottom: 80, left: 80 }) {
       selectedLot = lot?.properties.id ?? null;
       if (styleReady) drawLots();
       if (!lot) return;
@@ -378,7 +380,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       mode = "plan";
       if (styleReady) applyLook();
       map.fitBounds(b, {
-        padding: 80,
+        padding,
         maxZoom: 18,
         ...CAMERA.plan,
         duration: cameraMs(600),

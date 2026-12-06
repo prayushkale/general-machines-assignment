@@ -5,6 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { toLngLat, type LngLat, type Vec2 } from "../domain/index.ts";
 import type { StageMap, StageMapOptions } from "../map/maplibre.ts";
 import { createAppStore, type AppStore } from "../state/store.ts";
+import type { VacantLotCollection } from "../data/schemas.ts";
+import { createLotFinder } from "./lotFinder.ts";
 import { Stage } from "./Stage.tsx";
 
 const stageMap = vi.hoisted(() => ({
@@ -12,7 +14,14 @@ const stageMap = vi.hoisted(() => ({
   opts: null as StageMapOptions | null,
 }));
 /** The stand-in map's spies, kept apart so tests never pull methods off the map object. */
-const spies = { setDraw: vi.fn(), setView: vi.fn(), setNeighbours: vi.fn() };
+const spies = {
+  setDraw: vi.fn(),
+  setView: vi.fn(),
+  setNeighbours: vi.fn(),
+  setLots: vi.fn(),
+  showLot: vi.fn(),
+  lotClick: null as ((id: number) => void) | null,
+};
 vi.mock("../map/maplibre.ts", () => ({
   createStageMap: (opts: StageMapOptions) => {
     stageMap.opts = opts;
@@ -27,9 +36,12 @@ function fakeStageMap(): StageMap {
     setSite: vi.fn(),
     setView: spies.setView,
     setNeighbours: spies.setNeighbours,
-    setLots: vi.fn(),
-    showLot: vi.fn(),
-    onLotClick: () => () => undefined,
+    setLots: spies.setLots,
+    showLot: spies.showLot,
+    onLotClick: (listener) => {
+      spies.lotClick = listener;
+      return () => (spies.lotClick = null);
+    },
     recentre: vi.fn(),
     onFrame: () => off,
     onRotate: () => off,
@@ -220,4 +232,49 @@ it("PK-62: a restored Neighbours setting reaches the map when it is created", as
   render(<Stage store={store} site={{ status: "loading" }} />);
   await screen.findByRole("button", { name: "Recentre on the plot" });
   expect(spies.setNeighbours).toHaveBeenLastCalledWith("off");
+});
+
+it("PK-64: the lots reach the map, and each lot chosen (Find, Next, a click) is flown to", async () => {
+  spies.setLots.mockReset();
+  spies.showLot.mockReset();
+  const ring = (x: number): [number, number][] => [
+    [100.54 + x, 13.745],
+    [100.5402 + x, 13.745],
+    [100.5402 + x, 13.7452],
+    [100.54 + x, 13.745],
+  ];
+  const lots: VacantLotCollection = {
+    type: "FeatureCollection",
+    features: [1, 2].map((id) => ({
+      type: "Feature" as const,
+      properties: { id, osm: `way/${String(id)}`, kind: "construction" as const },
+      geometry: { type: "Polygon" as const, coordinates: [ring(id * 0.001)] },
+    })),
+  };
+  const store = createAppStore((cb) => {
+    cb();
+  });
+  store.getState().setView("3d");
+  const finder = createLotFinder(() => Promise.resolve({ status: "ok", lots }));
+  render(<Stage store={store} site={{ status: "loading" }} finder={finder} />);
+  await vi.waitFor(() => {
+    expect(spies.setLots).toHaveBeenLastCalledWith(lots);
+  });
+  await act(() => finder.getState().find([100.54, 13.745]));
+  expect(spies.showLot).toHaveBeenLastCalledWith(lots.features[0], expect.anything());
+  // Looking at lots is top-down.
+  expect(store.getState().view).toBe("plan");
+  act(() => {
+    finder.getState().next();
+  });
+  expect(spies.showLot).toHaveBeenLastCalledWith(lots.features[1], expect.anything());
+  act(() => {
+    finder.getState().close();
+  });
+  expect(spies.showLot).toHaveBeenLastCalledWith(null, expect.anything());
+  act(() => {
+    spies.lotClick?.(2);
+  });
+  expect(spies.showLot).toHaveBeenLastCalledWith(lots.features[1], expect.anything());
+  expect(screen.getByRole("region", { name: "Empty lots" })).toBeTruthy();
 });

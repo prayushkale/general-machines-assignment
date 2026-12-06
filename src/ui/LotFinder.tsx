@@ -2,14 +2,14 @@
 // opens a card on the stage showing one OSM "possibly vacant" lot at a time, nearest first from
 // the map centre, with Previous / Next and "Use this lot as my plot". Every lot carries the
 // label "Possibly vacant (OpenStreetMap), not checked on site" (AC4).
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useStore } from "zustand";
 import { LOT_LABEL, lotCorners, lotKindLabel, lotProblem } from "../data/vacantLots.ts";
 import { plotArea } from "../domain/index.ts";
 import { START_CENTER, type AppStore } from "../state/store.ts";
 import { fmtNumber } from "./format.ts";
 import styles from "./LotFinder.module.css";
-import type { LotFinder } from "./lotFinder.ts";
+import { selectedLot, type LotFinder } from "./lotFinder.ts";
 
 export function FindLotButton({
   store,
@@ -40,8 +40,24 @@ export function LotFinderCard({ store, finder }: { store: AppStore; finder: LotF
   const count = useStore(finder, (s) => s.order.length);
   const index = useStore(finder, (s) => s.index);
   // Re-read whenever the position or the data changes.
-  const lot = useStore(finder, (s) => s.selected());
+  const lot = useStore(finder, selectedLot);
   const { next, previous, close } = finder.getState();
+  const card = useRef<HTMLElement>(null);
+
+  // Below 768 px the stage sits above the rail: opened from the rail's button, the card would be
+  // off screen. Scroll the page (only the page: scrollIntoView would also scroll the stage's own
+  // overflow-hidden box and shift the map) so the stage, with the lot and the card, is in view.
+  useEffect(() => {
+    const el = card.current;
+    if (!open || !el) return;
+    const box = el.getBoundingClientRect();
+    if (box.top >= 0 && box.bottom <= window.innerHeight) return;
+    const stageTop = (el.offsetParent ?? el).getBoundingClientRect().top;
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollBy({ top: stageTop, behavior: reduced ? "auto" : "smooth" });
+  }, [open]);
 
   // Escape closes the card, unless something above it (a drawer) handles the key first.
   useEffect(() => {
@@ -140,7 +156,7 @@ export function LotFinderCard({ store, finder }: { store: AppStore; finder: LotF
   }
 
   return (
-    <section className={styles["card"]} role="region" aria-label="Empty lots">
+    <section ref={card} className={styles["card"]} role="region" aria-label="Empty lots">
       <div className={styles["head"]}>
         <h2 className={styles["heading"]}>Empty lots</h2>
         {closeButton}
