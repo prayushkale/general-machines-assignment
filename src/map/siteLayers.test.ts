@@ -64,6 +64,21 @@ describe("syncSiteLayers", () => {
     expect(layers.every((l) => l.beforeId === "envelope")).toBe(true);
   });
 
+  it("PK-61: road names can sit higher than the city, above the zone outline", () => {
+    const { map, layers } = fakeMap();
+    syncSiteLayers(
+      map,
+      { data: DATA, hidden: new Set() },
+      { beforeId: "zone", labelBeforeId: "envelope", fadeMs: 0 },
+    );
+    const before = Object.fromEntries(layers.map((l) => [l.spec.id, l.beforeId]));
+    expect(before).toEqual({
+      "site-roads": "zone",
+      "site-buildings": "zone",
+      "site-road-names": "envelope",
+    });
+  });
+
   it("labels roads by English name, else Thai name, and only roads that have one", () => {
     const { map, layers } = fakeMap();
     syncSiteLayers(map, { data: DATA, hidden: new Set() }, OPTS);

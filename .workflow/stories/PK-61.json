@@ -1,0 +1,45 @@
+{
+  "ticket": "PK-61",
+  "title": "Zone outline, zoom/pan limits, framed on load, tilt to 85",
+  "branch": "feat/pk-61-zone-outline-limits",
+  "stage": "merged",
+  "status": "done",
+  "port": 5173,
+  "depends_on": [
+    "PK-57"
+  ],
+  "touches": [
+    "src/map/**",
+    "tests/e2e/**"
+  ],
+  "ui": true,
+  "attempts": 1,
+  "started": "2026-12-06T21:50:49",
+  "history": [
+    {
+      "at": "2026-12-06T21:50:49",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-06T22:11:32",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-06T22:14:52",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-06T22:21:59",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-06T22:24:43",
+      "event": "merge"
+    },
+    {
+      "at": "2026-12-06T22:27:50",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-06T22:27:50"
+}
