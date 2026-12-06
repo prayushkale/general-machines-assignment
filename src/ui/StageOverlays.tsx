@@ -1,11 +1,11 @@
 // Stage overlays (DESIGN §7.4, T035): height callouts on the envelope, the road-name label, a
-// north arrow, Plan|3D and recentre. All sit on raised chips. Labels follow the 3D view by
+// north arrow, Plan|3D, recentre and (3D only) Neighbours Solid / Ghost / Off (PK-62). All sit on raised chips. Labels follow the 3D view by
 // projecting their anchors every frame and moving the chip through a ref (no React re-render).
 // chipLayout keeps them inside the stage, off the controls and off each other.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { heightAt, type Design, type Vec2 } from "../domain/index.ts";
 import type { StageMap, ViewMode } from "../map/maplibre.ts";
-import type { OkEvaluation } from "../state/store.ts";
+import type { NeighboursMode, OkEvaluation } from "../state/store.ts";
 import { layoutChips, type ChipRequest, type Rect } from "./chipLayout.ts";
 import { fmtFloors, fmtHeight, fmtNumber } from "./format.ts";
 import styles from "./Stage.module.css";
@@ -93,6 +93,9 @@ interface Props {
   roadWidthM: number;
   mode: ViewMode;
   onMode: (mode: ViewMode) => void;
+  /** How 3D shows the neighbours; Plan always shows flat footprints, so no control there. */
+  neighbours: NeighboursMode;
+  onNeighbours: (mode: NeighboursMode) => void;
   /** The site-data status chip (SiteChip), stacked above the design note. */
   chip?: ReactNode;
 }
@@ -106,6 +109,8 @@ export function StageOverlays({
   roadWidthM,
   mode,
   onMode,
+  neighbours,
+  onNeighbours,
   chip,
 }: Props) {
   const list = useMemo(
@@ -207,42 +212,59 @@ export function StageOverlays({
         </div>
 
         <div className={styles["controls"]} ref={controls}>
-          <Segmented
-            label="View"
-            value={mode}
-            options={[
-              { value: "plan", label: "Plan" },
-              { value: "3d", label: "3D" },
-            ]}
-            onChange={onMode}
-          />
-          <Tooltip text="Recentre on the plot">
-            <button
-              type="button"
-              className={styles["iconButton"]}
-              aria-label="Recentre on the plot"
-              onClick={() => {
-                stageMap.recentre();
-              }}
-            >
-              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
-                <circle
-                  cx="10"
-                  cy="10"
-                  r="5.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-                <circle cx="10" cy="10" r="1.6" fill="var(--limit)" />
-                <path
-                  d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                />
-              </svg>
-            </button>
-          </Tooltip>
+          <div className={styles["controlRow"]}>
+            <Segmented
+              label="View"
+              value={mode}
+              options={[
+                { value: "plan", label: "Plan" },
+                { value: "3d", label: "3D" },
+              ]}
+              onChange={onMode}
+            />
+            <Tooltip text="Recentre on the plot">
+              <button
+                type="button"
+                className={styles["iconButton"]}
+                aria-label="Recentre on the plot"
+                onClick={() => {
+                  stageMap.recentre();
+                }}
+              >
+                <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                  <circle
+                    cx="10"
+                    cy="10"
+                    r="5.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                  <circle cx="10" cy="10" r="1.6" fill="var(--limit)" />
+                  <path
+                    d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  />
+                </svg>
+              </button>
+            </Tooltip>
+          </div>
+          {mode === "3d" && (
+            <div className={styles["neighbours"]}>
+              <span aria-hidden="true">Neighbours</span>
+              <Segmented
+                label="Neighbours"
+                value={neighbours}
+                options={[
+                  { value: "solid", label: "Solid" },
+                  { value: "ghost", label: "Ghost" },
+                  { value: "off", label: "Off" },
+                ]}
+                onChange={onNeighbours}
+              />
+            </div>
+          )}
         </div>
       </div>
 

@@ -124,6 +124,7 @@ function fakeStageMap(update = vi.fn()): StageMap {
     update,
     setSite: vi.fn(),
     setView: vi.fn(),
+    setNeighbours: vi.fn(),
     recentre: vi.fn(),
     onFrame: () => off,
     onRotate: () => off,

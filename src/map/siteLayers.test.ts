@@ -1,9 +1,10 @@
 // T060: the surrounding city on the map (Story 5 AC1, AC2). A fake map records what syncSiteLayers
 // asks MapLibre to do: road-name labels, the hidden-building filter, redraws after a style reload.
+// PK-62: the neighbours' look (flat footprints in Plan; Solid / Ghost / Off in 3D).
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { describe, expect, it } from "vitest";
 import type { SiteData } from "../data/loaders.ts";
-import { syncSiteLayers } from "./siteLayers.ts";
+import { neighboursLook, setNeighboursLook, syncSiteLayers } from "./siteLayers.ts";
 
 interface FakeLayer {
   spec: { id: string; type: string; layout?: Record<string, unknown>; filter?: unknown };
@@ -14,6 +15,8 @@ function fakeMap({ glyphs = true } = {}) {
   const sources = new Map<string, { data: unknown }>();
   const layers: FakeLayer[] = [];
   const filters = new Map<string, unknown>();
+  const layout = new Map<string, unknown>();
+  const paint = new Map<string, unknown>();
   const map = {
     getStyle: () => (glyphs ? { glyphs: "https://example.test/{fontstack}/{range}.pbf" } : {}),
     getSource: (id: string) => {
@@ -36,9 +39,12 @@ function fakeMap({ glyphs = true } = {}) {
         1,
       ),
     setFilter: (id: string, filter: unknown) => filters.set(id, filter),
-    setPaintProperty: () => undefined,
+    setPaintProperty: (id: string, prop: string, value: unknown) =>
+      paint.set(`${id}.${prop}`, value),
+    setLayoutProperty: (id: string, prop: string, value: unknown) =>
+      layout.set(`${id}.${prop}`, value),
   };
-  return { map: map as unknown as MapLibreMap, sources, layers, filters };
+  return { map: map as unknown as MapLibreMap, sources, layers, filters, layout, paint };
 }
 
 const fc = {
@@ -50,7 +56,7 @@ const DATA: SiteData = {
   buildings: { ...fc, features: [] },
   roads: { ...fc, features: [] },
 };
-const OPTS = { beforeId: "envelope", fadeMs: 0 };
+const OPTS = { beforeId: "envelope", fadeMs: 0, look: "solid" as const };
 
 describe("syncSiteLayers", () => {
   it("adds roads, buildings and road-name labels, all beneath the envelope", () => {
@@ -58,6 +64,8 @@ describe("syncSiteLayers", () => {
     syncSiteLayers(map, { data: DATA, hidden: new Set() }, OPTS);
     expect(layers.map((l) => l.spec.id)).toEqual([
       "site-roads",
+      "site-footprints",
+      "site-outlines",
       "site-buildings",
       "site-road-names",
     ]);
@@ -69,11 +77,13 @@ describe("syncSiteLayers", () => {
     syncSiteLayers(
       map,
       { data: DATA, hidden: new Set() },
-      { beforeId: "zone", labelBeforeId: "envelope", fadeMs: 0 },
+      { beforeId: "zone", labelBeforeId: "envelope", fadeMs: 0, look: "solid" },
     );
     const before = Object.fromEntries(layers.map((l) => [l.spec.id, l.beforeId]));
     expect(before).toEqual({
       "site-roads": "zone",
+      "site-footprints": "zone",
+      "site-outlines": "zone",
       "site-buildings": "zone",
       "site-road-names": "envelope",
     });
@@ -97,10 +107,12 @@ describe("syncSiteLayers", () => {
     expect(layers.map((l) => l.spec.id)).not.toContain("site-road-names");
   });
 
-  it("hides the buildings on the plot by id", () => {
+  it("hides the buildings on the plot by id, in every look (extrusion, footprint, outline)", () => {
     const { map, filters } = fakeMap();
     syncSiteLayers(map, { data: DATA, hidden: new Set([3, 7]) }, OPTS);
-    expect(filters.get("site-buildings")).toEqual(["!", ["in", ["id"], ["literal", [3, 7]]]]);
+    for (const id of ["site-buildings", "site-footprints", "site-outlines"]) {
+      expect(filters.get(id)).toEqual(["!", ["in", ["id"], ["literal", [3, 7]]]]);
+    }
     syncSiteLayers(map, { data: DATA, hidden: new Set([9]) }, OPTS);
     expect(filters.get("site-buildings")).toEqual(["!", ["in", ["id"], ["literal", [9]]]]);
   });
@@ -110,7 +122,7 @@ describe("syncSiteLayers", () => {
     syncSiteLayers(map, { data: DATA, hidden: new Set() }, OPTS);
     const next: SiteData = { ...DATA, roads: { ...fc, features: [] } };
     syncSiteLayers(map, { data: next, hidden: new Set() }, OPTS);
-    expect(layers).toHaveLength(3);
+    expect(layers).toHaveLength(5);
     expect(sources.get("site-roads")?.data).toBe(next.roads);
     expect(sources.get("site-buildings")?.data).toBe(next.buildings);
   });
@@ -122,7 +134,75 @@ describe("syncSiteLayers", () => {
     expect(layers).toHaveLength(0);
     expect(sources.size).toBe(0);
     syncSiteLayers(map, { data: DATA, hidden: new Set() }, OPTS);
-    expect(layers).toHaveLength(3);
+    expect(layers).toHaveLength(5);
     expect(sources.size).toBe(2);
+  });
+});
+
+describe("PK-62: the neighbours' look", () => {
+  it("Plan always shows flat footprints; 3D follows the Neighbours setting", () => {
+    expect(neighboursLook("plan", "solid")).toBe("flat");
+    expect(neighboursLook("plan", "ghost")).toBe("flat");
+    expect(neighboursLook("plan", "off")).toBe("flat");
+    expect(neighboursLook("3d", "solid")).toBe("solid");
+    expect(neighboursLook("3d", "ghost")).toBe("ghost");
+    expect(neighboursLook("3d", "off")).toBe("off");
+  });
+
+  const shown = (layout: Map<string, unknown>, id: string) => layout.get(`${id}.visibility`);
+
+  it("flat: no extrusions, light-grey footprints on the ground", () => {
+    const { map, layout, layers } = fakeMap();
+    syncSiteLayers(map, { data: DATA, hidden: new Set() }, { ...OPTS, look: "flat" });
+    expect(shown(layout, "site-buildings")).toBe("none");
+    expect(shown(layout, "site-footprints")).toBe("visible");
+    expect(shown(layout, "site-outlines")).toBe("none");
+    const fill = layers.find((l) => l.spec.id === "site-footprints")?.spec as unknown as {
+      type: string;
+      paint: Record<string, unknown>;
+    };
+    expect(fill.type).toBe("fill");
+    expect(fill.paint["fill-color"]).toBe("#D5DAD8");
+  });
+
+  it("solid: extrusions at the see-through 50 % (Story 5 decision), no outline", () => {
+    const { map, layout, paint } = fakeMap();
+    syncSiteLayers(map, { data: DATA, hidden: new Set() }, OPTS);
+    expect(shown(layout, "site-buildings")).toBe("visible");
+    expect(paint.get("site-buildings.fill-extrusion-opacity")).toBe(0.5);
+    expect(shown(layout, "site-footprints")).toBe("none");
+    expect(shown(layout, "site-outlines")).toBe("none");
+  });
+
+  it("ghost: extrusions at 15 % with a footprint outline", () => {
+    const { map, layout, paint, layers } = fakeMap();
+    syncSiteLayers(map, { data: DATA, hidden: new Set() }, { ...OPTS, look: "ghost" });
+    expect(shown(layout, "site-buildings")).toBe("visible");
+    expect(paint.get("site-buildings.fill-extrusion-opacity")).toBe(0.15);
+    expect(shown(layout, "site-outlines")).toBe("visible");
+    expect(layers.find((l) => l.spec.id === "site-outlines")?.spec.type).toBe("line");
+    expect(shown(layout, "site-footprints")).toBe("none");
+  });
+
+  it("off: no neighbours at all; roads and names stay", () => {
+    const { map, layout } = fakeMap();
+    syncSiteLayers(map, { data: DATA, hidden: new Set() }, { ...OPTS, look: "off" });
+    for (const id of ["site-buildings", "site-footprints", "site-outlines"]) {
+      expect(shown(layout, id)).toBe("none");
+    }
+    expect(layout.get("site-roads.visibility")).toBeUndefined();
+  });
+
+  it("setNeighboursLook switches an existing city without re-adding it, and is a no-op without one", () => {
+    const { map, layout, paint, layers } = fakeMap();
+    setNeighboursLook(map, "ghost");
+    expect(layout.size).toBe(0);
+    syncSiteLayers(map, { data: DATA, hidden: new Set() }, OPTS);
+    setNeighboursLook(map, "ghost");
+    expect(layers).toHaveLength(5);
+    expect(paint.get("site-buildings.fill-extrusion-opacity")).toBe(0.15);
+    setNeighboursLook(map, "flat");
+    expect(shown(layout, "site-buildings")).toBe("none");
+    expect(shown(layout, "site-footprints")).toBe("visible");
   });
 });

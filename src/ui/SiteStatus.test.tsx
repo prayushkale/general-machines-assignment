@@ -24,6 +24,7 @@ vi.mock("../map/maplibre.ts", () => ({
       update: () => undefined,
       setSite: (site) => mapChunk.setSite?.(site),
       setView: () => undefined,
+      setNeighbours: () => undefined,
       recentre: () => undefined,
       onFrame: () => off,
       onRotate: () => off,

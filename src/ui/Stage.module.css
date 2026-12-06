@@ -104,11 +104,33 @@
   max-width: 26rem;
 }
 
+/* Plan|3D and recentre on the first row; in 3D, Neighbours Solid / Ghost / Off below (PK-62). */
 .controls {
   display: flex;
   flex: none;
+  flex-direction: column;
+  align-items: flex-end;
   gap: var(--s-2);
   margin-left: auto;
+}
+
+.controlRow {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.neighbours {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.neighbours > span {
+  padding: 2px var(--s-2);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
 }
 
 .segmented {
