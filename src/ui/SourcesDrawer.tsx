@@ -107,6 +107,21 @@ export function SourcesDrawer({ focusId = null, onClose }: Props) {
   );
 }
 
+/** Rail link under The cuts; the top-bar button is hidden on phones. */
+export function SourcesLink({ onOpen }: { onOpen: (opener: HTMLButtonElement) => void }) {
+  return (
+    <button
+      type="button"
+      className={[styles["linkButton"], own["railLink"]].join(" ")}
+      onClick={(e) => {
+        onOpen(e.currentTarget);
+      }}
+    >
+      Read the Thai sources
+    </button>
+  );
+}
+
 /** Top-bar button that opens the drawer at the top. */
 export function SourcesButton({ onOpen }: { onOpen: (opener: HTMLButtonElement) => void }) {
   return (

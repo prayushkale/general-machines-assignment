@@ -103,6 +103,19 @@ describe("Ways into Sources (PK-72 AC2)", () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it("also opens from the rail link under The cuts (the way in on phones)", () => {
+    render(<App store={syncStore()} />);
+    const link = screen.getByRole("button", { name: "Read the Thai sources" });
+    act(() => {
+      fireEvent.click(link);
+    });
+    expect(screen.getByRole("dialog", { name: "Sources" })).toBeTruthy();
+    act(() => {
+      fireEvent.keyDown(document.body, { key: "Escape" });
+    });
+    expect(document.activeElement).toBe(link);
+  });
+
   it("opens a rule's own clause from the Rule drawer, then returns focus to the cut row", () => {
     render(<App store={syncStore()} />);
     const row = rowButton(/Setback/);

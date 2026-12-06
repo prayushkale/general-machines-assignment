@@ -72,3 +72,16 @@
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+
+/* Phones: the top bar is already full (PK-82), so Sources is reached from the rail link. */
+@media (width < 768px) {
+  .open {
+    display: none;
+  }
+}
+
+/* Rail link under The cuts: the way in at every width. */
+.railLink {
+  align-self: flex-start;
+  margin: var(--s-2) 0 0;
+}

@@ -31,7 +31,7 @@ import { Captions, MuteButton } from "./Narration.tsx";
 import { createLotFinder } from "./lotFinder.ts";
 import { PlotCard } from "./PlotCard.tsx";
 import { RuleDrawer } from "./RuleDrawer.tsx";
-import { SourcesButton, SourcesDrawer } from "./SourcesDrawer.tsx";
+import { SourcesButton, SourcesDrawer, SourcesLink } from "./SourcesDrawer.tsx";
 import { SiteCounter } from "./SiteStatus.tsx";
 import { Stage } from "./Stage.tsx";
 import { StartOver } from "./StartOver.tsx";
@@ -188,6 +188,12 @@ export function App({
           <h2 className={styles["sectionTitle"]}>
             <BlurIn text="The cuts" />
           </h2>
+          <SourcesLink
+            onOpen={(button) => {
+              opener.current = button;
+              setSources({ focus: null });
+            }}
+          />
           <CutList
             evaluation={evaluation}
             lastValid={shown}
