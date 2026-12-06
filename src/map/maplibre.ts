@@ -11,6 +11,7 @@ import {
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import type { LngLat } from "../domain/index.ts";
 import { createDrawControl, type DrawHandlers, type DrawView } from "./draw.ts";
+import { stagePixelRatio } from "./pixelRatio.ts";
 import { syncSiteLayers, type SiteLayerData } from "./siteLayers.ts";
 import { createThreeLayer, type EnvelopeScene, type Projector } from "./threeLayer.ts";
 
@@ -104,6 +105,23 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     }
   };
 
+  // Keep the canvas within MapLibre's maxCanvasSize ourselves (PK-52): MapLibre would shrink it
+  // too, but with a console warning. It checks the size inside its own resize, before any
+  // "resize" event, so the ratio must change first: this observer is created before the map's,
+  // and resize observers are notified in the order they were created.
+  const ratioFor = () =>
+    stagePixelRatio(
+      opts.container.clientWidth,
+      opts.container.clientHeight,
+      window.devicePixelRatio,
+    );
+  const ratioWatch = new ResizeObserver(() => {
+    const next = ratioFor();
+    // setPixelRatio resizes the map at once; the 3D layer follows the canvas on its next frame.
+    if (next !== map.getPixelRatio()) map.setPixelRatio(next);
+  });
+  ratioWatch.observe(opts.container);
+
   const map = new MapLibreMap({
     container: opts.container,
     style: BASEMAP_URL,
@@ -111,7 +129,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     fitBoundsOptions: { padding: 40 },
     ...CAMERA["3d"],
     maxPitch: 70,
-    pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+    pixelRatio: ratioFor(),
     attributionControl: { compact: true },
   });
 
@@ -227,6 +245,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     },
     destroy() {
       window.clearTimeout(timer);
+      ratioWatch.disconnect();
       draw.destroy();
       map.remove();
     },
