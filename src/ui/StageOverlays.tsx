@@ -1,6 +1,6 @@
 // Stage overlays (DESIGN §7.4, T035): height callouts on the envelope, the road-name label, a
-// north arrow, Plan|3D, recentre and (3D only) Neighbours Solid / Ghost / Off (PK-62). All sit
-// on raised chips. Labels follow the 3D view by projecting their anchors every frame and moving
+// north arrow, Plan|3D, recentre, (3D only) Neighbours Solid / Ghost / Off (PK-62), Map / Satellite
+// and the Google Maps / Street View links (PK-65). All sit on raised chips. Labels follow the 3D view by projecting their anchors every frame and moving
 // the chip through a ref (no React re-render).
 // chipLayout keeps them inside the stage, off the controls and off each other.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -99,6 +99,10 @@ interface Props {
   onNeighbours: (mode: NeighboursMode) => void;
   /** The site-data status chip (SiteChip), stacked above the design note. */
   chip?: ReactNode;
+  /** Map / Satellite (PK-65), under the view controls; absent without an Esri key. */
+  baseToggle?: ReactNode;
+  /** Google Maps / Street View link-outs (PK-65), under the controls. */
+  links?: ReactNode;
 }
 
 export function StageOverlays({
@@ -113,6 +117,8 @@ export function StageOverlays({
   neighbours,
   onNeighbours,
   chip,
+  baseToggle,
+  links,
 }: Props) {
   const list = useMemo(
     () => anchors(evaluation, roadName, roadWidthM, design),
@@ -266,33 +272,28 @@ export function StageOverlays({
               />
             </div>
           )}
+          {baseToggle}
+          {links}
+          {/* Last in the column, so it moves down as rows above it come and go. */}
+          <div className={styles["north"]} ref={north} role="img" aria-label="North arrow">
+            <svg
+              viewBox="0 0 24 24"
+              width="24"
+              height="24"
+              style={{ transform: `rotate(${String(-bearing)}deg)` }}
+            >
+              <circle cx="12" cy="12" r="11" fill="none" stroke="var(--line)" strokeWidth="1" />
+              <path
+                d="M12 0.5v2.5M12 21v2.5M0.5 12h2.5M21 12h2.5"
+                stroke="var(--line-strong)"
+                strokeWidth="1"
+              />
+              <path d="M12 3 L16 19 L12 15.5 L8 19 Z" fill="currentColor" />
+              <path d="M12 3 L12 15.5 L8 19 Z" fill="var(--limit)" />
+            </svg>
+            <span>N</span>
+          </div>
         </div>
-      </div>
-
-      {/* Below the Neighbours row when it shows (3D). */}
-      <div
-        className={styles["north"]}
-        data-low={mode === "3d" || undefined}
-        ref={north}
-        role="img"
-        aria-label="North arrow"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          width="24"
-          height="24"
-          style={{ transform: `rotate(${String(-bearing)}deg)` }}
-        >
-          <circle cx="12" cy="12" r="11" fill="none" stroke="var(--line)" strokeWidth="1" />
-          <path
-            d="M12 0.5v2.5M12 21v2.5M0.5 12h2.5M21 12h2.5"
-            stroke="var(--line-strong)"
-            strokeWidth="1"
-          />
-          <path d="M12 3 L16 19 L12 15.5 L8 19 Z" fill="currentColor" />
-          <path d="M12 3 L12 15.5 L8 19 Z" fill="var(--limit)" />
-        </svg>
-        <span>N</span>
       </div>
     </>
   );

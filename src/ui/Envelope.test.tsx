@@ -125,6 +125,7 @@ function fakeStageMap(update = vi.fn()): StageMap {
     setSite: vi.fn(),
     setView: vi.fn(),
     setNeighbours: vi.fn(),
+    setBaseLayer: vi.fn(),
     setLots: vi.fn(),
     showLot: vi.fn(),
     onLotClick: () => () => undefined,

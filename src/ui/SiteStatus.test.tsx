@@ -25,6 +25,7 @@ vi.mock("../map/maplibre.ts", () => ({
       setSite: (site) => mapChunk.setSite?.(site),
       setView: () => undefined,
       setNeighbours: () => undefined,
+      setBaseLayer: () => undefined,
       setLots: () => undefined,
       showLot: () => undefined,
       onLotClick: () => () => undefined,
