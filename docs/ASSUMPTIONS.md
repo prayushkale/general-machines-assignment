@@ -77,3 +77,4 @@
 | 2026-12-07 | PK-63 | limitation | Touched outside `touches`: `tests/e2e/zone.spec.ts` (two PK-63 E2E tests next to PK-61's zone tests) | open | docs/reviews/PK-63.md |
 | 2026-12-07 | PK-63 | autopilot-decision | Q: the story's preview port 5173 was taken by the main checkout's dev server · Options: a) stop that server b) use another port · Chose: b (5183); the other server is not this run's to stop · Reverse by: n/a | open | docs/reviews/PK-63.md |
 | 2026-12-07 | PK-63 | limitation | Touched outside `touches`: one DESIGN.md §8 line for the zone intro (per the spec-002 rule that each UI story updates DESIGN.md itself) | open | docs/reviews/PK-63.md |
+| 2026-12-07 | PK-63 | limitation | Short landscape phones (844×390): the 'No plot yet' card overflows the ~200 px stage and the dock covers its buttons (older layout, not PK-63); the zone label sits under the card there. Filed PK-81 | open | https://linear.app/pk-projects/issue/PK-81 |
