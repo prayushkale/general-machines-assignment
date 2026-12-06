@@ -1,0 +1,138 @@
+/* Street-level walk mode (PK-66). Raised chips like the other stage controls (Stage.module.css). */
+.streetButton,
+.padButton,
+.exitButton {
+  min-height: 36px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.streetButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding: 0 var(--s-3);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}
+
+.streetButton[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--surface-raised);
+}
+
+.streetButton:active,
+.padButton:active,
+.exitButton:active {
+  transform: scale(0.97);
+}
+
+.streetButton:focus-visible,
+.padButton:focus-visible,
+.exitButton:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Below 768 px the dock is a list under the stage, so the pad runs along the stage's bottom. Wider,
+   the design dock floats over the bottom of the stage, so the pad sits at the left, halfway down. */
+.pad {
+  position: absolute;
+  right: var(--s-3);
+  bottom: var(--s-3);
+  left: var(--s-3);
+  /* Over MapLibre's credit (z-index 2), which is still one tap away once walking ends. */
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  pointer-events: none;
+}
+
+.pad > * {
+  pointer-events: auto;
+}
+
+.hint {
+  margin: 0;
+  padding: 2px var(--s-2);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}
+
+.touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .keys {
+    display: none;
+  }
+
+  .touch {
+    display: inline;
+  }
+}
+
+/* Narrow: the arrows bottom-left, Exit bottom-right, under the thumbs. */
+.row {
+  display: flex;
+  align-self: stretch;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+/* ↶ ↑ ↷ on top, ↓ under ↑. */
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-auto-rows: 44px;
+  gap: var(--s-1);
+}
+
+.padButton {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 1.25rem;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.padButton[data-control="back"] {
+  grid-column: 2;
+}
+
+.exitButton {
+  min-height: 44px;
+  padding: 0 var(--s-3);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}
+
+/* Wide: after the base rules, so these win. */
+@media (width >= 768px) {
+  .pad {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: var(--s-4);
+    transform: translateY(-50%);
+  }
+
+  .row {
+    justify-content: flex-start;
+  }
+}

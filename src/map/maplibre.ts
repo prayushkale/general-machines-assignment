@@ -37,6 +37,7 @@ import {
   type BaseLayer,
 } from "./satellite.ts";
 import { createThreeLayer, type EnvelopeScene, type Projector } from "./threeLayer.ts";
+import { lookAhead, stepWalk, WALK, type WalkControl, type WalkPose } from "./walk.ts";
 import {
   clampToZone,
   syncZoneIntro,
@@ -68,6 +69,12 @@ const HAZE_STYLE: StyleSpecification = {
 };
 
 export type ViewMode = "plan" | "3d";
+
+/** Near road level everywhere but street level (PK-61). */
+const MAX_PITCH = 85;
+/** Street level looks straight ahead (PK-66), and from 1.6 m the camera is zoomed far in. */
+const WALK_MAX_PITCH = 90;
+const WALK_MAX_ZOOM = 24;
 
 const CAMERA: Record<ViewMode, { pitch: number; bearing: number }> = {
   plan: { pitch: 0, bearing: 0 },
@@ -111,6 +118,15 @@ export interface StageMap {
   onZoom(listener: (zoom: number) => void): () => void;
   /** true once the camera has stopped and the frame is drawn; false while it moves. */
   onCameraIdle(listener: (idle: boolean) => void): () => void;
+  /** Street level (PK-66): the camera at eye height at `start`; the map's own controls pause. */
+  startWalk(start: WalkPose): void;
+  /** A walk / turn control pressed or released while at street level. */
+  holdWalk(control: WalkControl, down: boolean): void;
+  /** Back to the view before street level (no easing with reduced motion). */
+  exitWalk(): void;
+  /** Called with true on entering street level and false on leaving it, however it ends. */
+  onWalk(listener: (walking: boolean) => void): () => void;
+  /** The camera; at street level, the view to return to (what the session saves). */
   camera(): CameraView;
   destroy(): void;
 }
@@ -163,6 +179,17 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   let selectedLot: number | null = null;
   let drawMode: DrawView["mode"] = "idle";
   let drawCorners: DrawView["corners"] = [];
+  // Street level (PK-66): declared before the map, whose camera transform reads it.
+  let walk: {
+    pose: WalkPose;
+    /** The camera before street level, to go back to (and what the session saves meanwhile). */
+    prev: CameraView;
+    held: Set<WalkControl>;
+    frame: number | null;
+    last: number;
+  } | null = null;
+  /** After street level, the view it eases back to, until the limits are restored there. */
+  let exiting: CameraView | null = null;
   // Sources can be added only between a "style.load" and the next setStyle. (isStyleLoaded()
   // also waits for tiles, so a city arriving mid-load would be dropped.)
   let styleReady = false;
@@ -211,9 +238,11 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     }
     opts.container.dataset["satellite"] = imagery;
   };
+  // Street level shows the neighbours as in 3D, even when entered from Plan (PK-66).
+  const lookMode = (): ViewMode => (walk ? "3d" : mode);
   const applyLook = () => {
     try {
-      setNeighboursLook(map, neighboursLook(mode, neighbours));
+      setNeighboursLook(map, neighboursLook(lookMode(), neighbours));
     } catch (error) {
       console.error(error);
     }
@@ -241,7 +270,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
         beforeId: ZONE_INTRO_BOTTOM_LAYER,
         labelBeforeId: three.layer.id,
         fadeMs: cameraMs(200),
-        look: neighboursLook(mode, neighbours),
+        look: neighboursLook(lookMode(), neighbours),
       });
       // A city drawn while the imagery is on fades like the one already there (PK-65).
       setCityOverImagery(map, readBaseLayer(map) === "satellite");
@@ -283,12 +312,13 @@ export function createStageMap(opts: StageMapOptions): StageMap {
         }
       : { bounds: startBounds, fitBoundsOptions: { padding: 40 }, ...CAMERA[mode] }),
     ...(limits && { minZoom: limits.minZoom, maxBounds: limits.maxBounds }),
-    transformCameraUpdate: ({ center }) => ({
-      center: new MapLngLat(...clampToZone([center.lng, center.lat])),
-    }),
+    // At street level the walker is kept in the zone instead (walk.ts), and the centre is the
+    // point looked at, which may lie just past the zone's edge.
+    transformCameraUpdate: ({ center }) =>
+      walk ? {} : { center: new MapLngLat(...clampToZone([center.lng, center.lat])) },
     // Near road level (PK-61). The envelope uses MapLibre's own projection matrix, whose near
     // plane follows the camera, so it does not clip at this tilt.
-    maxPitch: 85,
+    maxPitch: MAX_PITCH,
     pixelRatio: ratioFor(),
     attributionControl: { compact: true },
   });
@@ -332,7 +362,8 @@ export function createStageMap(opts: StageMapOptions): StageMap {
 
   map.on("resize", () => {
     const next = zoneLimits(opts.container.clientWidth, opts.container.clientHeight);
-    if (!next) return;
+    // At street level the walker is kept in the zone; the limits come back on leaving it.
+    if (!next || walk) return;
     map.setMinZoom(next.minZoom);
     map.setMaxBounds(next.maxBounds);
   });
@@ -419,17 +450,158 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     opts.onContextRestored();
   });
 
+  // Street level (PK-66). The camera stands at eye height and looks at a point ahead at the same
+  // height (MapLibre's first-person example); `centerClampedToGround: false` keeps that point off
+  // the ground. A frame loop runs only while a control is held.
+  const cameraNow = (): CameraView => {
+    // Wrapped to ±180°: a pan across the antimeridian must not make the saved camera invalid.
+    const { lng, lat } = map.getCenter().wrap();
+    return {
+      center: [lng, lat],
+      zoom: map.getZoom(),
+      bearing: map.getBearing(),
+      pitch: map.getPitch(),
+    };
+  };
+  const walkListeners = new Set<(walking: boolean) => void>();
+  const handlers = () => [
+    map.boxZoom,
+    map.scrollZoom,
+    map.dragPan,
+    map.dragRotate,
+    map.keyboard,
+    map.doubleClickZoom,
+    map.touchZoomRotate,
+    map.touchPitch,
+  ];
+  const walkCamera = (pose: WalkPose) =>
+    map.calculateCameraOptionsFromTo(
+      new MapLngLat(...pose.at),
+      WALK.eyeHeightM,
+      new MapLngLat(...lookAhead(pose, WALK.lookAheadM)),
+      WALK.eyeHeightM,
+    );
+  // Where the walker stands, readable by the E2E tests.
+  const writeWalk = () => {
+    const el = opts.container;
+    el.dataset["walking"] = String(walk !== null);
+    if (walk) {
+      el.dataset["walkAt"] = walk.pose.at.map((v) => v.toFixed(6)).join(",");
+      el.dataset["walkHeading"] = walk.pose.heading.toFixed(1);
+    } else {
+      delete el.dataset["walkAt"];
+      delete el.dataset["walkHeading"];
+    }
+  };
+  writeWalk();
+  const walkFrame = (now: number) => {
+    if (!walk) return;
+    walk.pose = stepWalk(walk.pose, walk.held, (now - walk.last) / 1000);
+    walk.last = now;
+    map.jumpTo(walkCamera(walk.pose));
+    writeWalk();
+    walk.frame = walk.held.size > 0 ? requestAnimationFrame(walkFrame) : null;
+  };
+  const baseMaxZoom = map.getMaxZoom();
+  /** The zone limits and normal camera rules, back after street level. */
+  const restoreLimits = () => {
+    exiting = null;
+    map.setCenterClampedToGround(true);
+    map.setMaxPitch(MAX_PITCH);
+    map.setMaxZoom(baseMaxZoom);
+    // Also after a resize while walking (the resize handler skips the limits meanwhile).
+    const limits = zoneLimits(opts.container.clientWidth, opts.container.clientHeight);
+    if (limits) {
+      map.setMinZoom(limits.minZoom);
+      map.setMaxBounds(limits.maxBounds);
+    }
+  };
+  // Restores the limits once the ease back has ended (at once they would jerk the eye-level
+  // camera). A resize mid-ease also fires "moveend": then it waits for the next one.
+  const restoreWhenStill = () => {
+    if (walk || !exiting) return;
+    if (map.isMoving()) map.once("moveend", restoreWhenStill);
+    else restoreLimits();
+  };
+  /**
+   * Leave street level. With `look`, ease back to the view before it (with `look`'s pitch and
+   * bearing). With null, another camera move follows at once.
+   */
+  const leaveWalk = (look: { pitch: number; bearing: number } | null) => {
+    if (!walk) return;
+    const { prev, frame } = walk;
+    if (frame !== null) cancelAnimationFrame(frame);
+    walk = null;
+    for (const h of handlers()) h.enable();
+    if (styleReady) applyLook();
+    writeWalk();
+    // Ends the entry ease (its "moveend" fires now, before the listener below).
+    map.stop();
+    if (look) {
+      exiting = prev;
+      map.once("moveend", restoreWhenStill);
+      map.easeTo({
+        center: [prev.center[0], prev.center[1]],
+        zoom: prev.zoom,
+        ...look,
+        elevation: 0,
+        duration: cameraMs(600),
+        easing: easeInOut,
+      });
+    } else {
+      map.jumpTo({ elevation: 0 });
+      restoreLimits();
+    }
+    for (const listener of walkListeners) listener(false);
+  };
+
   return {
+    startWalk(start) {
+      const entering = walk === null;
+      if (walk?.frame != null) cancelAnimationFrame(walk.frame);
+      // Again while still easing back: the view before the first walk, not a camera mid-ease.
+      const prev = walk?.prev ?? exiting ?? cameraNow();
+      exiting = null;
+      walk = { pose: start, prev, held: new Set(), frame: null, last: 0 };
+      map.stop();
+      for (const h of handlers()) h.disable();
+      map.setMaxBounds(null);
+      map.setMaxPitch(WALK_MAX_PITCH);
+      map.setMaxZoom(WALK_MAX_ZOOM);
+      map.setCenterClampedToGround(false);
+      if (styleReady) applyLook();
+      map.easeTo({ ...walkCamera(start), duration: cameraMs(800), easing: easeInOut });
+      writeWalk();
+      if (entering) for (const listener of walkListeners) listener(true);
+    },
+    holdWalk(control, down) {
+      if (!walk) return;
+      if (down) walk.held.add(control);
+      else walk.held.delete(control);
+      if (walk.held.size > 0 && walk.frame === null) {
+        walk.last = performance.now();
+        walk.frame = requestAnimationFrame(walkFrame);
+      }
+    },
+    exitWalk() {
+      if (walk) leaveWalk({ pitch: walk.prev.pitch, bearing: walk.prev.bearing });
+    },
+    onWalk(listener) {
+      walkListeners.add(listener);
+      return () => walkListeners.delete(listener);
+    },
     update(scene, plotLngLat) {
       plot = plotLngLat;
       three.update(scene);
       // A new preset or plot is a new place: frame it. What-if inputs keep the camera (US3-6).
       if (carveKey !== null && carveKey !== scene.carveKey) {
+        leaveWalk(null);
         map.fitBounds(boundsOf(plot), { padding: 40, ...CAMERA[mode], duration: 0 });
       }
       carveKey = scene.carveKey;
     },
     clear() {
+      leaveWalk(null);
       three.clear();
       // Not null: the next place (a preset from the empty card, or the drawn plot) is framed.
       carveKey = "";
@@ -447,6 +619,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       selectedLot = lot?.properties.id ?? null;
       if (styleReady) drawLots();
       if (!lot) return;
+      leaveWalk(null);
       const b = new LngLatBounds();
       for (const [lng, lat] of lot.geometry.coordinates[0] ?? []) b.extend([lng, lat]);
       mode = "plan";
@@ -464,6 +637,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       return () => lotListeners.delete(listener);
     },
     goTo(center) {
+      leaveWalk(null);
       mode = "plan";
       if (styleReady) applyLook();
       map.flyTo({
@@ -481,8 +655,21 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     },
     setView(next) {
       mode = next;
+      // Plan / 3D while walking: back to the view before street level, in the chosen view.
+      if (walk) {
+        leaveWalk(CAMERA[next]);
+        return;
+      }
       if (styleReady) applyLook();
-      map.easeTo({ ...CAMERA[next], duration: cameraMs(400), easing: easeInOut });
+      // Still easing back from street level: keep heading for the view before it.
+      const back = exiting;
+      map.easeTo({
+        ...(back && { center: [back.center[0], back.center[1]], zoom: back.zoom, elevation: 0 }),
+        ...CAMERA[next],
+        duration: cameraMs(400),
+        easing: easeInOut,
+      });
+      if (back) map.once("moveend", restoreWhenStill);
     },
     setNeighbours(next) {
       neighbours = next;
@@ -493,6 +680,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       if (styleReady) drawSatellite();
     },
     recentre() {
+      leaveWalk(null);
       map.fitBounds(boundsOf(plot), {
         padding: 40,
         ...CAMERA[mode],
@@ -536,16 +724,12 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       };
     },
     camera() {
-      // Wrapped to ±180°: a pan across the antimeridian must not make the saved camera invalid.
-      const { lng, lat } = map.getCenter().wrap();
-      return {
-        center: [lng, lat],
-        zoom: map.getZoom(),
-        bearing: map.getBearing(),
-        pitch: map.getPitch(),
-      };
+      return walk ? walk.prev : cameraNow();
     },
     destroy() {
+      if (walk?.frame != null) cancelAnimationFrame(walk.frame);
+      walk = null;
+      walkListeners.clear();
       window.clearTimeout(timer);
       ratioWatch.disconnect();
       draw.destroy();

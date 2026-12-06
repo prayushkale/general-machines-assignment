@@ -38,6 +38,10 @@ vi.mock("../map/maplibre.ts", () => ({
       clear: () => undefined,
       setDraw: () => undefined,
       goTo: () => undefined,
+      startWalk: () => undefined,
+      holdWalk: () => undefined,
+      exitWalk: () => undefined,
+      onWalk: () => off,
       camera: () => ({ center: [100.54, 13.745], zoom: 16, bearing: 0, pitch: 0 }),
     };
   },
