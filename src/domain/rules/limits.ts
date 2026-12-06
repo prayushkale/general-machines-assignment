@@ -41,6 +41,11 @@ export interface LimitInput {
   roadWidthM: number;
   zone: ZoneRules;
   buildingType: BuildingType;
+  /**
+   * The road and frontage allow high-rise, but its 6 m setbacks leave no buildable area, so only a
+   * low-rise building fits (TECH_RESEARCH §7.1-C). Every row then shows the low-rise rules.
+   */
+  highBlockedBySetbacks?: boolean;
 }
 
 /** MR 33 ข้อ 1: high-rise ≥ 23 m; extra-large ≥ 10,000 m². */
@@ -52,9 +57,9 @@ const MIN_ROAD_OVER_CAP_M = 18;
 const ROAD_CAP_M2 = 30_000;
 const MIN_FRONTAGE_M = 12;
 /** MR 33 ข้อ 4. */
-const SETBACK_HIGH_M = 6;
+export const SETBACK_HIGH_M = 6;
 /** BMA ข้อ 54: openings to neighbours, buildings over 9 m (research R4). */
-const SETBACK_SIDE_LOW_M = 3;
+export const SETBACK_SIDE_LOW_M = 3;
 /** MR 33 ข้อ 6 / BMA ข้อ 52: open land as a share of the plot. */
 const LAND_OPEN_RESIDENTIAL = 0.3;
 const LAND_OPEN_OTHER = 0.1;
@@ -91,7 +96,8 @@ export function computeLimits(input: LimitInput): LimitRow[] {
   const roadOk = w >= MIN_ROAD_M;
   // Frontage comes from projected corners, so allow float noise below exactly 12 m.
   const frontageOk = frontageLengthM >= MIN_FRONTAGE_M - 1e-6;
-  const highAllowed = roadOk && frontageOk;
+  const highBlocked = roadOk && frontageOk && input.highBlockedBySetbacks === true;
+  const highAllowed = roadOk && frontageOk && !highBlocked;
 
   // Floor-area cap: FAR, or the MR 33 road cap, whichever is lower.
   // Whole m², rounded down: a maximum never rounds up (float noise ignored).
@@ -249,7 +255,9 @@ export function computeLimits(input: LimitInput): LimitRow[] {
     citations: rule("building-class").citations,
     note: highAllowed
       ? `${fmt(HIGH_RISE_M)} m+ or ${fmt(EXTRA_LARGE_M2)} m²+ is allowed here; MR 33 then applies.`
-      : `Must stay under ${fmt(HIGH_RISE_M)} m and under ${fmt(EXTRA_LARGE_M2)} m²: the road or frontage fails MR 33 ข้อ 2.`,
+      : highBlocked
+        ? `The road and frontage pass MR 33 ข้อ 2, but its 6 m setbacks leave no buildable area: stay under ${fmt(HIGH_RISE_M)} m and under ${fmt(EXTRA_LARGE_M2)} m².`
+        : `Must stay under ${fmt(HIGH_RISE_M)} m and under ${fmt(EXTRA_LARGE_M2)} m²: the road or frontage fails MR 33 ข้อ 2.`,
   };
 
   const roadNote = !roadOk
@@ -270,7 +278,7 @@ export function computeLimits(input: LimitInput): LimitRow[] {
     permitted: `Road ≥ ${fmt(MIN_ROAD_M)} m, frontage ≥ ${fmt(MIN_FRONTAGE_M)} m`,
     unit: "",
     governing: false,
-    pass: highAllowed,
+    pass: roadOk && frontageOk,
     status: "in-force",
     citations: rule("mr33-road").citations,
     note: `${roadNote} ${frontageNote}`,

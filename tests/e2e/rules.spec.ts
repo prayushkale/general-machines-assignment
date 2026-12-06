@@ -45,15 +45,18 @@ test.describe("cited rules for the benchmark plot", () => {
   test("the Assumptions bar owns the rail's bottom edge, the Result line sits on it", async ({
     page,
   }) => {
+    // A laptop-height screen, measured at first paint with no scrolling: the headline result
+    // must already sit on the Assumptions bar (Stage 8 defect D3: it used to sit below the fold).
     await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
     const rail = page.getByRole("complementary", { name: "Plot and rules" });
-    // Scroll the rail so the cut list fills it and the Result line is stuck, not in flow.
-    await page
-      .getByRole("list", { name: "The cuts" })
-      .getByRole("button", { name: /Floor-area cap/ })
-      .scrollIntoViewIfNeeded();
+    await expect(page.getByRole("status", { name: "Result" })).toBeInViewport();
     const railBox = await rail.boundingBox();
-    const resultBox = await page.getByRole("status", { name: "Result" }).boundingBox();
+    // The sticky Result block: the figures plus the "Show what the law removes" toggle below them.
+    const resultBox = await page
+      .getByRole("status", { name: "Result" })
+      .locator("..")
+      .boundingBox();
     const barBox = await page.getByText(/^Assumptions \(\d+\)$/).boundingBox();
     if (!railBox || !resultBox || !barBox) throw new Error("rail, Result or Assumptions missing");
     // The bar's box is the summary; its details wrapper adds only the 1 px top border.

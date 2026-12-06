@@ -252,6 +252,13 @@
   color: var(--settle-text-on-tint);
 }
 
+/* No box of its own: a sticky child is held inside its parent's box, and this wrapper starts
+   below the fold on laptop screens, so the Result line could not stick until scrolled to. With
+   no box, the rail itself bounds it. Plain div, no role, so nothing is lost to assistive tech. */
+.cutList {
+  display: contents;
+}
+
 .result {
   position: sticky;
   /* Sits on top of the pinned Assumptions bar (below), which owns the rail's bottom edge. */
@@ -270,8 +277,68 @@
   font-variant-numeric: tabular-nums;
 }
 
+.resultFigures {
+  display: grid;
+}
+
 .resultDetail {
   color: var(--ink-2);
+}
+
+/* "Show what the law removes" (DESIGN §2, §7.3): a switch, default ON. */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  justify-self: start;
+  margin-top: var(--s-2);
+  padding: var(--s-1) 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.toggleTrack {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  border-radius: 9px;
+  background: var(--line-strong);
+  transition: background 120ms var(--ease-cut, ease-out);
+}
+
+.toggleTrack::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  transition: transform 120ms var(--ease-cut, ease-out);
+}
+
+.toggle[aria-checked="true"] .toggleTrack {
+  background: var(--limit);
+}
+
+.toggle[aria-checked="true"] .toggleTrack::after {
+  transform: translateX(14px);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggleTrack,
+  .toggleTrack::after {
+    transition: none;
+  }
 }
 
 /* DESIGN §8 Cut List Error "Out of date": 6 px diagonal ink-3 stripe band. */
@@ -290,6 +357,17 @@
 .staleBanner ul {
   margin: var(--s-1) 0 0;
   padding-left: var(--s-4);
+  color: var(--limit-text-on-tint);
+}
+
+/* DESIGN §8 Cut List Error "No buildable area": a Fail notice (red wash, text on tint), not the
+   out-of-date stripe; red marks the law's line (DESIGN §1). */
+.noAreaBanner {
+  margin-bottom: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border-left: 3px solid var(--limit);
+  border-radius: var(--r-1);
+  background: var(--limit-tint);
   color: var(--limit-text-on-tint);
 }
 

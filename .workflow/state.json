@@ -14,8 +14,8 @@
   },
   "current_stage": "10-commit-pr-merge",
   "phase_mode": "code_locked_to_ticket",
-  "active_ticket": "PK-37",
-  "active_story_title": "Story 1: Cited rules for the benchmark plot",
+  "active_ticket": "PK-38",
+  "active_story_title": "Story 2: The allowed space (envelope) in 3D",
   "linear_project": "https://linear.app/pk-projects/project/general-machines-assignment-313105404957",
   "stage_tickets": {
     "01a-domain-research": "PK-29",
@@ -37,7 +37,8 @@
     "06-story-0-foundation",
     "07-implement-story",
     "08-verify-and-browser",
-    "09-review-and-security"
+    "09-review-and-security",
+    "10-commit-pr-merge"
   ],
   "return_stage": "",
   "return_phase_mode": "",

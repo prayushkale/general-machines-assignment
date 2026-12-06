@@ -3,6 +3,7 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
 import {
   DEFAULT_ASSUMPTIONS,
+  type LngLat,
   RULESETS,
   evaluate,
   toLocal,
@@ -15,6 +16,13 @@ import { browserFrame, createFrameScheduler, type RequestFrame } from "./schedul
 
 export type OkEvaluation = Extract<Evaluation, { status: "ok" }>;
 
+/** Where `lastValid` came from: the plot and preset of the scenario it evaluated. Set in the
+ * same update as `lastValid`, so the stage never pairs a new place with an old envelope. */
+export interface ValidInput {
+  plot: readonly LngLat[];
+  presetId: string;
+}
+
 export interface AppState {
   presetId: string;
   scenario: Scenario;
@@ -22,10 +30,14 @@ export interface AppState {
   evaluation: Evaluation | null;
   /** The most recent valid result, kept on screen (marked out of date) while input is invalid. */
   lastValid: OkEvaluation | null;
+  /** The input that produced `lastValid`; null exactly when `lastValid` is. */
+  lastValidInput: ValidInput | null;
   setPreset: (id: string) => void;
   setRoadWidth: (metres: number | null) => void;
   setNearStation: (near: boolean) => void;
   setBuildingType: (type: BuildingType) => void;
+  /** "Show what the law removes" (DESIGN §2); display only, part of the shared link. */
+  setShowRemoved: (show: boolean) => void;
 }
 
 export type AppStore = StoreApi<AppState>;
@@ -83,6 +95,8 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
       scenario,
       evaluation,
       lastValid: evaluation.status === "ok" ? evaluation : null,
+      lastValidInput:
+        evaluation.status === "ok" ? { plot: scenario.plot, presetId: first.id } : null,
       setPreset: (id) => {
         const p = presetById(id);
         set({ presetId: p.id, scenario: scenarioFromPreset(p) });
@@ -101,13 +115,23 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
       setBuildingType: (type) => {
         update({ buildingType: type });
       },
+      setShowRemoved: (show) => {
+        set((st) => ({ scenario: { ...st.scenario, showRemoved: show } }));
+      },
     };
   });
 
   const schedule = createFrameScheduler(() => {
-    const result = evaluateScenario(store.getState().scenario);
+    const { scenario: current, presetId } = store.getState();
+    const result = evaluateScenario(current);
     store.setState(
-      result.status === "ok" ? { evaluation: result, lastValid: result } : { evaluation: result },
+      result.status === "ok"
+        ? {
+            evaluation: result,
+            lastValid: result,
+            lastValidInput: { plot: current.plot, presetId },
+          }
+        : { evaluation: result },
     );
   }, requestFrame);
 

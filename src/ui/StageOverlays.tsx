@@ -1,0 +1,182 @@
+// Stage overlays (DESIGN §7.4, T035): height callouts on the envelope, the road-name label, a
+// north arrow, Plan|3D and recentre. All sit on raised chips. Labels follow the 3D view by
+// projecting their anchors every frame and moving the chip through a ref (no React re-render).
+// chipLayout keeps them inside the stage, off the controls and off each other.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { heightAt, type Vec2 } from "../domain/index.ts";
+import type { StageMap, ViewMode } from "../map/maplibre.ts";
+import type { OkEvaluation } from "../state/store.ts";
+import { layoutChips, type ChipRequest, type Rect } from "./chipLayout.ts";
+import { fmtNumber } from "./format.ts";
+import styles from "./Stage.module.css";
+
+type Point3 = readonly [number, number, number];
+
+interface Anchor {
+  id: string;
+  text: string;
+  at: Point3;
+}
+
+/** Callout anchors in local metres: street-side line, back line, then the road name (the
+ * road label gives way to the height callouts when they collide). */
+function anchors(e: OkEvaluation, roadName: string, roadWidthM: number): Anchor[] {
+  const { ccwLocal, frontageEdge } = e.plot;
+  const env = e.envelope;
+  const a = ccwLocal[frontageEdge] as Vec2;
+  const b = ccwLocal[(frontageEdge + 1) % ccwLocal.length] as Vec2;
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const [nx, ny] = [-(b[1] - a[1]) / len, (b[0] - a[0]) / len]; // into the plot
+  const [mx, my] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const road: Anchor = {
+    id: "road",
+    text: roadName,
+    at: [mx - (nx * roadWidthM) / 2, my - (ny * roadWidthM) / 2, 0],
+  };
+  if (env.insetPolygon.length === 0) return [road];
+  const list: Anchor[] = [];
+
+  const s = env.setbacksM[frontageEdge] ?? 0;
+  list.push({
+    id: "street",
+    text: `${fmtNumber(env.streetLineHeightM)} m at the street-side line`,
+    at: [mx + nx * s, my + ny * s, env.streetLineHeightM],
+  });
+
+  let top: Point3 = [mx, my, 0];
+  for (const part of env.parts) {
+    for (const p of part.ring) {
+      const h = part.roof === "cap" ? (env.flatCapM ?? 0) : heightAt(env.plane, p);
+      if (h > top[2]) top = [p[0], p[1], h];
+    }
+  }
+  list.push({
+    id: "back",
+    text:
+      env.flatCapM === undefined
+        ? `${fmtNumber(Math.floor(env.backLineHeightM + 1e-6))} m at the back`
+        : `Under ${fmtNumber(env.flatCapM)} m (low-rise rules)`,
+    at: top,
+  });
+  list.push(road);
+  return list;
+}
+
+interface Props {
+  stageMap: StageMap;
+  evaluation: OkEvaluation;
+  roadName: string;
+  roadWidthM: number;
+  mode: ViewMode;
+  onMode: (mode: ViewMode) => void;
+}
+
+export function StageOverlays({ stageMap, evaluation, roadName, roadWidthM, mode, onMode }: Props) {
+  const list = useMemo(
+    () => anchors(evaluation, roadName, roadWidthM),
+    [evaluation, roadName, roadWidthM],
+  );
+  const chips = useRef(new Map<string, HTMLElement>());
+  const labels = useRef<HTMLDivElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
+  const north = useRef<HTMLDivElement>(null);
+  const [bearing, setBearing] = useState(0);
+
+  useEffect(
+    () =>
+      stageMap.onFrame((project) => {
+        const area = labels.current;
+        if (!area) return;
+        // Read every size first, then write: one layout pass per frame.
+        const keepOut: Rect[] = [controls.current, north.current].flatMap((el) =>
+          el ? [{ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }] : [],
+        );
+        const requests: ChipRequest[] = [];
+        for (const { id, at } of list) {
+          const el = chips.current.get(id);
+          if (!el) continue;
+          requests.push({
+            id,
+            kind: id === "road" ? "label" : "callout",
+            anchor: project(at),
+            w: el.offsetWidth,
+            h: el.offsetHeight,
+          });
+        }
+        const placed = layoutChips(
+          requests,
+          { w: area.clientWidth, h: area.clientHeight },
+          keepOut,
+        );
+        for (const [id, p] of placed) {
+          const el = chips.current.get(id);
+          if (!el) continue;
+          el.style.visibility = p ? "visible" : "hidden";
+          if (!p) continue;
+          el.style.transform = `translate(${String(p.x)}px, ${String(p.y)}px)`;
+          el.toggleAttribute("data-flipped", p.flipped);
+        }
+      }),
+    [stageMap, list],
+  );
+  useEffect(() => stageMap.onRotate(setBearing), [stageMap]);
+
+  return (
+    <>
+      <div className={styles["labels"]} ref={labels}>
+        {list.map(({ id, text }) => (
+          <span
+            key={id}
+            data-callout={id}
+            className={id === "road" ? styles["roadLabel"] : styles["callout"]}
+            ref={(el) => {
+              if (el) chips.current.set(id, el);
+              else chips.current.delete(id);
+            }}
+          >
+            {text}
+          </span>
+        ))}
+      </div>
+
+      <div className={styles["controls"]} ref={controls}>
+        <div className={styles["segmented"]} role="group" aria-label="View">
+          {(["plan", "3d"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={mode === m}
+              onClick={() => {
+                onMode(m);
+              }}
+            >
+              {m === "plan" ? "Plan" : "3D"}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className={styles["iconButton"]}
+          aria-label="Recentre on the plot"
+          onClick={() => {
+            stageMap.recentre();
+          }}
+        >
+          ⌖
+        </button>
+      </div>
+
+      <div className={styles["north"]} ref={north} role="img" aria-label="North arrow">
+        <svg
+          viewBox="0 0 24 24"
+          width="24"
+          height="24"
+          style={{ transform: `rotate(${String(-bearing)}deg)` }}
+        >
+          <path d="M12 2 L17 20 L12 16 L7 20 Z" fill="currentColor" />
+        </svg>
+        <span>N</span>
+      </div>
+    </>
+  );
+}

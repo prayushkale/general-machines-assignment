@@ -82,9 +82,9 @@ A test fails the build if any rule lacks a citation or points to an unknown sour
 `{ ruleId, permitted: number | string, unit, governing: boolean, citations, note? }`
 
 ### Envelope
-`{ class: "high" | "low", insetPolygon: Vec2[][] /* may be multi-part or empty */, plane: { a, b, c } /* h(x,y) = a·x + b·y + c, the sky plane */, flatCapM?: number, streetLineHeightM, backLineHeightM, mesh: { positions: Float32Array, indices: Uint32Array } }`
+`{ class: "high" | "low", setbacksM: number[] /* per edge of the CCW plot */, insetPolygon: Vec2[][] /* may be multi-part or empty */, insetAreaM2, parts: { ring: Vec2[], roof: "plane" | "cap" }[] /* footprint pieces, one roof each */, plane: { a, b, c } /* h(x,y) = a·x + b·y + c, the sky plane */, flatCapM?: number /* low class only: 23 m */, streetLineHeightM, backLineHeightM /* 0 when there is no buildable area */, mesh: { positions: Float32Array, indices: Uint32Array } }`
 
-Invariant: `insetPolygon` ⊆ plot; `streetLineHeightM = 2 × (setback + W)` for the high class (SC-001: 72 m).
+Invariant: `insetPolygon` ⊆ plot; `streetLineHeightM = 2 × (setback + W)` for the high class (SC-001: 72 m); `cap` parts lie where the plane is ≥ `flatCapM`. Class: high when MR 33 ข้อ 2 passes and its 6 m inset is non-empty, otherwise low (TECH_RESEARCH §5 step 6); an empty envelope adds the `NO_BUILDABLE_AREA` notice.
 
 ### Floor
 `{ level: number /* negative = basement */, use: "parking" | "retail" | "office" | "residential" | "hotel", footprint: Vec2[][], areaM2, baseM, topM }`
@@ -110,7 +110,7 @@ Invariant: `verdict === "pass"` only if the rule was evaluated numerically (Cons
 ### Evaluation (the single domain output)
 ```text
 { status: "invalid", issues: InputIssue[] }
-| { status: "ok", plot, zone, limits: LimitRow[], designs: [Design, Design, Design],
+| { status: "ok", plot, zone, limits: LimitRow[], envelope: Envelope, designs: [Design, Design, Design],
     recommendation?: { buildingType, totalGfaM2, reason }, notices: Notice[] }
 ```
 

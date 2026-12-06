@@ -1,3 +1,7 @@
 allowBuilds:
   esbuild: true
   workerd: true
+# Supply-chain guard (Stage 9 review, PK-38). Setting this explicitly makes it strict:
+# pnpm refuses any version younger than 1 day instead of silently falling back to it.
+# Raise to 10080 (7 days) once the lockfile ages: on 2026-12-06 that rejected 38 locked entries.
+minimumReleaseAge: 1440

@@ -1,0 +1,304 @@
+// Three.js custom layer on MapLibre (ADR-001/005, DESIGN §2, §10): the envelope (white 30 % with
+// 1.5 px red edges), the 2 px plot outline, the 4 px dashed road edge and the red 45° hatched
+// "removed air" ghost. Geometry arrives in local metres (x east, y north, z up) about `origin`;
+// one model matrix maps it to Mercator (research R11). Draws only when asked: no render loop
+// outside the carve. WebGL lines are 1 px, so outlines use three's LineSegments2 (screen-space
+// widths in CSS px, scaled by the canvas pixel ratio every frame).
+import type { CustomLayerInterface, Map as MapLibreMap } from "maplibre-gl";
+import { MercatorCoordinate } from "maplibre-gl";
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Camera,
+  CanvasTexture,
+  DoubleSide,
+  EdgesGeometry,
+  Group,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  RepeatWrapping,
+  Scene,
+  Vector3,
+  Vector4,
+  WebGLRenderer,
+  type Material,
+  type Object3D,
+} from "three";
+import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
+import type { Envelope, LngLat, Vec2 } from "../domain/index.ts";
+import { ghostGeometry, plotFill } from "./ghost.ts";
+
+const LIMIT = 0xc0182a; // --limit
+const INK = 0x14181b; // --ink
+const CARVE_MS = 900; // DESIGN §9: the carve, ≤ 900 ms
+// DESIGN §10 line widths, CSS px.
+const PLOT_PX = 2;
+const ROAD_PX = 4;
+const EDGE_PX = 1.5;
+
+export interface EnvelopeScene {
+  origin: LngLat;
+  plot: readonly Vec2[];
+  frontageEdge: number;
+  envelope: Envelope;
+  showRemoved: boolean;
+  /** A new key plays the carve once (preset loaded, plot confirmed); same key updates instantly. */
+  carveKey: string;
+}
+
+/** Local metres → CSS pixels in the map container, or null when behind the camera. */
+export type Projector = (p: readonly [number, number, number]) => { x: number; y: number } | null;
+
+export interface ThreeLayer {
+  layer: CustomLayerInterface;
+  update(scene: EnvelopeScene): void;
+  /** Called after every frame the layer draws, with a projector for overlay labels. */
+  onFrame(listener: (project: Projector) => void): () => void;
+}
+
+const easeCut = (t: number) => 1 - Math.pow(1 - t, 3); // close to --ease-cut's soft stop
+
+function hatchTexture(): CanvasTexture | null {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 32;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.strokeStyle = "#c0182a";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  // 45° lines that tile seamlessly.
+  for (const o of [-32, 0, 32]) {
+    ctx.moveTo(o, 32);
+    ctx.lineTo(o + 32, 0);
+  }
+  ctx.stroke();
+  const tex = new CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = RepeatWrapping;
+  return tex;
+}
+
+function hatchMaterial(opacity: number): MeshBasicMaterial {
+  const hatch = hatchTexture();
+  const material = new MeshBasicMaterial({
+    color: hatch ? 0xffffff : LIMIT,
+    transparent: true,
+    opacity,
+    side: DoubleSide,
+    depthWrite: false,
+  });
+  if (hatch) material.map = hatch;
+  return material;
+}
+
+/** Screen-space wide line segments; `xyz` holds start/end pairs. Width in CSS px. */
+function fatLines(geometry: LineSegmentsGeometry, color: number, px: number, dashed = false) {
+  const material = new LineMaterial({ color, linewidth: px, dashed, dashSize: 3, gapSize: 2 });
+  material.userData["px"] = px;
+  const line = new LineSegments2(geometry, material);
+  if (dashed) line.computeLineDistances();
+  return line;
+}
+
+/** Segment pairs along a ring (closed) or polyline, at height z. */
+function segments(points: readonly Vec2[], z: number, closed: boolean): number[] {
+  const out: number[] = [];
+  const n = closed ? points.length : points.length - 1;
+  for (let i = 0; i < n; i++) {
+    const a = points[i] as Vec2;
+    const b = points[(i + 1) % points.length] as Vec2;
+    out.push(a[0], a[1], z, b[0], b[1], z);
+  }
+  return out;
+}
+
+function dispose(obj: Object3D): void {
+  obj.traverse((o) => {
+    // LineSegments2 is a Mesh too.
+    if (o instanceof Mesh) {
+      (o.geometry as BufferGeometry).dispose();
+      const mats = (Array.isArray(o.material) ? o.material : [o.material]) as Material[];
+      for (const m of mats) {
+        if (m instanceof MeshBasicMaterial) m.map?.dispose();
+        m.dispose();
+      }
+    }
+  });
+}
+
+export function createThreeLayer(): ThreeLayer {
+  let map: MapLibreMap | null = null;
+  let renderer: WebGLRenderer | null = null;
+  const camera = new Camera();
+  const scene = new Scene();
+  const root = new Group();
+  scene.add(root);
+
+  let model = new Matrix4();
+  let current: EnvelopeScene | null = null;
+  let envelopeMesh: Mesh | null = null;
+  let finalZ: Float32Array | null = null;
+  /** Set on the first frame drawn after a rebuild, so the carve is seen from its start. */
+  let carveStart: number | null = null;
+  let carveTop = 0;
+  let carving = false;
+  const lastMvp = new Matrix4();
+  const listeners = new Set<(project: Projector) => void>();
+  const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function rebuild(next: EnvelopeScene, playCarve: boolean): void {
+    dispose(root);
+    root.clear();
+    const { envelope, plot } = next;
+
+    const merc = MercatorCoordinate.fromLngLat({ lng: next.origin[0], lat: next.origin[1] }, 0);
+    const s = merc.meterInMercatorCoordinateUnits();
+    // Local y points north; Mercator y points south, hence the flip.
+    model = new Matrix4().makeTranslation(merc.x, merc.y, merc.z).scale(new Vector3(s, -s, s));
+
+    const ghostH = Math.max(envelope.backLineHeightM, envelope.streetLineHeightM, 10);
+    if (next.showRemoved) {
+      root.add(new Mesh(ghostGeometry(plot, envelope, ghostH), hatchMaterial(0.14)));
+    }
+    // No buildable area (spec edge case, AC5): the whole plot is setback, so it is hatched on the
+    // ground whatever the toggle says, and the plot outline is dashed.
+    const empty = envelope.insetPolygon.length === 0;
+    if (empty) root.add(new Mesh(plotFill(plot, 0.02), hatchMaterial(0.35)));
+
+    root.add(
+      fatLines(
+        new LineSegmentsGeometry().setPositions(segments(plot, 0.05, true)),
+        LIMIT,
+        PLOT_PX,
+        empty,
+      ),
+    );
+    const a = plot[next.frontageEdge] as Vec2;
+    const b = plot[(next.frontageEdge + 1) % plot.length] as Vec2;
+    root.add(
+      fatLines(
+        new LineSegmentsGeometry().setPositions(segments([a, b], 0.1, false)),
+        INK,
+        ROAD_PX,
+        true,
+      ),
+    );
+
+    envelopeMesh = null;
+    finalZ = null;
+    if (envelope.mesh.indices.length > 0) {
+      const g = new BufferGeometry();
+      g.setAttribute("position", new BufferAttribute(envelope.mesh.positions.slice(), 3));
+      g.setIndex(new BufferAttribute(envelope.mesh.indices, 1));
+      envelopeMesh = new Mesh(
+        g,
+        new MeshBasicMaterial({
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.3,
+          side: DoubleSide,
+          depthWrite: false,
+        }),
+      );
+      const edges = new EdgesGeometry(g, 1);
+      envelopeMesh.add(
+        fatLines(new LineSegmentsGeometry().fromEdgesGeometry(edges), LIMIT, EDGE_PX),
+      );
+      edges.dispose();
+      root.add(envelopeMesh);
+      finalZ = envelope.mesh.positions.filter((_, i) => i % 3 === 2);
+    }
+
+    carving = playCarve && envelopeMesh !== null && !reducedMotion();
+    carveTop = ghostH;
+    carveStart = null;
+    setCarve(carving ? 0 : 1);
+  }
+
+  /** t = 0: everything at the top of the block of air; t = 1: the final envelope. */
+  function setCarve(t: number): void {
+    if (!envelopeMesh || !finalZ) return;
+    const attr = envelopeMesh.geometry.getAttribute("position") as BufferAttribute;
+    const e = easeCut(t);
+    for (let i = 0; i < finalZ.length; i++) {
+      const z = finalZ[i] as number;
+      attr.setZ(i, z === 0 ? 0 : carveTop + (z - carveTop) * e);
+    }
+    attr.needsUpdate = true;
+    // The edge lines were built from the final shape; show them once the carve settles.
+    for (const child of envelopeMesh.children) child.visible = t >= 1;
+  }
+
+  const project: Projector = ([x, y, z]) => {
+    if (!map) return null;
+    const v = new Vector4(x, y, z, 1).applyMatrix4(lastMvp);
+    if (v.w <= 0) return null;
+    const canvas = map.getCanvas();
+    return {
+      x: ((v.x / v.w + 1) / 2) * canvas.clientWidth,
+      y: ((1 - v.y / v.w) / 2) * canvas.clientHeight,
+    };
+  };
+
+  const layer: CustomLayerInterface = {
+    id: "envelope-3d",
+    type: "custom",
+    renderingMode: "3d",
+    // Added on every style load: the first basemap, the haze fallback, and the style MapLibre
+    // rebuilds after a lost WebGL context is restored. Each time it gets a fresh renderer, which
+    // uploads the kept scene's geometry and textures to the (new) GPU context.
+    onAdd(m, gl) {
+      map = m;
+      renderer = new WebGLRenderer({ canvas: m.getCanvas(), context: gl, antialias: true });
+      renderer.autoClear = false;
+    },
+    onRemove() {
+      // A style switch or a lost context removes the layer: keep the scene, drop the renderer.
+      renderer?.dispose();
+      renderer = null;
+      map = null;
+    },
+    render(gl, args) {
+      if (!renderer || !map) return;
+      if (carving) {
+        carveStart ??= performance.now();
+        const t = Math.min(1, (performance.now() - carveStart) / CARVE_MS);
+        setCarve(t);
+        if (t >= 1) carving = false;
+        else map.triggerRepaint(); // rAF: the browser pauses this while the tab is hidden
+      }
+      // Follow canvas resizes: three keeps its own viewport, and wide lines need the real size.
+      renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      const pxRatio = gl.drawingBufferWidth / Math.max(1, map.getCanvas().clientWidth);
+      root.traverse((o) => {
+        if (o instanceof LineSegments2) {
+          o.material.linewidth = (o.material.userData["px"] as number) * pxRatio;
+        }
+      });
+      // Mercator [0, 1] coordinates pair with defaultProjectionData.mainMatrix (MapLibre's
+      // custom-layer examples); modelViewProjectionMatrix works in pixel world units.
+      lastMvp.fromArray(args.defaultProjectionData.mainMatrix).multiply(model);
+      camera.projectionMatrix.copy(lastMvp);
+      renderer.resetState();
+      renderer.render(scene, camera);
+      for (const l of listeners) l(project);
+    },
+  };
+
+  return {
+    layer,
+    update(next) {
+      const playCarve = current?.carveKey !== next.carveKey;
+      // Any input during the carve skips to the end (DESIGN §2).
+      current = next;
+      rebuild(next, playCarve);
+      map?.triggerRepaint();
+    },
+    onFrame(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}

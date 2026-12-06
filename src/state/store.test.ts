@@ -80,6 +80,24 @@ describe("app store", () => {
     expect(s.scenario.buildingType).toBe("condo");
     expect(s.lastValid?.plot.areaM2).toBeCloseTo(2_000, 0);
   });
+
+  it("moves lastValidInput with lastValid, not with the scenario (no old envelope at a new place)", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request);
+    const before = store.getState().lastValidInput;
+    expect(before?.presetId).toBe("ratchadamri");
+    store.getState().setPreset("l-shaped");
+    // The scenario has moved; the shown result and its place have not, until the frame runs.
+    expect(store.getState().lastValidInput).toBe(before);
+    frames.flush();
+    const s = store.getState();
+    expect(s.lastValidInput?.presetId).toBe("l-shaped");
+    expect(s.lastValidInput?.plot).toBe(s.scenario.plot);
+    // An invalid input keeps both.
+    s.setRoadWidth(null);
+    frames.flush();
+    expect(store.getState().lastValidInput?.presetId).toBe("l-shaped");
+  });
 });
 
 describe("presets (FR-002)", () => {

@@ -17,7 +17,11 @@ export type {
   NoticeCode,
   PlotMetrics,
 } from "./evaluate.ts";
+export type { Envelope, EnvelopeClass, EnvelopePart } from "./geometry/envelope.ts";
+export type { EnvelopeMesh } from "./geometry/envelopeMesh.ts";
 export { plotArea } from "./geometry/polygon.ts";
+export { heightAt } from "./geometry/skyPlane.ts";
+export type { Plane } from "./geometry/skyPlane.ts";
 export { toLngLat, toLocal } from "./geometry/projection.ts";
 export { RULES } from "./rules/data/pa5.ts";
 export type { LimitKey, LimitRow } from "./rules/limits.ts";

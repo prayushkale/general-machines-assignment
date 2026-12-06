@@ -9,14 +9,17 @@ import { Disclaimer } from "./Disclaimer.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { PlotCard } from "./PlotCard.tsx";
 import { RuleDrawer } from "./RuleDrawer.tsx";
+import { Stage } from "./Stage.tsx";
 
 /**
- * App shell (DESIGN.md §6). The rail holds the Plot card, The Cuts and the assumptions;
- * the stage keeps its Empty card until the map arrives (Story 2).
+ * App shell (DESIGN.md §6). The rail holds the Plot card, The Cuts and the assumptions; the
+ * stage loads the map chunk after the rail has rendered (results first, SC-007).
  */
 export function App({ store }: { store: AppStore }) {
   const evaluation = useStore(store, (s) => s.evaluation);
   const lastValid = useStore(store, (s) => s.lastValid);
+  const showRemoved = useStore(store, (s) => s.scenario.showRemoved);
+  const setShowRemoved = useStore(store, (s) => s.setShowRemoved);
   const [openRow, setOpenRow] = useState<LimitRow | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
 
@@ -45,6 +48,8 @@ export function App({ store }: { store: AppStore }) {
               opener.current = button;
               setOpenRow(row);
             }}
+            showRemoved={showRemoved}
+            onToggleRemoved={setShowRemoved}
           />
           <AssumptionsLine />
         </ErrorBoundary>
@@ -52,10 +57,7 @@ export function App({ store }: { store: AppStore }) {
 
       <section className={styles["stage"]} aria-label="Map and 3D view">
         <ErrorBoundary panel="Stage">
-          <div className={styles["emptyCard"]}>
-            <h2 className={styles["cardTitle"]}>Draw your plot</h2>
-            <p>Click the corners of your plot. Or start from a preset.</p>
-          </div>
+          <Stage store={store} />
         </ErrorBoundary>
       </section>
 
