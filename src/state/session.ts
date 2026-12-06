@@ -260,7 +260,19 @@ export function startSession(
   requestFrame: RequestFrame = browserFrame,
 ): { store: AppStore; startOver: () => void; stop: () => void } {
   const saved = loadSession(storage);
-  const store = createAppStore(requestFrame, null, saved ? restoredState(saved) : null);
+  let store: AppStore;
+  try {
+    store = createAppStore(requestFrame, null, saved ? restoredState(saved) : null);
+  } catch (error) {
+    // Valid data the engine still fails on: drop it, or every page load would fail the same way.
+    console.error(`${LOG} could not restore; starting empty`, error);
+    try {
+      storage.removeItem(SESSION_KEY);
+    } catch (removeError) {
+      console.error(`${LOG} could not clear`, removeError);
+    }
+    store = createAppStore(requestFrame);
+  }
   const saver = persistSession(store, storage);
   return {
     store,
