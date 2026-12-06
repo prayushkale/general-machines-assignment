@@ -76,7 +76,7 @@ describe("drawing a plot", () => {
     store.getState().startDrawing();
     store.getState().addCorner(SQUARE[0] as LngLat);
     store.getState().addCorner(SQUARE[1] as LngLat);
-    store.getState().undoCorner();
+    store.getState().undo();
     expect(store.getState().draw).toEqual({ mode: "drawing", corners: [SQUARE[0]] });
     store.getState().cancelDrawing();
     const s = store.getState();

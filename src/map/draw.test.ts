@@ -107,6 +107,8 @@ const handlers = {
   onAddCorner: vi.fn(),
   onConfirm: vi.fn(),
   onMoveCorner: vi.fn(),
+  onDragStart: vi.fn(),
+  onDragEnd: vi.fn(),
   onPickEdge: vi.fn(),
 };
 

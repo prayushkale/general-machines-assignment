@@ -70,7 +70,7 @@ describe("drawing (AC1, AC5)", () => {
       store.getState().addCorner(SQUARE[3] as LngLat);
     });
     expect(card().queryByText(hint)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Undo corner" }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm plot" }));
     expect(store.getState().scenario.plot).toHaveLength(4);
   });

@@ -22,6 +22,7 @@ import {
   type TypologyId,
   type ZoneCode,
 } from "../domain/index.ts";
+import { EMPTY_HISTORY, record, redo, undo, type History } from "./history.ts";
 import { closedCorners } from "./parallelogram.ts";
 import { PRESETS, type Preset } from "./presets.ts";
 import { browserFrame, createFrameScheduler, type RequestFrame } from "./scheduler.ts";
@@ -111,6 +112,9 @@ export interface AppState {
   stationByUser: boolean;
   /** While drawing: the place Cancel goes back to, saved with the session (PK-58 Stage 9). */
   drawingOver: PlaceBeforeDraw | null;
+  /** There is a shape step to undo / redo (PK-60); the history itself is not saved. */
+  canUndo: boolean;
+  canRedo: boolean;
   setPreset: (id: string) => void;
   setRoadWidth: (metres: number | null) => void;
   setNearStation: (near: boolean) => void;
@@ -125,11 +129,16 @@ export interface AppState {
   setSelectedDesign: (typology: TypologyId) => void;
   startDrawing: () => void;
   addCorner: (corner: LngLat) => void;
-  undoCorner: () => void;
+  /** Takes back the last shape step (PK-60): a corner, a drag, Confirm, Clear, a new drawing. */
+  undo: () => void;
+  redo: () => void;
   cancelDrawing: () => void;
   /** Closes the shape; needs at least 3 corners (AC5). */
   confirmDrawing: () => void;
   moveCorner: (index: number, corner: LngLat) => void;
+  /** A corner drag starts / ends: all its moves are one undo step. */
+  beginCornerDrag: () => void;
+  endCornerDrag: () => void;
   applySiteAnswers: (answers: SiteAnswers) => void;
   setFrontageEdge: (edge: number) => void;
   /** null: use the detected zone. */
@@ -311,6 +320,30 @@ function placeOf(r: RestoredState): Omit<RestoredState, "drawing"> {
   };
 }
 
+/** The plot shape at one point in the undo history (PK-60). Settings (road width, building type,
+ * assumptions, station) are not undo steps (spec S6 AC3): undo on the same plot keeps them. Those a
+ * new plot resets (road width, station) come back with the plot they belonged to. */
+interface ShapeSnapshot {
+  presetId: string | null;
+  draw: DrawState;
+  plot: readonly LngLat[];
+  zone: ZoneDetection;
+  drawingOver: PlaceBeforeDraw | null;
+  /** Per-plot choices: brought back only when undo moves to another plot (see `placeOf`). */
+  frontageEdge: number;
+  zoneOverride: ZoneCode | null;
+  roadName: string | null;
+  roadNote: string;
+  /** Confirm resets these for the new plot, so going back to another plot brings them back. */
+  roadWidthM: number | null;
+  roadWidthSource: Scenario["roadWidthSource"];
+  nearStation: boolean;
+  stationByUser: boolean;
+  /** Closure state of the store, so Cancel and place keys stay right after an undo. */
+  beforeDraw: AppState | null;
+  drawnCount: number;
+}
+
 /** The full result for a scenario at once, "Recommend one" included (boot only: interactive
  * changes compare one type per frame, see `compare`). */
 function evaluateAll(s: Scenario, zone: ZoneDetection): Evaluation {
@@ -342,6 +375,10 @@ export function createAppStore(
     restored && restored.presetId === null && restored.scenario.plot.length > 0 ? 1 : 0;
   /** The place before "Draw a plot", restored by Cancel. */
   let beforeDraw: AppState | null = null;
+  /** Shape steps to undo / redo (PK-60). */
+  let history: History<ShapeSnapshot> = EMPTY_HISTORY;
+  /** A corner drag in progress: "started" until its first move is recorded as one step. */
+  let drag: "none" | "started" | "recorded" = "none";
   /** Bumped by every input: a comparison still in flight for an older input stops. */
   let run = 0;
   const schedule = () => {
@@ -353,6 +390,76 @@ export function createAppStore(
     const update = (patch: Partial<Scenario>) => {
       set((st) => ({ scenario: { ...st.scenario, ...patch } }));
       schedule();
+    };
+    const flags = () => ({ canUndo: history.past.length > 0, canRedo: history.future.length > 0 });
+    /** Which plot a state is on: per-plot choices survive an undo that stays on it. */
+    const plotKey = (presetId: string | null, plot: readonly LngLat[], count: number) =>
+      presetId ?? (plot.length > 0 ? `drawn-${String(count)}` : "none");
+    const snapshot = (): ShapeSnapshot => {
+      const st = get();
+      return {
+        presetId: st.presetId,
+        draw: st.draw,
+        plot: st.scenario.plot,
+        zone: st.zone,
+        drawingOver: st.drawingOver,
+        frontageEdge: st.scenario.frontageEdge,
+        zoneOverride: st.scenario.zoneOverride,
+        roadName: st.roadName,
+        roadNote: st.roadNote,
+        roadWidthM: st.scenario.roadWidthM,
+        roadWidthSource: st.scenario.roadWidthSource,
+        nearStation: st.scenario.nearStation,
+        stationByUser: st.stationByUser,
+        beforeDraw,
+        drawnCount,
+      };
+    };
+    /** Records the shape before a step. */
+    const step = () => {
+      history = record(history, snapshot());
+      set(flags());
+    };
+    const resetHistory = () => {
+      history = EMPTY_HISTORY;
+      drag = "none";
+    };
+    const restore = (to: ShapeSnapshot) => {
+      const st = get();
+      const samePlot =
+        plotKey(to.presetId, to.plot, to.drawnCount) ===
+        plotKey(st.presetId, st.scenario.plot, drawnCount);
+      const keep = samePlot ? st : null;
+      beforeDraw = to.beforeDraw;
+      drawnCount = to.drawnCount;
+      drag = "none";
+      set({
+        presetId: to.presetId,
+        draw: to.draw,
+        zone: to.zone,
+        drawingOver: to.drawingOver,
+        roadName: keep ? keep.roadName : to.roadName,
+        roadNote: keep ? keep.roadNote : to.roadNote,
+        stationByUser: keep ? keep.stationByUser : to.stationByUser,
+        scenario: keep
+          ? { ...st.scenario, plot: to.plot }
+          : {
+              ...st.scenario,
+              plot: to.plot,
+              frontageEdge: to.frontageEdge,
+              zoneOverride: to.zoneOverride,
+              roadWidthM: to.roadWidthM,
+              roadWidthSource: to.roadWidthSource,
+              nearStation: to.nearStation,
+            },
+        comparing: false,
+        // Drawing is done top-down.
+        ...(to.draw.mode === "drawing" ? { view: "plan" as const } : {}),
+        ...(to.plot.length === 0 ? NO_PLOT : {}),
+        ...flags(),
+      });
+      if (to.plot.length > 0) schedule();
+      else run += 1;
     };
     const emptyPlot = (draw: DrawState) => {
       run += 1;
@@ -383,9 +490,12 @@ export function createAppStore(
             }
           : null,
       comparing: false,
+      canUndo: false,
+      canRedo: false,
       setPreset: (id) => {
         beforeDraw = null;
-        set({ ...presetPlace(presetById(id)), view: "3d", drawingOver: null });
+        resetHistory();
+        set({ ...presetPlace(presetById(id)), view: "3d", drawingOver: null, ...flags() });
         schedule();
       },
       setRoadWidth: (metres) => {
@@ -421,6 +531,7 @@ export function createAppStore(
       },
       startDrawing: () => {
         const st = get();
+        if (st.draw.mode !== "drawing" || st.draw.corners.length > 0) step();
         if (st.draw.mode !== "drawing") {
           beforeDraw = st;
           set({
@@ -446,15 +557,27 @@ export function createAppStore(
           const [a, b] = toLocal([last, corner]).local as [[number, number], [number, number]];
           if (Math.hypot(b[0] - a[0], b[1] - a[1]) < SAME_CORNER_M) return;
         }
+        step();
         set({ draw: { mode: "drawing", corners: [...draw.corners, corner] } });
       },
-      undoCorner: () => {
-        const { draw } = get();
-        if (draw.mode === "drawing")
-          set({ draw: { mode: "drawing", corners: draw.corners.slice(0, -1) } });
+      // Not mid-drag: the peg under the mouse would leave the stored plot (Stage 9).
+      undo: () => {
+        if (drag !== "none") return;
+        const back = undo(history, snapshot());
+        if (!back) return;
+        history = back.history;
+        restore(back.state);
+      },
+      redo: () => {
+        if (drag !== "none") return;
+        const fwd = redo(history, snapshot());
+        if (!fwd) return;
+        history = fwd.history;
+        restore(fwd.state);
       },
       cancelDrawing: () => {
         if (get().draw.mode !== "drawing") return;
+        step();
         // The camera stays where the user is: an old search target would fly it away.
         if (beforeDraw) {
           // Building-type and assumption edits made while drawing are kept, not undone.
@@ -473,6 +596,8 @@ export function createAppStore(
             neighbours: get().neighbours,
             drawingOver: null,
             comparing: false,
+            // beforeDraw carries the flags from when drawing started.
+            ...flags(),
           });
           // Re-evaluate the kept edits, or restart a comparison that drawing stopped.
           if (edited || beforeDraw.comparing) schedule();
@@ -482,6 +607,7 @@ export function createAppStore(
       confirmDrawing: () => {
         const { draw } = get();
         if (draw.mode !== "drawing" || drawingIssues(draw.corners).length > 0) return;
+        step();
         beforeDraw = null;
         drawnCount += 1;
         set((st) => ({
@@ -507,7 +633,16 @@ export function createAppStore(
       moveCorner: (index, corner) => {
         const { plot } = get().scenario;
         if (index < 0 || index >= plot.length) return;
+        // A drag is one step, recorded on its first move; a move outside a drag is its own.
+        if (drag !== "recorded") step();
+        if (drag === "started") drag = "recorded";
         update({ plot: plot.map((c, i) => (i === index ? corner : c)) });
+      },
+      beginCornerDrag: () => {
+        drag = "started";
+      },
+      endCornerDrag: () => {
+        drag = "none";
       },
       applySiteAnswers: (a) => {
         const st = get();
@@ -545,6 +680,8 @@ export function createAppStore(
         update({ roadWidthSource: "user" });
       },
       clearPlot: () => {
+        const st = get();
+        if (st.scenario.plot.length > 0 || st.draw.mode !== "idle") step();
         beforeDraw = null;
         emptyPlot({ mode: "idle" });
         set({ view: "plan", drawingOver: null });
@@ -564,8 +701,10 @@ export function createAppStore(
       startOver: () => {
         run += 1;
         beforeDraw = null;
+        resetHistory();
         set({
           ...EMPTY_PLACE,
+          ...flags(),
           ...NO_PLOT,
           drawingOver: null,
           comparing: false,
@@ -627,6 +766,9 @@ export function createAppStore(
   if (restored?.drawing) {
     store.getState().startDrawing();
     for (const corner of restored.drawing) store.getState().addCorner(corner);
+    // Replaying the saved drawing is not something to undo: the history starts empty.
+    history = EMPTY_HISTORY;
+    store.setState({ canUndo: false, canRedo: false });
   }
 
   return store;

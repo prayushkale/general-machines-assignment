@@ -94,6 +94,9 @@ export interface DrawHandlers {
   /** Clicking the first peg with 3+ corners closes the shape, like Confirm. */
   onConfirm: () => void;
   onMoveCorner: (index: number, corner: LngLat) => void;
+  /** A corner drag starts / ends: its moves are one undo step (PK-60). */
+  onDragStart: () => void;
+  onDragEnd: () => void;
   onPickEdge: (edge: number) => void;
 }
 
@@ -131,6 +134,8 @@ export function peg(
 export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): DrawControl {
   let view: DrawView = { mode: "idle", corners: [], invalid: false, frontageEdge: 0 };
   let markers: Marker[] = [];
+  /** A peg is being dragged: it moves itself, so the pegs are not rebuilt meanwhile. */
+  let dragging = false;
 
   const source = () => map.getSource<GeoJSONSource>(SOURCE);
   const push = () => {
@@ -144,6 +149,11 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
   };
 
   const syncMarkers = () => {
+    // A peg removed mid-drag never fires dragend: end the drag here, or undo stays blocked.
+    if (dragging) {
+      dragging = false;
+      handlers.onDragEnd();
+    }
     for (const m of markers) m.remove();
     markers = [];
     if (view.mode === "idle") return;
@@ -154,10 +164,14 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
       if (editing) {
         // MapLibre marks no marker as being dragged; the peg grows while it is (PK-59 AC1).
         m.on("dragstart", () => {
+          dragging = true;
           el.classList.add(`${PEG_CLASS}--dragging`);
+          handlers.onDragStart();
         });
         m.on("dragend", () => {
+          dragging = false;
           el.classList.remove(`${PEG_CLASS}--dragging`);
+          handlers.onDragEnd();
         });
         m.on("drag", () => {
           const p = m.getLngLat();
@@ -201,8 +215,8 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
       const cornersChanged =
         next.mode !== view.mode ||
         next.corners.length !== view.corners.length ||
-        // A drag moves its own marker; others only move when the plot is replaced.
-        (next.mode !== "editing" && next.corners !== view.corners);
+        // A drag moves its own marker; otherwise new corners (undo, redo) re-place the pegs.
+        (next.corners !== view.corners && !dragging);
       view = next;
       push();
       if (cornersChanged) syncMarkers();
