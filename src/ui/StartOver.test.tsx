@@ -18,7 +18,7 @@ it("asks inline before clearing, never with window.confirm", () => {
   expect(ask.textContent).toContain("Clear the plot and every setting?");
   // The safe answer has focus, so a stray Enter keeps the work.
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Keep" }));
-  fireEvent.click(screen.getByRole("button", { name: "Clear everything" }));
+  fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
   expect(onStartOver).toHaveBeenCalledTimes(1);
   expect(confirm).not.toHaveBeenCalled();
   expect(screen.queryByRole("group", { name: "Start over?" })).toBeNull();

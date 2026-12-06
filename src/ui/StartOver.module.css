@@ -7,6 +7,7 @@
   background: var(--surface-raised);
   color: var(--ink);
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     transform var(--dur-press) var(--ease-out),
@@ -38,6 +39,7 @@
 
 .ask {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--s-2);
 }

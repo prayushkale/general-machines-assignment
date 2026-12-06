@@ -21,7 +21,11 @@
 }
 
 .wordmark {
+  min-width: 0;
+  overflow: hidden;
   font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .byline {
@@ -116,6 +120,11 @@
       "rail" auto
       "footer" auto
       / 1fr;
+  }
+
+  /* Room for "Start over" and its inline question (PK-58) beside the wordmark. */
+  .byline {
+    display: none;
   }
 
   /* place-items too: browsers now apply justify-items in block layout, which would shrink the

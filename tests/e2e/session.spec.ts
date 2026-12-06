@@ -45,7 +45,7 @@ test("a refresh restores the plot, settings, view and camera; Start over clears 
   await page.getByRole("button", { name: "Start over" }).click();
   await page
     .getByRole("group", { name: "Start over?" })
-    .getByRole("button", { name: "Clear everything" })
+    .getByRole("button", { name: "Clear all" })
     .click();
   await expect(page.getByRole("region", { name: "No plot yet" })).toBeVisible();
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), KEY)).toBeNull();
@@ -64,4 +64,47 @@ test("a corrupted saved session is ignored: the app starts empty", async ({ page
   await page.goto("/");
   await expect(page.getByRole("region", { name: "No plot yet" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Plot", exact: true })).toBeVisible();
+});
+
+test("a drawn plot comes back after a refresh with its road edge and width", async ({ page }) => {
+  await page.goto("/");
+  const plot = page.getByRole("region", { name: "Plot", exact: true });
+  await expect(stage(page)).toHaveAttribute("data-status", "ready");
+  await plot.getByRole("button", { name: "Draw a plot" }).click();
+  const box = await stage(page).locator(".maplibregl-canvas").boundingBox();
+  if (!box) throw new Error("no map canvas");
+  const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
+  for (const [dx, dy] of [
+    [-60, -60],
+    [60, -60],
+    [60, 60],
+    [-60, 60],
+  ] as const)
+    await page.mouse.click(cx + dx, cy + dy);
+  await plot.getByRole("button", { name: "Confirm plot" }).click();
+  // The road suggestion sets the edge: wait for it, so the user's choice below is the last word.
+  await expect(plot.getByText("Reading zone…")).toBeHidden();
+  await expect(plot.getByText("Reading the road…")).toBeHidden();
+  const width = plot.getByRole("spinbutton", { name: "Road width (m)" });
+  await width.fill("14");
+  await width.press("Enter");
+  const saved = () =>
+    page.evaluate(
+      (k) => JSON.parse(localStorage.getItem(k) ?? "{}") as Record<string, unknown>,
+      KEY,
+    );
+  await expect.poll(async () => (await saved())["roadWidthM"]).toBe(14);
+  const suggested = (await saved())["frontageEdge"];
+  await plot.getByRole("button", { name: "Next edge" }).click();
+  await expect.poll(async () => (await saved())["frontageEdge"]).not.toBe(suggested);
+  await expect(stage(page)).toHaveAttribute("data-plot-corners", "4");
+  const edge = await stage(page).getAttribute("data-frontage-edge");
+  const area = await stage(page).getAttribute("data-envelope-area");
+
+  await page.reload();
+  await expect(width).toHaveValue("14");
+  await expect(stage(page)).toHaveAttribute("data-plot-corners", "4");
+  await expect(stage(page)).toHaveAttribute("data-frontage-edge", edge ?? "");
+  await expect(stage(page)).toHaveAttribute("data-envelope-area", area ?? "");
+  await expect(page.getByRole("region", { name: "No plot yet" })).toBeHidden();
 });

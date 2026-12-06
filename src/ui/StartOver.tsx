@@ -52,7 +52,7 @@ export function StartOver({ onStartOver }: { onStartOver: () => void }) {
           onStartOver();
         }}
       >
-        Clear everything
+        Clear all
       </button>
       <button ref={keep} type="button" className={styles["button"]} onClick={close}>
         Keep
