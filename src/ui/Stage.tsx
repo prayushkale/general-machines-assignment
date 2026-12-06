@@ -10,15 +10,15 @@ import { PRESETS } from "../state/presets.ts";
 import type { AppStore } from "../state/store.ts";
 import styles from "./Stage.module.css";
 import { useShown } from "./useShown.ts";
+import { SiteChip } from "./SiteStatus.tsx";
 import { StageOverlays } from "./StageOverlays.tsx";
+import type { SiteView } from "./useSite.ts";
 
 type Status = "loading" | "ready" | "no-webgl" | "load-failed" | "context-lost";
 
 const NO_3D = "3D isn't available in this browser. Results are still shown.";
 const LOAD_FAILED = "The 3D view could not load. Results are still shown.";
 const PAUSED = "3D view paused; restoring…";
-const LOADING = "Loading surrounding city…";
-const CITY_FAILED = "The surrounding city could not load; plot and results still work.";
 /** The map chunk has not arrived in this time: treat it as failed (offer a reload). */
 const LOAD_TIMEOUT_MS = 15_000;
 
@@ -33,7 +33,7 @@ function hasWebGL2(): boolean {
   }
 }
 
-export function Stage({ store }: { store: AppStore }) {
+export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
   const container = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLDivElement>(null);
   const [stageMap, setStageMap] = useState<StageMap | null>(null);
@@ -111,6 +111,12 @@ export function Stage({ store }: { store: AppStore }) {
     );
   }, [stageMap, shown, design, input, origin, showRemoved]);
 
+  // The surrounding city (Story 5): drawn once loaded, with the plot's buildings hidden.
+  const siteLayer = site.status === "ok" ? site.layer : null;
+  useEffect(() => {
+    stageMap?.setSite(siteLayer);
+  }, [stageMap, siteLayer]);
+
   // For tests and tools: whether the camera has settled (written directly, no re-render).
   useEffect(
     () =>
@@ -133,6 +139,8 @@ export function Stage({ store }: { store: AppStore }) {
       data-inset-empty={env ? String(env.insetPolygon.length === 0) : undefined}
       data-design={design?.typology}
       data-design-floors={design ? design.floorsAbove : undefined}
+      data-site={site.status}
+      data-site-hidden={siteLayer ? siteLayer.hidden.size : undefined}
     >
       <div ref={container} className={styles["map"]} hidden={hidden} />
       {status === "no-webgl" && (
@@ -174,15 +182,8 @@ export function Stage({ store }: { store: AppStore }) {
           }}
         />
       )}
-      {(status === "loading" || (status === "ready" && basemap === "loading")) && (
-        <p className={styles["chip"]} data-position="top-left" role="status">
-          {LOADING}
-        </p>
-      )}
-      {status === "ready" && basemap === "fallback" && (
-        <p className={styles["chip"]} data-position="top-left">
-          {CITY_FAILED}
-        </p>
+      {(status === "loading" || status === "ready") && (
+        <SiteChip site={site} basemapLoading={status === "loading" || basemap === "loading"} />
       )}
     </div>
   );

@@ -19,6 +19,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "bench": "vitest bench --run --passWithNoTests",
+    "snapshot": "node scripts/snapshot/run.ts",
     "e2e": "playwright test",
     "preview:cf": "vite build && wrangler dev",
     "deploy": "node scripts/confirm-deploy.mjs && vite build && wrangler deploy"
@@ -33,6 +34,7 @@
     "react": "~19.3.1",
     "react-dom": "~19.3.1",
     "three": "0.187.0",
+    "valibot": "~1.6.0",
     "zustand": "~5.1.0"
   },
   "devDependencies": {

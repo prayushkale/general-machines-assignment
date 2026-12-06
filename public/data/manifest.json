@@ -1,0 +1,44 @@
+{
+  "files": [
+    {
+      "path": "zones-2556.geojson",
+      "bytes": 2927624,
+      "sha256": "4d824ea8723dd9b902f281d95c0875b083c0f9b43e9b6860693b847158e594aa",
+      "source": "bma",
+      "layer": "CPUD_MapService/comprehensiveplan_2556/MapServer/8",
+      "fetchedAt": "2026-12-06T08:54:31Z",
+      "licence": "© สำนักการวางผังและพัฒนาเมือง กรุงเทพมหานคร (BMA Department of City Planning and Urban Development)",
+      "featureCount": 574
+    },
+    {
+      "path": "stations-500m.geojson",
+      "bytes": 818986,
+      "sha256": "7a28562da899ec6a5cd13f8072d6adb2ef03bae76dd6cd7216f8b0533c967f9f",
+      "source": "bma",
+      "layer": "bma/ComprehensivePlan/MapServer/1",
+      "fetchedAt": "2026-12-06T08:54:31Z",
+      "licence": "© สำนักการวางผังและพัฒนาเมือง กรุงเทพมหานคร (BMA Department of City Planning and Urban Development)",
+      "featureCount": 186
+    },
+    {
+      "path": "site-buildings.geojson",
+      "bytes": 4455842,
+      "sha256": "3e36ef796f2460c39d373582d687ef56643c77e2198d39069666408baf5cb31f",
+      "source": "bma+osm",
+      "layer": "CPUD_MapService/Landuse_Building/MapServer/0 + OSM Overpass way[building]",
+      "fetchedAt": "2026-12-06T08:54:31Z",
+      "licence": "© สำนักการวางผังและพัฒนาเมือง กรุงเทพมหานคร (BMA Department of City Planning and Urban Development); © OpenStreetMap contributors, ODbL 1.0",
+      "featureCount": 12472
+    },
+    {
+      "path": "site-roads.geojson",
+      "bytes": 680328,
+      "sha256": "ccb55164f3137ab74d7d6c03c9ea29c35f517692829e543a32ac372d0331ace3",
+      "source": "osm",
+      "layer": "OSM Overpass way[highway]",
+      "fetchedAt": "2026-12-06T08:54:31Z",
+      "licence": "© OpenStreetMap contributors, ODbL 1.0",
+      "featureCount": 2765
+    }
+  ]
+}

@@ -10,6 +10,7 @@ import {
 // MapLibre parses tiles in a Web Worker shipped as its own file; Vite bundles it and gives its URL.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import type { LngLat } from "../domain/index.ts";
+import { syncSiteLayers, type SiteLayerData } from "./siteLayers.ts";
 import { createThreeLayer, type EnvelopeScene, type Projector } from "./threeLayer.ts";
 
 /** OpenFreeMap (no key; TECH_RESEARCH §3.5). */
@@ -34,6 +35,8 @@ const CAMERA: Record<ViewMode, { pitch: number; bearing: number }> = {
 
 export interface StageMap {
   update(scene: EnvelopeScene, plotLngLat: readonly LngLat[]): void;
+  /** The surrounding city (Story 5), or null for plain ground. */
+  setSite(site: SiteLayerData | null): void;
   setView(mode: ViewMode): void;
   recentre(): void;
   onFrame(listener: (project: Projector) => void): () => void;
@@ -74,9 +77,16 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   let mode: ViewMode = "3d";
   let plot = opts.initialPlot;
   let carveKey: string | null = null;
+  let site: SiteLayerData | null = null;
+  // Sources can be added only between a "style.load" and the next setStyle. (isStyleLoaded()
+  // also waits for tiles, so a city arriving mid-load would be dropped.)
+  let styleReady = false;
   const three = createThreeLayer();
   const cameraMs = (ms: number) =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms;
+  const drawSite = () => {
+    syncSiteLayers(map, site, { beforeId: three.layer.id, fadeMs: cameraMs(200) });
+  };
 
   const map = new MapLibreMap({
     container: opts.container,
@@ -93,13 +103,14 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   const fallback = () => {
     if (basemap !== "loading") return;
     basemap = "fallback";
+    styleReady = false;
     map.setStyle(HAZE_STYLE);
     opts.onBasemap("fallback");
   };
   const timer = window.setTimeout(fallback, BASEMAP_TIMEOUT_MS);
   // Handling "error" turns off MapLibre's own logging, so log here. Before the basemap settles
-  // any error means the haze fallback; after it loaded, repeated tile/source errors mean the city
-  // is not coming, so the stage shows the "could not load" chip (plot and envelope still draw).
+  // any error means the haze fallback; after it loaded, repeated tile/source errors mean the
+  // basemap is not coming (the city itself comes from our own files, Story 5).
   let laterErrors = 0;
   map.on("error", (e) => {
     console.error(e.error);
@@ -113,6 +124,8 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   // layer on top.
   map.on("style.load", () => {
     if (!map.getLayer(three.layer.id)) map.addLayer(three.layer);
+    styleReady = true;
+    drawSite();
     if (basemap === "loading") {
       basemap = "loaded";
       window.clearTimeout(timer);
@@ -135,6 +148,11 @@ export function createStageMap(opts: StageMapOptions): StageMap {
         map.fitBounds(boundsOf(plot), { padding: 40, ...CAMERA[mode], duration: 0 });
       }
       carveKey = scene.carveKey;
+    },
+    setSite(next) {
+      site = next;
+      // Before the style is ready there is nothing to add to; "style.load" draws it.
+      if (styleReady) drawSite();
     },
     setView(next) {
       mode = next;

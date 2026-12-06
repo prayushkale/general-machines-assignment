@@ -31,6 +31,7 @@ description: "Story-sliced task list for the Bangkok Plot Feasibility Tool (Stag
 | 10 | PK-46 | *Stretch:* gazette evidence crops | US5 | 1 | US5-1 |
 | 11 | PK-47 | *Stretch:* second zone ย.10 | US6 | 4 | US6-1 |
 | 12 | PK-48 | *Stretch:* checklist export | US7 | 4 | US7-1 |
+| 13 | PK-50 | *Stretch:* surrounding city for the whole พ.5 zone | US1 | 5 | FR-040 away from presets |
 
 Critical path: 0 → 1 → 2 → 3 → 4 → 7 → 8 → 9. Story 5 (site data) can start any time after Story 2; it needs **a human on a Thai-IP connection** for the data snapshot (contracts/site-data.md), or uses the OSM fallback.
 
@@ -208,14 +209,16 @@ Critical path: 0 → 1 → 2 → 3 → 4 → 7 → 8 → 9. Story 5 (site data) 
 5. A unit test re-checks every `manifest.json` sha256, and a test fails if any committed building feature has a field other than the allowed ones (privacy).
 6. The initial site-data file is ≤ 2.5 MB gzipped (otherwise split).
 
-- [ ] T055 [P] [US1] RED: manifest sha256 test and privacy (allowed properties only) test over `public/data/*` in `src/data/manifest.test.ts`
-- [ ] T056 [P] [US1] RED: Valibot schema tests for each data file (`data-model.md` §4 `Building.heightSource`, `Road.laneSource`) in `src/data/schemas.test.ts`
-- [ ] T057 [US1] Write the snapshot scripts (BMA ArcGIS with `outFields` whitelist, EPSG:32647 → WGS84 at 7 decimals, OSM fallback, height estimates per research R6, right-of-way estimate per R5, manifest) in `scripts/snapshot/*.ts`; add `pnpm snapshot`
-- [ ] T058 [US1] Run the snapshot (human on Thai IP, or fallback) and commit `public/data/*.geojson` + `public/data/manifest.json`
-- [ ] T059 [US1] Implement the data loaders (fetch + Valibot, Thai-digit zone codes normalised to Arabic digits; failure → `SITE_DATA_UNAVAILABLE`) in `src/data/loaders.ts`, `src/data/schemas.ts`
-- [ ] T060 [US1] Draw site buildings (fill-extrusion, `promoteId`, hide inside the plot), roads and road-name labels in `src/map/siteLayers.ts`
-- [ ] T061 [US1] Add the measured-vs-estimated counter and the loading/error chips in `src/ui/SiteStatus.tsx`
-- [ ] T062 [US1] E2E: city loads around the preset; with the data route blocked, results still show with the notice, in `tests/e2e/site.spec.ts`
+- [x] T055 [P] [US1] RED: manifest sha256 test and privacy (allowed properties only) test over `public/data/*` in `src/data/manifest.test.ts`
+- [x] T056 [P] [US1] RED: Valibot schema tests for each data file (`data-model.md` §4 `Building.heightSource`, `Road.laneSource`) in `src/data/schemas.test.ts`
+- [x] T057 [US1] Write the snapshot scripts (BMA ArcGIS with `outFields` whitelist, EPSG:32647 → WGS84 at 7 decimals, OSM fallback, height estimates per research R6, right-of-way estimate per R5, manifest) in `scripts/snapshot/*.ts`; add `pnpm snapshot`
+- [x] T058 [US1] Run the snapshot (human on Thai IP, or fallback) and commit `public/data/*.geojson` + `public/data/manifest.json`
+- [x] T059 [US1] Implement the data loaders (fetch + Valibot, Thai-digit zone codes normalised to Arabic digits; failure → `SITE_DATA_UNAVAILABLE`) in `src/data/loaders.ts`, `src/data/schemas.ts`
+- [x] T060 [US1] Draw site buildings (fill-extrusion, `promoteId`, hide inside the plot), roads and road-name labels in `src/map/siteLayers.ts`
+- [x] T061 [US1] Add the measured-vs-estimated counter and the loading/error chips in `src/ui/SiteStatus.tsx`
+- [x] T062 [US1] E2E: city loads around the preset; with the data route blocked, results still show with the notice, in `tests/e2e/site.spec.ts`
+
+*Story 5 build notes (PK-41):* **Decisions (user, 2026-12-06):** (1) the snapshot ran on the user's Thai VPN: zones, stations and buildings are official BMA data. (2) The first extent is the box around the three presets + 600 m (100.52408–100.54684 E, 13.72225–13.75111 N), not the whole พ.5 zone; `pnpm snapshot -- --extent pa5` widens it later (Story 13, PK-50). (3) Valibot 1.6 added (research R2). Snapshot 2026-12-06: 574 zone polygons city-wide (2.93 MB, 1.03 MB gz, loaded only from Story 6 on), 186 station buffers, 12,472 buildings (10,439 BMA storeys, 374 OSM heights, 1,659 estimated; 0.98 MB gz), 2,765 OSM road ways (0.13 MB gz). Initial site data 1.11 MB gz, under the 2.5 MB kill line (AC6). The zone map independently puts the benchmark in พ.5, FAR 10, OSR 3 (unit test). **Changes to the contract:** the server reprojects to WGS84 (`outSR=4326`) instead of the script converting from EPSG:32647 (same datum, simpler); roads come from OSM only (names in English and Thai, `lanes`), as TECH_RESEARCH §1 chose (BMA `RC_LANE` is not merged in); ids are renumbered 1…N; buildings and roads carry a GeoJSON `bbox` (the data's extent). There is no KNS zone fallback: zones and stations need the Thai IP; only buildings fall back to OSM. OSM multipolygon building relations are skipped (BMA covers the big ones). A building is hidden when at least half its footprint is on the plot (Ratchadamri hides 1, narrow soi 2, L-shaped 25). "Could not load" now means our site data failed or the plot is outside it; a failed basemap alone only gives plain haze ground (the Story 2 chip test was updated). Road-name labels need the basemap's glyphs, so the haze fallback has none. The privacy word check looks for UPPER_CASE keys, not words (an OSM road is named "Soi No.4 Houses"). `public/data/` is in `.prettierignore` so the hashed files are never reformatted. **Review change (user, 2026-12-06):** neighbours are drawn at 50 % opacity (`NEIGHBOUR_OPACITY`), so tall real buildings in front of the plot no longer hide the envelope and the selected design. Fog from 350 m and the separate roof colour (DESIGN §10) moved to Story 9 (T093).
 
 ---
 
@@ -317,6 +320,7 @@ Critical path: 0 → 1 → 2 → 3 → 4 → 7 → 8 → 9. Story 5 (site data) 
 - [ ] T085 [P] Implement the responsive breakpoints from DESIGN §6 in `src/ui/*.module.css`
 - [ ] T086 Measure V9 (orbit trace) and V10 (throttled cold load) and record the results in `docs/research/tech/PERF_RESULTS.md`
 - [ ] T087 Run the SC-010 first-use walkthrough and record it in `docs/research/ux/FIRST_USE.md`
+- [ ] T093 [P] City polish carried from Story 5 (user decision, 2026-12-06; looks only, dropped first if the deadline is tight): haze fading neighbours into `--bg-stage` from about 350 m, and a `--city-top` roof colour on neighbours (DESIGN §10), in `src/map/siteLayers.ts`
 
 ---
 
@@ -347,6 +351,17 @@ Critical path: 0 → 1 → 2 → 3 → 4 → 7 → 8 → 9. Story 5 (site data) 
 1. Exporting gives a file with one row per rule per design, with parameter, permitted, proposed, verdict and clause.
 
 - [ ] T091 [US7] RED then GREEN: CSV builder (UTF-8 with BOM for Thai) in `src/domain/checklist/export.ts`, `src/domain/checklist/export.test.ts`; add the Export button in `src/ui/ChecklistDrawer.tsx`
+
+## Story 13 (stretch): Surrounding city for the whole พ.5 zone
+
+**Goal**: widen the site snapshot from about 600 m around the presets (Story 5) to the พ.5 zone bounding box plus 500 m, so a plot drawn anywhere in the zone sits among real neighbours (user decision, 2026-12-06). **Depends on**: Story 5. **Human step**: Thai-IP connection. **Covers**: FR-040 away from the presets.
+
+**Acceptance criteria**
+1. `pnpm snapshot --extent pa5` downloads buildings and roads for the พ.5 bounding box plus 500 m, with the same privacy whitelist and manifest checks as Story 5.
+2. Over 2.5 MB gzipped → split: the preset area loads first, the rest lazily only when a plot outside it is shown.
+3. A plot anywhere in the zone shows real neighbours; outside the data, plain ground with the "could not load" notice.
+
+- [ ] T092 [US1] Run `pnpm snapshot --extent pa5`; add the split and lazy load only if the size check fails
 
 ---
 

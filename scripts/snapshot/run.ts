@@ -1,0 +1,423 @@
+// Site-data snapshot (T057, contracts/site-data.md). Run by a human: `pnpm snapshot`
+// (`-- --extent pa5` for the whole พ.5 zone, Story 13). The BMA CityPlan GIS answers only from a
+// Thai IP (TECH_RESEARCH §3.6), so run it on a Thai VPN. If the BMA building layer cannot be
+// reached, buildings come from OpenStreetMap only and the manifest says so. The app never calls
+// these servers: it reads the committed files in public/data.
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
+import * as v from "valibot";
+import {
+  BuildingsSchema,
+  RoadsSchema,
+  StationsSchema,
+  ZonesSchema,
+  toArabicDigits,
+} from "../../src/data/schemas.ts";
+import {
+  BMA_BUILDING_FIELDS,
+  arcgisQueryUrl,
+  bboxAround,
+  pickHeight,
+  roundCoords,
+  type BBox,
+} from "./transform.ts";
+
+const BMA = "https://cityplangis.bangkok.go.th/arcgis/rest/services";
+const LAYERS = {
+  zones: `${BMA}/CPUD_MapService/comprehensiveplan_2556/MapServer/8`,
+  buildings: `${BMA}/CPUD_MapService/Landuse_Building/MapServer/0`,
+  stations: `${BMA}/bma/ComprehensivePlan/MapServer/1`,
+};
+/** Public Overpass mirrors, tried in turn (the main one often answers 502/504 under load). */
+const OVERPASS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+];
+const BMA_LICENCE =
+  "© สำนักการวางผังและพัฒนาเมือง กรุงเทพมหานคร (BMA Department of City Planning and Urban Development)";
+const OSM_LICENCE = "© OpenStreetMap contributors, ODbL 1.0";
+/** Neighbours around each preset (Story 5 decision, 2026-12-06): presets + 600 m. */
+const PRESET_MARGIN_M = 600;
+/** The whole zone (Story 13): its bounding box + 500 m (contracts/site-data.md). */
+const ZONE_MARGIN_M = 500;
+/** About 0.5 m in degrees: the zone outlines are simplified to this (contracts/site-data.md). */
+const ZONE_SIMPLIFY_DEG = 0.0000045;
+const OUT = new URL("../../public/data/", import.meta.url);
+const HEADERS = { "User-Agent": "buildable-bangkok-snapshot/1.0" };
+
+type Pos = [number, number];
+type Geometry =
+  { type: "Polygon"; coordinates: Pos[][] } | { type: "MultiPolygon"; coordinates: Pos[][][] };
+interface GeoFeature {
+  properties: Record<string, unknown> | null;
+  geometry: Geometry | null;
+}
+
+const log = (msg: string) => {
+  process.stdout.write(`${msg}\n`);
+};
+
+async function getJson(
+  url: string,
+  init?: { method: "POST"; body: URLSearchParams },
+): Promise<unknown> {
+  const res = await fetch(url, {
+    ...init,
+    headers: HEADERS,
+    signal: AbortSignal.timeout(120_000),
+  });
+  if (!res.ok) throw new Error(`${String(res.status)} from ${url}`);
+  return res.json();
+}
+
+/** Every feature of an ArcGIS layer query, page by page (maxRecordCount 1000). */
+async function arcgisAll(
+  layer: string,
+  q: { outFields: readonly string[]; bbox?: BBox; maxAllowableOffset?: number },
+): Promise<GeoFeature[]> {
+  const all: GeoFeature[] = [];
+  for (let offset = 0; ;) {
+    const page = (await getJson(arcgisQueryUrl(layer, { ...q, offset }))) as {
+      features?: GeoFeature[];
+      error?: unknown;
+    };
+    if (page.error) throw new Error(`ArcGIS error from ${layer}: ${JSON.stringify(page.error)}`);
+    const features = page.features ?? [];
+    all.push(...features);
+    log(`  ${layer.split("/services/")[1] ?? layer}: ${String(all.length)}`);
+    if (features.length === 0) return all;
+    offset += features.length;
+  }
+}
+
+/** The fields a layer really has, so a renamed field fails loudly instead of writing nulls. */
+async function assertFields(layer: string, fields: readonly string[]): Promise<void> {
+  const info = (await getJson(`${layer}?f=pjson`)) as { fields?: { name: string }[] };
+  const have = new Set((info.fields ?? []).map((f) => f.name));
+  const missing = fields.filter((f) => !have.has(f));
+  if (missing.length > 0) throw new Error(`${layer} has no field(s) ${missing.join(", ")}`);
+}
+
+/** An ArcGIS attribute as trimmed text ("" when missing). */
+const text = (value: unknown): string =>
+  typeof value === "string" || typeof value === "number" ? String(value).trim() : "";
+
+const polygonsOf = (g: Geometry): Pos[][][] =>
+  g.type === "Polygon" ? [g.coordinates] : g.coordinates;
+
+function centroidOf(g: Geometry): Pos {
+  const ring = polygonsOf(g)[0]?.[0] ?? [];
+  const n = ring.length || 1;
+  return [ring.reduce((s, p) => s + p[0], 0) / n, ring.reduce((s, p) => s + p[1], 0) / n];
+}
+
+function bboxOf(g: Geometry): BBox {
+  const pts = polygonsOf(g).flat(2);
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+}
+
+function inRing(p: Pos, ring: readonly Pos[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i] ?? [0, 0];
+    const [xj, yj] = ring[j] ?? [0, 0];
+    if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+const contains = (g: Geometry, p: Pos) =>
+  polygonsOf(g).some(
+    ([outer, ...holes]) => !!outer && inRing(p, outer) && !holes.some((h) => inRing(p, h)),
+  );
+
+/** A coarse grid so "which footprint holds this point" does not scan every building. */
+function gridIndex<T extends { geometry: Geometry }>(items: T[], cell = 0.001) {
+  const cells = new Map<string, T[]>();
+  const key = (x: number, y: number) =>
+    `${String(Math.floor(x / cell))}:${String(Math.floor(y / cell))}`;
+  for (const item of items) {
+    const [w, s, e, n] = bboxOf(item.geometry);
+    for (let x = Math.floor(w / cell); x <= Math.floor(e / cell); x++) {
+      for (let y = Math.floor(s / cell); y <= Math.floor(n / cell); y++) {
+        const k = `${String(x)}:${String(y)}`;
+        cells.set(k, [...(cells.get(k) ?? []), item]);
+      }
+    }
+  }
+  return (p: Pos) => (cells.get(key(p[0], p[1])) ?? []).find((i) => contains(i.geometry, p));
+}
+
+interface OsmWay {
+  type: "way";
+  id: number;
+  tags?: Record<string, string>;
+  geometry?: { lat: number; lon: number }[];
+}
+
+async function overpass(query: string): Promise<OsmWay[]> {
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < 2 * OVERPASS.length; attempt++) {
+    const endpoint = OVERPASS[attempt % OVERPASS.length] ?? "";
+    try {
+      const body = new URLSearchParams({ data: query });
+      const res = (await getJson(endpoint, { method: "POST", body })) as { elements?: OsmWay[] };
+      return (res.elements ?? []).filter((e) => (e.geometry?.length ?? 0) >= 2);
+    } catch (error) {
+      lastError = error;
+      log(`  Overpass attempt ${String(attempt + 1)} failed (${String(error)}); retrying…`);
+      await new Promise((r) => setTimeout(r, 5_000));
+    }
+  }
+  throw lastError;
+}
+
+const ovBox = ([w, s, e, n]: BBox) => `${String(s)},${String(w)},${String(n)},${String(e)}`;
+const wayCoords = (w: OsmWay): Pos[] => (w.geometry ?? []).map((g) => [g.lon, g.lat]);
+
+function presetExtent(): BBox {
+  const presets = JSON.parse(
+    readFileSync(new URL("../../src/data/presets.json", import.meta.url), "utf8"),
+  ) as { plot: Pos[] }[];
+  return bboxAround(
+    presets.flatMap((p) => p.plot),
+    PRESET_MARGIN_M,
+  );
+}
+
+interface Written {
+  path: string;
+  source: string;
+  layer: string;
+  licence: string;
+  featureCount: number;
+  bytes: Buffer;
+}
+
+function encode(
+  path: string,
+  schema: v.GenericSchema,
+  data: { type: "FeatureCollection"; bbox?: BBox; features: unknown[] },
+  meta: Omit<Written, "path" | "featureCount" | "bytes">,
+): Written {
+  const r = v.safeParse(schema, data);
+  if (!r.success) {
+    throw new Error(
+      `${path} fails its schema: ${JSON.stringify(r.issues[0].path?.map((p) => p.key))} ${r.issues[0].message}`,
+    );
+  }
+  return {
+    path,
+    ...meta,
+    featureCount: data.features.length,
+    bytes: Buffer.from(JSON.stringify(data)),
+  };
+}
+
+async function main() {
+  const extentArg =
+    process.argv.find((a) => a.startsWith("--extent="))?.split("=")[1] ??
+    process.argv[process.argv.indexOf("--extent") + 1];
+  const extentMode = extentArg === "pa5" ? "pa5" : "presets";
+  const fetchedAt = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  const written: Written[] = [];
+
+  log("Zones (BMA comprehensiveplan_2556/8, city-wide)…");
+  const zoneFields = ["LUP_ZONE", "LUP_SUBZON", "LUP_FAR", "LUP_OSR"];
+  await assertFields(LAYERS.zones, zoneFields);
+  const zonesRaw = await arcgisAll(LAYERS.zones, {
+    outFields: zoneFields,
+    maxAllowableOffset: ZONE_SIMPLIFY_DEG,
+  });
+  const zones = zonesRaw
+    .filter((f): f is GeoFeature & { geometry: Geometry } => f.geometry !== null)
+    .map((f) => ({
+      type: "Feature" as const,
+      properties: {
+        code: toArabicDigits(text(f.properties?.["LUP_ZONE"])),
+        subZone: toArabicDigits(text(f.properties?.["LUP_SUBZON"])),
+        far: Number(f.properties?.["LUP_FAR"] ?? 0),
+        osr: Number(f.properties?.["LUP_OSR"] ?? 0),
+      },
+      geometry: roundCoords(f.geometry),
+    }));
+  written.push(
+    encode(
+      "zones-2556.geojson",
+      ZonesSchema,
+      { type: "FeatureCollection", features: zones },
+      {
+        source: "bma",
+        layer: "CPUD_MapService/comprehensiveplan_2556/MapServer/8",
+        licence: BMA_LICENCE,
+      },
+    ),
+  );
+
+  const extent: BBox =
+    extentMode === "pa5"
+      ? bboxAround(
+          zones
+            .filter((z) => z.properties.code === "พ.5")
+            .flatMap((z) => polygonsOf(z.geometry).flat(2)),
+          ZONE_MARGIN_M,
+        )
+      : presetExtent();
+  log(`Extent (${extentMode}): ${extent.map((n) => n.toFixed(5)).join(", ")}`);
+
+  log("Stations (BMA 500 m buffers)…");
+  await assertFields(LAYERS.stations, ["STA_NAME", "STA_TYPE"]);
+  const stations = (await arcgisAll(LAYERS.stations, { outFields: ["STA_NAME", "STA_TYPE"] }))
+    .filter((f): f is GeoFeature & { geometry: Geometry } => f.geometry !== null)
+    .map((f) => ({
+      type: "Feature" as const,
+      properties: {
+        name: text(f.properties?.["STA_NAME"]),
+        type: text(f.properties?.["STA_TYPE"]),
+      },
+      geometry: roundCoords(f.geometry),
+    }));
+  written.push(
+    encode(
+      "stations-500m.geojson",
+      StationsSchema,
+      { type: "FeatureCollection", features: stations },
+      {
+        source: "bma",
+        layer: "bma/ComprehensivePlan/MapServer/1",
+        licence: BMA_LICENCE,
+      },
+    ),
+  );
+
+  log("BMA buildings (Landuse_Building/0, whitelisted fields only)…");
+  let bma: (GeoFeature & { geometry: Geometry })[] = [];
+  let buildingSource = "bma+osm";
+  try {
+    await assertFields(LAYERS.buildings, BMA_BUILDING_FIELDS);
+    bma = (
+      await arcgisAll(LAYERS.buildings, { outFields: BMA_BUILDING_FIELDS, bbox: extent })
+    ).filter((f): f is GeoFeature & { geometry: Geometry } => f.geometry !== null);
+  } catch (error) {
+    log(`  BMA buildings unavailable (${String(error)}); using OpenStreetMap only.`);
+    buildingSource = "osm";
+  }
+
+  log("OSM buildings and roads (Overpass)…");
+  const osmBuildings = (
+    await overpass(`[out:json][timeout:180];way["building"](${ovBox(extent)});out geom;`)
+  )
+    .map((w) => ({
+      tags: w.tags ?? {},
+      geometry: { type: "Polygon" as const, coordinates: [wayCoords(w)] },
+    }))
+    .filter((b) => (b.geometry.coordinates[0]?.length ?? 0) >= 4);
+  const roadsRaw = await overpass(
+    `[out:json][timeout:180];way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|(motorway|trunk|primary|secondary|tertiary)_link)$"](${ovBox(extent)});out geom;`,
+  );
+  log(`  OSM: ${String(osmBuildings.length)} buildings, ${String(roadsRaw.length)} road ways`);
+
+  // BMA footprints first (official storeys); OSM tags fill unknown heights; OSM footprints fill
+  // buildings the 2019 survey lacks (centroid in no BMA footprint).
+  const osmAt = gridIndex(
+    osmBuildings.filter((b) => b.tags["height"] ?? b.tags["building:levels"]),
+  );
+  const bmaAt = gridIndex(bma);
+  const buildings = [
+    ...bma.map((f) => ({
+      geometry: f.geometry,
+      ...pickHeight(f.properties?.["BL_NSTOREY"], osmAt(centroidOf(f.geometry))?.tags),
+    })),
+    ...osmBuildings
+      .filter((b) => !bmaAt(centroidOf(b.geometry)))
+      .map((b) => ({ geometry: b.geometry, ...pickHeight(undefined, b.tags) })),
+  ].map((b, i) => ({
+    type: "Feature" as const,
+    properties: { id: i + 1, h: Math.round(b.h * 10) / 10, hs: b.hs },
+    geometry: roundCoords(b.geometry),
+  }));
+  written.push(
+    encode(
+      "site-buildings.geojson",
+      BuildingsSchema,
+      { type: "FeatureCollection", bbox: extent, features: buildings },
+      {
+        source: buildingSource,
+        layer:
+          buildingSource === "osm"
+            ? "OSM Overpass way[building]"
+            : "CPUD_MapService/Landuse_Building/MapServer/0 + OSM Overpass way[building]",
+        licence: buildingSource === "osm" ? OSM_LICENCE : `${BMA_LICENCE}; ${OSM_LICENCE}`,
+      },
+    ),
+  );
+
+  const thai = /[฀-๿]/;
+  const roads = roadsRaw.map((w, i) => {
+    const t = w.tags ?? {};
+    const name = t["name:en"] ?? (t["name"] && !thai.test(t["name"]) ? t["name"] : undefined);
+    const nameTh = t["name:th"] ?? (t["name"] && thai.test(t["name"]) ? t["name"] : undefined);
+    const lanes = Number.parseInt(t["lanes"] ?? "", 10);
+    return {
+      type: "Feature" as const,
+      properties: {
+        id: i + 1,
+        ...(name ? { name } : {}),
+        ...(nameTh ? { nameTh } : {}),
+        ...(lanes >= 1 ? { lanes, ls: "osm" as const } : {}),
+      },
+      geometry: { type: "LineString" as const, coordinates: roundCoords(wayCoords(w)) },
+    };
+  });
+  written.push(
+    encode(
+      "site-roads.geojson",
+      RoadsSchema,
+      { type: "FeatureCollection", bbox: extent, features: roads },
+      {
+        source: "osm",
+        layer: "OSM Overpass way[highway]",
+        licence: OSM_LICENCE,
+      },
+    ),
+  );
+
+  mkdirSync(OUT, { recursive: true });
+  for (const w of written) writeFileSync(new URL(w.path, OUT), w.bytes);
+  const manifest = {
+    files: written.map((w) => ({
+      path: w.path,
+      bytes: w.bytes.length,
+      sha256: createHash("sha256").update(w.bytes).digest("hex"),
+      source: w.source,
+      layer: w.layer,
+      fetchedAt,
+      licence: w.licence,
+      featureCount: w.featureCount,
+    })),
+  };
+  writeFileSync(new URL("manifest.json", OUT), `${JSON.stringify(manifest, null, 2)}\n`);
+
+  const counts = { bma: 0, osm: 0, estimate: 0 };
+  for (const b of buildings) counts[b.properties.hs]++;
+  log("\nWritten to public/data:");
+  for (const w of written) {
+    log(
+      `  ${w.path}: ${String(w.featureCount)} features, ${(w.bytes.length / 1e6).toFixed(2)} MB, ${(gzipSync(w.bytes).length / 1e6).toFixed(2)} MB gzipped (${w.source})`,
+    );
+  }
+  log(
+    `  Heights: ${String(counts.bma)} BMA, ${String(counts.osm)} OSM, ${String(counts.estimate)} estimated`,
+  );
+}
+
+main().catch((error: unknown) => {
+  process.stderr.write(`Snapshot failed: ${String(error)}\n`);
+  process.exit(1);
+});

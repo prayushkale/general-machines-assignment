@@ -4,7 +4,8 @@ import { defineConfig } from "vitest/config";
 // Three test projects, one per environment (plan §Testing Strategy):
 // - domain: pure core, plain Node. No DOM exists here, so accidental DOM use fails (ADR-003).
 // - ui: React components in jsdom.
-// - tooling: repo-level checks (e.g. the ESLint domain boundary), plain Node.
+// - data: site-data schemas, loaders and the committed snapshot (manifest, privacy), plain Node.
+// - tooling: repo-level checks (ESLint domain boundary, snapshot script transforms), plain Node.
 export default defineConfig({
   plugins: [react()],
   test: {
@@ -28,9 +29,17 @@ export default defineConfig({
       {
         extends: true,
         test: {
+          name: "data",
+          environment: "node",
+          include: ["src/data/**/*.test.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
           name: "tooling",
           environment: "node",
-          include: ["tests/lint/**/*.test.ts"],
+          include: ["tests/lint/**/*.test.ts", "scripts/**/*.test.ts"],
           // Typed linting spins up the TypeScript program; give it room on cold CI runners.
           testTimeout: 60_000,
         },

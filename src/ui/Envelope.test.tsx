@@ -6,6 +6,7 @@ import type { BufferGeometry } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_ASSUMPTIONS, RULESETS, evaluate, type Vec2 } from "../domain/index.ts";
 import { ghostGeometry, plotFill } from "../map/ghost.ts";
+import type { SiteLoad } from "../data/loaders.ts";
 import type { StageMap, StageMapOptions } from "../map/maplibre.ts";
 import { createAppStore, type AppStore, type OkEvaluation } from "../state/store.ts";
 import { App } from "./App.tsx";
@@ -28,6 +29,8 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+
+const WORLD: [number, number, number, number] = [-180, -90, 180, 90];
 
 /** 40 m frontage × 5 m deep: setbacks (high or low-rise) leave nothing. */
 const STRIP_40x5: Vec2[] = [
@@ -118,6 +121,7 @@ function fakeStageMap(update = vi.fn()): StageMap {
   const off = () => undefined;
   return {
     update,
+    setSite: vi.fn(),
     setView: vi.fn(),
     recentre: vi.fn(),
     onFrame: () => off,
@@ -141,7 +145,7 @@ describe("stage states (DESIGN §8)", () => {
     expect(console.error).toHaveBeenCalled();
   });
 
-  it("shows a loading chip until the city arrives, then the 3D view", async () => {
+  it("shows a loading chip until the basemap and the city arrive, then the 3D view", async () => {
     fakeWebGL2();
     let opts: StageMapOptions | undefined;
     const update = vi.fn();
@@ -149,7 +153,14 @@ describe("stage states (DESIGN §8)", () => {
       opts = o;
       return fakeStageMap(update);
     };
-    const { container } = render(<App store={syncStore()} />);
+    const empty = { type: "FeatureCollection" as const, bbox: WORLD, features: [] };
+    const city: SiteLoad = {
+      status: "ok",
+      data: { bbox: WORLD, buildings: empty, roads: empty },
+    };
+    const { container } = render(
+      <App store={syncStore()} loadSite={() => Promise.resolve(city)} />,
+    );
     expect(screen.getByText("Loading surrounding city…")).toBeTruthy();
     expect(await screen.findByRole("button", { name: "Recentre on the plot" })).toBeTruthy();
     expect(container.querySelector("[data-status]")?.getAttribute("data-status")).toBe("ready");
@@ -158,12 +169,11 @@ describe("stage states (DESIGN §8)", () => {
       opts?.onBasemap("loaded");
     });
     expect(screen.queryByText("Loading surrounding city…")).toBeNull();
+    // The city comes from our own files (Story 5): a failed basemap only means plain ground.
     act(() => {
       opts?.onBasemap("fallback");
     });
-    expect(
-      screen.getByText("The surrounding city could not load; plot and results still work."),
-    ).toBeTruthy();
+    expect(screen.queryByText(/could not load/)).toBeNull();
   });
 
   it("pauses on a lost context (not the no-WebGL copy) and comes back when restored", async () => {
