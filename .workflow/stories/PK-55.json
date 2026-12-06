@@ -2,8 +2,8 @@
   "ticket": "PK-55",
   "title": "Bug: office-over-retail podium bigger than the office",
   "branch": "feat/pk-55-podium-office-share",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [],
   "touches": [
@@ -28,6 +28,11 @@
     {
       "at": "2026-12-06T21:28:51",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-06T21:29:54",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-06T21:29:54"
 }
