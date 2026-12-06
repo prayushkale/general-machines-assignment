@@ -2,8 +2,8 @@
   "ticket": "PK-68",
   "title": "Narration with captions and mute",
   "branch": "feat/pk-68-narration",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [
     "PK-67"
@@ -31,6 +31,11 @@
     {
       "at": "2026-12-07T03:12:13",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T03:14:59",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T03:14:59"
 }
