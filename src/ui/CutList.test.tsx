@@ -117,3 +117,58 @@ describe("states before any result (DESIGN §8 Cut List row)", () => {
     expect(screen.queryByText("Set the road width to see its limits")).toBeNull();
   });
 });
+
+describe("changed-cut flash (DESIGN §9: 160 ms, 'This rule just changed the answer')", () => {
+  const SQUARE_80: Vec2[] = [
+    [-40, -40],
+    [40, -40],
+    [40, 40],
+    [-40, 40],
+  ];
+  const at = (roadWidthM: number) =>
+    evaluate({
+      plotLocal: SQUARE_80,
+      frontageEdge: 3,
+      roadWidthM,
+      zone: RULESETS["พ.5"],
+      zoneIsWhatIf: false,
+      nearStation: false,
+      buildingType: "hotel-retail",
+      assumptions: DEFAULT_ASSUMPTIONS,
+    }) as OkEvaluation;
+  const props = { noPlot: false, onOpenRule: vi.fn(), showRemoved: true, onToggleRemoved: vi.fn() };
+  const rowNamed = (name: string) =>
+    within(screen.getByRole("list", { name: "The cuts" }))
+      .getByText(name)
+      .closest("button") as HTMLButtonElement;
+
+  it("flashes only the rows whose value changed, never on the first result", () => {
+    const r30 = at(30);
+    const { rerender } = render(<CutList evaluation={r30} lastValid={r30} {...props} />);
+    expect(document.querySelectorAll("[data-flash]")).toHaveLength(0);
+
+    const r12 = at(12);
+    rerender(<CutList evaluation={r12} lastValid={r12} {...props} />);
+    const floor = r12.limits.find((r) => r.key === "floor-area");
+    // 30 → 12 m: the floor-area cap, height and open space change; the 6 m setback does not.
+    const setback = r12.limits.find((r) => r.key === "setback");
+    expect(rowNamed(floor?.label ?? "").dataset["flash"]).toBeTruthy();
+    expect(rowNamed(setback?.label ?? "").dataset["flash"]).toBeUndefined();
+  });
+
+  it("restarts the flash when the same row changes on the next result too", () => {
+    // Back to back, the attribute stays on the row, so its value alternates (a new animation).
+    const r30 = at(30);
+    const { rerender } = render(<CutList evaluation={r30} lastValid={r30} {...props} />);
+    const r12 = at(12);
+    rerender(<CutList evaluation={r12} lastValid={r12} {...props} />);
+    const label = r12.limits.find((r) => r.key === "floor-area")?.label ?? "";
+    const first = rowNamed(label).dataset["flash"];
+    const r30b = at(30);
+    rerender(<CutList evaluation={r30b} lastValid={r30b} {...props} />);
+    const second = rowNamed(label).dataset["flash"];
+    expect(first).toBeTruthy();
+    expect(second).toBeTruthy();
+    expect(second).not.toBe(first);
+  });
+});

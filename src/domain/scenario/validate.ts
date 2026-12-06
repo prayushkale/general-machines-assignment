@@ -2,6 +2,7 @@
 // coded issue with the in-place message from the spec's Edge Cases; nothing here throws.
 import { isSimple, signedArea } from "../geometry/polygon.ts";
 import type { Vec2 } from "../types.ts";
+import type { AssumptionField } from "./assumptions.ts";
 
 export type IssueCode =
   | "PLOT_TOO_FEW_CORNERS"
@@ -12,6 +13,7 @@ export type IssueCode =
   | "PLOT_OUT_OF_RANGE"
   | "FRONTAGE_EDGE_INVALID"
   | "ROAD_WIDTH_MISSING"
+  | "ASSUMPTION_OUT_OF_RANGE"
   // Set by the UI shell, never by evaluate(): results wait for these.
   | "ROAD_WIDTH_UNCONFIRMED"
   | "ZONE_READING";
@@ -19,6 +21,8 @@ export type IssueCode =
 export interface InputIssue {
   code: IssueCode;
   message: string;
+  /** The assumption at fault, for ASSUMPTION_OUT_OF_RANGE (shown next to that field). */
+  field?: AssumptionField;
 }
 
 /** data-model.md Scenario.plot: 3–100 corners (CHK024). */
@@ -39,6 +43,7 @@ const ISSUE_TEXT: Record<IssueCode, string> = {
   PLOT_OUT_OF_RANGE: "The plot is far too large to compute; draw it again",
   FRONTAGE_EDGE_INVALID: "Pick the edge that faces the road",
   ROAD_WIDTH_MISSING: "Enter the road's right-of-way width",
+  ASSUMPTION_OUT_OF_RANGE: "An assumption is out of its allowed range",
   ROAD_WIDTH_UNCONFIRMED: "Confirm the estimated road width",
   ZONE_READING: "Reading the zone map for this plot",
 };

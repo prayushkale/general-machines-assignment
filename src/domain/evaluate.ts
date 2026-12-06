@@ -8,7 +8,8 @@ import { toLocal } from "./geometry/projection.ts";
 import { insetPerEdge } from "./geometry/setback.ts";
 import { computeLimits, SETBACK_HIGH_M, type LimitInput, type LimitRow } from "./rules/limits.ts";
 import type { ZoneRules } from "./rules/types.ts";
-import type { Assumptions } from "./scenario/assumptions.ts";
+import { assumptionIssues, type Assumptions } from "./scenario/assumptions.ts";
+import { outcomeOf, pickRecommendation, RECOMMENDABLE, type Recommendation } from "./recommend.ts";
 import type { BuildingType } from "./scenario/scenario.ts";
 import {
   frontageIssues,
@@ -68,6 +69,8 @@ export type Evaluation =
        */
       lowRiseLimits?: LimitRow[];
       notices: NoticeCode[];
+      /** Only for "recommend": the pick, whose own result this is (FR-037). */
+      recommendation?: Recommendation;
     };
 
 type OkEvaluation = Extract<Evaluation, { status: "ok" }>;
@@ -102,12 +105,39 @@ export function validatePlot(plot: readonly LngLat[]): InputIssue[] {
 }
 
 export function evaluate(input: EvaluationInput): Evaluation {
+  if (input.buildingType !== "recommend") return evaluateType(input);
+  const results: OkEvaluation[] = [];
+  for (const buildingType of RECOMMENDABLE) {
+    const e = evaluateType({ ...input, buildingType });
+    // The input checks do not depend on the type: the first invalid result is the answer.
+    if (e.status === "invalid") return e;
+    results.push(e);
+  }
+  return withRecommendation(results);
+}
+
+/**
+ * The five types' results (in RECOMMENDABLE order) → the recommended type's result. Exported
+ * so the shell can evaluate the types one per frame and combine them the same way.
+ */
+export function withRecommendation(results: readonly OkEvaluation[]): OkEvaluation {
+  const recommendation = pickRecommendation(
+    results.map((e, i) => outcomeOf(RECOMMENDABLE[i] ?? "mixed", e)),
+  );
+  const shown =
+    results[recommendation.type ? RECOMMENDABLE.indexOf(recommendation.type) : 0] ?? results[0];
+  if (!shown) throw new Error("withRecommendation needs the five types' results");
+  return { ...shown, recommendation };
+}
+
+function evaluateType(input: EvaluationInput): Evaluation {
   const { plotLocal, frontageEdge, roadWidthM, zone } = input;
   const n = plotLocal.length;
   const issues: InputIssue[] = [
     ...plotIssues(plotLocal),
     ...frontageIssues(frontageEdge, n),
     ...roadWidthIssues(roadWidthM),
+    ...assumptionIssues(input.assumptions),
   ];
   if (issues.length > 0 || roadWidthM === null) return { status: "invalid", issues };
 

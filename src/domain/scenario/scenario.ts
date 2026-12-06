@@ -6,6 +6,18 @@ import type { Assumptions } from "./assumptions.ts";
 export type BuildingType =
   "office-retail" | "condo" | "hotel-retail" | "retail-leisure" | "mixed" | "recommend";
 
+export type ConcreteBuildingType = Exclude<BuildingType, "recommend">;
+
+/** Selector labels (spec US3-3, DESIGN §7.2), shared by the Plot card and the recommendation. */
+export const BUILDING_TYPE_LABELS: Readonly<Record<BuildingType, string>> = {
+  "office-retail": "Office over retail",
+  condo: "Residential condominium",
+  "hotel-retail": "Hotel with retail below",
+  "retail-leisure": "Retail and leisure",
+  mixed: "Mixed use",
+  recommend: "Recommend one",
+};
+
 export type TypologyId = "slab" | "podium-tower" | "stepped";
 
 /** "unset": no width yet, the field is empty and required (spec Edge Cases). */

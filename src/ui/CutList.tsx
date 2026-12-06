@@ -1,4 +1,5 @@
 // Rail: The Cuts (DESIGN §7.3). Cut rows, test rows, To settle rows, then the Result line.
+import { useState } from "react";
 import { citationLabel, type Evaluation, type InputIssue, type LimitRow } from "../domain/index.ts";
 import type { OkEvaluation } from "../state/store.ts";
 import { fmtLimit, fmtNumber } from "./format.ts";
@@ -54,6 +55,36 @@ function resultText({ limits, envelope }: OkEvaluation): { figure: string; detai
   };
 }
 
+/** What a row shows: a change here is "this rule just changed the answer" (DESIGN §9). */
+const shownAs = (row: LimitRow) =>
+  `${fmtLimit(row)}|${String(row.governing)}|${String(row.pass)}|${row.note ?? ""}`;
+
+interface Flash {
+  from: OkEvaluation | null;
+  shown: Map<string, string>;
+  changed: Set<string>;
+  /** Alternates "a"/"b", so a row that changes on back-to-back results replays its animation. */
+  tick: "a" | "b";
+}
+
+/** Rows whose shown value differs from the previous result's (none on the first result). Kept
+ * in state set during render: React's pattern for remembering the previous props. */
+function useChangedRows(lastValid: OkEvaluation | null): Flash {
+  const [flash, setFlash] = useState<Flash>({
+    from: null,
+    shown: new Map(),
+    changed: new Set(),
+    tick: "b",
+  });
+  if (!lastValid || lastValid === flash.from) return flash;
+  const shown = new Map(lastValid.limits.map((r) => [r.key, shownAs(r)]));
+  const changed = new Set<string>();
+  if (flash.from) for (const [key, v] of shown) if (flash.shown.get(key) !== v) changed.add(key);
+  const next: Flash = { from: lastValid, shown, changed, tick: flash.tick === "a" ? "b" : "a" };
+  setFlash(next);
+  return next;
+}
+
 function IssueList({ issues }: { issues: readonly InputIssue[] }) {
   return (
     <ul>
@@ -72,6 +103,7 @@ export function CutList({
   showRemoved,
   onToggleRemoved,
 }: Props) {
+  const flash = useChangedRows(lastValid);
   if (noPlot) {
     // DESIGN §8 Cut List Empty (Stage 8 defect D4): a prompt over ghost rows, not a skeleton.
     return (
@@ -139,6 +171,7 @@ export function CutList({
               <button
                 type="button"
                 className={styles["row"]}
+                data-flash={flash.changed.has(row.key) ? flash.tick : undefined}
                 onClick={(e) => {
                   onOpenRule(row, e.currentTarget);
                 }}

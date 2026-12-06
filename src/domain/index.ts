@@ -8,7 +8,9 @@ export const DOMAIN_API_VERSION = 1;
 
 export const RULESETS: Readonly<Record<ZoneCode, ZoneRules>> = { "พ.5": PA5 };
 
-export { evaluate, validatePlot, viewFor } from "./evaluate.ts";
+export { evaluate, validatePlot, viewFor, withRecommendation } from "./evaluate.ts";
+export { RECOMMENDABLE } from "./recommend.ts";
+export type { Recommendation } from "./recommend.ts";
 export type {
   Evaluation,
   EvaluationInput,
@@ -44,7 +46,22 @@ export type {
   ZoneCode,
   ZoneRules,
 } from "./rules/types.ts";
-export { DEFAULT_ASSUMPTIONS } from "./scenario/assumptions.ts";
-export type { Assumptions } from "./scenario/assumptions.ts";
-export type { BuildingType, RoadWidthSource, Scenario, TypologyId } from "./scenario/scenario.ts";
+export {
+  ASSUMPTION_FIELDS,
+  DEFAULT_ASSUMPTIONS,
+  MIXED_SPLIT_MESSAGE,
+  assumptionIssues,
+  rangeMessage,
+  readField,
+  writeField,
+} from "./scenario/assumptions.ts";
+export type { AssumptionField, AssumptionRange, Assumptions } from "./scenario/assumptions.ts";
+export { BUILDING_TYPE_LABELS } from "./scenario/scenario.ts";
+export type {
+  BuildingType,
+  ConcreteBuildingType,
+  RoadWidthSource,
+  Scenario,
+  TypologyId,
+} from "./scenario/scenario.ts";
 export type { LngLat, RaiNganWah, Vec2 } from "./types.ts";

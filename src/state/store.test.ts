@@ -100,6 +100,142 @@ describe("app store", () => {
   });
 });
 
+describe("Recommend one, a type per frame (G11 as revised, US3-4)", () => {
+  const flushAll = (frames: ReturnType<typeof manualFrames>) => {
+    let n = 0;
+    while (frames.pending > 0) {
+      frames.flush();
+      n++;
+    }
+    return n;
+  };
+
+  it("evaluates the five types over five frames, then shows the pick", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request);
+    const before = store.getState().evaluation;
+    store.getState().setBuildingType("recommend");
+    frames.flush();
+    // Still comparing: the previous result stays on screen, marked as comparing.
+    expect(store.getState().comparing).toBe(true);
+    expect(store.getState().evaluation).toBe(before);
+    expect(flushAll(frames)).toBe(4);
+    const s = store.getState();
+    expect(s.comparing).toBe(false);
+    if (s.evaluation?.status !== "ok") throw new Error("expected ok");
+    expect(s.evaluation.recommendation?.type).not.toBeNull();
+    expect(s.evaluation.recommendation?.reason).toMatch(/allows the most floor area/);
+    expect(s.lastValid).toBe(s.evaluation);
+  });
+
+  it("a new input during the comparison restarts it, never mixing two scenarios", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request);
+    store.getState().setBuildingType("recommend");
+    frames.flush();
+    frames.flush();
+    store.getState().setRoadWidth(12);
+    flushAll(frames);
+    const s = store.getState();
+    if (s.evaluation?.status !== "ok") throw new Error("expected ok");
+    expect(s.evaluation.recommendation?.floorAreaM2).toBeCloseTo(30_000, 0);
+    expect(floorArea(s.evaluation.limits)?.permitted).toBe(30_000);
+    expect(s.comparing).toBe(false);
+  });
+
+  it("Draw a plot during the comparison drops it; Cancel starts it again", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request);
+    store.getState().setBuildingType("recommend");
+    frames.flush();
+    store.getState().startDrawing();
+    flushAll(frames);
+    expect(store.getState().evaluation).toBeNull();
+    expect(store.getState().comparing).toBe(false);
+    store.getState().cancelDrawing();
+    flushAll(frames);
+    const e = store.getState().evaluation;
+    expect(e?.status === "ok" && e.recommendation?.type).toBeTruthy();
+    expect(store.getState().comparing).toBe(false);
+  });
+
+  it("stops at once on invalid input", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request);
+    store.getState().setBuildingType("recommend");
+    store.getState().setRoadWidth(null);
+    expect(flushAll(frames)).toBe(1);
+    expect(store.getState().evaluation?.status).toBe("invalid");
+    expect(store.getState().comparing).toBe(false);
+  });
+
+  it("a single type is one frame, with no recommendation", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request);
+    store.getState().setBuildingType("condo");
+    expect(flushAll(frames)).toBe(1);
+    const e = store.getState().evaluation;
+    expect(e?.status === "ok" && e.recommendation).toBeUndefined();
+  });
+});
+
+describe("editable assumptions (US3-5, FR-052)", () => {
+  const units = (store: ReturnType<typeof createAppStore>) => {
+    const e = store.getState().evaluation;
+    return e?.status === "ok" ? e.designs.map((d) => d.units ?? 0) : [];
+  };
+
+  it("applies an in-range edit on the next frame", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request);
+    store.getState().setBuildingType("condo");
+    frames.flush();
+    const before = units(store);
+    expect(store.getState().setAssumptions({ condoUnitM2: 90 })).toEqual([]);
+    frames.flush();
+    expect(store.getState().scenario.assumptions).toEqual({ condoUnitM2: 90 });
+    const after = units(store);
+    expect(after.every((u, i) => u < (before[i] ?? 0))).toBe(true);
+  });
+
+  it("rejects an out-of-range edit in place: the issue comes back, nothing changes", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request);
+    const scenario = store.getState().scenario;
+    const issues = store.getState().setAssumptions({ efficiency: 0 });
+    expect(issues.map((i) => [i.code, i.field])).toEqual([
+      ["ASSUMPTION_OUT_OF_RANGE", "efficiency"],
+    ]);
+    expect(issues[0]?.message).toContain("40–95 %");
+    expect(store.getState().scenario).toBe(scenario);
+    expect(frames.pending).toBe(0);
+  });
+
+  it("checks the merged values: a floor-to-floor edit keeps the other heights", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request);
+    store
+      .getState()
+      .setAssumptions({ f2f: { residential: 3, hotel: 3.5, office: 4, retail: 4.5, parking: 3 } });
+    expect(store.getState().scenario.assumptions.f2f?.hotel).toBe(3.5);
+    expect(
+      store
+        .getState()
+        .setAssumptions({ f2f: { residential: 3, hotel: 9, office: 4, retail: 4.5, parking: 3 } }),
+    ).toHaveLength(1);
+    expect(store.getState().scenario.assumptions.f2f?.hotel).toBe(3.5);
+  });
+
+  it("resets to the defaults", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request);
+    store.getState().setAssumptions({ basementLevels: 0 });
+    store.getState().resetAssumptions();
+    expect(store.getState().scenario.assumptions).toEqual({});
+    expect(frames.pending).toBe(1);
+  });
+});
+
 describe("presets (FR-002)", () => {
   it("has the benchmark, a narrow-road plot and a non-rectangular plot", () => {
     expect(PRESETS.map((p) => p.id)).toEqual(["ratchadamri", "narrow-soi", "l-shaped"]);

@@ -14,7 +14,7 @@ export interface EvaluationInput {
   zone: ZoneRules;                   // resolved by the shell: override ?? detected ?? พ.5 what-if
   zoneIsWhatIf: boolean;             // true → ZONE_WHATIF notice
   nearStation: boolean;
-  buildingType: BuildingType;        // "recommend" evaluates all five and picks one
+  buildingType: BuildingType;        // "recommend" evaluates all five and picks one (result.recommendation)
   assumptions: Assumptions;          // defaults already merged with user overrides
 }
 
@@ -44,4 +44,4 @@ export const SOURCES: Readonly<Record<SourceId, SourceDoc>>;
 | G8 | Invalid input returns `status: "invalid"` with a coded issue; never throws | property (random junk) |
 | G9 | Every `LimitRow` and `ChecklistItem` has ≥ 1 citation that resolves in `SOURCES` | example (SC-009) |
 | G10 | No checklist item is `"pass"` unless numerically evaluated | example per rule |
-| G11 | `evaluate` p95 ≤ 50 ms for a 100-corner plot with `"recommend"` | benchmark (Stage 2 kill #5) |
+| G11 | `evaluate` p95 ≤ 50 ms on the benchmark plot with `"recommend"`; on a 100-corner plot, one building type p95 ≤ 50 ms is measured and reported (the shell runs "Recommend one" a type per frame). Revised in Story 7 (PK-43, user decision 2026-12-06) | benchmark (Stage 2 kill #5) |

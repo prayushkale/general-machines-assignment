@@ -307,3 +307,50 @@ describe("keyboard focus when buttons disappear (Stage 9 D1)", () => {
     expect(document.activeElement?.textContent).toBe("Click the map at each corner of the plot.");
   });
 });
+
+describe("building type and Recommend one (US3-3, US3-4)", () => {
+  it("lists the six options", () => {
+    setup();
+    const group = card().getByRole("group", { name: "Building type" });
+    expect(
+      within(group)
+        .getAllByRole("radio")
+        .map((r) => r.closest("label")?.textContent),
+    ).toEqual([
+      "Office over retail",
+      "Residential condominium",
+      "Hotel with retail below",
+      "Retail and leisure",
+      "Mixed use",
+      "Recommend one",
+    ]);
+  });
+
+  it("Recommend one shows the pick and its one-sentence reason, with no money", () => {
+    setup();
+    fireEvent.click(card().getByRole("radio", { name: "Recommend one" }));
+    const line = card().getByRole("status", { name: "Recommendation" });
+    expect(line.textContent).toMatch(/allows the most floor area here/);
+    expect(line.textContent).not.toMatch(/฿|baht|THB|\$|price|cost|profit/i);
+  });
+
+  it("says it is comparing while the five types are evaluated", () => {
+    const queue: (() => void)[] = [];
+    const store = createAppStore((cb) => {
+      queue.push(cb);
+    });
+    render(<PlotCard store={store} search={() => Promise.resolve([])} />);
+    fireEvent.click(card().getByRole("radio", { name: "Recommend one" }));
+    act(() => {
+      queue.shift()?.();
+    });
+    expect(card().getByRole("status", { name: "Recommendation" }).textContent).toBe(
+      "Comparing building types…",
+    );
+  });
+
+  it("shows no recommendation line for a single type", () => {
+    setup();
+    expect(card().queryByRole("status", { name: "Recommendation" })).toBeNull();
+  });
+});

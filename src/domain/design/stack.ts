@@ -17,7 +17,8 @@ export interface StackPlan {
 
 /**
  * `budgetM2` is the floor area left for uses once basements are counted; it only sizes the
- * Mixed split. "recommend" is stacked as Mixed until Story 7 picks a type.
+ * Mixed split. evaluate() never passes "recommend" (it solves each concrete type); it is stacked
+ * as Mixed only so the switch is total.
  */
 export function useStack(type: BuildingType, a: Assumptions, budgetM2: number): StackPlan {
   const podium = { podiumFloors: a.podiumFloors, podiumTargetM2: Infinity };

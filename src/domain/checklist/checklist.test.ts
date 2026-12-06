@@ -458,3 +458,28 @@ describe("drawer order and verdict bar counts", () => {
     expect(verdictCounts(designs[0].checklist).fail).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe("low-rise row says why (US3-2: below 10 m the checklist states why)", () => {
+  it("on an 8 m road every design is low-rise because the road is under 10 m", () => {
+    for (const type of TYPES) {
+      for (const d of run("ratchadamri", 8, type).designs) {
+        const r = byKey(d, "low-rise-height");
+        expect(r?.note, `${type} ${d.typology}`).toBe(
+          "The 8 m road is under 10 m (MR 33 ข้อ 2), so only a low-rise building is allowed: under 23 m and under 10,000 m² of floor area.",
+        );
+      }
+    }
+  });
+
+  it("a frontage under 12 m is named as the reason", () => {
+    const { designs } = run("ratchadamri", 30, "condo");
+    const low = designs.find((d) => d.class === "low") ?? designs[0];
+    const items = buildChecklist(
+      { ...low, class: "low" },
+      { ...ctxOf("ratchadamri"), frontageLengthM: 9.5 },
+    );
+    expect(items.find((i) => i.key === "low-rise-height")?.note).toBe(
+      "The 9.5 m frontage is under 12 m (MR 33 ข้อ 2), so only a low-rise building is allowed: under 23 m and under 10,000 m² of floor area.",
+    );
+  });
+});

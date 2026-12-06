@@ -177,14 +177,16 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
     stageMap?.setSite(siteLayer);
   }, [stageMap, siteLayer]);
 
-  // For tests and tools: whether the camera has settled (written directly, no re-render).
-  useEffect(
-    () =>
-      stageMap?.onCameraIdle((idle) => {
-        stageEl.current?.setAttribute("data-camera-idle", String(idle));
-      }),
-    [stageMap],
-  );
+  // For tests and tools: whether the camera has settled, and how often it has moved, so a test
+  // can check no input moves it (US3-6). Written directly, no re-render.
+  useEffect(() => {
+    let moves = 0;
+    return stageMap?.onCameraIdle((idle) => {
+      if (!idle) moves += 1;
+      stageEl.current?.setAttribute("data-camera-idle", String(idle));
+      stageEl.current?.setAttribute("data-camera-moves", String(moves));
+    });
+  }, [stageMap]);
 
   const hidden = status === "no-webgl" || status === "load-failed";
   const env = shown?.envelope;

@@ -231,6 +231,18 @@ function parkingCites(d: Sized): readonly [Citation, ...Citation[]] {
   return cites(list, [CITES.bmaParkingLarge]);
 }
 
+const LOW_RISE = "under 23 m and under 10,000 m² of floor area";
+
+/** Why a design is low-rise: the MR 33 ข้อ 2 road or frontage test when it fails (US3-2). */
+function lowRiseNote({ roadWidthM, frontageLengthM }: ChecklistContext): string {
+  const only = `(MR 33 ข้อ 2), so only a low-rise building is allowed: ${LOW_RISE}.`;
+  if (roadWidthM < MIN_ROAD_M)
+    return `The ${fmt(roadWidthM)} m road is under ${fmt(MIN_ROAD_M)} m ${only}`;
+  if (frontageLengthM < MIN_FRONTAGE_M - EPS)
+    return `The ${fmt(frontageLengthM)} m frontage is under ${fmt(MIN_FRONTAGE_M)} m ${only}`;
+  return `A low-rise building stays ${LOW_RISE}.`;
+}
+
 export function buildChecklist(d: Sized, ctx: ChecklistContext): ChecklistItem[] {
   const { zone } = ctx;
   const high = d.class === "high";
@@ -277,7 +289,7 @@ export function buildChecklist(d: Sized, ctx: ChecklistContext): ChecklistItem[]
         proposed: d.heightM,
         unit: "m",
         subject: "height",
-        note: "A low-rise building stays under 23 m and under 10,000 m² of floor area.",
+        note: lowRiseNote(ctx),
         citations: cites(rule("building-class")),
       }),
     );

@@ -5,7 +5,9 @@ import { useStore } from "zustand";
 import type { Place } from "../data/photon.ts";
 import { hasRules } from "../data/siteQueries.ts";
 import {
+  BUILDING_TYPE_LABELS,
   MAX_CORNERS,
+  RECOMMENDABLE,
   RULESETS,
   issue,
   plotArea,
@@ -25,14 +27,7 @@ import { fmtNumber } from "./format.ts";
 import { PlaceSearch } from "./PlaceSearch.tsx";
 import styles from "./Rail.module.css";
 
-const BUILDING_TYPES: readonly { id: BuildingType; label: string }[] = [
-  { id: "office-retail", label: "Office over retail" },
-  { id: "condo", label: "Residential condominium" },
-  { id: "hotel-retail", label: "Hotel with retail below" },
-  { id: "retail-leisure", label: "Retail and leisure" },
-  { id: "mixed", label: "Mixed use" },
-  { id: "recommend", label: "Recommend one" },
-];
+const BUILDING_TYPES: readonly BuildingType[] = [...RECOMMENDABLE, "recommend"];
 
 const ZONE_WHATIF = "This zone's rules aren't loaded; showing พ.5 rules as a what-if.";
 const OUTSIDE = "This plot is outside the Bangkok plan area; showing พ.5 rules as a what-if.";
@@ -64,6 +59,8 @@ export function PlotCard({
   const roadName = useStore(store, (s) => s.roadName);
   const roadNote = useStore(store, (s) => s.roadNote);
   const evaluation = useStore(store, (s) => s.evaluation);
+  const comparing = useStore(store, (s) => s.comparing);
+  const recommendation = useStore(store, (s) => s.lastValid?.recommendation ?? null);
   const lastPlot = useStore(store, (s) => s.lastValid?.plot ?? null);
   const zoneRules = useStore(store, (s) => s.lastValid?.zone ?? null);
   const st = store.getState();
@@ -395,19 +392,25 @@ export function PlotCard({
       <fieldset className={styles["fieldset"]}>
         <legend className={styles["fieldLabel"]}>Building type</legend>
         {BUILDING_TYPES.map((t) => (
-          <label key={t.id} className={styles["radio"]}>
+          <label key={t} className={styles["radio"]}>
             <input
               type="radio"
               name="building-type"
-              checked={scenario.buildingType === t.id}
+              checked={scenario.buildingType === t}
               onChange={() => {
-                st.setBuildingType(t.id);
+                st.setBuildingType(t);
               }}
             />
-            {t.label}
+            {BUILDING_TYPE_LABELS[t]}
           </label>
         ))}
       </fieldset>
+      {scenario.buildingType === "recommend" && (comparing || recommendation) && (
+        // DESIGN §7.2: one line, the pick and why, no money (FR-037).
+        <p className={styles["recommendLine"]} role="status" aria-label="Recommendation">
+          {comparing ? "Comparing building types…" : recommendation?.reason}
+        </p>
+      )}
     </section>
   );
 }
