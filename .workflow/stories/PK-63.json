@@ -1,0 +1,24 @@
+{
+  "ticket": "PK-63",
+  "title": "Zone intro: tint, dimmed city, centred label",
+  "branch": "feat/pk-63-zone-intro",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5173,
+  "depends_on": [
+    "PK-61"
+  ],
+  "touches": [
+    "src/map/**",
+    "src/ui/**"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T00:10:12",
+  "history": [
+    {
+      "at": "2026-12-07T00:10:12",
+      "event": "start"
+    }
+  ]
+}
