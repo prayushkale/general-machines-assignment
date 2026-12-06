@@ -22,6 +22,7 @@ import {
   type TypologyId,
   type ZoneCode,
 } from "../domain/index.ts";
+import { closedCorners } from "./parallelogram.ts";
 import { PRESETS, type Preset } from "./presets.ts";
 import { browserFrame, createFrameScheduler, type RequestFrame } from "./scheduler.ts";
 
@@ -154,10 +155,11 @@ const SAME_CORNER_M = 0.5;
 const NEW_EDGE_NOTE = "Set the width for this road";
 
 /** What stops a drawing from being confirmed (spec Edge Cases: fewer than 3 corners, or zero
- * area). Crossing edges do not: the user drags a corner to fix them after confirming (AC4). */
+ * area). Crossing edges do not: the user drags a corner to fix them after confirming (AC4).
+ * Three corners are checked as the parallelogram Confirm makes of them (PK-59). */
 export function drawingIssues(corners: readonly LngLat[]): InputIssue[] {
   if (corners.length < 3) return [issue("PLOT_TOO_FEW_CORNERS")];
-  return validatePlot(corners).filter((i) => i.code !== "PLOT_SELF_INTERSECTS");
+  return validatePlot(closedCorners(corners)).filter((i) => i.code !== "PLOT_SELF_INTERSECTS");
 }
 
 /** The zone rules used for a detection and the user's override, and how they are labelled. The
@@ -491,7 +493,8 @@ export function createAppStore(
           roadNote: "Reading the road…",
           scenario: {
             ...st.scenario,
-            plot: draw.corners,
+            // Three corners become a parallelogram (PK-59); a 4th click replaced the preview.
+            plot: closedCorners(draw.corners),
             frontageEdge: 0,
             roadWidthM: null,
             roadWidthSource: "unset",

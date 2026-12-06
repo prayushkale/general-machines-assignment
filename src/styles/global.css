@@ -68,13 +68,15 @@ button {
   }
 }
 
-/* Survey-peg corner handles (DESIGN §9, Story 6): MapLibre markers, so a global class. A 12 px
-   white square with a red top, inside a 24 px hit area. */
+/* Corner handles (PK-59, replacing DESIGN §9's square peg): MapLibre markers, so a global class.
+   A filled 12 px ink circle with a 2 px white ring, inside a 24 px hit area. Corner 1 while drawing
+   is larger and pulses gently (clicking it closes the plot); a handle grows on hover and drag. */
 .survey-peg {
   width: 24px;
   height: 24px;
   padding: 0;
   border: 0;
+  border-radius: 50%;
   background: transparent;
   cursor: grab;
 }
@@ -86,13 +88,63 @@ button {
   height: 12px;
   margin: 6px;
   box-sizing: border-box;
-  border: 1px solid var(--ink);
-  border-top: 4px solid var(--limit);
-  background: #fff;
+  border: 2px solid var(--on-ink);
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 1px rgb(20 24 27 / 0.35);
+  transition: transform var(--dur-ui) var(--ease-out);
 }
 
-.survey-peg:active {
+.survey-peg:hover::before,
+.survey-peg--dragging::before {
+  transform: scale(1.33);
+}
+
+.survey-peg:active,
+.survey-peg--dragging {
   cursor: grabbing;
+}
+
+/* Corner 1 while drawing: the close target. */
+.survey-peg--first {
+  cursor: pointer;
+}
+
+.survey-peg--first::before {
+  transform: scale(1.33);
+}
+
+.survey-peg--first:hover::before {
+  transform: scale(1.6);
+}
+
+.survey-peg--first::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: peg-pulse 1.6s var(--ease-out) infinite;
+}
+
+@keyframes peg-pulse {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.8);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .survey-peg--first::after {
+    animation: none;
+  }
 }
 
 .survey-peg:focus-visible {

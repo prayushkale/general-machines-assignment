@@ -143,6 +143,12 @@ export function PlotCard({
           </p>
           <p className={styles["sub"]} aria-live="polite">
             {draw.corners.length > 0 && <span>{`${String(draw.corners.length)} corners`}</span>}
+            {/* PK-59: three corners make a parallelogram; there is no triangle option. */}
+            {draw.corners.length === 3 && canConfirm && (
+              <span className={styles["drawNote"]}>
+                The dashed 4th corner completes a parallelogram; Confirm, or click a 4th corner.
+              </span>
+            )}
             <span id={hintId}>
               {drawHints.map((h) => (
                 <span key={h.code} className={styles["hint"]}>
