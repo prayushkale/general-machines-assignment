@@ -128,6 +128,9 @@ function fakeStageMap(update = vi.fn()): StageMap {
     onRotate: () => off,
     onCameraIdle: () => off,
     destroy: vi.fn(),
+    clear: vi.fn(),
+    setDraw: vi.fn(),
+    goTo: vi.fn(),
   };
 }
 

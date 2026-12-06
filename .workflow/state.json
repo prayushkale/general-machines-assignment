@@ -12,10 +12,10 @@
     "modal_gpu_tier": "",
     "notes": "Confirmed Stage 2: browser-only. MapLibre 6 + Three.js; all geometry procedural in browser; no Modal / Agent 37 / fal.ai / forma."
   },
-  "current_stage": "10-commit-pr-merge",
+  "current_stage": "07-implement-story",
   "phase_mode": "code_locked_to_ticket",
-  "active_ticket": "PK-41",
-  "active_story_title": "Story 5: Real surrounding city and site data",
+  "active_ticket": "PK-42",
+  "active_story_title": "Story 6: Draw your own plot",
   "linear_project": "https://linear.app/pk-projects/project/general-machines-assignment-313105404957",
   "stage_tickets": {
     "01a-domain-research": "PK-29",

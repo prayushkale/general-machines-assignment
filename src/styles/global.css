@@ -54,3 +54,35 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Survey-peg corner handles (DESIGN §9, Story 6): MapLibre markers, so a global class. A 12 px
+   white square with a red top, inside a 24 px hit area. */
+.survey-peg {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+}
+
+.survey-peg::before {
+  content: "";
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin: 6px;
+  box-sizing: border-box;
+  border: 1px solid var(--ink);
+  border-top: 4px solid var(--limit);
+  background: #fff;
+}
+
+.survey-peg:active {
+  cursor: grabbing;
+}
+
+.survey-peg:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}

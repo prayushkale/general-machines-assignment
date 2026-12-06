@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { LimitRow, TypologyId } from "../domain/index.ts";
-import { loadSiteData, type SiteLoad } from "../data/loaders.ts";
+import { loadPlanData, loadSiteData, type PlanLoad, type SiteLoad } from "../data/loaders.ts";
+import { searchPlaces, type Place } from "../data/photon.ts";
 import type { AppStore } from "../state/store.ts";
 import styles from "./App.module.css";
 import { AssumptionsLine } from "./AssumptionsLine.tsx";
@@ -15,10 +16,13 @@ import { RuleDrawer } from "./RuleDrawer.tsx";
 import { SiteCounter } from "./SiteStatus.tsx";
 import { Stage } from "./Stage.tsx";
 import { useShown } from "./useShown.ts";
+import { usePlotAnswers } from "./usePlotAnswers.ts";
 import { useSite } from "./useSite.ts";
 
 /** The committed snapshot; module-level so `useSite`'s effect sees a stable function. */
 const loadCommittedSite = (signal: AbortSignal) => loadSiteData({ signal });
+const loadCommittedPlan = () => loadPlanData();
+const photonSearch = (query: string, signal: AbortSignal) => searchPlaces(query, { signal });
 
 /**
  * App shell (DESIGN.md §6). The rail holds the Plot card, The Cuts and the assumptions; the
@@ -27,10 +31,16 @@ const loadCommittedSite = (signal: AbortSignal) => loadSiteData({ signal });
 export function App({
   store,
   loadSite = loadCommittedSite,
+  loadPlan = loadCommittedPlan,
+  search = photonSearch,
 }: {
   store: AppStore;
   /** Where the surrounding city comes from; tests pass a stand-in. Aborted on unmount. */
   loadSite?: (signal: AbortSignal) => Promise<SiteLoad>;
+  /** The zone map and station buffers, loaded on the first drawn plot (Story 6). */
+  loadPlan?: () => Promise<PlanLoad>;
+  /** Place search (Photon); tests pass a stand-in. */
+  search?: (query: string, signal: AbortSignal) => Promise<Place[]>;
 }) {
   const evaluation = useStore(store, (s) => s.evaluation);
   const lastValid = useStore(store, (s) => s.lastValid);
@@ -45,6 +55,7 @@ export function App({
   const opener = useRef<HTMLButtonElement | null>(null);
   const checklistDesign = lastValid?.designs.find((d) => d.typology === openChecklist);
   const site = useSite(store, loadSite);
+  usePlotAnswers(store, site, loadPlan);
 
   // Stable, so the drawer's key listener is attached once, not on every render.
   const closeDrawer = useCallback(() => {
@@ -64,7 +75,7 @@ export function App({
       <aside className={styles["rail"]} aria-label="Plot and rules">
         <ErrorBoundary panel="Rail">
           <h1 className={styles["title"]}>Your plot</h1>
-          <PlotCard store={store} />
+          <PlotCard store={store} search={search} />
           <h2 className={styles["sectionTitle"]}>The cuts</h2>
           <CutList
             evaluation={evaluation}

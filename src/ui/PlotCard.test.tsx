@@ -1,0 +1,167 @@
+// Story 6 Plot card states (DESIGN §8 Plot card row; AC1, AC2, AC4–AC7).
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { toLngLat, type LngLat } from "../domain/index.ts";
+import { createAppStore, type AppStore, type SiteAnswers } from "../state/store.ts";
+import { PlotCard } from "./PlotCard.tsx";
+
+afterEach(cleanup);
+
+const ORIGIN: LngLat = [100.5408, 13.7453];
+const at = (x: number, y: number): LngLat => toLngLat(ORIGIN, [x, y]);
+const SQUARE = [at(-20, -20), at(20, -20), at(20, 20), at(-20, 20)];
+
+function setup(): AppStore {
+  const store = createAppStore((cb) => {
+    cb();
+  });
+  render(<PlotCard store={store} search={() => Promise.resolve([])} />);
+  return store;
+}
+
+function drawSquare(store: AppStore, answers?: SiteAnswers) {
+  fireEvent.click(screen.getByRole("button", { name: "Draw a plot" }));
+  act(() => {
+    for (const c of SQUARE) store.getState().addCorner(c);
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Confirm plot" }));
+  if (answers) {
+    act(() => {
+      store.getState().applySiteAnswers(answers);
+    });
+  }
+}
+
+const card = () => within(screen.getByRole("region", { name: "Plot" }));
+
+describe("drawing (AC1, AC5)", () => {
+  it("Confirm is disabled with 'Add at least 3 corners' until 3 corners exist", () => {
+    const store = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Draw a plot" }));
+    const confirm = screen.getByRole("button", { name: "Confirm plot" });
+    expect(confirm.hasAttribute("disabled")).toBe(true);
+    expect(card().getByText("Add at least 3 corners")).toBeTruthy();
+    act(() => {
+      store.getState().addCorner(SQUARE[0] as LngLat);
+    });
+    act(() => {
+      store.getState().addCorner(SQUARE[1] as LngLat);
+    });
+    expect(card().getByText("2 corners")).toBeTruthy();
+    act(() => {
+      store.getState().addCorner(SQUARE[2] as LngLat);
+    });
+    expect(screen.getByRole("button", { name: "Confirm plot" }).hasAttribute("disabled")).toBe(
+      false,
+    );
+  });
+
+  it("after confirming: area in m² and rai-ngan-wah, 'Reading zone…' and a drag hint", () => {
+    const store = setup();
+    drawSquare(store);
+    expect(card().getByText("Reading zone…")).toBeTruthy();
+    expect(card().getByText(/Drag the corner pegs/)).toBeTruthy();
+    act(() => {
+      store.getState().applySiteAnswers({
+        zone: { status: "known", code: "พ.5" },
+        prefill: { roadWidthM: 12, source: "user", note: "Width set by you." },
+      });
+    });
+    expect(card().getByText("1,600 m²")).toBeTruthy();
+    expect(card().getByText("1 rai 0 ngan 0 wah")).toBeTruthy();
+  });
+
+  it("the preset menu shows 'Drawn plot' for a drawn plot", () => {
+    const store = setup();
+    drawSquare(store);
+    expect(card().getByRole<HTMLSelectElement>("combobox", { name: "Preset" }).value).toBe("");
+    expect(card().getByRole("option", { name: "Drawn plot" })).toBeTruthy();
+  });
+});
+
+describe("zone (AC2, AC7)", () => {
+  const estimate = {
+    roadWidthM: 20,
+    source: "estimate",
+    note: "Estimate from 4 lanes, confirm",
+  } as const;
+
+  it("a zone without loaded rules shows the what-if line; the override removes it", () => {
+    const store = setup();
+    drawSquare(store, { zone: { status: "known", code: "ย.3" }, prefill: estimate });
+    expect(
+      card().getByText("This zone's rules aren't loaded; showing พ.5 rules as a what-if."),
+    ).toBeTruthy();
+    fireEvent.change(card().getByRole("combobox", { name: "Zone rules" }), {
+      target: { value: "พ.5" },
+    });
+    expect(store.getState().scenario.zoneOverride).toBe("พ.5");
+    expect(card().queryByText(/what-if/)).toBeNull();
+  });
+
+  it("outside the plan area shows the outside-Bangkok wording", () => {
+    const store = setup();
+    drawSquare(store, { zone: { status: "outside" }, prefill: estimate });
+    expect(
+      card().getByText(
+        "This plot is outside the Bangkok plan area; showing พ.5 rules as a what-if.",
+      ),
+    ).toBeTruthy();
+  });
+});
+
+describe("road (AC2, AC6, research R5)", () => {
+  it("an estimate is shown with its source and must be confirmed", () => {
+    const store = setup();
+    drawSquare(store, {
+      zone: { status: "known", code: "พ.5" },
+      roadName: "Silom Road",
+      frontageEdge: 1,
+      prefill: { roadWidthM: 20, source: "estimate", note: "Estimate from 4 lanes, confirm" },
+    });
+    expect(card().getByText("Road: Silom Road")).toBeTruthy();
+    expect(card().getByText("Estimate from 4 lanes, confirm")).toBeTruthy();
+    expect(store.getState().evaluation?.status).toBe("invalid");
+    fireEvent.click(card().getByRole("button", { name: "Use 20 m" }));
+    expect(store.getState().evaluation?.status).toBe("ok");
+  });
+
+  it("no width: the field says Required; + sets a width", () => {
+    const store = setup();
+    drawSquare(store, {
+      zone: { status: "known", code: "พ.5" },
+      prefill: {
+        roadWidthM: null,
+        source: "user",
+        note: "No width in the map data; enter the right-of-way",
+      },
+    });
+    expect(card().getByText("Required")).toBeTruthy();
+    fireEvent.click(card().getByRole("button", { name: "Wider road" }));
+    expect(store.getState().scenario.roadWidthM).toBe(1);
+  });
+
+  it("the edge picker steps through edges", () => {
+    const store = setup();
+    drawSquare(store, { zone: { status: "known", code: "พ.5" }, frontageEdge: 1 });
+    expect(card().getByText("Edge 2 of 4")).toBeTruthy();
+    fireEvent.click(card().getByRole("button", { name: "Next edge" }));
+    expect(store.getState().scenario.frontageEdge).toBe(2);
+    fireEvent.click(card().getByRole("button", { name: "Previous edge" }));
+    fireEvent.click(card().getByRole("button", { name: "Previous edge" }));
+    fireEvent.click(card().getByRole("button", { name: "Previous edge" }));
+    expect(store.getState().scenario.frontageEdge).toBe(3);
+  });
+});
+
+it("crossing edges: the card says how to fix it (AC4)", () => {
+  const store = setup();
+  drawSquare(store, {
+    zone: { status: "known", code: "พ.5" },
+    prefill: { roadWidthM: 12, source: "user", note: "" },
+  });
+  act(() => {
+    store.getState().moveCorner(2, at(0, -40));
+  });
+  expect(card().getByRole("alert").textContent).toContain("Plot edges cross; drag a corner to fix");
+});

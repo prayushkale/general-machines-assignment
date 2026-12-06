@@ -10,6 +10,7 @@ import {
 // MapLibre parses tiles in a Web Worker shipped as its own file; Vite bundles it and gives its URL.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import type { LngLat } from "../domain/index.ts";
+import { createDrawControl, type DrawHandlers, type DrawView } from "./draw.ts";
 import { syncSiteLayers, type SiteLayerData } from "./siteLayers.ts";
 import { createThreeLayer, type EnvelopeScene, type Projector } from "./threeLayer.ts";
 
@@ -35,6 +36,12 @@ const CAMERA: Record<ViewMode, { pitch: number; bearing: number }> = {
 
 export interface StageMap {
   update(scene: EnvelopeScene, plotLngLat: readonly LngLat[]): void;
+  /** No result to draw (empty stage, or a new plot being drawn). */
+  clear(): void;
+  /** Corners being drawn or edited (Story 6). */
+  setDraw(view: DrawView): void;
+  /** Move the map to a searched place, top-down, at street level (AC3). */
+  goTo(center: LngLat): void;
   /** The surrounding city (Story 5), or null for plain ground. */
   setSite(site: SiteLayerData | null): void;
   setView(mode: ViewMode): void;
@@ -54,6 +61,7 @@ export interface StageMapOptions {
   /** The context is back and the scene is drawn again. */
   onContextRestored: () => void;
   onBasemap: (status: "loaded" | "fallback") => void;
+  draw: DrawHandlers;
 }
 
 /** Room around the plot so a tall envelope and its callouts stay in view. */
@@ -82,6 +90,8 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   // also waits for tiles, so a city arriving mid-load would be dropped.)
   let styleReady = false;
   const three = createThreeLayer();
+  // Clicks with no corners yet (empty stage) need a starting view: central Bangkok.
+  const startBounds = plot.length > 0 ? boundsOf(plot) : boundsOf([[100.5408, 13.7453]]);
   const cameraMs = (ms: number) =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms;
   // The city is context: a failure drawing it is logged and must not stop the basemap or the
@@ -97,13 +107,15 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   const map = new MapLibreMap({
     container: opts.container,
     style: BASEMAP_URL,
-    bounds: boundsOf(plot),
+    bounds: startBounds,
     fitBoundsOptions: { padding: 40 },
     ...CAMERA["3d"],
     maxPitch: 70,
     pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
     attributionControl: { compact: true },
   });
+
+  const draw = createDrawControl(map, opts.draw);
 
   let basemap: "loading" | "loaded" | "fallback" = "loading";
   const fallback = () => {
@@ -130,6 +142,8 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   // layer on top.
   map.on("style.load", () => {
     if (!map.getLayer(three.layer.id)) map.addLayer(three.layer);
+    // The outline and its pick lines sit under the 3D layer, so the envelope stays on top.
+    draw.restyle(three.layer.id);
     styleReady = true;
     if (basemap === "loading") {
       basemap = "loaded";
@@ -154,6 +168,23 @@ export function createStageMap(opts: StageMapOptions): StageMap {
         map.fitBounds(boundsOf(plot), { padding: 40, ...CAMERA[mode], duration: 0 });
       }
       carveKey = scene.carveKey;
+    },
+    clear() {
+      three.clear();
+      // Not null: the next place (a preset from the empty card, or the drawn plot) is framed.
+      carveKey = "";
+    },
+    setDraw(view) {
+      draw.set(view);
+    },
+    goTo(center) {
+      mode = "plan";
+      map.flyTo({
+        center: [center[0], center[1]],
+        zoom: 17,
+        ...CAMERA.plan,
+        duration: cameraMs(600),
+      });
     },
     setSite(next) {
       site = next;
@@ -196,6 +227,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     },
     destroy() {
       window.clearTimeout(timer);
+      draw.destroy();
       map.remove();
     },
   };

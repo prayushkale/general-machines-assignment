@@ -3,14 +3,22 @@
 import { solveDesigns } from "./design/solve.ts";
 import type { Design } from "./design/types.ts";
 import { computeEnvelope, type Envelope } from "./geometry/envelope.ts";
-import { ensureCcw, isSimple, signedArea, toRaiNganWah } from "./geometry/polygon.ts";
+import { ensureCcw, signedArea, toRaiNganWah } from "./geometry/polygon.ts";
 import { toLocal } from "./geometry/projection.ts";
 import { insetPerEdge } from "./geometry/setback.ts";
 import { computeLimits, SETBACK_HIGH_M, type LimitInput, type LimitRow } from "./rules/limits.ts";
 import type { ZoneRules } from "./rules/types.ts";
 import type { Assumptions } from "./scenario/assumptions.ts";
 import type { BuildingType } from "./scenario/scenario.ts";
+import {
+  frontageIssues,
+  plotIssues,
+  roadWidthIssues,
+  type InputIssue,
+} from "./scenario/validate.ts";
 import type { LngLat, RaiNganWah, Vec2 } from "./types.ts";
+
+export type { InputIssue, IssueCode } from "./scenario/validate.ts";
 
 export interface EvaluationInput {
   /** Metres about the plot centroid, any winding (normalised to CCW). */
@@ -20,24 +28,16 @@ export interface EvaluationInput {
   roadWidthM: number | null;
   zone: ZoneRules;
   zoneIsWhatIf: boolean;
+  /** No zone polygon under the plot (e.g. outside Bangkok): OUTSIDE_PLAN_AREA replaces
+   * ZONE_WHATIF. */
+  outsidePlanArea?: boolean;
   nearStation: boolean;
   buildingType: BuildingType;
   assumptions: Assumptions;
 }
 
-export type IssueCode =
-  | "PLOT_TOO_FEW_CORNERS"
-  | "PLOT_ZERO_AREA"
-  | "PLOT_SELF_INTERSECTS"
-  | "FRONTAGE_EDGE_INVALID"
-  | "ROAD_WIDTH_MISSING";
-
-export interface InputIssue {
-  code: IssueCode;
-  message: string;
-}
-
-export type NoticeCode = "ZONE_WHATIF" | "ONE_ROAD_ONLY" | "FAR_BONUS_OFF" | "NO_BUILDABLE_AREA";
+export type NoticeCode =
+  "ZONE_WHATIF" | "OUTSIDE_PLAN_AREA" | "ONE_ROAD_ONLY" | "FAR_BONUS_OFF" | "NO_BUILDABLE_AREA";
 
 export interface PlotMetrics {
   areaM2: number;
@@ -96,32 +96,6 @@ export function viewFor(e: OkEvaluation, design: Design | null): DesignView {
   return { envelope: e.envelope, limits: e.limits, lowRiseByChoice: false };
 }
 
-const MIN_AREA_M2 = 1e-6;
-
-const ISSUE_TEXT: Record<IssueCode, string> = {
-  PLOT_TOO_FEW_CORNERS: "Add at least 3 corners",
-  PLOT_ZERO_AREA: "The plot has no area; move a corner",
-  PLOT_SELF_INTERSECTS: "Plot edges cross; drag a corner to fix",
-  FRONTAGE_EDGE_INVALID: "Pick the edge that faces the road",
-  ROAD_WIDTH_MISSING: "Enter the road's right-of-way width",
-};
-
-const issue = (code: IssueCode): InputIssue => ({ code, message: ISSUE_TEXT[code] });
-
-function isFinitePoint(p: Vec2): boolean {
-  return Number.isFinite(p[0]) && Number.isFinite(p[1]);
-}
-
-/** Shape problems of a plot in local metres, most basic first. */
-function plotIssues(points: readonly Vec2[]): InputIssue[] {
-  if (points.length < 3) return [issue("PLOT_TOO_FEW_CORNERS")];
-  if (!points.every(isFinitePoint)) return [issue("PLOT_ZERO_AREA")];
-  const issues: InputIssue[] = [];
-  if (!isSimple(points)) issues.push(issue("PLOT_SELF_INTERSECTS"));
-  if (Math.abs(signedArea(points)) < MIN_AREA_M2) issues.push(issue("PLOT_ZERO_AREA"));
-  return issues;
-}
-
 /** Live check used while dragging corners (contract helper). */
 export function validatePlot(plot: readonly LngLat[]): InputIssue[] {
   return plotIssues(toLocal(plot).local);
@@ -130,13 +104,11 @@ export function validatePlot(plot: readonly LngLat[]): InputIssue[] {
 export function evaluate(input: EvaluationInput): Evaluation {
   const { plotLocal, frontageEdge, roadWidthM, zone } = input;
   const n = plotLocal.length;
-  const issues = plotIssues(plotLocal);
-  if (!Number.isInteger(frontageEdge) || frontageEdge < 0 || frontageEdge >= n) {
-    if (n >= 3) issues.push(issue("FRONTAGE_EDGE_INVALID"));
-  }
-  if (roadWidthM === null || !Number.isFinite(roadWidthM) || roadWidthM <= 0) {
-    issues.push(issue("ROAD_WIDTH_MISSING"));
-  }
+  const issues: InputIssue[] = [
+    ...plotIssues(plotLocal),
+    ...frontageIssues(frontageEdge, n),
+    ...roadWidthIssues(roadWidthM),
+  ];
   if (issues.length > 0 || roadWidthM === null) return { status: "invalid", issues };
 
   const { points, reversed } = ensureCcw(plotLocal);
@@ -193,7 +165,8 @@ export function evaluate(input: EvaluationInput): Evaluation {
   });
 
   const notices: NoticeCode[] = ["FAR_BONUS_OFF", "ONE_ROAD_ONLY"];
-  if (input.zoneIsWhatIf) notices.unshift("ZONE_WHATIF");
+  if (input.outsidePlanArea) notices.unshift("OUTSIDE_PLAN_AREA");
+  else if (input.zoneIsWhatIf) notices.unshift("ZONE_WHATIF");
   if (envelope.insetPolygon.length === 0) notices.unshift("NO_BUILDABLE_AREA");
   const lowRiseChosen = envelope.class === "high" && designs.some((d) => d.class === "low");
   return {
