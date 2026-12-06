@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { offlineBasemap } from "./basemap.ts";
+import { tryExample } from "./example.ts";
 
 // Story 6 (PK-42), T070, quickstart V3: search Silom, draw an L, see its area, zone and road edge,
 // and the envelope follows the L. Crossing edges and the 2-corner case explain themselves.
@@ -85,6 +86,7 @@ test.describe("draw your own plot", () => {
     page.on("pageerror", (e) => errors.push(e.message));
     await stubPhoton(page);
     await page.goto("/");
+    await tryExample(page);
     await expect(stageState(page)).toHaveAttribute("data-status", "ready");
     const benchmarkArea = await stageState(page).getAttribute("data-envelope-area");
 
@@ -123,6 +125,7 @@ test.describe("draw your own plot", () => {
   }) => {
     await stubPhoton(page);
     await page.goto("/");
+    await tryExample(page);
     await expect(stageState(page)).toHaveAttribute("data-status", "ready");
     await searchSilom(page);
     await drawL(page);
@@ -163,6 +166,7 @@ test.describe("draw your own plot", () => {
 
   test("AC5: with 2 corners Confirm is disabled and says to add at least 3", async ({ page }) => {
     await page.goto("/");
+    await tryExample(page);
     await expect(stageState(page)).toHaveAttribute("data-status", "ready");
     await plotCard(page).getByRole("button", { name: "Draw a plot" }).click();
     await clickMap(page, L_SHAPE.slice(0, 2));
@@ -174,23 +178,50 @@ test.describe("draw your own plot", () => {
     await expect(stage(page).getByText("72 m at the street-side line")).toBeVisible();
   });
 
+  test("PK-57 AC1/AC2: first load has no plot, top-down, and offers the example and Draw a plot", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(stageState(page)).toHaveAttribute("data-status", "ready");
+    const empty = stage(page).getByRole("region", { name: "No plot yet" });
+    await expect(
+      empty.getByText("Click the corners of your plot, or try the example."),
+    ).toBeVisible();
+    await expect(empty.getByRole("button")).toHaveText([
+      "Draw a plot",
+      "Try the Ratchadamri example",
+    ]);
+    await expect(stageState(page)).not.toHaveAttribute("data-plot-corners", /.+/);
+    await expect(plotCard(page).getByRole("combobox", { name: "Preset" })).toHaveCount(0);
+    // Top-down (Plan); there is no Plan|3D control without a plot.
+    await expect(stageState(page)).toHaveAttribute("data-view", "plan");
+    await empty.getByRole("button", { name: "Try the Ratchadamri example" }).click();
+    await expect(stage(page).getByText("72 m at the street-side line")).toBeVisible();
+    await expect(stageState(page)).toHaveAttribute("data-view", "3d");
+    await expect(stage(page).getByRole("button", { name: "3D" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
   test("AC3: a failed search says so; clearing the plot shows the empty stage", async ({
     page,
   }) => {
     await stubPhoton(page, true);
     await page.goto("/");
+    await tryExample(page);
     await plotCard(page).getByRole("combobox", { name: "Search a place" }).fill("Silom");
     await expect(
-      plotCard(page).getByText("Search unavailable, use a preset or pan the map"),
+      plotCard(page).getByText("Search unavailable, try the example or pan the map"),
     ).toBeVisible();
 
     // Clear plot is hold-to-confirm for a pointer (PK-54 pick #6): hold past 650 ms.
     await plotCard(page).getByRole("button", { name: "Clear plot" }).click({ delay: 900 });
     const empty = stage(page).getByRole("region", { name: "No plot yet" });
     await expect(
-      empty.getByText("Click the corners of your plot. Or start from a preset."),
+      empty.getByText("Click the corners of your plot, or try the example."),
     ).toBeVisible();
-    await empty.getByRole("button", { name: /Ratchadamri/ }).click();
+    await empty.getByRole("button", { name: "Try the Ratchadamri example" }).click();
     await expect(stage(page).getByText("72 m at the street-side line")).toBeVisible();
   });
 });

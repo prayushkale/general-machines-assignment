@@ -1,2 +1,4 @@
 2026-12-06 | 10-commit-pr-merge PK-55 | PK-55: story touches were src/domain/** but AC3 needs the note on the design card, which only src/ui renders; the story had to log a 2-line UI change. Story planning should include src/ui/DesignDock.tsx when an AC says 'the card shows'.
 2026-12-06 | 10-commit-pr-merge PK-55 | PK-55: vitest config silences console.log, so a quick repro script needed --silent=false to show output; worth a note in CLAUDE.md §8.
+2026-12-06 | 10-commit-pr-merge PK-57 | PK-57: a domain property test (envelope.test.ts 'larger setbacks never add area') failed once in the full unit run and could not be reproduced in 25 isolated runs; no seed was printed, so the flake cannot be replayed
+2026-12-06 | 10-commit-pr-merge PK-57 | PK-57: Testing Library's getByRole('region', {name: 'Plot'}) also matches the empty card 'No plot yet' (substring match); e2e helpers that scope to the Plot card should pass exact: true

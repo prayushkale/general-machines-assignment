@@ -79,3 +79,6 @@ export function parsePresets(data: unknown): Preset[] {
 }
 
 export const PRESETS: readonly Preset[] = parsePresets(raw);
+/** The one example plot, offered when there is no plot yet (PK-57). */
+export const EXAMPLE_PRESET_ID = "ratchadamri";
+export const EXAMPLE_LABEL = "Try the Ratchadamri example";

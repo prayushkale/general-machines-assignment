@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { offlineBasemap } from "./basemap.ts";
+import { tryExample } from "./example.ts";
 
 // Story 7 (PK-43), T077: quickstart V2 (30 → 12 → 8 m with no reload and the camera kept) and V5
 // (cycle all six building types), plus the assumptions editor and "Recommend one".
@@ -34,6 +35,7 @@ test.describe("live what-if", () => {
   test.beforeEach(async ({ page }) => {
     await offlineBasemap(page);
     await page.goto("/");
+    await tryExample(page);
     await expect(result(page)).toContainText("64,000 m²");
   });
 
@@ -166,6 +168,7 @@ test.describe("changed-cut flash", () => {
   const flashed = async (page: Page) => {
     await offlineBasemap(page);
     await page.goto("/");
+    await tryExample(page);
     await expect(result(page)).toContainText("64,000 m²");
     await setRoad(page, 12);
     await expect(result(page)).toContainText("30,000 m²");

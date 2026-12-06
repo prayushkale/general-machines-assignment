@@ -87,7 +87,8 @@ function boundsOf(plot: readonly LngLat[]): LngLatBounds {
 setWorkerUrl(workerUrl);
 
 export function createStageMap(opts: StageMapOptions): StageMap {
-  let mode: ViewMode = "3d";
+  // No plot yet (the empty first load, PK-57): start top-down, ready to draw.
+  let mode: ViewMode = opts.initialPlot.length > 0 ? "3d" : "plan";
   let plot = opts.initialPlot;
   let carveKey: string | null = null;
   let site: SiteLayerData | null = null;
@@ -131,7 +132,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     style: BASEMAP_URL,
     bounds: startBounds,
     fitBoundsOptions: { padding: 40 },
-    ...CAMERA["3d"],
+    ...CAMERA[mode],
     maxPitch: 70,
     pixelRatio: ratioFor(),
     attributionControl: { compact: true },

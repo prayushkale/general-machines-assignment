@@ -16,7 +16,7 @@ const SQUARE = [at(-20, -20), at(20, -20), at(20, 20), at(-20, 20)];
 function setup(): AppStore {
   const store = createAppStore((cb) => {
     cb();
-  });
+  }, "ratchadamri");
   render(<PlotCard store={store} search={() => Promise.resolve([])} />);
   return store;
 }
@@ -82,11 +82,55 @@ describe("drawing (AC1, AC5)", () => {
     expect(card().getByText("1 rai 0 ngan 0 wah")).toBeTruthy();
   });
 
-  it("the preset menu shows 'Drawn plot' for a drawn plot", () => {
-    const store = setup();
-    drawSquare(store);
-    expect(card().getByRole<HTMLSelectElement>("combobox", { name: "Preset" }).value).toBe("");
-    expect(card().getByRole("option", { name: "Drawn plot" })).toBeTruthy();
+  it("has no Preset menu: the empty stage's example button replaces it (PK-57 AC3)", () => {
+    setup();
+    expect(card().queryByRole("combobox", { name: "Preset" })).toBeNull();
+    expect(card().queryByText("Preset")).toBeNull();
+  });
+});
+
+describe("no plot yet (PK-57)", () => {
+  it("offers the Ratchadamri example beside Draw a plot, so it works without the 3D view", () => {
+    const store = createAppStore((cb) => {
+      cb();
+    });
+    render(<PlotCard store={store} search={() => Promise.resolve([])} />);
+    fireEvent.click(card().getByRole("button", { name: "Try the Ratchadamri example" }));
+    expect(store.getState().presetId).toBe("ratchadamri");
+    expect(store.getState().evaluation?.status).toBe("ok");
+    // With a plot on screen it is gone (focus stays in the card); Clear plot brings it back.
+    expect(card().queryByRole("button", { name: "Try the Ratchadamri example" })).toBeNull();
+    expect(document.activeElement).toBe(card().getByRole("button", { name: "Draw a plot" }));
+    act(() => {
+      store.getState().clearPlot();
+    });
+    expect(card().getByRole("button", { name: "Try the Ratchadamri example" })).toBeTruthy();
+  });
+});
+
+describe("keyboard focus after the empty card's example (Stage 9)", () => {
+  it("moves to the Plot card instead of dropping to the page", () => {
+    const store = createAppStore((cb) => {
+      cb();
+    });
+    function Both() {
+      const empty = useStore(store, (s) => s.scenario.plot.length === 0);
+      return (
+        <>
+          <PlotCard store={store} search={() => Promise.resolve([])} />
+          {empty && <EmptyStage store={store} />}
+        </>
+      );
+    }
+    render(<Both />);
+    const example = within(screen.getByRole("region", { name: "No plot yet" })).getByRole(
+      "button",
+      { name: "Try the Ratchadamri example" },
+    );
+    example.focus();
+    fireEvent.click(example);
+    expect(screen.queryByRole("region", { name: "No plot yet" })).toBeNull();
+    expect(document.activeElement).toBe(card().getByRole("button", { name: "Draw a plot" }));
   });
 });
 
@@ -296,7 +340,7 @@ describe("keyboard focus when buttons disappear (Stage 9 D1)", () => {
   it("the empty stage's 'Draw a plot' also lands on the instructions", () => {
     const store = createAppStore((cb) => {
       cb();
-    });
+    }, "ratchadamri");
     store.getState().clearPlot();
     render(<Shell store={store} />);
     const region = screen.getByRole("region", { name: "No plot yet" });
@@ -340,7 +384,7 @@ describe("building type and Recommend one (US3-3, US3-4)", () => {
     const queue: (() => void)[] = [];
     const store = createAppStore((cb) => {
       queue.push(cb);
-    });
+    }, "ratchadamri");
     render(<PlotCard store={store} search={() => Promise.resolve([])} />);
     fireEvent.click(card().getByRole("radio", { name: "Recommend one" }));
     act(() => {

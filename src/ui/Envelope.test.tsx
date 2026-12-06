@@ -56,7 +56,7 @@ function evaluatePlot(plot: Vec2[], roadWidthM = 30): OkEvaluation {
 function syncStore(): AppStore {
   return createAppStore((cb) => {
     cb();
-  });
+  }, "ratchadamri");
 }
 
 describe("Result line (DESIGN §7.3)", () => {

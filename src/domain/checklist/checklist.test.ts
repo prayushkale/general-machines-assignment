@@ -29,8 +29,13 @@ interface PresetJson {
   frontageEdge: number;
   roadWidthM: number;
 }
-// Node-only test: read the bundled presets from disk (the domain may not import app data).
-const PRESETS = JSON.parse(readFileSync("src/data/presets.json", "utf8")) as PresetJson[];
+// Node-only test: read the bundled preset from disk (the domain may not import app data), plus
+// the two illustrative plots that were presets until PK-57 (narrow soi, L-shaped), kept as fixtures.
+const readPlots = (path: string) => JSON.parse(readFileSync(path, "utf8")) as PresetJson[];
+const PRESETS = [
+  ...readPlots("src/data/presets.json"),
+  ...readPlots("tests/fixtures/illustrativePlots.json"),
+];
 const preset = (id: string): PresetJson => {
   const p = PRESETS.find((x) => x.id === id);
   if (!p) throw new Error(`no preset ${id}`);

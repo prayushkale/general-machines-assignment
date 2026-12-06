@@ -1,12 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { offlineBasemap } from "./basemap.ts";
+import { tryExample } from "./example.ts";
 
 // Story 2 (PK-38): the allowed space in 3D. AC1, AC2, AC6, AC7, plus the load-failed and
 // context-lost stage states. AC5 (no buildable area) is not reachable from a preset until drawing
-// lands (Story 6); it is covered by the domain and UI tests.
+// lands (Story 6); it is covered by the domain and UI tests. AC2 (an L-shaped plot) lost its
+// preset in PK-57: the domain tests and draw.spec.ts (a drawn L) cover it.
 
 const stage = (page: import("@playwright/test").Page) =>
   page.getByRole("region", { name: "Map and 3D view" });
+const plotCard = (page: import("@playwright/test").Page) =>
+  page.getByRole("region", { name: "Plot", exact: true });
 
 test.describe("envelope in 3D", () => {
   test.beforeEach(async ({ page }) => {
@@ -17,6 +21,7 @@ test.describe("envelope in 3D", () => {
     page,
   }) => {
     await page.goto("/");
+    await tryExample(page);
     await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-status", "ready");
     await expect(stage(page).locator("canvas")).toBeVisible();
     await expect(stage(page).getByText("72 m at the street-side line")).toBeVisible();
@@ -29,29 +34,9 @@ test.describe("envelope in 3D", () => {
     );
   });
 
-  test("AC2: the L-shaped preset's envelope follows the L", async ({ page }) => {
-    await page.goto("/");
-    await page.getByLabel("Preset").selectOption("l-shaped");
-    // 68² − 40² = 3,024 m², give or take the lng/lat projection of the preset. The result lands
-    // on the next frame, so poll for the L's own value: the previous preset's 4,624 m² already
-    // passes "> 3,000", so polling on that alone raced the update.
-    await expect
-      .poll(async () =>
-        Number(
-          await stage(page).locator("[data-envelope-area]").getAttribute("data-envelope-area"),
-        ),
-      )
-      .toBeLessThan(3_050);
-    const area = Number(
-      await stage(page).locator("[data-envelope-area]").getAttribute("data-envelope-area"),
-    );
-    expect(area).toBeGreaterThan(3_000);
-    await expect(stage(page).getByText("52 m at the street-side line")).toBeVisible();
-    await expect(stage(page).getByText("188 m at the back")).toBeVisible();
-  });
-
   test("Plan|3D control and recentre are on the stage", async ({ page }) => {
     await page.goto("/");
+    await tryExample(page);
     const plan = stage(page).getByRole("button", { name: "Plan" });
     await plan.click();
     await expect(plan).toHaveAttribute("aria-pressed", "true");
@@ -76,18 +61,21 @@ test.describe("envelope in 3D", () => {
     await expect(stage(page).getByRole("alert")).toHaveText(
       "3D isn't available in this browser. Results are still shown.",
     );
+    // No 3D view, so no empty card on the stage: the Plot card offers the example too (PK-57).
+    await plotCard(page).getByRole("button", { name: "Try the Ratchadamri example" }).click();
     await page.getByRole("button", { name: "Narrower road" }).click();
     await expect(page.getByRole("spinbutton", { name: "Road width (m)" })).toHaveValue("29");
   });
 
-  test("AC7: the map chunk loads after the cut list has rendered", async ({ page }) => {
+  test("AC7: the map chunk loads after the rail has rendered", async ({ page }) => {
     const html = await (await page.request.get("/")).text();
     expect(html).not.toMatch(/maplibre/);
-    // Note the moment the (non-skeleton) cut list first appears in the DOM.
+    // Note the moment the cut list's no-plot prompt first appears in the DOM (PK-57: the app
+    // starts with no plot; before, this watched for the benchmark's cut list).
     await page.addInitScript(() => {
       const w = window as unknown as { __cutListAt?: number };
       new MutationObserver((_, observer) => {
-        if (document.querySelector('ol[aria-label="The cuts"]:not([aria-busy])')) {
+        if (document.body.textContent.includes("Draw a plot to see what the law allows")) {
           w.__cutListAt = performance.now();
           observer.disconnect();
         }
@@ -95,7 +83,7 @@ test.describe("envelope in 3D", () => {
     });
     const mapChunk = page.waitForRequest(/\/assets\/maplibre-[^/]+\.js$/);
     await page.goto("/");
-    await expect(page.getByRole("list", { name: "The cuts" })).toBeVisible();
+    await expect(page.getByText("Draw a plot to see what the law allows")).toBeVisible();
     await mapChunk;
     // A resource-timing entry appears once the response has finished.
     const chunkStart = async () =>
@@ -126,6 +114,8 @@ test.describe("envelope in 3D", () => {
     await expect(stage(page).getByRole("button", { name: "Reload" })).toBeVisible();
     await expect(stage(page).getByText(/isn't available in this browser/)).toHaveCount(0);
     expect(errors.length).toBeGreaterThan(0); // logged, not swallowed
+    // The 3D view failed, so no empty card on the stage: the Plot card offers the example too (PK-57).
+    await plotCard(page).getByRole("button", { name: "Try the Ratchadamri example" }).click();
     await page.getByRole("button", { name: "Narrower road" }).click();
     await expect(page.getByRole("spinbutton", { name: "Road width (m)" })).toHaveValue("29");
   });
@@ -134,6 +124,7 @@ test.describe("envelope in 3D", () => {
     page,
   }) => {
     await page.goto("/");
+    await tryExample(page);
     const status = stage(page).locator("[data-status]");
     await expect(status).toHaveAttribute("data-status", "ready");
     await expect(stage(page).getByText("72 m at the street-side line")).toBeVisible();
@@ -174,6 +165,7 @@ test.describe("envelope in 3D", () => {
     }) => {
       await page.setViewportSize({ width: 375, height: 812 });
       await page.goto("/");
+      await tryExample(page);
       await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-status", "ready");
       await stage(page).getByRole("button", { name: mode }).click();
       // The map reports idle once the camera has stopped and the last frame (and label layout)

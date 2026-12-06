@@ -27,8 +27,51 @@ function manualFrames() {
 const floorArea = (limits: readonly LimitRow[]) => limits.find((r) => r.key === "floor-area");
 
 describe("app store", () => {
-  it("boots on the Ratchadamri preset with its result already computed", () => {
-    const store = createAppStore(manualFrames().request);
+  it("boots empty: no plot, no preset, no result, map in Plan (PK-57 AC1)", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request);
+    const s = store.getState();
+    expect(s.presetId).toBeNull();
+    expect(s.scenario.plot).toEqual([]);
+    expect(s.draw.mode).toBe("idle");
+    expect(s.evaluation).toBeNull();
+    expect(s.lastValid).toBeNull();
+    expect(s.lastValidInput).toBeNull();
+    expect(frames.pending).toBe(0);
+  });
+
+  it("the Ratchadamri example loads from an empty start (PK-57 AC2)", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request);
+    store.getState().setPreset("ratchadamri");
+    frames.flush();
+    const s = store.getState();
+    expect(s.presetId).toBe("ratchadamri");
+    expect(s.scenario.roadWidthM).toBe(30);
+    expect(s.scenario.buildingType).toBe("hotel-retail");
+    expect(s.lastValidInput?.presetId).toBe("ratchadamri");
+    expect(s.lastValid && floorArea(s.lastValid.limits)?.permitted).toBe(64_000);
+  });
+
+  it("with no plot, settings evaluate nothing: no plot errors before there is a plot (Stage 9)", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request);
+    store.getState().setBuildingType("condo");
+    store.getState().setNearStation(true);
+    frames.flush();
+    expect(store.getState().evaluation).toBeNull();
+    store.getState().setBuildingType("recommend");
+    frames.flush();
+    expect(store.getState().evaluation).toBeNull();
+    expect(store.getState().comparing).toBe(false);
+    // The kept settings apply to the next plot.
+    store.getState().setPreset("ratchadamri");
+    frames.flush();
+    expect(store.getState().evaluation?.status).toBe("ok");
+  });
+
+  it("can boot on the Ratchadamri preset with its result already computed", () => {
+    const store = createAppStore(manualFrames().request, "ratchadamri");
     const s = store.getState();
     expect(s.presetId).toBe("ratchadamri");
     expect(s.evaluation?.status).toBe("ok");
@@ -37,7 +80,7 @@ describe("app store", () => {
 
   it("coalesces several edits into one evaluation on the next frame", () => {
     const frames = manualFrames();
-    const store = createAppStore(frames.request);
+    const store = createAppStore(frames.request, "ratchadamri");
     store.getState().setRoadWidth(20);
     store.getState().setRoadWidth(15);
     store.getState().setRoadWidth(12);
@@ -51,7 +94,7 @@ describe("app store", () => {
 
   it("keeps lastValid when the input becomes invalid, and exposes the issue", () => {
     const frames = manualFrames();
-    const store = createAppStore(frames.request);
+    const store = createAppStore(frames.request, "ratchadamri");
     store.getState().setRoadWidth(null);
     frames.flush();
     const s = store.getState();
@@ -61,7 +104,7 @@ describe("app store", () => {
 
   it("clamps the road stepper to whole metres in 1–200", () => {
     const frames = manualFrames();
-    const store = createAppStore(frames.request);
+    const store = createAppStore(frames.request, "ratchadamri");
     store.getState().setRoadWidth(0);
     expect(store.getState().scenario.roadWidthM).toBe(1);
     store.getState().setRoadWidth(12.6);
@@ -70,33 +113,22 @@ describe("app store", () => {
     expect(store.getState().scenario.roadWidthM).toBe(200);
   });
 
-  it("switching preset loads its plot, road width and building type", () => {
-    const frames = manualFrames();
-    const store = createAppStore(frames.request);
-    store.getState().setPreset("narrow-soi");
-    frames.flush();
-    const s = store.getState();
-    expect(s.scenario.roadWidthM).toBe(8);
-    expect(s.scenario.buildingType).toBe("condo");
-    expect(s.lastValid?.plot.areaM2).toBeCloseTo(2_000, 0);
-  });
-
   it("moves lastValidInput with lastValid, not with the scenario (no old envelope at a new place)", () => {
     const frames = manualFrames();
     const store = createAppStore(frames.request);
-    const before = store.getState().lastValidInput;
-    expect(before?.presetId).toBe("ratchadamri");
-    store.getState().setPreset("l-shaped");
+    store.getState().setPreset("ratchadamri");
     // The scenario has moved; the shown result and its place have not, until the frame runs.
-    expect(store.getState().lastValidInput).toBe(before);
+    expect(store.getState().scenario.plot.length).toBe(4);
+    expect(store.getState().lastValidInput).toBeNull();
     frames.flush();
     const s = store.getState();
-    expect(s.lastValidInput?.presetId).toBe("l-shaped");
-    expect(s.lastValidInput?.plot).toBe(s.scenario.plot);
+    const shown = s.lastValidInput;
+    expect(shown?.presetId).toBe("ratchadamri");
+    expect(shown?.plot).toBe(s.scenario.plot);
     // An invalid input keeps both.
     s.setRoadWidth(null);
     frames.flush();
-    expect(store.getState().lastValidInput?.presetId).toBe("l-shaped");
+    expect(store.getState().lastValidInput).toBe(shown);
   });
 });
 
@@ -112,7 +144,7 @@ describe("Recommend one, a type per frame (G11 as revised, US3-4)", () => {
 
   it("evaluates the five types over five frames, then shows the pick", () => {
     const frames = manualFrames();
-    const store = createAppStore(frames.request);
+    const store = createAppStore(frames.request, "ratchadamri");
     const before = store.getState().evaluation;
     store.getState().setBuildingType("recommend");
     frames.flush();
@@ -132,7 +164,7 @@ describe("Recommend one, a type per frame (G11 as revised, US3-4)", () => {
 
   it("a new input during the comparison restarts it, never mixing two scenarios", () => {
     const frames = manualFrames();
-    const store = createAppStore(frames.request);
+    const store = createAppStore(frames.request, "ratchadamri");
     store.getState().setBuildingType("recommend");
     frames.flush();
     frames.flush();
@@ -147,7 +179,7 @@ describe("Recommend one, a type per frame (G11 as revised, US3-4)", () => {
 
   it("Draw a plot during the comparison drops it; Cancel starts it again", () => {
     const frames = manualFrames();
-    const store = createAppStore(frames.request);
+    const store = createAppStore(frames.request, "ratchadamri");
     store.getState().setBuildingType("recommend");
     frames.flush();
     store.getState().startDrawing();
@@ -163,7 +195,7 @@ describe("Recommend one, a type per frame (G11 as revised, US3-4)", () => {
 
   it("stops at once on invalid input", () => {
     const frames = manualFrames();
-    const store = createAppStore(frames.request);
+    const store = createAppStore(frames.request, "ratchadamri");
     store.getState().setBuildingType("recommend");
     store.getState().setRoadWidth(null);
     expect(flushAll(frames)).toBe(1);
@@ -173,7 +205,7 @@ describe("Recommend one, a type per frame (G11 as revised, US3-4)", () => {
 
   it("a single type is one frame, with no recommendation", () => {
     const frames = manualFrames();
-    const store = createAppStore(frames.request);
+    const store = createAppStore(frames.request, "ratchadamri");
     store.getState().setBuildingType("condo");
     expect(flushAll(frames)).toBe(1);
     const e = store.getState().evaluation;
@@ -189,7 +221,7 @@ describe("editable assumptions (US3-5, FR-052)", () => {
 
   it("applies an in-range edit on the next frame", () => {
     const frames = manualFrames();
-    const store = createAppStore(frames.request);
+    const store = createAppStore(frames.request, "ratchadamri");
     store.getState().setBuildingType("condo");
     frames.flush();
     const before = units(store);
@@ -202,7 +234,7 @@ describe("editable assumptions (US3-5, FR-052)", () => {
 
   it("rejects an out-of-range edit in place: the issue comes back, nothing changes", () => {
     const frames = manualFrames();
-    const store = createAppStore(frames.request);
+    const store = createAppStore(frames.request, "ratchadamri");
     const scenario = store.getState().scenario;
     const issues = store.getState().setAssumptions({ efficiency: 0 });
     expect(issues.map((i) => [i.code, i.field])).toEqual([
@@ -215,7 +247,7 @@ describe("editable assumptions (US3-5, FR-052)", () => {
 
   it("checks the merged values: a floor-to-floor edit keeps the other heights", () => {
     const frames = manualFrames();
-    const store = createAppStore(frames.request);
+    const store = createAppStore(frames.request, "ratchadamri");
     store
       .getState()
       .setAssumptions({ f2f: { residential: 3, hotel: 3.5, office: 4, retail: 4.5, parking: 3 } });
@@ -230,7 +262,7 @@ describe("editable assumptions (US3-5, FR-052)", () => {
 
   it("resets to the defaults", () => {
     const frames = manualFrames();
-    const store = createAppStore(frames.request);
+    const store = createAppStore(frames.request, "ratchadamri");
     store.getState().setAssumptions({ basementLevels: 0 });
     store.getState().resetAssumptions();
     expect(store.getState().scenario.assumptions).toEqual({});
@@ -239,9 +271,8 @@ describe("editable assumptions (US3-5, FR-052)", () => {
 });
 
 describe("presets (FR-002)", () => {
-  it("has the benchmark, a narrow-road plot and a non-rectangular plot", () => {
-    expect(PRESETS.map((p) => p.id)).toEqual(["ratchadamri", "narrow-soi", "l-shaped"]);
-    expect(PRESETS[2]?.plot.length).toBe(6);
+  it("has only the Ratchadamri benchmark (PK-57 AC3)", () => {
+    expect(PRESETS.map((p) => p.id)).toEqual(["ratchadamri"]);
   });
 });
 
@@ -282,7 +313,7 @@ describe("preset validation (fail loudly, never show wrong limits)", () => {
   });
 
   it("refuses an unknown preset id instead of loading the benchmark", () => {
-    const store = createAppStore(manualFrames().request);
+    const store = createAppStore(manualFrames().request, "ratchadamri");
     expect(() => {
       store.getState().setPreset("no-such-plot");
     }).toThrow(/no-such-plot/);

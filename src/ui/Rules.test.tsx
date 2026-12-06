@@ -19,7 +19,7 @@ afterEach(cleanup);
 function syncStore(): AppStore {
   return createAppStore((cb) => {
     cb();
-  });
+  }, "ratchadamri");
 }
 
 function renderApp(store = syncStore()) {

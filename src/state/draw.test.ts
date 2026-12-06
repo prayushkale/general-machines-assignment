@@ -15,7 +15,7 @@ const at = (x: number, y: number): LngLat => toLngLat(ORIGIN, [x, y] as Vec2);
 const SQUARE = [at(-20, -20), at(20, -20), at(20, 20), at(-20, 20)];
 
 function drawn(corners: readonly LngLat[] = SQUARE): AppStore {
-  const store = createAppStore(now);
+  const store = createAppStore(now, "ratchadamri");
   const s = store.getState();
   s.startDrawing();
   for (const c of corners) store.getState().addCorner(c);
@@ -36,7 +36,7 @@ const answers = {
 
 describe("drawing a plot", () => {
   it("starting a drawing clears the result and keeps no corners yet", () => {
-    const store = createAppStore(now);
+    const store = createAppStore(now, "ratchadamri");
     store.getState().startDrawing();
     const s = store.getState();
     expect(s.draw).toEqual({ mode: "drawing", corners: [] });
@@ -44,7 +44,7 @@ describe("drawing a plot", () => {
   });
 
   it("cancel keeps assumption and building-type edits made while drawing, and re-evaluates", () => {
-    const store = createAppStore(now);
+    const store = createAppStore(now, "ratchadamri");
     const before = store.getState().lastValid;
     store.getState().startDrawing();
     store.getState().addCorner(SQUARE[0] as LngLat);
@@ -61,7 +61,7 @@ describe("drawing a plot", () => {
   });
 
   it("Confirm needs at least 3 corners (AC5)", () => {
-    const store = createAppStore(now);
+    const store = createAppStore(now, "ratchadamri");
     store.getState().startDrawing();
     store.getState().addCorner(SQUARE[0] as LngLat);
     store.getState().addCorner(SQUARE[1] as LngLat);
@@ -71,7 +71,7 @@ describe("drawing a plot", () => {
   });
 
   it("undo removes the last corner; cancel restores the plot from before", () => {
-    const store = createAppStore(now);
+    const store = createAppStore(now, "ratchadamri");
     const before = store.getState().scenario.plot;
     store.getState().startDrawing();
     store.getState().addCorner(SQUARE[0] as LngLat);
@@ -267,7 +267,7 @@ describe("drawing a plot", () => {
   });
 
   it("a click on the previous corner (a double-click) adds no corner (Stage 9 B2)", () => {
-    const store = createAppStore(now);
+    const store = createAppStore(now, "ratchadamri");
     store.getState().startDrawing();
     store.getState().addCorner(at(0, 0));
     store.getState().addCorner(at(0.3, 0));
@@ -276,7 +276,7 @@ describe("drawing a plot", () => {
   });
 
   it(`no more than ${String(MAX_CORNERS)} corners can be placed (Stage 9 B2)`, () => {
-    const store = createAppStore(now);
+    const store = createAppStore(now, "ratchadamri");
     store.getState().startDrawing();
     for (let i = 0; i <= MAX_CORNERS; i++) {
       const a = (i / (MAX_CORNERS + 1)) * 2 * Math.PI;
@@ -289,7 +289,7 @@ describe("drawing a plot", () => {
   });
 
   it("three corners on one line cannot be confirmed (Stage 9 B3)", () => {
-    const store = createAppStore(now);
+    const store = createAppStore(now, "ratchadamri");
     store.getState().startDrawing();
     for (const c of [at(0, 0), at(10, 0), at(20, 0)]) store.getState().addCorner(c);
     const { draw } = store.getState();
@@ -301,7 +301,7 @@ describe("drawing a plot", () => {
   });
 
   it("Cancel does not fly back to a place searched before drawing (Stage 9 B4)", () => {
-    const store = createAppStore(now);
+    const store = createAppStore(now, "ratchadamri");
     store.getState().goTo([100.5, 13.7]);
     store.getState().startDrawing();
     store.getState().goTo([100.6, 13.8]);
@@ -311,7 +311,7 @@ describe("drawing a plot", () => {
   });
 
   it("clearing the plot shows the empty state: no plot, no result", () => {
-    const store = createAppStore(now);
+    const store = createAppStore(now, "ratchadamri");
     store.getState().clearPlot();
     const s = store.getState();
     expect(s.presetId).toBeNull();
@@ -324,7 +324,7 @@ describe("drawing a plot", () => {
 });
 
 it("goTo records a map target for the stage; each call is a new target (AC3)", () => {
-  const store = createAppStore(now);
+  const store = createAppStore(now, "ratchadamri");
   store.getState().goTo([100.53, 13.72]);
   const first = store.getState().viewTarget;
   expect(first?.center).toEqual([100.53, 13.72]);

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { offlineBasemap } from "./basemap.ts";
+import { tryExample } from "./example.ts";
 
 // Story 0 acceptance criterion 5: the app shell (DESIGN.md §6). Since Story 2 the stage opens on
 // the Ratchadamri preset in 3D; the Empty card returns with drawing (Story 6, CHK010).
@@ -11,6 +12,7 @@ test.describe("app shell", () => {
   test.beforeEach(async ({ page }) => {
     await offlineBasemap(page);
     await page.goto("/");
+    await tryExample(page);
   });
 
   test("has the product title", async ({ page }) => {

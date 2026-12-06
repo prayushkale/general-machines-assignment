@@ -62,7 +62,7 @@ function draw(store: AppStore, corners: readonly LngLat[] = SQUARE) {
 function mount(site: SiteView = SITE_OK, loadPlan = vi.fn(() => Promise.resolve(PLAN))) {
   const store = createAppStore((cb) => {
     cb();
-  });
+  }, "ratchadamri");
   renderHook(() => {
     usePlotAnswers(store, site, loadPlan);
   });

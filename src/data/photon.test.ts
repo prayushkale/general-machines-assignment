@@ -1,6 +1,6 @@
 // Story 6 AC3 (T068): place search via Photon (komoot public API, TECH_RESEARCH §2). Any failure
 // (offline, HTTP error, rate limit, odd answer) is a rejected promise the search box turns into
-// "Search unavailable, use a preset or pan the map".
+// "Search unavailable, try the example or pan the map".
 import { describe, expect, it, vi } from "vitest";
 import { PHOTON_URL, searchPlaces } from "./photon.ts";
 

@@ -41,7 +41,10 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
   const [webgl2] = useState(hasWebGL2);
   const [status, setStatus] = useState<Status>(webgl2 ? "loading" : "no-webgl");
   const [basemap, setBasemap] = useState<"loading" | "loaded" | "fallback">("loading");
-  const [mode, setMode] = useState<ViewMode>("3d");
+  // No plot yet (first load, PK-57): the map starts top-down, as after "Clear plot".
+  const [mode, setMode] = useState<ViewMode>(() =>
+    store.getState().scenario.plot.length === 0 ? "plan" : "3d",
+  );
 
   const showRemoved = useStore(store, (s) => s.scenario.showRemoved);
   const roadWidthM = useStore(store, (s) => s.scenario.roadWidthM);
@@ -108,6 +111,9 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
             },
           },
         });
+        // The map starts top-down only with no plot (maplibre.ts); the example may have been
+        // loaded while the map chunk was still on its way (Stage 9).
+        setMode(store.getState().scenario.plot.length === 0 ? "plan" : "3d");
         setStageMap(created);
         setStatus("ready");
       })
@@ -153,7 +159,7 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
     });
   }, [stageMap, draw, corners, invalid, frontageEdge]);
   // Drawing starts top-down, a cleared plot waits top-down for the next drawing, and a searched
-  // place is shown top-down (AC3). Store events, not render state, so the Plan|3D toggle follows
+  // place is shown top-down (AC3); the example is shown in 3D. Store events, not render state, so the Plan|3D toggle follows
   // without an effect-driven re-render.
   useEffect(() => {
     if (!stageMap) return;
@@ -163,6 +169,11 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
       if (startedDrawing || cleared) {
         setMode("plan");
         stageMap.setView("plan");
+      }
+      // The example (from the empty card, or restored by Cancel) shows the massing: in 3D (PK-57).
+      if (next.presetId !== null && next.presetId !== prev.presetId) {
+        setMode("3d");
+        stageMap.setView("3d");
       }
       if (next.viewTarget && next.viewTarget !== prev.viewTarget) {
         setMode("plan");
@@ -204,6 +215,7 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
       className={styles["stage"]}
       data-status={status}
       data-envelope-area={env ? Math.round(env.insetAreaM2) : undefined}
+      data-view={mode}
       data-plot-corners={shown ? shown.plot.ccwLocal.length : undefined}
       data-frontage-edge={shown ? shown.plot.frontageEdge : undefined}
       data-mesh-tris={env ? env.mesh.indices.length / 3 : undefined}
@@ -238,7 +250,8 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
           {PAUSED}
         </div>
       )}
-      {empty && status !== "no-webgl" && <EmptyStage store={store} />}
+      {/* Not over a "could not load" message: the Plot card offers the same choices. */}
+      {empty && (status === "loading" || status === "ready") && <EmptyStage store={store} />}
       {status === "ready" && stageMap && shown ? (
         <StageOverlays
           stageMap={stageMap}

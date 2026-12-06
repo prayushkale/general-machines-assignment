@@ -89,7 +89,7 @@ it("a failed search shows the AC3 message", async () => {
   render(<PlaceSearch search={search} onPick={vi.fn()} />);
   type("Silom");
   await act(() => vi.advanceTimersByTimeAsync(300));
-  expect(screen.getByText("Search unavailable, use a preset or pan the map")).toBeTruthy();
+  expect(screen.getByText("Search unavailable, try the example or pan the map")).toBeTruthy();
 });
 
 it("no match says so", async () => {

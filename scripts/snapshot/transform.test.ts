@@ -8,6 +8,7 @@ import {
   arcgisPages,
   arcgisQueryUrl,
   bboxAround,
+  unionBBox,
   buildingSource,
   overpassElements,
   pickHeight,
@@ -186,5 +187,18 @@ describe("roundCoords", () => {
         [1, 2],
       ],
     ]);
+  });
+});
+
+describe("unionBBox (PK-57: the pa5 extent still covers the Ratchadamri example)", () => {
+  it("covers both boxes", () => {
+    expect(unionBBox([100.51, 13.71, 100.56, 13.75], [100.53, 13.74, 100.57, 13.76])).toEqual([
+      100.51, 13.71, 100.57, 13.76,
+    ]);
+  });
+
+  it("is the outer box when one holds the other", () => {
+    const outer = [100.5, 13.7, 100.6, 13.8] as const;
+    expect(unionBBox(outer, [100.54, 13.74, 100.55, 13.75])).toEqual(outer);
   });
 });

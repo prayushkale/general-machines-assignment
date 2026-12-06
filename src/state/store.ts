@@ -212,10 +212,37 @@ function presetPlace(
 
 const NO_PLOT = { evaluation: null, lastValid: null, lastValidInput: null } as const;
 
-export function createAppStore(requestFrame: RequestFrame = browserFrame): AppStore {
-  const first = presetById("ratchadamri");
-  const place = presetPlace(first);
-  const evaluation = evaluateScenario(place.scenario, place.zone);
+/** The scenario before any plot (PK-57 AC1): no corners, no road width, no zone override. */
+const EMPTY_SCENARIO: Scenario = {
+  plot: [],
+  frontageEdge: 0,
+  roadWidthM: null,
+  roadWidthSource: "unset",
+  zoneOverride: null,
+  nearStation: false,
+  buildingType: "hotel-retail",
+  assumptions: {},
+  selectedDesign: "podium-tower",
+  showRemoved: true,
+};
+
+/** The app starts with no plot (PK-57); `startPresetId` boots on a preset instead. */
+export function createAppStore(
+  requestFrame: RequestFrame = browserFrame,
+  startPresetId: string | null = null,
+): AppStore {
+  const first = startPresetId === null ? null : presetById(startPresetId);
+  const place = first
+    ? presetPlace(first)
+    : {
+        presetId: null,
+        scenario: EMPTY_SCENARIO,
+        zone: { status: "reading" } as const,
+        draw: { mode: "idle" } as const,
+        roadName: null,
+        roadNote: "",
+      };
+  const evaluation = first ? evaluateScenario(place.scenario, place.zone) : null;
   /** Counts drawn plots, so each new one gets its own place key (the carve re-runs). */
   let drawnCount = 0;
   /** The place before "Draw a plot", restored by Cancel. */
@@ -251,9 +278,9 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
       ...place,
       viewTarget: null,
       evaluation,
-      lastValid: evaluation.status === "ok" ? evaluation : null,
+      lastValid: evaluation?.status === "ok" ? evaluation : null,
       lastValidInput:
-        evaluation.status === "ok"
+        first && evaluation?.status === "ok"
           ? {
               plot: place.scenario.plot,
               presetId: first.id,
@@ -450,6 +477,9 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
 
   const frame = createFrameScheduler(() => {
     const current = store.getState();
+    // No plot yet (first load, cleared, or still being drawn): nothing to evaluate. Settings
+    // changed meanwhile are kept for the next plot, without plot errors (PK-57 Stage 9).
+    if (current.scenario.plot.length === 0) return;
     if (current.scenario.buildingType === "recommend") compare(current, run, []);
     else show(evaluateScenario(current.scenario, current.zone), current);
   }, requestFrame);

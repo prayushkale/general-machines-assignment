@@ -1,4 +1,4 @@
-// Rail: Plot card (DESIGN §7.2, §8 Plot card row). Place search, preset, draw / edit corners,
+// Rail: Plot card (DESIGN §7.2, §8 Plot card row). Place search, draw / edit corners,
 // area, zone (detected, with an override), road edge and width, station, building type.
 import { useEffect, useId, useRef, useState } from "react";
 import { useStore } from "zustand";
@@ -14,7 +14,7 @@ import {
   validatePlot,
   type BuildingType,
 } from "../domain/index.ts";
-import { PRESETS } from "../state/presets.ts";
+import { EXAMPLE_LABEL, EXAMPLE_PRESET_ID } from "../state/presets.ts";
 import {
   ROAD_MAX_M,
   ROAD_MIN_M,
@@ -105,6 +105,19 @@ export function PlotCard({
     (drawing ? instructions.current : drawButton.current)?.focus();
   }, [drawing]);
 
+  // The example buttons (here and on the empty stage card) go away once it loads: keep keyboard
+  // focus in the card, again only when it was lost (PK-57 Stage 9).
+  const hadPreset = useRef(presetId !== null);
+  useEffect(() => {
+    const has = presetId !== null;
+    if (hadPreset.current === has) return;
+    hadPreset.current = has;
+    const active = document.activeElement;
+    if (!has || (active !== null && active !== document.body)) return;
+    // No scroll: below 768 px the rail sits under the stage, and the example is meant to be seen.
+    drawButton.current?.focus({ preventScroll: true });
+  }, [presetId]);
+
   const shapeIssues =
     evaluation?.status === "invalid"
       ? evaluation.issues.filter((i) => i.code.startsWith("PLOT_"))
@@ -120,29 +133,6 @@ export function PlotCard({
           st.goTo(place.lngLat);
         }}
       />
-
-      <label className={styles["field"]}>
-        <span className={styles["fieldLabel"]}>Preset</span>
-        <select
-          className={styles["select"]}
-          value={presetId ?? ""}
-          onChange={(e) => {
-            rollIn(e.currentTarget);
-            if (e.target.value) st.setPreset(e.target.value);
-          }}
-        >
-          {drawn && (
-            <option value="" disabled>
-              {corners > 0 ? "Drawn plot" : "No plot yet"}
-            </option>
-          )}
-          {PRESETS.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.label}
-            </option>
-          ))}
-        </select>
-      </label>
 
       {/* Keyed: without keys React would reuse one branch's buttons for the other's, carrying
           focus from "Draw a plot" onto a disabled "Confirm plot". */}
@@ -202,10 +192,21 @@ export function PlotCard({
             >
               {draw.mode === "editing" ? "Draw a new plot" : "Draw a plot"}
             </button>
-            {corners > 0 && (
+            {corners > 0 ? (
               <HoldButton className={styles["secondaryButton"]} onConfirm={st.clearPlot}>
                 Clear plot
               </HoldButton>
+            ) : (
+              // Also here, not only on the stage: it works without the 3D view (PK-57).
+              <button
+                type="button"
+                className={styles["secondaryButton"]}
+                onClick={() => {
+                  st.setPreset(EXAMPLE_PRESET_ID);
+                }}
+              >
+                {EXAMPLE_LABEL}
+              </button>
             )}
           </div>
         </div>
@@ -252,7 +253,7 @@ export function PlotCard({
                       : (scenario.zoneOverride ?? "–")}
                 </span>
                 <span className={styles["sub"]}>
-                  {drawn ? zoneSource(zone) : "Set by the preset."}
+                  {drawn ? zoneSource(zone) : "Set by the example."}
                 </span>
               </dd>
             </div>

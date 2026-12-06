@@ -14,39 +14,5 @@
     "roadWidthNote": "Right-of-way 30 m, as used in the Silicon Bricks benchmark. Correct it if you know the registered width.",
     "buildingType": "hotel-retail",
     "zone": "พ.5"
-  },
-  {
-    "id": "narrow-soi",
-    "label": "Narrow-road plot (illustrative)",
-    "roadName": "Side soi",
-    "plot": [
-      [100.53481484512268, 13.72977516990907],
-      [100.53518515487731, 13.72977516990907],
-      [100.53518515487731, 13.73022483009093],
-      [100.53481484512268, 13.73022483009093]
-    ],
-    "frontageEdge": 0,
-    "roadWidthM": 8,
-    "roadWidthNote": "Illustrative 8 m soi. Correct it if you know the registered width.",
-    "buildingType": "condo",
-    "zone": "พ.5"
-  },
-  {
-    "id": "l-shaped",
-    "label": "L-shaped plot (illustrative)",
-    "roadName": "Main road",
-    "plot": [
-      [100.52962969340336, 13.72764027185451],
-      [100.53037030659664, 13.72764027185451],
-      [100.53037030659664, 13.728],
-      [100.53, 13.728],
-      [100.53, 13.72835972814549],
-      [100.52962969340336, 13.72835972814549]
-    ],
-    "frontageEdge": 0,
-    "roadWidthM": 20,
-    "roadWidthNote": "Illustrative 20 m road. Correct it if you know the registered width.",
-    "buildingType": "office-retail",
-    "zone": "พ.5"
   }
 ]

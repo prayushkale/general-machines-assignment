@@ -85,7 +85,7 @@ const DATA: SiteData = {
 const syncStore = () =>
   createAppStore((cb) => {
     cb();
-  });
+  }, "ratchadamri");
 
 describe("SiteCounter (footer)", () => {
   it("states measured versus estimated heights", () => {

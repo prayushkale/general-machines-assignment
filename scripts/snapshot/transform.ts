@@ -90,6 +90,11 @@ export function bboxAround(points: readonly (readonly [number, number])[], margi
   ];
 }
 
+/** The smallest box holding both boxes. */
+export function unionBBox(a: BBox, b: BBox): BBox {
+  return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+}
+
 /** Round every number in nested coordinate arrays to 7 decimals (about 1 cm). */
 export function roundCoords<T>(coords: T): T {
   if (typeof coords === "number") return (Math.round(coords * 1e7) / 1e7) as T;
