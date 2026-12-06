@@ -1,0 +1,106 @@
+/* The "every rule passes" celebration (spec 002 § S15 AC2): a raised chip, top-centre of the
+   stage, that snaps in with a ring of small squares bursting out of it, then fades. Green is
+   --pass, the app's one meaning of "passes" (DESIGN §3); the ✓ glyph carries it without colour.
+   Reduced motion (global.css) leaves the chip, with no burst. */
+.layer {
+  grid-area: stage;
+  align-self: start;
+  justify-self: center;
+  z-index: 5;
+  margin-top: var(--s-7);
+  pointer-events: none;
+}
+
+.chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0;
+  padding: var(--s-2) var(--s-4);
+  border: 1px solid var(--pass);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  color: var(--pass);
+  font-size: var(--text-row);
+  font-weight: var(--weight-semibold);
+  line-height: var(--lh-row);
+  box-shadow: var(--shadow-float);
+  animation:
+    pop var(--dur-panel) var(--ease-snap) both,
+    leave var(--dur-ui) var(--ease-out) 2200ms forwards;
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--r-1);
+  background: var(--pass);
+  color: var(--on-ink);
+  font-size: 0.75rem;
+}
+
+.burst {
+  position: absolute;
+  inset: 50% auto auto 50%;
+}
+
+.bit {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  background: var(--pass);
+  opacity: 0;
+  animation: fly 560ms var(--ease-out) calc(var(--i) * 12ms) both;
+}
+
+.bit:nth-child(3n) {
+  background: var(--use-retail);
+}
+
+.bit:nth-child(3n + 1) {
+  background: var(--ink);
+  width: 4px;
+  height: 4px;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.92);
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes fly {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--deg)) translateX(0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--deg)) translateX(96px) rotate(140deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burst {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .chip,
+  .tick {
+    border: 1px solid CanvasText;
+  }
+}

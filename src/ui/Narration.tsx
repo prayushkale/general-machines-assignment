@@ -91,7 +91,11 @@ export function MuteButton({ narrator }: { narrator: Narrator }) {
       className={styles["mute"]}
       aria-label="Mute narration"
       aria-pressed={muted}
-      title={muted ? "Narration is muted: turn it back on" : "Mute the spoken narration"}
+      title={
+        muted
+          ? "Narration and sounds are muted: turn them back on"
+          : "Mute the spoken narration and sound effects"
+      }
       onClick={() => {
         narrator.setMuted(!muted);
       }}

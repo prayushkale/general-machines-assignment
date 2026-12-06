@@ -1,0 +1,142 @@
+/* First steps ("missions", spec 002 § S15): a compact rail card above the Plot card. Done steps
+   get a ✓ (never colour alone, DESIGN §3); the next step is marked and shows its hint. */
+.card {
+  margin-top: var(--s-3);
+  padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-row);
+  line-height: var(--lh-row);
+  font-weight: var(--weight-semibold);
+}
+
+.count {
+  color: var(--ink-3);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  width: var(--hit-min);
+  height: var(--hit-min);
+  margin: calc(var(--s-3) * -1) calc(var(--s-3) * -1) calc(var(--s-3) * -1) auto;
+  border: 0;
+  border-radius: var(--r-2);
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.close:hover {
+  color: var(--ink);
+}
+
+.close:active {
+  transform: scale(0.96);
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -4px;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-1);
+  margin: var(--s-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  color: var(--ink-3);
+  font-size: 0.75rem;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--dur-ui) var(--ease-out),
+    border-color var(--dur-ui) var(--ease-out),
+    color var(--dur-ui) var(--ease-out);
+}
+
+.step[aria-current="step"] {
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
+
+.step[aria-current="step"] .mark {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.step[data-done="true"] .mark {
+  border-color: var(--pass);
+  background: var(--pass);
+  color: var(--on-ink);
+  animation: stand var(--dur-ui) var(--ease-snap);
+}
+
+/* The next step's hint (or the all-done line), under the four steps. */
+.note {
+  margin: var(--s-2) 0 0;
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes stand {
+  from {
+    transform: scale(0.7);
+  }
+}
+
+@media (forced-colors: active) {
+  .step[data-done="true"] .mark {
+    border-color: CanvasText;
+  }
+}
