@@ -2,8 +2,8 @@
   "ticket": "PK-73",
   "title": "impeccable check of the new UI",
   "branch": "feat/pk-73-impeccable-new-ui",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [
     "PK-69",
@@ -33,6 +33,11 @@
     {
       "at": "2026-12-07T04:34:51",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T04:36:10",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T04:36:10"
 }
