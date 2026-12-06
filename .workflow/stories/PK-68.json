@@ -2,7 +2,7 @@
   "ticket": "PK-68",
   "title": "Narration with captions and mute",
   "branch": "feat/pk-68-narration",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [
@@ -13,7 +13,7 @@
     "src/ui/**"
   ],
   "ui": true,
-  "attempts": 0,
+  "attempts": 1,
   "started": "2026-12-07T02:42:18",
   "history": [
     {
@@ -23,6 +23,10 @@
     {
       "at": "2026-12-07T02:51:57",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T03:01:41",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
