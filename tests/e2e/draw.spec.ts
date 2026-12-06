@@ -212,7 +212,7 @@ test.describe("draw your own plot", () => {
     await tryExample(page);
     await plotCard(page).getByRole("combobox", { name: "Search a place" }).fill("Silom");
     await expect(
-      plotCard(page).getByText("Search unavailable, use a preset or pan the map"),
+      plotCard(page).getByText("Search unavailable, try the example or pan the map"),
     ).toBeVisible();
 
     // Clear plot is hold-to-confirm for a pointer (PK-54 pick #6): hold past 650 ms.

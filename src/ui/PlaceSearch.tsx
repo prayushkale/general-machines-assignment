@@ -1,12 +1,12 @@
 // Place search in the Plot card (FR-003, AC3, T068): debounced 300 ms, at least 3 characters,
-// newest query wins. A failure says so in place and the presets still work.
+// newest query wins. A failure says so in place and the example still works.
 import { useEffect, useId, useState } from "react";
 import type { Place } from "../data/photon.ts";
 import styles from "./Rail.module.css";
 
 const DEBOUNCE_MS = 300;
 const MIN_CHARS = 3;
-export const SEARCH_FAILED = "Search unavailable, use a preset or pan the map";
+export const SEARCH_FAILED = "Search unavailable, try the example or pan the map";
 
 type Status = "idle" | "searching" | "done" | "failed";
 

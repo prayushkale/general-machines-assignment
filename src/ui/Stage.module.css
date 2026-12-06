@@ -216,7 +216,10 @@
   top: 50%;
   left: 50%;
   z-index: 2;
-  max-width: 30rem;
+  /* At left: 50% a shrink-to-fit box gets only half the stage; size to the content instead, so
+     "Try the Ratchadamri example" stays on one line at 375 px (PK-57). */
+  width: max-content;
+  max-width: min(30rem, calc(100% - 2 * var(--s-4)));
   padding: var(--s-5);
   border-radius: var(--r-2);
   background: var(--surface-raised);
@@ -273,6 +276,13 @@
   height: 64px;
   margin: 0 auto var(--s-3);
   overflow: visible;
+}
+
+/* Below 768 px the stage is short: keep the card clear of the map attribution (PK-57). */
+@media (width < 768px) {
+  .emptyArt {
+    display: none;
+  }
 }
 
 .emptyGround {

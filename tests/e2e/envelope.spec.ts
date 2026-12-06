@@ -10,7 +10,7 @@ import { tryExample } from "./example.ts";
 const stage = (page: import("@playwright/test").Page) =>
   page.getByRole("region", { name: "Map and 3D view" });
 const plotCard = (page: import("@playwright/test").Page) =>
-  page.getByRole("region", { name: "Plot" });
+  page.getByRole("region", { name: "Plot", exact: true });
 
 test.describe("envelope in 3D", () => {
   test.beforeEach(async ({ page }) => {
