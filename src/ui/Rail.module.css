@@ -252,6 +252,13 @@
   color: var(--settle-text-on-tint);
 }
 
+/* No box of its own: a sticky child is held inside its parent's box, and this wrapper starts
+   below the fold on laptop screens, so the Result line could not stick until scrolled to. With
+   no box, the rail itself bounds it. Plain div, no role, so nothing is lost to assistive tech. */
+.cutList {
+  display: contents;
+}
+
 .result {
   position: sticky;
   /* Sits on top of the pinned Assumptions bar (below), which owns the rail's bottom edge. */

@@ -79,4 +79,46 @@ test.describe("envelope in 3D", () => {
     await expect(page.getByRole("list", { name: "The cuts" })).toBeVisible();
     await mapChunk;
   });
+
+  // Stage 8 defects D4 (callout clipped under the north arrow at 375 px) and D2 (chips touching).
+  for (const mode of ["3D", "Plan"] as const) {
+    test(`callouts stay on the stage, clear of the controls and each other (375 px, ${mode})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      await page.goto("/");
+      await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-status", "ready");
+      await stage(page).getByRole("button", { name: mode }).click();
+      await page.waitForTimeout(800); // camera ease + a few frames of label layout
+
+      type Box = { x: number; y: number; width: number; height: number };
+      const box = async (l: import("@playwright/test").Locator): Promise<Box> => {
+        const b = await l.boundingBox();
+        if (!b) throw new Error("element has no box");
+        return b;
+      };
+      const hit = (a: Box, b: Box) =>
+        a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+      const area = await box(stage(page));
+      const controls = [
+        await box(stage(page).getByRole("group", { name: "View" })),
+        await box(stage(page).getByRole("button", { name: "Recentre on the plot" })),
+        await box(stage(page).getByRole("img", { name: "North arrow" })),
+      ];
+      const chips: Box[] = [];
+      for (const chip of await stage(page).locator("[data-callout]:visible").all()) {
+        chips.push(await box(chip));
+      }
+      expect(chips.length).toBe(3);
+      for (const [i, c] of chips.entries()) {
+        expect(c.x).toBeGreaterThanOrEqual(area.x);
+        expect(c.y).toBeGreaterThanOrEqual(area.y);
+        expect(c.x + c.width).toBeLessThanOrEqual(area.x + area.width);
+        expect(c.y + c.height).toBeLessThanOrEqual(area.y + area.height);
+        for (const k of controls) expect(hit(c, k)).toBe(false);
+        for (const d of chips.slice(i + 1)) expect(hit(c, d)).toBe(false);
+      }
+    });
+  }
 });

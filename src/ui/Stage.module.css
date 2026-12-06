@@ -51,15 +51,18 @@
   will-change: transform;
 }
 
-/* The anchor is the chip's left-middle edge, offset so a 1 px leader reads from the point. */
+/* Positions come from chipLayout.ts (top-left corner, set per frame). A callout sits 12 px
+   right of its anchor with a 1 px leader edge facing it; flipped, it sits on the left. */
 .callout {
-  margin: -0.75em 0 0 var(--s-3);
   border-left: 1px solid var(--ink);
 }
 
+.callout[data-flipped] {
+  border-right: 1px solid var(--ink);
+  border-left: 0;
+}
+
 .roadLabel {
-  margin: -0.75em 0 0 0;
-  translate: -50% 0;
   color: var(--ink-2);
   font-style: italic;
 }
