@@ -90,6 +90,13 @@ describe("useDockLift", () => {
     expect(lift(stage)).toBe("0px");
   });
 
+  it("stops watching on unmount", () => {
+    const { unmount } = render(<Harness />);
+    expect(observers.some((o) => o.targets.size > 0)).toBe(true);
+    unmount();
+    expect(observers.every((o) => o.targets.size === 0)).toBe(true);
+  });
+
   it("follows a dock that is replaced (a remount) and is 0 with no dock", async () => {
     const { getByTestId, rerender, queryByTestId } = render(<Harness docked="a" />);
     const stage = getByTestId("stage");

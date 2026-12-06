@@ -30,7 +30,12 @@ function useDockClearance(
       );
     const measure = () => {
       const bottom = el.getBoundingClientRect().bottom;
-      const top = Math.min(bottom, ...below().map((n) => n.getBoundingClientRect().top));
+      // A hidden credit (MapLibre's maplibregl-attrib-empty, before the style loads) measures 0.
+      const tops = below()
+        .map((n) => n.getBoundingClientRect())
+        .filter((r) => r.height > 0)
+        .map((r) => r.top);
+      const top = Math.min(bottom, ...tops);
       setClearance(Math.max(0, Math.round(bottom - top)));
     };
     measure();

@@ -9,6 +9,7 @@ import { Captions, MuteButton } from "./Narration.tsx";
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  vi.restoreAllMocks();
 });
 
 const LINE = buildLine({
@@ -63,13 +64,13 @@ describe("Captions clearance", () => {
     );
   }
 
-  it("sits above the map credit when the credit is higher than the dock", () => {
-    const tops: Record<string, number> = { stage: 0, credit: 420, dock: 480 };
+  /** Boxes by test id ([top, bottom]); anything unlisted is a hidden (all-zero) box. */
+  function clearanceWith(boxes: Record<string, [number, number]>) {
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
       this: Element,
     ) {
-      const id = this.getAttribute("data-testid") ?? "";
-      return { top: tops[id] ?? 0, bottom: id === "stage" ? 1200 : 0 } as DOMRect;
+      const [top, bottom] = boxes[this.getAttribute("data-testid") ?? ""] ?? [0, 0];
+      return { top, bottom, height: bottom - top } as DOMRect;
     });
     const narrator = createNarrator({ synth: null, storage: localStorage, gestureTarget: window });
     render(<Stage narrator={narrator} />);
@@ -77,8 +78,19 @@ describe("Captions clearance", () => {
       narrator.say(LINE);
     });
     const region = screen.getByRole("status", { name: "Narration" });
-    expect(region.style.getPropertyValue("--dock-clearance")).toBe("780px");
-    vi.restoreAllMocks();
+    return region.style.getPropertyValue("--dock-clearance");
+  }
+
+  it("sits above the map credit when the credit is higher than the dock", () => {
+    expect(clearanceWith({ stage: [0, 1200], credit: [420, 470], dock: [480, 1200] })).toBe(
+      "780px",
+    );
+  });
+
+  // MapLibre hides the credit (maplibregl-attrib-empty) until a source with attribution loads; a
+  // hidden box measures 0, which must not lift the captions off the top of the stage.
+  it("ignores a hidden map credit", () => {
+    expect(clearanceWith({ stage: [0, 1200], dock: [480, 1200] })).toBe("720px");
   });
 });
 

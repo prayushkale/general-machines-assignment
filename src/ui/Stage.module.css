@@ -166,6 +166,9 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     align-items: flex-start;
+    /* Never narrower than its widest single control: a long status chip (city data failed)
+       squeezed Map / Satellite past the stage's right edge. The chip wraps instead. */
+    min-width: min-content;
   }
 }
 
@@ -224,6 +227,9 @@
   flex-direction: column;
   align-items: flex-end;
   gap: var(--s-1);
+  /* PK-73: the craft Segmented is a 1fr grid whose min-content is two 44 px buttons; beside a long
+     status chip on a phone it shrank to that and clipped "Satellite". */
+  min-width: max-content;
 }
 
 .credit {
@@ -555,6 +561,12 @@
 
   .zoneLabel[data-at-top] .zoneName {
     font-size: var(--text-h2);
+  }
+
+  /* The loading / city-data chip owns the top-left corner while it shows (its height varies as it
+     wraps), so the label steps aside until it goes. */
+  .stage:has([data-position="top-left"]) .zoneLabel[data-at-top] {
+    visibility: hidden;
   }
 
   /* Too long for the corner: still read out, shown again when zoomed out (centred). */
