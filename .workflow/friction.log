@@ -34,3 +34,5 @@
 2026-12-07 | 10-commit-pr-merge PK-69 | PK-69 autopilot: Playwright wipes its outputDir (test-results/), which deleted a scratch spec kept there; there is no blessed place for throwaway browser-check scripts outside lint's reach
 2026-12-07 | 10-commit-pr-merge PK-71 | PK-71 story port 5173 was already taken by the main checkout's dev server; curl 200 looked like success but served main's code. Stage 8 now has to check the port owner (or story.sh should allocate a free port).
 2026-12-07 | 10-commit-pr-merge PK-72 | PK-72 autopilot: story port 5173 was already taken by the main checkout's own vite dev server; used 5182 for Stage 8. story.sh start should allocate a port no other dev server is using.
+2026-12-07 | 10-commit-pr-merge PK-73 | PK-73 autopilot: story port 5173 (and 5183) already held by other dev servers; the story file's port is not checked for availability, so screenshots could silently come from another checkout's server
+2026-12-07 | 10-commit-pr-merge PK-73 | CI has not run on any PR since PK-59 (gh pr checks: no checks reported), so the pre-existing e2e failure (PK-76/PK-82) went unnoticed across 4 merges
