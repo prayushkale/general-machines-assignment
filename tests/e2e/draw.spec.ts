@@ -235,6 +235,8 @@ test.describe("draw your own plot", () => {
     await expect(empty.getByRole("button")).toHaveText([
       "Draw a plot",
       "Try the Ratchadamri example",
+      // PK-64: an OSM "possibly vacant" lot as the plot.
+      "Find an empty lot",
     ]);
     await expect(stageState(page)).not.toHaveAttribute("data-plot-corners", /.+/);
     await expect(plotCard(page).getByRole("combobox", { name: "Preset" })).toHaveCount(0);
