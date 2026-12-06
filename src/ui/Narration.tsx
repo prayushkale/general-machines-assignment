@@ -10,8 +10,8 @@ function useNarrator(narrator: Narrator) {
   return useSyncExternalStore(narrator.subscribe, narrator.get);
 }
 
-/** How far the design dock reaches up from the bottom of the stage (over the 3D view on desktop,
- * under it as a list below 768 px): the captions sit just above it. */
+/** How far the design dock (over the 3D view on desktop, under it as a list below 768 px) or the
+ * map credit reaches up from the bottom of the stage: the captions sit just above it. */
 function useDockClearance(
   stage: RefObject<HTMLElement | null> | undefined,
   captionId: number | undefined,
@@ -22,18 +22,27 @@ function useDockClearance(
     // Only while a caption shows: a state update in the first commit's layout effects would
     // flush every passive effect early, starting the map chunk before the rail paints (SC-007).
     if (!el || captionId === undefined) return;
+    // PK-73: also MapLibre's map credit, which sits at the bottom of the map on phones (and
+    // just above the dock on desktop): the strip clears whichever reaches higher.
+    const below = () =>
+      [el.querySelector("[data-dock]"), el.querySelector(".maplibregl-ctrl-attrib")].filter(
+        (n): n is Element => n !== null,
+      );
     const measure = () => {
-      const dock = el.querySelector("[data-dock]");
       const bottom = el.getBoundingClientRect().bottom;
-      const top = dock?.getBoundingClientRect().top ?? bottom;
+      // A hidden credit (MapLibre's maplibregl-attrib-empty, before the style loads) measures 0.
+      const tops = below()
+        .map((n) => n.getBoundingClientRect())
+        .filter((r) => r.height > 0)
+        .map((r) => r.top);
+      const top = Math.min(bottom, ...tops);
       setClearance(Math.max(0, Math.round(bottom - top)));
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);
     observer.observe(el);
-    const dock = el.querySelector("[data-dock]");
-    if (dock) observer.observe(dock);
+    for (const n of below()) observer.observe(n);
     return () => {
       observer.disconnect();
     };
@@ -115,7 +124,7 @@ export function MuteButton({ narrator }: { narrator: Narrator }) {
         )}
       </svg>
       {/* A toggle keeps its name; pressed (filled with ink) means muted. */}
-      <span>Mute</span>
+      <span className={styles["label"]}>Mute</span>
     </button>
   );
 }

@@ -48,6 +48,13 @@
   color: var(--ink-2);
 }
 
+/* DESIGN.md §5: 44 px hit targets on touch screens, like the Mute button beside it. */
+@media (pointer: coarse) {
+  .button {
+    min-height: 44px;
+  }
+}
+
 @media (max-width: 640px) {
   .question {
     display: none;

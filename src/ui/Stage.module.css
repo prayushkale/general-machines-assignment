@@ -24,6 +24,13 @@
   height: 100%;
 }
 
+/* PK-73: MapLibre's bottom corners (the map credit) sit above the design dock, not under it.
+   --dock-lift is how far the dock reaches up over the stage (useDockLift.ts). */
+.stage :global(.maplibregl-ctrl-bottom-left),
+.stage :global(.maplibregl-ctrl-bottom-right) {
+  bottom: var(--dock-lift, 0px);
+}
+
 .message {
   position: absolute;
   top: 50%;
@@ -150,6 +157,19 @@
     flex-wrap: wrap;
     justify-content: flex-end;
   }
+
+  /* PK-73: on the 52svh phone stage a five-row column covered half the 3D view. The rows pack
+     side by side instead (Neighbours beside Map / Satellite, the north arrow beside the links),
+     right-aligned, three rows in all. */
+  .controls {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: flex-start;
+    /* Never narrower than its widest single control: a long status chip (city data failed)
+       squeezed Map / Satellite past the stage's right edge. The chip wraps instead. */
+    min-width: min-content;
+  }
 }
 
 .segmented {
@@ -207,6 +227,9 @@
   flex-direction: column;
   align-items: flex-end;
   gap: var(--s-1);
+  /* PK-73: the craft Segmented is a 1fr grid whose min-content is two 44 px buttons; beside a long
+     status chip on a phone it shrank to that and clipped "Satellite". */
+  min-width: max-content;
 }
 
 .credit {
@@ -522,6 +545,38 @@
 
   .zoneLabel[data-at-top] .zonePlace {
     font-size: var(--text-caption);
+  }
+}
+
+/* Phones (PK-73): the Map / Satellite toggle takes the top-right corner, so the label sits top-left
+   beside it, left-aligned and a step smaller, instead of centred under it. */
+@media (width < 768px) {
+  .zoneLabel[data-at-top] {
+    left: var(--s-4);
+    align-items: flex-start;
+    max-width: calc(100% - 2 * var(--s-4) - 11rem);
+    text-align: left;
+    transform: none;
+  }
+
+  .zoneLabel[data-at-top] .zoneName {
+    font-size: var(--text-h2);
+  }
+
+  /* The loading / city-data chip owns the top-left corner while it shows (its height varies as it
+     wraps), so the label steps aside until it goes. */
+  .stage:has([data-position="top-left"]) .zoneLabel[data-at-top] {
+    visibility: hidden;
+  }
+
+  /* Too long for the corner: still read out, shown again when zoomed out (centred). */
+  .zoneLabel[data-at-top] .zonePlace {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

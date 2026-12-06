@@ -107,7 +107,7 @@
       "stage" 52svh
       "rail" auto
       "footer" auto
-      / 1fr;
+      / minmax(0, 1fr);
     height: auto;
     min-height: 100%;
   }
@@ -126,7 +126,7 @@
       "stage" auto
       "rail" auto
       "footer" auto
-      / 1fr;
+      / minmax(0, 1fr);
   }
 
   /* Room for "Start over" and its inline question (PK-58) beside the wordmark. */

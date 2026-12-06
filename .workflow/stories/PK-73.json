@@ -1,0 +1,43 @@
+{
+  "ticket": "PK-73",
+  "title": "impeccable check of the new UI",
+  "branch": "feat/pk-73-impeccable-new-ui",
+  "stage": "merged",
+  "status": "done",
+  "port": 5173,
+  "depends_on": [
+    "PK-69",
+    "PK-71",
+    "PK-72"
+  ],
+  "touches": [
+    "src/ui/**",
+    "src/styles/**"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T04:06:57",
+  "history": [
+    {
+      "at": "2026-12-07T04:06:57",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T04:24:44",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T04:27:40",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T04:34:51",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T04:36:10",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T04:36:10"
+}
