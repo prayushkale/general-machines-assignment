@@ -43,6 +43,23 @@ describe("drawing a plot", () => {
     expect(s.lastValid).toBeNull();
   });
 
+  it("cancel keeps assumption and building-type edits made while drawing, and re-evaluates", () => {
+    const store = createAppStore(now);
+    const before = store.getState().lastValid;
+    store.getState().startDrawing();
+    store.getState().addCorner(SQUARE[0] as LngLat);
+    store.getState().setBuildingType("condo");
+    expect(store.getState().setAssumptions({ efficiency: 0.6 })).toEqual([]);
+    store.getState().cancelDrawing();
+    const s = store.getState();
+    expect(s.draw.mode).toBe("idle");
+    expect(s.presetId).toBe("ratchadamri");
+    expect(s.scenario.buildingType).toBe("condo");
+    expect(s.scenario.assumptions.efficiency).toBe(0.6);
+    expect(s.lastValid).not.toBe(before);
+    expect(s.lastValid?.designs[0].units).toBeGreaterThan(0);
+  });
+
   it("Confirm needs at least 3 corners (AC5)", () => {
     const store = createAppStore(now);
     store.getState().startDrawing();

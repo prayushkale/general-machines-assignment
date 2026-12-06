@@ -76,3 +76,23 @@ it("clearing the plot switches the map to top-down", async () => {
   });
   expect(spies.setView).toHaveBeenCalledWith("plan");
 });
+
+it("counts camera moves on the stage, for the no-camera-move check (US3-6)", async () => {
+  let report: ((idle: boolean) => void) | null = null;
+  const map = fakeStageMap();
+  map.onCameraIdle = (listener) => {
+    report = listener;
+    return () => undefined;
+  };
+  stageMap.current = map;
+  await mount();
+  const el = document.querySelector("[data-status]");
+  act(() => {
+    report?.(false);
+    report?.(true);
+    report?.(false);
+    report?.(true);
+  });
+  expect(el?.getAttribute("data-camera-moves")).toBe("2");
+  expect(el?.getAttribute("data-camera-idle")).toBe("true");
+});

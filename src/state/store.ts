@@ -5,6 +5,10 @@ import { resolveZone, type ResolvedZone, type RoadWidthPrefill } from "../data/s
 import {
   DEFAULT_ASSUMPTIONS,
   MAX_CORNERS,
+  RECOMMENDABLE,
+  assumptionIssues,
+  withRecommendation,
+  type Assumptions,
   type LngLat,
   RULESETS,
   evaluate,
@@ -77,10 +81,17 @@ export interface AppState {
   lastValid: OkEvaluation | null;
   /** The input that produced `lastValid`; null exactly when `lastValid` is. */
   lastValidInput: ValidInput | null;
+  /** "Recommend one" is evaluating the five types, one per frame (G11); the previous result
+   * stays on screen meanwhile. */
+  comparing: boolean;
   setPreset: (id: string) => void;
   setRoadWidth: (metres: number | null) => void;
   setNearStation: (near: boolean) => void;
   setBuildingType: (type: BuildingType) => void;
+  /** Merges over the current assumptions if every value is in range; otherwise changes nothing
+   * and returns the issues, for the editor to show in place (US3-5). */
+  setAssumptions: (patch: Partial<Assumptions>) => InputIssue[];
+  resetAssumptions: () => void;
   /** "Show what the law removes" (DESIGN §2); display only, part of the shared link. */
   setShowRemoved: (show: boolean) => void;
   /** The design drawn in 3D (US2-5); view only, `evaluate` does not read it. */
@@ -153,9 +164,11 @@ export function scenarioFromPreset(p: Preset): Scenario {
   };
 }
 
+/** `buildingType` evaluates one type in place of the scenario's (the per-frame Recommend). */
 export function evaluateScenario(
   s: Scenario,
   detection: ZoneDetection = { status: "unavailable" },
+  buildingType: BuildingType = s.buildingType,
 ): Evaluation {
   const zone = resolvedZoneOf(detection, s.zoneOverride);
   const result = evaluate({
@@ -167,7 +180,7 @@ export function evaluateScenario(
     zoneIsWhatIf: zone.whatIf,
     outsidePlanArea: zone.outside,
     nearStation: s.nearStation,
-    buildingType: s.buildingType,
+    buildingType,
     assumptions: { ...DEFAULT_ASSUMPTIONS, ...s.assumptions },
   });
   const issues =
@@ -209,6 +222,12 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
   let beforeDraw: AppState | null = null;
   /** The user set the station flag on this drawn plot: re-reads after a drag keep it (A3). */
   let stationSetByUser = false;
+  /** Bumped by every input: a comparison still in flight for an older input stops. */
+  let run = 0;
+  const schedule = () => {
+    run += 1;
+    frame();
+  };
 
   const store = createStore<AppState>()((set, get) => {
     const update = (patch: Partial<Scenario>) => {
@@ -216,6 +235,7 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
       schedule();
     };
     const emptyPlot = (draw: DrawState) => {
+      run += 1;
       set((st) => ({
         presetId: null,
         scenario: { ...st.scenario, plot: [], zoneOverride: null },
@@ -224,6 +244,7 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
         roadName: null,
         roadNote: "",
         ...NO_PLOT,
+        comparing: false,
       }));
     };
     return {
@@ -240,6 +261,7 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
               roadName: first.roadName,
             }
           : null,
+      comparing: false,
       setPreset: (id) => {
         beforeDraw = null;
         set(presetPlace(presetById(id)));
@@ -259,6 +281,16 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
       },
       setBuildingType: (type) => {
         update({ buildingType: type });
+      },
+      setAssumptions: (patch) => {
+        const assumptions = { ...get().scenario.assumptions, ...patch };
+        const issues = assumptionIssues({ ...DEFAULT_ASSUMPTIONS, ...assumptions });
+        if (issues.length > 0) return issues;
+        update({ assumptions });
+        return [];
+      },
+      resetAssumptions: () => {
+        update({ assumptions: {} });
       },
       setShowRemoved: (show) => {
         set((st) => ({ scenario: { ...st.scenario, showRemoved: show } }));
@@ -288,8 +320,21 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
       cancelDrawing: () => {
         if (get().draw.mode !== "drawing") return;
         // The camera stays where the user is: an old search target would fly it away.
-        if (beforeDraw) set({ ...beforeDraw, viewTarget: get().viewTarget });
-        else set({ draw: { mode: "idle" } });
+        if (beforeDraw) {
+          // Building-type and assumption edits made while drawing are kept, not undone.
+          const { buildingType, assumptions } = get().scenario;
+          const edited =
+            buildingType !== beforeDraw.scenario.buildingType ||
+            assumptions !== beforeDraw.scenario.assumptions;
+          set({
+            ...beforeDraw,
+            scenario: { ...beforeDraw.scenario, buildingType, assumptions },
+            viewTarget: get().viewTarget,
+            comparing: false,
+          });
+          // Re-evaluate the kept edits, or restart a comparison that drawing stopped.
+          if (edited || beforeDraw.comparing) schedule();
+        } else set({ draw: { mode: "idle" } });
         beforeDraw = null;
       },
       confirmDrawing: () => {
@@ -365,23 +410,48 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
     };
   });
 
-  const schedule = createFrameScheduler(() => {
-    const { scenario: current, presetId, zone, roadName } = store.getState();
-    const result = evaluateScenario(current, zone);
+  const show = (result: Evaluation, from: Pick<AppState, "scenario" | "presetId" | "roadName">) => {
     store.setState(
       result.status === "ok"
         ? {
             evaluation: result,
             lastValid: result,
             lastValidInput: {
-              plot: current.plot,
-              presetId,
-              placeKey: presetId ?? `drawn-${String(drawnCount)}`,
-              roadName: roadName ?? "Road",
+              plot: from.scenario.plot,
+              presetId: from.presetId,
+              placeKey: from.presetId ?? `drawn-${String(drawnCount)}`,
+              roadName: from.roadName ?? "Road",
             },
+            comparing: false,
           }
-        : { evaluation: result },
+        : { evaluation: result, comparing: false },
     );
+  };
+
+  /** "Recommend one": one type per frame, so a 100-corner plot never blocks a frame for long. */
+  const compare = (from: AppState, mine: number, results: OkEvaluation[]) => {
+    const type = RECOMMENDABLE[results.length];
+    if (mine !== run || !type) return;
+    const result = evaluateScenario(from.scenario, from.zone, type);
+    if (result.status === "invalid") {
+      show(result, from);
+      return;
+    }
+    results.push(result);
+    if (results.length === RECOMMENDABLE.length) {
+      show(withRecommendation(results), from);
+      return;
+    }
+    if (results.length === 1) store.setState({ comparing: true });
+    requestFrame(() => {
+      compare(from, mine, results);
+    });
+  };
+
+  const frame = createFrameScheduler(() => {
+    const current = store.getState();
+    if (current.scenario.buildingType === "recommend") compare(current, run, []);
+    else show(evaluateScenario(current.scenario, current.zone), current);
   }, requestFrame);
 
   return store;

@@ -47,26 +47,84 @@ function offset(rings: readonly (readonly Vec2[])[], delta: number): Rings {
   );
 }
 
-const BISECT_STEPS = 18;
+/** A result may fall short of the target by at most this (m²). */
+const SHORT_BY_M2 = 0.25;
+/** Steps aim this far under the target, so they land inside [target − SHORT_BY_M2, target]. */
+const AIM_UNDER_M2 = 0.1;
+const MAX_STEPS = 40;
 
-/** Uniform inward offset, found by bisection, so the area is at most `maxM2` (research R7). */
-export function shrinkToArea(rings: Rings, maxM2: number): Rings {
-  if (totalArea(rings) <= maxM2) return rings;
-  if (maxM2 <= 0) return [];
-  let lo = 0;
-  let hi = Math.sqrt(totalArea(rings));
-  let best: Rings = [];
-  for (let i = 0; i < BISECT_STEPS; i++) {
-    const mid = (lo + hi) / 2;
-    const shrunk = offset(rings, mid);
-    if (totalArea(shrunk) <= maxM2) {
-      best = shrunk;
-      hi = mid;
-    } else {
-      lo = mid;
+interface Sample {
+  d: number;
+  area: number;
+  rings: Rings;
+}
+
+/** Offsets already computed per rings object: the parking search shrinks the same basement and
+ * plates to many targets. Keyed by identity; rings are built fresh per evaluate(), so a result
+ * never depends on an earlier call. */
+const sampled = new WeakMap<Rings, Sample[]>();
+
+function perimeter(rings: Rings): number {
+  let sum = 0;
+  for (const ring of rings) {
+    for (let i = 0; i < ring.length; i++) {
+      const [ax, ay] = ring[i] as Vec2;
+      const [bx, by] = ring[(i + 1) % ring.length] as Vec2;
+      sum += Math.hypot(bx - ax, by - ay);
     }
   }
-  return best;
+  return sum;
+}
+
+/**
+ * Uniform inward offset with area in [maxM2 − 0.25, maxM2] (research R7). Area falls with the
+ * offset at about the perimeter's rate, so Newton steps from the nearest offset still too large
+ * converge in a few clipper calls; a secant or midpoint step inside the bracket takes over when
+ * a step leaves it (concave corners, parts that vanish).
+ */
+export function shrinkToArea(rings: Rings, maxM2: number): Rings {
+  const full = totalArea(rings);
+  if (full <= maxM2) return rings;
+  if (maxM2 <= 0) return [];
+  let known = sampled.get(rings);
+  if (!known) {
+    known = [{ d: 0, area: full, rings }];
+    sampled.set(rings, known);
+  }
+  const samples = known;
+  const take = (d: number): Sample => {
+    const out = offset(rings, d);
+    const s = { d, area: totalArea(out), rings: out };
+    samples.push(s);
+    return s;
+  };
+
+  // lo: the deepest offset still over the target; hi: the shallowest one at or under it.
+  let lo = samples[0] as Sample;
+  let hi: Sample | undefined;
+  for (const s of samples) {
+    if (s.area > maxM2) {
+      if (s.d > lo.d) lo = s;
+    } else if (!hi || s.d < hi.d) hi = s;
+  }
+  const aim = maxM2 - AIM_UNDER_M2;
+  for (let step = 0; step < MAX_STEPS; step++) {
+    if (hi && maxM2 - hi.area <= SHORT_BY_M2) return hi.rings;
+    const p = perimeter(lo.rings);
+    let d = p > 0 ? lo.d + (lo.area - aim) / p : NaN;
+    if (hi && !(d > lo.d && d < hi.d)) {
+      d = lo.d + ((hi.d - lo.d) * (lo.area - aim)) / (lo.area - hi.area);
+      // A secant that hugs one end converges slowly: bisect then.
+      const t = (d - lo.d) / (hi.d - lo.d);
+      if (!(t > 0.02 && t < 0.98)) d = (lo.d + hi.d) / 2;
+    } else if (!hi && !(d > lo.d)) {
+      d = lo.d + Math.sqrt(full);
+    }
+    const s = take(d);
+    if (s.area > maxM2) lo = s;
+    else hi = s;
+  }
+  return hi?.rings ?? [];
 }
 
 /** podium = street-level floors (retail podium, parking); tower = the primary use above. */

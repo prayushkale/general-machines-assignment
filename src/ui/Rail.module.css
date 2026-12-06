@@ -116,7 +116,8 @@
 }
 
 /* The typeable road width (Stage 9 nit): a plain number field sized like the old readout. */
-.widthInput {
+.widthInput,
+.numberInput {
   width: 4.5rem;
   height: var(--hit-min);
   padding: 0 var(--s-2);
@@ -621,4 +622,104 @@
     margin-bottom: var(--s-2);
     color: var(--ink-2);
   }
+}
+
+/* Changed-cut flash (DESIGN §9): 160 ms, "this rule just changed the answer". Two identical
+   keyframes, so a row that changes on back-to-back results replays the animation. */
+@media (prefers-reduced-motion: no-preference) {
+  .row[data-flash="a"] {
+    animation: cut-flash-a 160ms ease-out;
+  }
+  .row[data-flash="b"] {
+    animation: cut-flash-b 160ms ease-out;
+  }
+}
+
+@keyframes cut-flash-a {
+  from {
+    background: var(--limit-tint);
+  }
+}
+
+@keyframes cut-flash-b {
+  from {
+    background: var(--limit-tint);
+  }
+}
+
+/* "Recommend one" line under the building types (DESIGN §7.2). */
+.recommendLine {
+  margin: var(--s-2) 0 0;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-1);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+/* The last valid pick while the input is invalid: the Cut List's "Out of date" stripe. */
+.recommendStale {
+  background: repeating-linear-gradient(135deg, var(--surface-raised) 0 6px, var(--line) 6px 12px);
+  color: var(--ink-2);
+}
+
+/* Assumptions editor (DESIGN §7.3) */
+.linkButton {
+  min-block-size: var(--hit-min);
+  margin-bottom: var(--s-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-caption);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.linkButton::after {
+  content: " ▸";
+}
+
+.linkButton:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.assumptionFields {
+  display: grid;
+  gap: var(--s-3);
+  margin-block: var(--s-3);
+}
+
+.assumptionField {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--s-1) var(--s-2);
+}
+
+.assumptionField > .sub,
+.assumptionField > .fieldMessage {
+  grid-column: 1 / -1;
+}
+
+/* Stage 9 B1: the error's line is kept even when empty, so a message never moves the fields
+   below. One line of the red wash: no block padding, which would add height. */
+.fieldMessage {
+  display: block;
+  min-block-size: 1lh;
+}
+
+.fieldMessage.fieldError {
+  margin-bottom: 0;
+  padding-block: 0;
+}
+
+.block {
+  display: block;
+}
+
+.numberInput[aria-invalid="true"] {
+  border-color: var(--limit);
+  outline: 2px solid var(--limit);
 }

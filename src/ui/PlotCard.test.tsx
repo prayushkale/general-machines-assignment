@@ -307,3 +307,99 @@ describe("keyboard focus when buttons disappear (Stage 9 D1)", () => {
     expect(document.activeElement?.textContent).toBe("Click the map at each corner of the plot.");
   });
 });
+
+describe("building type and Recommend one (US3-3, US3-4)", () => {
+  it("lists the six options", () => {
+    setup();
+    const group = card().getByRole("group", { name: "Building type" });
+    expect(
+      within(group)
+        .getAllByRole("radio")
+        .map((r) => r.closest("label")?.textContent),
+    ).toEqual([
+      "Office over retail",
+      "Residential condominium",
+      "Hotel with retail below",
+      "Retail and leisure",
+      "Mixed use",
+      "Recommend one",
+    ]);
+  });
+
+  it("Recommend one shows the pick and its one-sentence reason, with no money", () => {
+    setup();
+    fireEvent.click(card().getByRole("radio", { name: "Recommend one" }));
+    const line = card().getByRole("status", { name: "Recommendation" });
+    expect(line.textContent).toMatch(
+      /^All five types reach the same floor area, 64,000 m²; .+ leaves the most for uses after parking/,
+    );
+    expect(line.textContent).not.toMatch(/฿|baht|THB|\$|price|cost|profit/i);
+  });
+
+  it("says it is comparing while the five types are evaluated", () => {
+    const queue: (() => void)[] = [];
+    const store = createAppStore((cb) => {
+      queue.push(cb);
+    });
+    render(<PlotCard store={store} search={() => Promise.resolve([])} />);
+    fireEvent.click(card().getByRole("radio", { name: "Recommend one" }));
+    act(() => {
+      queue.shift()?.();
+    });
+    expect(card().getByRole("status", { name: "Recommendation" }).textContent).toBe(
+      "Comparing building types…",
+    );
+  });
+
+  it("marks the pick 'Out of date' while the input is invalid (FR-054), and clears it after", () => {
+    const store = setup();
+    fireEvent.click(card().getByRole("radio", { name: "Recommend one" }));
+    const reason = card().getByRole("status", { name: "Recommendation" }).textContent;
+    act(() => {
+      store.getState().setRoadWidth(null);
+    });
+    expect(store.getState().evaluation?.status).toBe("invalid");
+    const line = card().getByRole("status", { name: "Recommendation" });
+    expect(line.textContent).toBe(`Out of date: ${reason}`);
+    expect(line.className).toMatch(/stale/i);
+    act(() => {
+      store.getState().setRoadWidth(30);
+    });
+    expect(card().getByRole("status", { name: "Recommendation" }).textContent).toBe(reason);
+  });
+
+  it("says no type fits when every type is infeasible (T2)", () => {
+    const store = setup();
+    const small = [at(-6, -6), at(6, -6), at(6, 6), at(-6, 6)];
+    act(() => {
+      const s = store.getState();
+      s.startDrawing();
+      for (const c of small) store.getState().addCorner(c);
+      store.getState().confirmDrawing();
+      store.getState().applySiteAnswers({
+        plot: store.getState().scenario.plot,
+        zone: { status: "known", code: "พ.5" },
+        frontageEdge: 0,
+        roadName: "Test Road",
+        prefill: { roadWidthM: 30, source: "estimate", note: "" },
+        nearStation: false,
+      });
+      store.getState().setRoadWidth(30);
+      store.getState().setAssumptions({
+        basementLevels: 0,
+        parkingM2PerSpace: 50,
+        condoUnitM2: 20,
+        hotelRoomM2: 18,
+      });
+    });
+    fireEvent.click(card().getByRole("radio", { name: "Recommend one" }));
+    expect(card().getByRole("status", { name: "Recommendation" }).textContent).toBe(
+      "No building type fits on this plot and road.",
+    );
+  });
+
+  it("shows no recommendation line for a single type", () => {
+    setup();
+    expect(card().queryByRole("status", { name: "Recommendation" })).toBeNull();
+  });
+});

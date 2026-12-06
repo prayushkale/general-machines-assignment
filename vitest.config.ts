@@ -1,11 +1,13 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 // Three test projects, one per environment (plan §Testing Strategy):
 // - domain: pure core, plain Node. No DOM exists here, so accidental DOM use fails (ADR-003).
 // - ui: React components and the map glue (src/map, against a fake map) in jsdom.
 // - data: site-data schemas, loaders and the committed snapshot (manifest, privacy), plain Node.
 // - tooling: repo-level checks (ESLint domain boundary, snapshot script transforms), plain Node.
+// The G11 speed gate (*.speed.test.ts) runs alone, after this suite: `pnpm test:speed`
+// (vitest.speed.config.ts). Timed next to the other test files it measures their load, not ours.
 export default defineConfig({
   plugins: [react()],
   test: {
@@ -16,6 +18,7 @@ export default defineConfig({
           name: "domain",
           environment: "node",
           include: ["src/domain/**/*.test.ts"],
+          exclude: [...configDefaults.exclude, "src/domain/**/*.speed.test.ts"],
         },
       },
       {

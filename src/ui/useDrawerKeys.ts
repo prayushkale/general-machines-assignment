@@ -11,7 +11,7 @@ export function useDrawerKeys(panel: RefObject<HTMLElement | null>, onClose: () 
         return;
       }
       if (e.key !== "Tab" || !panel.current) return;
-      const focusables = panel.current.querySelectorAll<HTMLElement>("a[href], button");
+      const focusables = panel.current.querySelectorAll<HTMLElement>("a[href], button, input");
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
       if (!first || !last) return;

@@ -6,7 +6,7 @@ import type { Design, TypologyId } from "../domain/index.ts";
 import type { OkEvaluation } from "../state/store.ts";
 import { CompareTable } from "./CompareTable.tsx";
 import styles from "./DesignDock.module.css";
-import { fmtHeight } from "./format.ts";
+import { fmtFloors, fmtHeight } from "./format.ts";
 import { glyphPolygons } from "./glyph.ts";
 import { TYPOLOGY_NAMES } from "./typologyNames.ts";
 import { VerdictBar } from "./VerdictBar.tsx";
@@ -26,7 +26,7 @@ interface Props {
 
 const gfaText = (d: Design) =>
   `${Math.round(d.totalGfaM2).toLocaleString("en-US")} m² · FAR ${d.farUsed.toFixed(2)}`;
-const sizeText = (d: Design) => `${String(d.floorsAbove)} floors · ${fmtHeight(d.heightM)}`;
+const sizeText = (d: Design) => `${fmtFloors(d.floorsAbove)} · ${fmtHeight(d.heightM)}`;
 
 function Glyph({ design }: { design: Design }) {
   return (

@@ -89,7 +89,7 @@ export function App({
             showRemoved={showRemoved}
             onToggleRemoved={setShowRemoved}
           />
-          <AssumptionsLine />
+          <AssumptionsLine store={store} />
         </ErrorBoundary>
       </aside>
 

@@ -2,7 +2,7 @@
 // a retail podium at street level, then the primary use(s) above. Parking floors, when the
 // basements are full, go between the podium and the primary use (solve.ts).
 import type { Assumptions } from "../scenario/assumptions.ts";
-import type { BuildingType } from "../scenario/scenario.ts";
+import type { ConcreteBuildingType } from "../scenario/scenario.ts";
 import type { FloorUse } from "./types.ts";
 
 export type PrimaryUse = Exclude<FloorUse, "parking">;
@@ -17,9 +17,9 @@ export interface StackPlan {
 
 /**
  * `budgetM2` is the floor area left for uses once basements are counted; it only sizes the
- * Mixed split. "recommend" is stacked as Mixed until Story 7 picks a type.
+ * Mixed split. "Recommend one" never gets here: evaluate() solves each concrete type.
  */
-export function useStack(type: BuildingType, a: Assumptions, budgetM2: number): StackPlan {
+export function useStack(type: ConcreteBuildingType, a: Assumptions, budgetM2: number): StackPlan {
   const podium = { podiumFloors: a.podiumFloors, podiumTargetM2: Infinity };
   switch (type) {
     case "office-retail":
@@ -35,17 +35,14 @@ export function useStack(type: BuildingType, a: Assumptions, budgetM2: number): 
         podiumTargetM2: 0,
         tower: [{ use: "residential", targetM2: Infinity }],
       };
-    case "mixed":
-    case "recommend": {
-      const { retail, office } = a.mixedSplit;
-      return {
-        podiumFloors: Infinity,
-        podiumTargetM2: (retail / 100) * budgetM2,
-        tower: [
-          { use: "office", targetM2: (office / 100) * budgetM2 },
-          { use: "residential", targetM2: Infinity },
-        ],
-      };
+    case "mixed": {
+      // A use with a 0 % share gets no floors; the topmost use present takes what is left.
+      const { retail, office, residential } = a.mixedSplit;
+      const tower: StackPlan["tower"] = [];
+      if (office > 0) tower.push({ use: "office", targetM2: (office / 100) * budgetM2 });
+      if (residential > 0) tower.push({ use: "residential", targetM2: Infinity });
+      else if (tower[0]) tower[0].targetM2 = Infinity;
+      return { podiumFloors: Infinity, podiumTargetM2: (retail / 100) * budgetM2, tower };
     }
   }
 }

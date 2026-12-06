@@ -1,6 +1,6 @@
 // Legal limits for a plot (US1): one row per rule in DESIGN §7.3 order, strictest value wins
 // (Building Control Act ss. 9–10 policy, FR-010). Pure numbers; no geometry beyond lengths.
-import { hasResidential, type BuildingType } from "../scenario/scenario.ts";
+import { hasResidential, type ConcreteBuildingType } from "../scenario/scenario.ts";
 import { RULES } from "./data/pa5.ts";
 import type { Citation, RuleId, RuleStatus, UseKind, ZoneRules } from "./types.ts";
 
@@ -40,7 +40,7 @@ export interface LimitInput {
   frontageLengthM: number;
   roadWidthM: number;
   zone: ZoneRules;
-  buildingType: BuildingType;
+  buildingType: ConcreteBuildingType;
   /**
    * The road and frontage allow high-rise, but its 6 m setbacks leave no buildable area, so only a
    * low-rise building fits (TECH_RESEARCH §7.1-C). Every row then shows the low-rise rules.
@@ -93,7 +93,7 @@ export function lowRiseRoadSetbackM(roadWidthM: number): number {
  */
 export function openSpaceRequired(
   zone: ZoneRules,
-  buildingType: BuildingType,
+  buildingType: ConcreteBuildingType,
   areaM2: number,
   floorAreaM2: number,
 ): { osrM2: number; landM2: number; landShare: number; openM2: number; permeableM2: number } {
