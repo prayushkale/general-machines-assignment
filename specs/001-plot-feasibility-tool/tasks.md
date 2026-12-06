@@ -1,0 +1,372 @@
+---
+description: "Story-sliced task list for the Bangkok Plot Feasibility Tool (Stage 5, PK-35)"
+---
+
+# Tasks: Bangkok Plot Feasibility Tool
+
+**Input**: `specs/001-plot-feasibility-tool/` (spec.md, plan.md, data-model.md, contracts/, research.md, quickstart.md), `DESIGN.md`, `.specify/memory/constitution.md`, ADR 001–005.
+
+**Organisation**: one **Story** = one Linear ticket = one branch = one session under 35 % context. Stories are vertical slices, each ending in something visible and tested. `[USn]` labels map tasks to the spec's user stories; `[P]` = can run in parallel (different files, no unfinished dependency).
+
+**Tests**: required (Constitution IV, test-first). In every story the test tasks come first and must fail (RED) before the implementation tasks make them pass (GREEN).
+
+**Field citations**: `data-model.md Entity.field` is the canonical source for every constraint. Tasks cite it and do not restate it.
+
+**Deadline note**: the assignment is due 2026-12-07 13:43 UTC. Stories 0–4 are the **minimum viable product (MVP)**: preset plots, cited rules, envelope, three designs, checklists, in 3D. Stories 5–9 complete the brief. Stories 10–12 are stretch.
+
+## Story map
+
+| # | Linear | Story | Spec stories | Depends on | Gate it proves |
+|---|---|---|---|---|---|
+| 0 | PK-36 | Foundation: scaffold, CI, hosting config, empty app shell | — | — | quickstart commands exist and pass |
+| 1 | PK-37 | Cited rules for the benchmark plot | US1 | 0 | G1 limits, G2 cap, G9 · V4 |
+| 2 | PK-38 | The allowed space (envelope) in 3D | US1 | 1 | G6, G7 · US1-5 |
+| 3 | PK-39 | Three concept designs, sized and shown | US2, US3 | 2 | G2 low-rise, G3, G4, G5 · V1 |
+| 4 | PK-40 | A checklist for every design | US2 | 3 | G9 checklist, G10 · US2-2 |
+| 5 | PK-41 | Real surrounding city and site data | US1 | 2 | US1-6 · manifest + privacy tests |
+| 6 | PK-42 | Draw your own plot | US1 | 5 | G8 · V3 |
+| 7 | PK-43 | Live what-if, assumptions and "Recommend one" | US3 | 4 | G11 · V2, V5 |
+| 8 | PK-44 | Share an exact scenario | US4 | 7 | V6, V7 |
+| 9 | PK-45 | Break suite, accessibility and performance | all | 1–8 | V8, V9, V10 · SC-008, SC-010 |
+| 10 | PK-46 | *Stretch:* gazette evidence crops | US5 | 1 | US5-1 |
+| 11 | PK-47 | *Stretch:* second zone ย.10 | US6 | 4 | US6-1 |
+| 12 | PK-48 | *Stretch:* checklist export | US7 | 4 | US7-1 |
+
+Critical path: 0 → 1 → 2 → 3 → 4 → 7 → 8 → 9. Story 5 (site data) can start any time after Story 2; it needs **a human on a Thai-IP connection** for the data snapshot (contracts/site-data.md), or uses the OSM fallback.
+
+---
+
+## Story 0: Foundation, CI and empty app shell
+
+**Goal**: a repo that installs, typechecks, lints (including the domain boundary), tests, builds and previews on Cloudflare locally, with the app shell, tokens and disclaimer on screen. Deploy is manual only.
+
+**Depends on**: none. **UI states (DESIGN §8)**: Stage *Empty* card (static, no map yet), top bar, rail frame, footer disclaimer. **Domain citations**: none (no rules). **Covers**: FR-053, FR-055, plan §Technical Context, quickstart §Commands, ADR-001, ADR-003, ADR-004, research R3.
+
+**Acceptance criteria**
+1. `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build` and `pnpm e2e` all exit 0 on a clean clone.
+2. `pnpm lint` fails when a file in `src/domain/` imports `react`, `maplibre-gl`, `three`, `terra-draw*`, `zustand*` or `src/{ui,map,state,data}/**`, or uses `window`, `document`, `fetch`, `Math.random`, `Date.now` or `new Date` (proved by a fixture file the lint test expects to fail).
+3. `pnpm preview:cf` serves `dist/`; an unknown path returns 404 (`not_found_handling: "none"`).
+4. GitHub Actions runs typecheck, lint, unit and e2e on every PR; deploy is a separate `workflow_dispatch` job behind a GitHub Environment that needs manual approval. Nothing deploys automatically.
+5. The page shows the top bar, an empty rail, the stage's empty card and the always-visible disclaimer text from FR-053. All colours, type and spacing come from `src/styles/tokens.css`, generated from DESIGN.md §3–5.
+6. `CLAUDE.md` §7 lists the real commands; `AI_USAGE.md` has entries for Stages 1–5; `.env.example` exists and states that the app needs no secrets.
+
+- [ ] T001 Scaffold Vite 8 + React 19 + TypeScript 6 (strict flags from plan §Technical Context), pnpm 11 `packageManager` pin, ESM only, in `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx`
+- [ ] T002 [P] Add ESLint flat config with `typescript-eslint` `strictTypeChecked` and the domain-boundary rules (ADR-003) in `eslint.config.js`; add the failing fixture `tests/fixtures/lint/domain-violation.ts` and the test `tests/lint/domain-boundary.test.ts`
+- [ ] T003 [P] Configure Vitest 5 (node environment for `src/domain/**`, jsdom for `src/ui/**`), fast-check and `vitest bench` in `vitest.config.ts`; add `src/domain/index.ts` exporting an empty public API, plus a smoke test
+- [ ] T004 [P] Configure Playwright 1.65 (Chromium, against `vite preview`) in `playwright.config.ts`; add `tests/e2e/shell.spec.ts` (title, empty card, disclaimer visible)
+- [ ] T005 [P] Add `wrangler.jsonc` (assets only, `directory: "./dist"`, `not_found_handling: "none"`) and the `preview:cf` + `deploy` scripts (deploy prints a confirmation reminder) in `package.json`
+- [ ] T006 [P] Generate `src/styles/tokens.css` from DESIGN.md §3–5 (colour, type, space, radius, elevation tokens; Thai font stack) and `src/styles/global.css`
+- [ ] T007 Build the app shell layout from DESIGN.md §6 (top bar, 380 px rail, stage, dock slot, footer strip) with an `ErrorBoundary` around each panel in `src/ui/App.tsx`, `src/ui/ErrorBoundary.tsx`, `src/ui/Disclaimer.tsx`, `src/ui/*.module.css`
+- [ ] T008 [P] Add `.github/workflows/ci.yml` (install, typecheck, lint, test, build, e2e) and `.github/workflows/deploy.yml` (`workflow_dispatch` only, `environment: production` with required reviewers, `wrangler deploy`)
+- [ ] T009 [P] Add `.env.example` (no secrets needed; comment explains why), and update `.gitignore`
+- [ ] T010 Fill `CLAUDE.md` §7 with the real commands, and add Stage 1–5 audit entries to `AI_USAGE.md`
+
+---
+
+## Story 1: Cited rules for the benchmark plot
+
+**Goal**: open the app, get the Ratchadamri preset, and see every legal limit as a cited row; click a row to read its clause, Thai sentence and source page. No map yet: the stage keeps its placeholder.
+
+**Depends on**: Story 0. **UI states (DESIGN §8)**: Plot card *Default* (preset, collapsed summary); Cut List *Loading* (skeleton rows at boot) and *Default* (rows + Result line, Governs tag); Rule drawer *Default* and *Error* ("Source page not archived yet"); assumptions line always visible. **Covers**: US1-3, US1-4; FR-002 (preset data), FR-004, FR-010–FR-013, FR-014 (street-line height value), FR-017, FR-018, FR-019, FR-052, FR-053, FR-055; SC-001 (limits), SC-002 (30,000 m² cap), SC-009.
+
+**Domain citations**: Bangkok Comprehensive Plan B.E. 2556 ข้อ 4 (floor area counts every floor), ข้อ 22 para 3(1) (พ.5 FAR 10:1, OSR 3 %), ข้อ 51–57 (FAR bonus, To settle); MR 33 ข้อ 2 (23 m / 10,000 m² classes, road ≥ 10 m / ≥ 18 m, frontage ≥ 12 m, 30,000 m² cap), ข้อ 4 (6 m setback), ข้อ 5 (FAR ≤ 10:1), ข้อ 6 (land open space 30 % / 10 %); BMA Ordinance B.E. 2544 ข้อ 49 (height plane), ข้อ 52 (open space), ข้อ 5(109) + MR 55 ข้อ 1 (hotel is a public building); Building Control Act B.E. 2522 ss. 9–10 (strictest wins). Sources 03–07 in `docs/research/domain/SOURCES.md`.
+
+**Acceptance criteria**
+1. On first load the Ratchadamri preset (6,400 m², zone พ.5, 30 m road, hotel with retail below) shows: maximum floor area 64,000 m² (FAR 10:1), open space ≥ 1,920 m², permeable green ≥ 960 m², a 6 m setback on all boundaries, and 72 m height at the street-side setback line.
+2. Plot area shows in m² and in rai-ngan-wah (6,400 m² = 4 rai 0 ngan 0 wah).
+3. With the road stepper at 12 m, the floor-area cap row reads 30,000 m², is tagged **Governs**, and cites MR 33 ข้อ 2.
+4. Opening any rule row shows the plain-English meaning, the clause reference, the original Thai sentence and a link to the archived source document at that page.
+5. Every limit row has at least one citation that resolves in the source registry (test G9 fails the build otherwise).
+6. The FAR bonus appears as a To settle row explaining the conflict with MR 33's 10:1 cap.
+7. The assumptions list (FR-052) and the disclaimer (FR-053) are always visible.
+
+- [ ] T011 [P] [US1] RED: write contract test G1 (limits part) and G2 (30,000 m² cap at W = 12) in `src/domain/evaluate.test.ts`
+- [ ] T012 [P] [US1] RED: write G9 (every `LimitRow` citation resolves in `SOURCES`; every `Citation.page` maps to an archived PDF) in `src/domain/rules/sources.test.ts`
+- [ ] T013 [P] [US1] RED: unit tests for local projection, CCW normalisation, area and rai-ngan-wah (`data-model.md PlotMetrics.areaRaiNganWah`) in `src/domain/geometry/projection.test.ts`, `src/domain/geometry/polygon.test.ts`
+- [ ] T014 [US1] Implement `SourceDoc` registry mirroring SOURCES.md 03–07 (`data-model.md SourceDoc.id`, `SourceDoc.archivePath`) in `src/domain/rules/sources.ts`
+- [ ] T015 [US1] Implement rule types `Rule`, `Citation`, `ZoneRules`, `UseTest` (`data-model.md Rule.status`, `Rule.citations` ≥ 1, `Citation.page`) in `src/domain/rules/types.ts`
+- [ ] T016 [US1] Enter the พ.5 + MR 33 + BMA rule rows with Thai sentences and pages copied from the archived PDFs in `src/domain/rules/data/pa5.ts`
+- [ ] T017 [US1] Implement projection (research R11), polygon area, CCW, simplicity check and rai-ngan-wah in `src/domain/geometry/projection.ts`, `src/domain/geometry/polygon.ts`
+- [ ] T018 [US1] Implement building class, road and frontage tests and governing-cap selection (min over caps, with rule id) in `src/domain/rules/limits.ts`
+- [ ] T019 [US1] Implement the `Scenario` type and defaults (`data-model.md Scenario.plot`, `Scenario.frontageEdge`, `Scenario.roadWidthM`, `Scenario.roadWidthSource`, `Scenario.buildingType`, `Scenario.nearStation`) and `Assumptions` defaults in `src/domain/scenario/scenario.ts`, `src/domain/scenario/assumptions.ts`
+- [ ] T020 [US1] Implement `evaluate()` returning `status`, `plot`, `zone`, `limits` and `notices` (`FAR_BONUS_OFF`, `ONE_ROAD_ONLY`) per `contracts/domain-api.md`; designs are added in Story 3, in `src/domain/evaluate.ts`, `src/domain/index.ts`
+- [ ] T021 [P] [US1] Add the three preset plots (Ratchadamri benchmark, a narrow-road plot, an L-shaped plot) per `contracts/site-data.md` presets.json in `src/data/presets.json`
+- [ ] T022 [US1] Implement the zustand vanilla store with rAF-coalesced `evaluate` (research R10) and `lastValid` kept on invalid in `src/state/store.ts`, `src/state/scheduler.ts`
+- [ ] T023 [US1] Build the Plot card (preset select, area, zone chip, road stepper `[−] W m [+]` in whole metres, station Yes/No, building-type radios) per DESIGN §7.2 in `src/ui/PlotCard.tsx`
+- [ ] T024 [US1] Build The Cuts list (cut, test and To settle rows in the DESIGN §7.3 order, Governs tag, Result line) in `src/ui/CutList.tsx`
+- [ ] T025 [US1] Build the Rule drawer (focus trap, Esc, focus return; source link; "Source page not archived yet" fallback) per DESIGN §7.6 in `src/ui/RuleDrawer.tsx`
+- [ ] T026 [P] [US1] Build the always-visible assumptions line per FR-052 and DESIGN §7.3 in `src/ui/AssumptionsLine.tsx`
+- [ ] T027 [US1] E2E: V1 (limits part) and V4 (FAR rule drawer) in `tests/e2e/rules.spec.ts`
+
+---
+
+## Story 2: The allowed space (envelope) in 3D
+
+**Goal**: the preset plot sits on a basemap in 3D with the translucent envelope (footprint inset by setbacks, top sloped by the height plane), height callouts, and the "what the law removes" ghost. The map code is loaded after the first result.
+
+**Depends on**: Story 1. **UI states (DESIGN §8)**: Stage *Default* (plot + envelope on plain haze ground), *Error* (no WebGL2; context lost), Cut List *Error* "Setbacks leave no buildable area" with the empty inset drawn; Plan|3D control; carve sequence with `prefers-reduced-motion`. **Covers**: US1-5; FR-014, FR-020, FR-021, FR-022; Edge cases: setbacks consume the plot, concave/short edges, no WebGL2. ADR-002, ADR-005, research R4, R11.
+
+**Domain citations**: MR 33 ข้อ 4 (6 m on all sides, high class); BMA ข้อ 49 (height ≤ 2 × distance to the far side of the road), ข้อ 50 (low-rise road setback), ข้อ 54 (3 m openings to neighbours), ข้อ 55 (clear space); MR 55 ข้อ 44 (cross-check of the height plane).
+
+**Acceptance criteria**
+1. For the Ratchadamri preset the envelope is inset 6 m on all sides and reads "72 m at the street-side line" and its back-line height (208 m on SB's plot).
+2. For the L-shaped preset the envelope footprint follows the L, inset by the setbacks, and its top follows the sloped height limit from the road; no spikes or artefacts on concave corners or short edges.
+3. Fixture G6: the L-plot gives 384 m² with 6 m on all sides and 416 m² with 2 m on the x = 20 edge; the point (17.5, 20.5) is excluded.
+4. The envelope result does not change with corner order (CW/CCW), start corner, translation or rotation (G7).
+5. A plot too small for its setbacks shows "Setbacks leave no buildable area" and draws the empty inset.
+6. Without WebGL2 (or after the 3D context is lost) the stage shows "3D isn't available in this browser. Results are still shown." and the rail keeps working.
+7. The map chunk (MapLibre, Three) loads after the Cut List has rendered.
+
+- [ ] T028 [P] [US1] RED: G6 L-plot fixture and per-edge setback tests (high and low class, research R4) in `src/domain/geometry/setback.test.ts`; add the shared fixture in `tests/fixtures/plots.ts`
+- [ ] T029 [P] [US1] RED: sky-plane tests (72 m at the street line for W = 30 with a 6 m setback; `data-model.md Envelope.streetLineHeightM`) and G7 invariance property in `src/domain/geometry/envelope.test.ts`
+- [ ] T030 [US1] Implement per-edge setbacks with clipper2-ts (max offset per edge, multi-part or empty result) in `src/domain/geometry/setback.ts`
+- [ ] T031 [US1] Implement the sky plane and the envelope (`data-model.md Envelope.insetPolygon`, `Envelope.plane`, `Envelope.class`) in `src/domain/geometry/skyPlane.ts`, `src/domain/geometry/envelope.ts`
+- [ ] T032 [US1] Implement the envelope mesh (earcut top + walls) in `src/domain/geometry/envelopeMesh.ts`; add the envelope and `NO_BUILDABLE_AREA` to `evaluate()` in `src/domain/evaluate.ts`
+- [ ] T033 [US1] Set up MapLibre (OpenFreeMap basemap, Plan|3D camera, recentre) with a WebGL2 check and context-lost handling in `src/map/maplibre.ts`
+- [ ] T034 [US1] Draw the envelope, plot outline and red hatched "removed air" ghost (toggle, default ON) in a Three.js custom layer, with DPR ≤ 2 and rendering paused while the tab is hidden, in `src/map/threeLayer.ts`
+- [ ] T035 [US1] Add stage overlays: height callouts, road-name label, north arrow, Plan|3D control, carve sequence (respects `prefers-reduced-motion`) per DESIGN §2, §7.4 in `src/ui/StageOverlays.tsx`
+- [ ] T036 [US1] Lazy-load the map chunk after the first result in `src/main.tsx` and wrap the stage in its own error boundary in `src/ui/Stage.tsx`
+- [ ] T037 [US1] E2E: L-plot envelope visible, no-buildable-area message, no-WebGL2 message (launch flag) in `tests/e2e/envelope.spec.ts`
+
+---
+
+## Story 3: Three concept designs, sized and shown
+
+**Goal**: Slab, Podium + tower and Stepped terraces appear in the dock and in 3D inside the envelope, each using as much legal floor area as it can, with parking in basements first, then podium floors. A typology that can't fit still shows, marked failing.
+
+**Depends on**: Story 2. **UI states (DESIGN §8)**: Design dock *Default* (3 cards), *Loading* (card skeletons at boot), *Empty* ("Designs appear once the plot and road are set"), *Error* (failing card with reason; "No design fits these rules. The checklist says why."); Compare table; 3D massings coloured by use with labels. **Covers**: US2-1, US2-3, US2-4, US2-5, US3-2; FR-012, FR-015, FR-016, FR-030, FR-031, FR-031a, FR-032, FR-033, FR-036; SC-002 (8 m road), SC-003, SC-004. Research R7, R8, R9.
+
+**Domain citations**: BMA ข้อ 84 (parking rates per use), ข้อ 85 (mixed uses, round up), ข้อ 84(16) (> 2,000 m²: at least 1 per 120 m²); Plan ข้อ 4 and ข้อ 54 (parking counts as floor area); Plan ข้อ 22 (use-in-zone road tests as caps: hotel > 80 rooms → road ≥ 12 m, retail > 10,000 m² → road ≥ 16 m, office > 10,000 m² → road ≥ 12 m, station exemption); MR 33 ข้อ 2, 4, 6; BMA ข้อ 50, 52, 54.
+
+**Acceptance criteria**
+1. On the Ratchadamri preset three designs appear as massings coloured by use, each labelled with floor count and height, with a comparison of total floor area, FAR used, floors, height, units or rooms, parking required vs provided, parking levels, and open space (m² and % of plot).
+2. Each design's floors, parking levels included, sum to its reported total floor area within 1 m² for all presets × 5 building types and ≥ 20 random plots (G3).
+3. Every design marked feasible lies inside the envelope (each floor inside the inset polygon, every floor-top vertex under the sky plane) and meets open space and parking minimums (G4); any design ≥ 23 m or ≥ 10,000 m² is checked against the 6 m inset (G5).
+4. Parking goes into basements first (default 2 levels, footprint inside the 6 m inset) and the rest onto podium parking floors drawn in 3D that count toward height and floor area.
+5. With the road at 8 m, no design is ≥ 23 m tall or ≥ 10,000 m², and the designs use the low-rise setbacks.
+6. A typology that cannot fit is listed as failing with its reason, never hidden.
+7. Selecting a design card shows that design in 3D inside the translucent envelope.
+
+- [ ] T038 [P] [US2] RED: parking rate tests (condo, hotel steps, office, retail, ข้อ 85 rounding, ข้อ 84(16) floor) in `src/domain/rules/parking.test.ts`
+- [ ] T039 [P] [US2] RED: G3, G4 and G5 property tests over presets × 5 types + ≥ 20 random simple plots (fast-check star- and L-shaped generators) in `src/domain/design/solve.test.ts`, `tests/fixtures/randomPlots.ts`
+- [ ] T040 [P] [US2] RED: G2 low-rise case (W = 8 → no design ≥ 23 m or ≥ 10,000 m²) in `src/domain/evaluate.test.ts`
+- [ ] T041 [US2] Implement parking requirements in `src/domain/rules/parking.ts`
+- [ ] T042 [US2] Implement use-in-zone tests as caps (research R9; `data-model.md UseTest.minRoadM`, `UseTest.stationExempt`) in `src/domain/rules/limits.ts`
+- [ ] T043 [US2] Implement the use stack per building type (podium uses, primary use, mixed split; `data-model.md Assumptions.podiumFloors`, `Assumptions.mixedSplit`) in `src/domain/design/stack.ts`
+- [ ] T044 [US2] Implement the Slab, Podium + tower and Stepped generators (research R7; slab depth 20 m, tower plate ≤ 40 % of the buildable area) in `src/domain/design/slab.ts`, `src/domain/design/podiumTower.ts`, `src/domain/design/stepped.ts`
+- [ ] T045 [US2] Implement the solver: floor-area/parking fixed point (research R8), basements first (`data-model.md Assumptions.basementLevels`, `Assumptions.parkingM2PerSpace`), then podium parking, open space and permeable checks, `feasible` + `failReason`; `totalGfaM2` defined as the sum of floors (`data-model.md Design.totalGfaM2`) in `src/domain/design/solve.ts`
+- [ ] T046 [US2] Add the three designs to `evaluate()` (`designs: [Design, Design, Design]`, `data-model.md Scenario.selectedDesign`) in `src/domain/evaluate.ts`
+- [ ] T047 [US2] Build the design dock (3 cards, SVG mini-axonometric glyph from the real massing, figures, failing card with reason, all-fail headline) and the Compare table (FLIP expand) per DESIGN §7.5 in `src/ui/DesignDock.tsx`, `src/ui/CompareTable.tsx`
+- [ ] T048 [US2] Draw the selected design's floors as massings coloured by use, with labels, inside the envelope in `src/map/threeLayer.ts`
+- [ ] T049 [US2] E2E: V1 (three designs + figures), select a design → 3D, failing card visible on the small preset in `tests/e2e/designs.spec.ts`
+
+---
+
+## Story 4: A checklist for every design
+
+**Goal**: each design gets a checklist with one verdict per applicable rule (Pass, Fail with the numeric gap, To settle with both readings, Checked later on drawings), shown as a verdict bar on the card and in a drawer, fails first.
+
+**Depends on**: Story 3. **UI states (DESIGN §8)**: Checklist drawer *Default* (grouped Fail → To settle → Pass → On drawings, floor stack table with a total row) and *Error* (out-of-date stripe); dock verdict bar. **Covers**: US2-2; FR-034, FR-035; SC-009 (checklist rows). Contract G9 (checklist part), G10.
+
+**Domain citations**: every rule used in Stories 1–3 (each checklist row carries its rule's citations), plus "Checked later, on drawings" rows for fire, accessibility and energy code, and the EIA trigger listed as a known gap (SOURCES §Not yet verified, FR-035).
+
+**Acceptance criteria**
+1. Opening a design's checklist shows every applicable rule with exactly one verdict: Pass, Fail (with the numeric gap, e.g. "needs road ≥ 18 m, have 12 m"), To settle (both readings shown, the stricter applied), or Checked later, on drawings.
+2. No checklist item shows Pass unless it was evaluated numerically (G10).
+3. Every checklist item has at least one citation that resolves in the source registry (G9).
+4. The drawer groups rows Fail → To settle → Pass → On drawings and lists the floor stack with a total row equal to the reported total floor area.
+5. Each dock card shows a verdict bar with counts for the four verdicts.
+6. Fire, accessibility and energy code appear as Checked later, on drawings; the EIA appears as a known gap, not as Pass.
+
+- [ ] T050 [P] [US2] RED: G10 per rule and G9 for `ChecklistItem` (`data-model.md ChecklistItem.verdict`, `ChecklistItem.gap`, `ChecklistItem.readings`) in `src/domain/checklist/checklist.test.ts`
+- [ ] T051 [US2] Implement checklist verdicts and gap text for every rule, plus checked-later rows and the EIA gap row, in `src/domain/checklist/checklist.ts`; attach to each design in `src/domain/design/solve.ts`
+- [ ] T052 [US2] Build the Checklist drawer (grouped rows, floor stack table, out-of-date stripe) per DESIGN §7.6 in `src/ui/ChecklistDrawer.tsx`
+- [ ] T053 [US2] Add the segmented verdict bar (glyph + count per verdict, not colour alone) to dock cards in `src/ui/VerdictBar.tsx`, `src/ui/DesignDock.tsx`
+- [ ] T054 [US2] E2E: open each checklist on the Ratchadamri preset; with the road at 12 m, a Fail row shows the gap text, in `tests/e2e/checklist.spec.ts`
+
+---
+
+## Story 5: Real surrounding city and site data
+
+**Goal**: the plot sits among the real buildings and roads (about 500 m around), with buildings inside the plot hidden and a counter of measured versus estimated heights. The zone, road and station data snapshot is committed and checked.
+
+**Depends on**: Story 2. **Human step**: `pnpm snapshot` must run on a Thai-IP connection (VPN); if that fails, the scripts use the OSM/KNS fallback and the manifest records it (contracts/site-data.md). **UI states (DESIGN §8)**: Stage *Loading* ("Loading surrounding city…", city fades in 200 ms, no blocking loader) and *Error* ("The surrounding city could not load; plot and results still work."); footer counter. **Covers**: US1-6; FR-040, FR-041, FR-042; data for FR-005, FR-007, FR-008; Edge case: site data unavailable. Research R5, R6.
+
+**Domain citations**: none new (site data is context, not law). Data sources: BMA City Planning GIS `comprehensiveplan_2556/MapServer/8` (zones), BMA buildings (`BL_NSTOREY`), OSM (fallback); privacy rule in contracts/site-data.md.
+
+**Acceptance criteria**
+1. Around the Ratchadamri preset the 3D view shows real buildings and roads within about 500 m, with road names labelled near the plot.
+2. Existing buildings inside the plot outline are hidden.
+3. Buildings without a known height get an estimate (3 storeys × 3.5 m), and the footer counter states how many heights come from map data versus estimates.
+4. If a data file is missing, fails its schema check, or the plot is outside the data's extent, the plot, envelope and designs still work on plain ground with the "could not load" notice.
+5. A unit test re-checks every `manifest.json` sha256, and a test fails if any committed building feature has a field other than the allowed ones (privacy).
+6. The initial site-data file is ≤ 2.5 MB gzipped (otherwise split).
+
+- [ ] T055 [P] [US1] RED: manifest sha256 test and privacy (allowed properties only) test over `public/data/*` in `src/data/manifest.test.ts`
+- [ ] T056 [P] [US1] RED: Valibot schema tests for each data file (`data-model.md` §4 `Building.heightSource`, `Road.laneSource`) in `src/data/schemas.test.ts`
+- [ ] T057 [US1] Write the snapshot scripts (BMA ArcGIS with `outFields` whitelist, EPSG:32647 → WGS84 at 7 decimals, OSM fallback, height estimates per research R6, right-of-way estimate per R5, manifest) in `scripts/snapshot/*.ts`; add `pnpm snapshot`
+- [ ] T058 [US1] Run the snapshot (human on Thai IP, or fallback) and commit `public/data/*.geojson` + `public/data/manifest.json`
+- [ ] T059 [US1] Implement the data loaders (fetch + Valibot, Thai-digit zone codes normalised to Arabic digits; failure → `SITE_DATA_UNAVAILABLE`) in `src/data/loaders.ts`, `src/data/schemas.ts`
+- [ ] T060 [US1] Draw site buildings (fill-extrusion, `promoteId`, hide inside the plot), roads and road-name labels in `src/map/siteLayers.ts`
+- [ ] T061 [US1] Add the measured-vs-estimated counter and the loading/error chips in `src/ui/SiteStatus.tsx`
+- [ ] T062 [US1] E2E: city loads around the preset; with the data route blocked, results still show with the notice, in `tests/e2e/site.spec.ts`
+
+---
+
+## Story 6: Draw your own plot
+
+**Goal**: search a place, click corners to draw any simple plot, drag corners, pick the road edge, confirm the detected zone and prefilled road width; bad shapes explain themselves and the last valid result stays, marked out of date.
+
+**Depends on**: Story 5 (zone, road and station data). **UI states (DESIGN §8)**: Stage *Empty* ("Click the corners of your plot. Or start from a preset." + 3 preset buttons); Plot card *Loading* (search spinner; "Reading zone…"), *Empty* ("No plot yet"), *Error* (crossing edges red dash; < 3 corners; zone not loaded; road unknown, red outline); Cut List *Out of date* stripe; survey-peg corner handles. **Covers**: US1-1, US1-2; FR-001, FR-003, FR-005, FR-006, FR-007, FR-008, FR-054; Edge cases: crossing edges, < 3 corners or zero area, road width unknown, zone not loaded, outside Bangkok, corner plot notice. Contract G8.
+
+**Domain citations**: plan ข้อ 7(4) (zone colours); "road width" = right-of-way (เขตทาง) per BMA Ordinance definitions (Source 06); station 500 m relaxation per plan ข้อ 22.
+
+**Acceptance criteria**
+1. Clicking 3 or more corner points and closing the shape draws the plot, shows its area in m² and rai-ngan-wah, and corners can be dragged to correct it.
+2. After drawing, the tool shows the detected zone (with an override control) and a suggested road-facing edge with a prefilled right-of-way width and a note on its source; the user can pick another edge and edit the width with −/+.
+3. Searching a place name (e.g. "Silom") moves the map; if search fails, "Search unavailable, use a preset or pan the map" shows.
+4. Crossing edges show the outline in red with "Plot edges cross; drag a corner to fix"; the last valid result stays, marked "Out of date: fix the plot to update".
+5. Fewer than 3 corners: Confirm is disabled with "Add at least 3 corners".
+6. Unknown road width: the field is empty and required; results wait for it.
+7. A plot in a zone without loaded rules shows "This zone's rules aren't loaded; showing พ.5 rules as a what-if."; outside Bangkok shows the outside-Bangkok what-if wording.
+8. Random junk input to `evaluate()` returns `status: "invalid"` with a coded issue and never throws (G8).
+
+- [ ] T063 [P] [US1] RED: G8 property test (random junk scenarios → coded `InputIssue`, no throw; `data-model.md Scenario.plot` 3–100 corners, simple, area > 0) in `src/domain/evaluate.invalid.test.ts`
+- [ ] T064 [P] [US1] RED: zone detection (point in polygon), nearest-road edge suggestion and station prefill tests in `src/data/siteQueries.test.ts`
+- [ ] T065 [US1] Implement input validation issues (`PLOT_TOO_FEW_CORNERS`, `PLOT_ZERO_AREA`, `PLOT_SELF_INTERSECTS`, `ROAD_WIDTH_MISSING`) and notices (`ZONE_WHATIF`, `OUTSIDE_PLAN_AREA`) in `src/domain/scenario/validate.ts`, `src/domain/evaluate.ts`
+- [ ] T066 [US1] Implement zone detection, frontage suggestion, right-of-way prefill with source note (`data-model.md Scenario.roadWidthSource`, `Scenario.zoneOverride`) and station prefill in `src/data/siteQueries.ts`
+- [ ] T067 [US1] Integrate Terra Draw polygon mode with survey-peg handles, corner drag and edge-pick mode in `src/map/draw.ts`
+- [ ] T068 [US1] Add Photon place search (debounce 300 ms, min 3 characters, failure message) to the Plot card in `src/ui/PlaceSearch.tsx`, `src/ui/PlotCard.tsx`
+- [ ] T069 [US1] Add the stage empty card, the plot-card error states and the out-of-date stripe on the Cut List and Checklist drawer in `src/ui/EmptyStage.tsx`, `src/ui/PlotCard.tsx`, `src/ui/CutList.tsx`
+- [ ] T070 [US1] E2E: V3 (search Silom, draw an L, area + zone + frontage, envelope follows the L), crossing edges and 2-corner cases in `tests/e2e/draw.spec.ts`
+
+---
+
+## Story 7: Live what-if, assumptions and "Recommend one"
+
+**Goal**: change the road, building type (all six options), or any modelling assumption and everything updates at once without reloading or moving the camera; "Recommend one" picks the type with the most legal floor area and says why.
+
+**Depends on**: Story 4. **UI states (DESIGN §8–9)**: assumptions editor drawer (ranges shown, out-of-range rejected in place); changed-cut flash (160 ms, off under reduced motion); Recommend line in the Plot card. **Covers**: US3-1 to US3-6; FR-022, FR-037, FR-050, FR-052; SC-002, SC-005; Edge case: extreme assumption values. Contract G11.
+
+**Domain citations**: MR 33 ข้อ 2 (30,000 m² cap at 12 m); MR 33 ข้อ 6 / BMA ข้อ 52 (land open 30 % housing vs 10 % other); BMA ข้อ 84–85 (parking per use); Plan ข้อ 22 (use-in-zone road tests).
+
+**Acceptance criteria**
+1. On the Ratchadamri preset, reducing the road to 12 m caps the maximum floor area at 30,000 m², names MR 33 ข้อ 2 as governing, and lowers the envelope's height limit.
+2. Below 10 m, buildings ≥ 23 m or ≥ 10,000 m² are not allowed, designs fall back to low-rise rules, and the checklist states why.
+3. Picking any of the six building-type options changes the type-dependent rules (land open space 30 % for housing vs 10 % otherwise, parking rates, use-in-zone road tests) and updates all outputs.
+4. "Recommend one" names the type with the most legal floor area on this plot and road, with a one-sentence reason and no money figures.
+5. Editing efficiency, unit or room size, floor-to-floor heights, podium floors, basement levels or the mixed-use split updates unit/room counts, parking, heights and checklists instantly; out-of-range values are rejected in place with the allowed range.
+6. No input change reloads the page or moves the camera.
+7. `evaluate` p95 ≤ 50 ms for a 100-corner plot with "Recommend one" (G11).
+
+- [ ] T071 [P] [US3] RED: `ASSUMPTION_OUT_OF_RANGE` tests for each field (`data-model.md Assumptions.efficiency`, `Assumptions.condoUnitM2`, `Assumptions.hotelRoomM2`, `Assumptions.f2f`, `Assumptions.podiumFloors`, `Assumptions.basementLevels`, `Assumptions.parkingM2PerSpace`, `Assumptions.mixedSplit`) in `src/domain/scenario/assumptions.test.ts`
+- [ ] T072 [P] [US3] RED: recommendation tests (most floor area wins; reason has no currency) in `src/domain/recommend.test.ts`
+- [ ] T073 [P] [US3] Add the G11 benchmark (100-corner plot, `"recommend"`) in `src/domain/evaluate.bench.ts`
+- [ ] T074 [US3] Implement assumption range checks in `src/domain/scenario/assumptions.ts` and `recommend` (evaluate all five types) in `src/domain/recommend.ts`; wire both into `src/domain/evaluate.ts`
+- [ ] T075 [US3] Build the assumptions editor drawer (ranges, in-place rejection, mixed split summing to 100) in `src/ui/AssumptionsDrawer.tsx`
+- [ ] T076 [US3] Add the Recommend line and the changed-cut flash; keep the camera across updates in `src/ui/PlotCard.tsx`, `src/ui/CutList.tsx`, `src/map/maplibre.ts`
+- [ ] T077 [US3] E2E: V2 (30 → 12 → 8 m, no reload, camera unchanged) and V5 (cycle all 6 types) in `tests/e2e/whatif.spec.ts`
+
+---
+
+## Story 8: Share an exact scenario
+
+**Goal**: "Copy link" makes a URL that reproduces the exact plot, road, type, assumptions, selected design and ghost toggle; a damaged link falls back to the default preset with a message.
+
+**Depends on**: Story 7. **UI states (DESIGN §8)**: Shared link *Default* (loads the scenario), *Error* (toast "This link could not be read. Showing the Ratchadamri example instead."). **Covers**: US4-1, US4-2; FR-051; contracts/scenario-link.md; research R2.
+
+**Domain citations**: none (no rules).
+
+**Acceptance criteria**
+1. Copying the link of any scenario and opening it in a fresh browser window shows the same plot, road, type, assumptions and results.
+2. A damaged or tampered link shows "This link could not be read. Showing the Ratchadamri example instead." and loads the default preset instead of failing.
+3. The encode → decode round trip is exact for every preset and for random valid scenarios.
+
+- [ ] T078 [P] [US4] RED: link codec round-trip property test and tampered-link tests per `contracts/scenario-link.md` (`data-model.md Scenario` fields including `Scenario.showRemoved`, only `Assumptions` overrides stored) in `src/domain/scenario/link.test.ts`
+- [ ] T079 [US4] Implement the link codec and Valibot schema in `src/domain/scenario/link.ts`, `src/domain/scenario/schema.ts`
+- [ ] T080 [US4] Sync the store with `#s=` (read at boot, write on change, `LINK_UNREADABLE` toast) in `src/state/urlSync.ts`; add `Copy link` to the top bar in `src/ui/TopBar.tsx`
+- [ ] T081 [US4] E2E: V6 (change 4 inputs, copy, open in a new context, same outputs) and V7 (`/#s=garbage`) in `tests/e2e/share.spec.ts`
+
+---
+
+## Story 9: Break suite, accessibility and performance
+
+**Goal**: prove the tool never crashes or goes blank, is usable by keyboard and screen reader, and meets the speed targets, before the release gate.
+
+**Depends on**: Stories 1–8. **UI states (DESIGN §8)**: every *Error* state in the table, responsive breakpoints (DESIGN §6). **Covers**: SC-005, SC-006, SC-007, SC-008, SC-010; FR-054; remaining edge cases (very large plot `LARGE_PLOT_PARTIAL`, corner plot `ONE_ROAD_ONLY`, 3D lost); checklist CHK026–CHK031.
+
+**Domain citations**: none new.
+
+**Acceptance criteria**
+1. Every edge case in spec.md produces its stated message, with zero crashes or blank screens, in one end-to-end run (V8).
+2. Orbiting the 3D scene with the real site loaded for 10 s gives p95 frame time ≤ 33.3 ms (≥ 30 fps) on a laptop with integrated graphics; the renderer string is recorded (V9).
+3. A cold load on a preview deployment at 10 Mbit/s + 40 ms shows the default results within 5 s (median of 5 runs) (V10).
+4. All text meets WCAG AA contrast; every action has a keyboard path; drawers trap focus, close on Esc and return focus; results changes are announced politely; nothing relies on colour alone.
+5. At 1440, 1280, 1024, 768 and 390 px widths the layout follows DESIGN §6 with no horizontal overflow.
+6. A first-time user goes from opening the link to seeing three designs for a plot they drew in under 3 minutes, without instructions (manual walkthrough, recorded in the PR).
+
+- [ ] T082 [P] Write the V8 break suite (crossing edges, 2 corners, tiny plot, road blank, efficiency 0, outside Bangkok, WebGL lost, site data blocked, bad link) in `tests/e2e/break.spec.ts`
+- [ ] T083 [P] Add `LARGE_PLOT_PARTIAL` and corner-plot notices with tests in `src/domain/evaluate.ts`, `src/domain/evaluate.test.ts`
+- [ ] T084 [P] Add an accessibility pass (axe in Playwright, keyboard paths for corner placement and edge pick, polite live region on the Result line) in `tests/e2e/a11y.spec.ts`, `src/ui/CutList.tsx`, `src/map/draw.ts`
+- [ ] T085 [P] Implement the responsive breakpoints from DESIGN §6 in `src/ui/*.module.css`
+- [ ] T086 Measure V9 (orbit trace) and V10 (throttled cold load) and record the results in `docs/research/tech/PERF_RESULTS.md`
+- [ ] T087 Run the SC-010 first-use walkthrough and record it in `docs/research/ux/FIRST_USE.md`
+
+---
+
+## Story 10 (stretch): Gazette evidence crops
+
+**Goal**: each rule drawer shows a crop of the gazette or ordinance page with the cited sentence boxed in red. **Depends on**: Story 1. **UI states**: Rule drawer *Loading* (box at the crop's aspect ratio). **Covers**: US5-1. **Domain citations**: the same pages as each rule's `Citation`.
+
+**Acceptance criteria**
+1. Opening a rule drawer shows a crop of the source page with the cited sentence boxed, linking to the full page; the FAR rule shows the ข้อ 22 para 3(1) sentence boxed.
+
+- [ ] T088 [US5] Generate page crops with a box per citation into `public/evidence/*.webp` via `scripts/evidence/crop.ts`; add the crop path to `Citation` in `src/domain/rules/types.ts`
+- [ ] T089 [US5] Show the crop in `src/ui/RuleDrawer.tsx`, with the E2E check in `tests/e2e/rules.spec.ts`
+
+## Story 11 (stretch): Second zone ย.10
+
+**Goal**: plots in (or overridden to) ย.10 use that zone's cited FAR, OSR and use rules, added as data. **Depends on**: Story 4. **Covers**: US6-1, FR-019. **Domain citations**: Bangkok Comprehensive Plan B.E. 2556, the ย.10 clause (FAR 8:1, OSR 4 %).
+
+**Acceptance criteria**
+1. The Ratchadamri plot set to ย.10 as a condo shows FAR 8:1 (51,200 m² maximum floor area) and OSR 4 % (≥ 2,048 m² open space), with their clauses cited.
+
+- [ ] T090 [US6] RED then GREEN: ย.10 example test in `src/domain/evaluate.test.ts`; rule data in `src/domain/rules/data/ya10.ts`
+
+## Story 12 (stretch): Checklist export
+
+**Goal**: download the rules and every design's checklist as a CSV file, each row with its clause in Thai and English. **Depends on**: Story 4. **Covers**: US7-1.
+
+**Acceptance criteria**
+1. Exporting gives a file with one row per rule per design, with parameter, permitted, proposed, verdict and clause.
+
+- [ ] T091 [US7] RED then GREEN: CSV builder (UTF-8 with BOM for Thai) in `src/domain/checklist/export.ts`, `src/domain/checklist/export.test.ts`; add the Export button in `src/ui/ChecklistDrawer.tsx`
+
+---
+
+## Dependencies and parallel work
+
+- Within a story, `[P]` test tasks can be written together (different files); implementation follows in task order.
+- Across stories, Story 5 (site data) can run alongside Stories 3–4 after Story 2. Stories 10–12 can follow their dependency at any time.
+- Example (Story 3): T038, T039 and T040 together → T041–T046 in order → T047 and T048 together → T049.
+
+## Implementation strategy
+
+1. **MVP (Stories 0–4)**: preset plots → cited rules → envelope → three designs → checklists, in 3D. Covers the brief's core output on the benchmark.
+2. **Complete brief (Stories 5–8)**: real city, any drawn plot, live what-if with Recommend, shareable link.
+3. **Harden (Story 9)**, then Stage 14 release.
+4. **Stretch (10–12)** only if time remains before the deadline.
+
+## Open requirement gaps carried into stories
+
+| Checklist item | Resolved in |
+|---|---|
+| CHK005 envelope-bound sizing | Story 3 (T045 follows research R7: fill to the cap or the envelope, whichever binds first) |
+| CHK006 preset definitions | Story 1 (T021) |
+| CHK007 EIA outcome | Story 4 (T051: known-gap row, since the trigger source is unverified) |
+| CHK008 large-plot threshold | Story 9 (T083) |
+| CHK009 / SC-010 verification | Story 9 (T087 manual walkthrough) |
+| CHK010 empty stage vs default preset | Story 6 (T069: empty card shown when the plot is cleared) |
+| CHK023 hosting limits | Story 0 (T005) |
+| CHK024 100-corner limit message | Story 6 (T065) |
+| CHK027, CHK031 keyboard and live region | Story 9 (T084) |

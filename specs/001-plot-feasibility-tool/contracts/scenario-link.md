@@ -15,7 +15,8 @@ The state is in the URL **fragment**, so it never reaches the server or its logs
   "st": true,                              // near station
   "t": "hotel-retail",                     // building type
   "a": { "basementLevels": 3 },            // assumption overrides only (may be {})
-  "d": "podium-tower"                      // selected design
+  "d": "podium-tower",                     // selected design
+  "g": true                                // "Show what the law removes" toggle (DESIGN §2); optional, default true
 }
 ```
 

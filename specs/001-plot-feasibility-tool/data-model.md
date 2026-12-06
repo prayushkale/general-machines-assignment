@@ -18,6 +18,7 @@ Names follow the spec glossary (envelope, GFA, FAR, OSR, setback, right-of-way, 
 | `buildingType` | `BuildingType` | one of 6 | FR-031, US3 |
 | `assumptions` | `Partial<Assumptions>` | only overrides are stored; each field range-checked | US3-5 |
 | `selectedDesign` | `TypologyId` | `"slab" \| "podium-tower" \| "stepped"` | US2-5 |
+| `showRemoved` | `boolean` | default `true`; view-only (not read by `evaluate`) | DESIGN §2 "Show what the law removes" |
 
 `BuildingType` = `"office-retail" | "condo" | "hotel-retail" | "retail-leisure" | "mixed" | "recommend"`.
 
@@ -116,7 +117,7 @@ Invariant: `verdict === "pass"` only if the rule was evaluated numerically (Cons
 ### InputIssue / Notice codes (FR-054, Edge Cases)
 `PLOT_TOO_FEW_CORNERS`, `PLOT_ZERO_AREA`, `PLOT_SELF_INTERSECTS`, `ROAD_WIDTH_MISSING`,
 `ASSUMPTION_OUT_OF_RANGE` (with field + allowed range), `NO_BUILDABLE_AREA`;
-notices: `ZONE_WHATIF`, `ONE_ROAD_ONLY`, `LARGE_PLOT_PARTIAL`, `FAR_BONUS_OFF`. Shell-only notices
+notices: `ZONE_WHATIF`, `OUTSIDE_PLAN_AREA` (spec Edge Cases, outside Bangkok), `ONE_ROAD_ONLY`, `LARGE_PLOT_PARTIAL`, `FAR_BONUS_OFF`. Shell-only notices
 (not from the domain): `SITE_DATA_UNAVAILABLE`, `LINK_UNREADABLE`, `WEBGL_UNAVAILABLE`, `WEBGL_CONTEXT_LOST`.
 
 ## 4. Site context (static data, loaded by the shell; see `contracts/site-data.md`)

@@ -227,6 +227,11 @@ each row with its clause in Thai and English.
   with a notice that the surrounding city could not load.
 - **Corner plot or plot between two roads:** only one road is used; a notice says corner and
   two-road rules are not applied (a known gap).
+- **Browser without 3D (no WebGL2), or 3D lost mid-session:** the 3D panel says "3D isn't
+  available in this browser. Results are still shown."; rules, designs and checklists keep
+  working.
+- **Plot outside Bangkok (no zone data at all, e.g. Chiang Mai):** "This plot is outside the
+  Bangkok plan area; showing พ.5 rules as a what-if." Results still show, clearly labelled.
 
 ## Requirements *(mandatory)*
 
@@ -270,7 +275,8 @@ each row with its clause in Thai and English.
 - **FR-014**: The system MUST apply the height plane: height at any point ≤ 2 × the horizontal
   distance, at right angles, from that point to the far side of the frontage road.
 - **FR-015**: The system MUST apply the พ.5 use-in-zone tests for the selected uses, including:
-  hotel > 80 rooms needs road ≥ 12 m, retail > 10,000 m² needs road ≥ 16 m, each alternatively
+  hotel > 80 rooms needs road ≥ 12 m, retail > 10,000 m² needs road ≥ 16 m, office > 10,000 m²
+  needs road ≥ 12 m (plan ข้อ 22), each alternatively
   satisfied within 500 m of a station platform.
 - **FR-016**: The system MUST compute required parking per use (condo 1 per unit; hotel 10 for the
   first 30 rooms, then 1 per 5 rooms up to 100, then 1 per 10; office 1 per 60 m²; retail 1 per
@@ -335,8 +341,9 @@ each row with its clause in Thai and English.
   update rules, envelope, designs and checklists without a page reload.
 - **FR-051**: The current scenario MUST be encodable in a shareable link that reproduces it.
 - **FR-052**: An always-visible assumptions list MUST state: 2556 plan in force, strictest rule
-  wins, FAR bonus off, parking counted in floor area, one road only, the site assumed cleared, and
-  the editable modelling defaults.
+  wins, FAR bonus off, parking counted in floor area, one road only, the site assumed cleared, road
+  assumed straight, neighbour openings assumed on all sides (3 m side setback), and the editable
+  modelling defaults.
 - **FR-053**: A persistent disclaimer MUST state: "Concept feasibility only, not legal or
   architectural advice. Confirm with the district permit office and a licensed architect."
 - **FR-054**: Invalid inputs MUST produce in-place explanations per the Edge Cases; the tool MUST

@@ -167,7 +167,7 @@ job behind a GitHub Environment approval (never automatic).
 1. Hosting `not_found_handling` is `"none"` (404), not `"single-page-application"`: research R3.
 2. Low-rise setbacks, right-of-way estimate and neighbour height rule are now fixed: R4–R6.
 
-## Spec follow-ups for `/revisit 01b` (not applied here; spec changes go through `/revisit`)
+## Spec follow-ups (applied to spec.md in Stage 5 audit, 2026-12-06; see analysis.md)
 
 From Stage 2 §7.5 item 3, plus this stage:
 - Add edge-case wording for **no WebGL2** and **3D lost** ("Results still shown; 3D unavailable").
