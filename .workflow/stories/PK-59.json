@@ -1,0 +1,26 @@
+{
+  "ticket": "PK-59",
+  "title": "Drawing: circle corners and three points make a parallelogram",
+  "branch": "feat/pk-59-draw-circles-parallelogram",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5173,
+  "depends_on": [
+    "PK-57"
+  ],
+  "touches": [
+    "src/map/draw.ts",
+    "src/state/**",
+    "src/styles/**",
+    "src/ui/**"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-06T22:51:02",
+  "history": [
+    {
+      "at": "2026-12-06T22:51:02",
+      "event": "start"
+    }
+  ]
+}
