@@ -2,7 +2,7 @@
   "ticket": "PK-64",
   "title": "Find empty lots and use one as my plot",
   "branch": "feat/pk-64-empty-lots",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5174,
   "depends_on": [
@@ -26,6 +26,10 @@
     {
       "at": "2026-12-07T00:47:47",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T00:55:26",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
