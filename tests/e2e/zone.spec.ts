@@ -165,3 +165,47 @@ test.describe("PK-61 zone framing and limits", () => {
     expect((await camera(page)).pitch).toBeCloseTo(85, 0);
   });
 });
+
+// PK-63 (spec 002 §S9): zoomed out, the zone is named by a large centred label over a tint and a
+// dimmed city; zooming in fades them, leaving the outline. The fills are checked in the unit
+// tests (zone.test.ts) and on the Review Checkpoint screenshots; here, the label.
+const ZONE_LABEL = "พ.5 Commercial · Central Bangkok (Silom · Sathorn · Ratchaprasong)";
+
+test.describe("PK-63 zone intro", () => {
+  test.beforeEach(async ({ page }) => {
+    await offlineBasemap(page);
+    await page.goto("/");
+    await expect(stageState(page)).toHaveAttribute("data-status", "ready");
+  });
+
+  test("AC1/AC3: the zoomed-out first load shows the zone's name as real, readable text", async ({
+    page,
+  }) => {
+    const { zoom } = await camera(page);
+    expect(zoom).toBeLessThanOrEqual(14);
+    const label = stage(page).getByText("พ.5 Commercial", { exact: true }).locator("..");
+    await expect(label).toHaveText(ZONE_LABEL);
+    await expect(label).toHaveCSS("opacity", "1");
+    await expect(label).toBeInViewport();
+    // Centred across the stage.
+    const s = await stage(page).boundingBox();
+    const l = await label.boundingBox();
+    if (!s || !l) throw new Error("no boxes");
+    expect(Math.abs(l.x + l.width / 2 - (s.x + s.width / 2))).toBeLessThan(2);
+    // It never blocks the map underneath.
+    await expect(label).toHaveCSS("pointer-events", "none");
+  });
+
+  test("AC2: zooming in fades the label out; zooming back out brings it back", async ({ page }) => {
+    const label = stage(page).getByText("พ.5 Commercial", { exact: true }).locator("..");
+    const { x, y } = await canvasPoint(page);
+    await page.mouse.move(x, y);
+    for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -600);
+    await expect.poll(async () => (await camera(page)).zoom).toBeGreaterThan(15);
+    await expect(label).toHaveCSS("opacity", "0");
+    await expect(label).toHaveAttribute("aria-hidden", "true");
+    for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 600);
+    await expect.poll(async () => (await camera(page)).zoom).toBeLessThan(14);
+    await expect(label).toHaveCSS("opacity", "1");
+  });
+});

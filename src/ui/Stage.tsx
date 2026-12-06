@@ -13,6 +13,7 @@ import styles from "./Stage.module.css";
 import { useShown } from "./useShown.ts";
 import { SiteChip } from "./SiteStatus.tsx";
 import { StageOverlays } from "./StageOverlays.tsx";
+import { ZoneIntro } from "./ZoneIntro.tsx";
 import type { SiteView } from "./useSite.ts";
 
 type Status = "loading" | "ready" | "no-webgl" | "load-failed" | "context-lost";
@@ -264,6 +265,8 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
           {PAUSED}
         </div>
       )}
+      {/* The zone's name while zoomed out (PK-63). */}
+      {status === "ready" && stageMap && <ZoneIntro stageMap={stageMap} aboveCard={empty} />}
       {/* Not over a "could not load" message: the Plot card offers the same choices. */}
       {empty && (status === "loading" || status === "ready") && <EmptyStage store={store} />}
       {status === "ready" && stageMap && shown ? (

@@ -30,6 +30,7 @@ function fakeStageMap(): StageMap {
     recentre: vi.fn(),
     onFrame: () => off,
     onRotate: () => off,
+    onZoom: () => off,
     onCameraIdle: () => off,
     destroy: vi.fn(),
     clear: vi.fn(),

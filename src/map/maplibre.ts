@@ -22,7 +22,14 @@ import {
   type SiteLayerData,
 } from "./siteLayers.ts";
 import { createThreeLayer, type EnvelopeScene, type Projector } from "./threeLayer.ts";
-import { clampToZone, syncZoneOutline, ZONE_BBOX, ZONE_OUTLINE_LAYER, zoneLimits } from "./zone.ts";
+import {
+  clampToZone,
+  syncZoneIntro,
+  syncZoneOutline,
+  ZONE_BBOX,
+  ZONE_OUTLINE_LAYER,
+  zoneLimits,
+} from "./zone.ts";
 
 /** Camera moves on screen use a strong ease-in-out (PK-54 Emil pass; MapLibre defaults to CSS
  *  `ease`, which drifts at the end). Cubic in-out, close to --ease-in-out. */
@@ -72,6 +79,8 @@ export interface StageMap {
   recentre(): void;
   onFrame(listener: (project: Projector) => void): () => void;
   onRotate(listener: (bearing: number) => void): () => void;
+  /** Called with the zoom now and on every zoom change (PK-63). Returns an unsubscribe. */
+  onZoom(listener: (zoom: number) => void): () => void;
   /** true once the camera has stopped and the frame is drawn; false while it moves. */
   onCameraIdle(listener: (idle: boolean) => void): () => void;
   camera(): CameraView;
@@ -257,6 +266,8 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     if (!map.getLayer(three.layer.id)) map.addLayer(three.layer);
     // Above the basemap and the city, under the plot outline and the envelope (PK-61).
     syncZoneOutline(map, three.layer.id);
+    // The zone intro's tint and dimmed city, under the outline (PK-63).
+    syncZoneIntro(map, ZONE_OUTLINE_LAYER);
     // The outline and its pick lines sit under the 3D layer, so the envelope stays on top.
     draw.restyle(three.layer.id);
     styleReady = true;
@@ -337,6 +348,14 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       };
       map.on("rotate", handler);
       return () => map.off("rotate", handler);
+    },
+    onZoom(listener) {
+      const handler = () => {
+        listener(map.getZoom());
+      };
+      handler();
+      map.on("zoom", handler);
+      return () => map.off("zoom", handler);
     },
     onCameraIdle(listener) {
       const moving = () => {

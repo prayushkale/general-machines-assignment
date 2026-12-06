@@ -1,7 +1,21 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { clampToZone, syncZoneOutline, ZONE_BBOX, ZONE_OUTLINE, zoneLimits } from "./zone.ts";
+import {
+  clampToZone,
+  syncZoneIntro,
+  syncZoneOutline,
+  ZONE_BBOX,
+  ZONE_DIM_LAYER,
+  ZONE_DIM_MASK,
+  ZONE_INTRO_FULL_ZOOM,
+  ZONE_INTRO_GONE_ZOOM,
+  ZONE_OUTLINE,
+  ZONE_OUTLINE_LAYER,
+  ZONE_TINT_LAYER,
+  zoneIntroOpacity,
+  zoneLimits,
+} from "./zone.ts";
 
 // PK-61 (spec 002 §S7): the พ.5 outline, the zoom-out and pan limits, and the framing.
 
@@ -126,5 +140,123 @@ describe("syncZoneOutline", () => {
     syncZoneOutline(asMap, "envelope");
     expect(map.addSource).toHaveBeenCalledTimes(1);
     expect(map.addLayer).toHaveBeenCalledTimes(1);
+  });
+});
+
+// PK-63 (spec 002 §S9): zoomed out, the zone is tinted, the rest of the city dimmed, and a large
+// label names it; zooming in fades them out, leaving only the outline.
+
+/** Shoelace area of a [lng, lat] ring: > 0 is counter-clockwise. */
+const signedArea = (ring: [number, number][]) => {
+  let a = 0;
+  for (let i = 0; i < ring.length - 1; i++) {
+    const [x0 = 0, y0 = 0] = ring[i] ?? [];
+    const [x1 = 0, y1 = 0] = ring[i + 1] ?? [];
+    a += x0 * y1 - x1 * y0;
+  }
+  return a / 2;
+};
+
+describe("zoneIntroOpacity", () => {
+  it("AC1: is fully on at zoom 14 and below", () => {
+    expect(zoneIntroOpacity(ZONE_INTRO_FULL_ZOOM)).toBe(1);
+    expect(ZONE_INTRO_FULL_ZOOM).toBe(14);
+    expect(zoneIntroOpacity(12.5)).toBe(1);
+  });
+
+  it("AC2: fades smoothly (linearly, no step) to nothing one zoom level further in", () => {
+    expect(zoneIntroOpacity(14.25)).toBeCloseTo(0.75, 9);
+    expect(zoneIntroOpacity(14.5)).toBeCloseTo(0.5, 9);
+    expect(zoneIntroOpacity(14.9)).toBeCloseTo(0.1, 9);
+    expect(zoneIntroOpacity(ZONE_INTRO_GONE_ZOOM)).toBe(0);
+    expect(zoneIntroOpacity(18)).toBe(0);
+  });
+});
+
+describe("ZONE_DIM_MASK", () => {
+  const [mask] = ZONE_DIM_MASK.features;
+  if (!mask) throw new Error("expected one mask feature");
+  const [outer, ...holes] = mask.geometry.coordinates;
+  if (!outer) throw new Error("expected an outer ring");
+
+  it("AC1: covers the whole map outside the zone (world-sized outer ring, counter-clockwise)", () => {
+    const lngs = outer.map(([lng]) => lng);
+    const lats = outer.map(([, lat]) => lat);
+    expect(Math.min(...lngs)).toBe(-180);
+    expect(Math.max(...lngs)).toBe(180);
+    expect(Math.min(...lats)).toBeLessThanOrEqual(-85);
+    expect(Math.max(...lats)).toBeGreaterThanOrEqual(85);
+    expect(signedArea(outer)).toBeGreaterThan(0);
+  });
+
+  it("AC1: has one hole per พ.5 polygon, wound clockwise, so the zone itself is not dimmed", () => {
+    expect(holes).toHaveLength(ZONE_OUTLINE.features.length);
+    ZONE_OUTLINE.features.forEach((f, i) => {
+      const hole = holes[i];
+      if (!hole) throw new Error("missing hole");
+      expect(signedArea(hole)).toBeLessThan(0);
+      expect([...hole].sort()).toEqual([...(f.geometry.coordinates[0] ?? [])].sort());
+    });
+  });
+});
+
+describe("syncZoneIntro", () => {
+  function fakeMap() {
+    const sources = new Map<string, unknown>();
+    const layers: { id: string; beforeId: string | undefined; spec: LayerSpec }[] = [];
+    const map = {
+      getSource: vi.fn((id: string) => sources.get(id)),
+      addSource: vi.fn((id: string, spec: unknown) => {
+        sources.set(id, spec);
+      }),
+      getLayer: vi.fn((id: string) => layers.find((l) => l.id === id)),
+      addLayer: vi.fn((spec: LayerSpec, beforeId?: string) => {
+        layers.push({ id: spec.id, beforeId, spec });
+      }),
+    };
+    return { map, layers, asMap: map as unknown as MapLibreMap };
+  }
+  interface LayerSpec {
+    id: string;
+    type: string;
+    source: string;
+    paint: Record<string, unknown>;
+  }
+
+  it("AC1: adds a dim fill outside the zone and a tint fill inside it, both under the outline", () => {
+    const { layers, map, asMap } = fakeMap();
+    syncZoneOutline(asMap, "envelope");
+    syncZoneIntro(asMap, ZONE_OUTLINE_LAYER);
+    const intro = layers.filter((l) => l.id !== ZONE_OUTLINE_LAYER);
+    expect(intro.map((l) => l.spec.type)).toEqual(["fill", "fill"]);
+    for (const l of intro) expect(l.beforeId).toBe(ZONE_OUTLINE_LAYER);
+    const dim = intro.find((l) => l.id === ZONE_DIM_LAYER);
+    const tint = intro.find((l) => l.id === ZONE_TINT_LAYER);
+    expect(map.addSource.mock.calls.find(([id]) => id === dim?.spec.source)?.[1]).toMatchObject({
+      data: ZONE_DIM_MASK,
+    });
+    expect(map.addSource.mock.calls.find(([id]) => id === tint?.spec.source)?.[1]).toMatchObject({
+      data: ZONE_OUTLINE,
+    });
+  });
+
+  it("AC2: both fills fade out with zoom between 14 and 15 (a zoom expression, not a step)", () => {
+    const { layers, asMap } = fakeMap();
+    syncZoneIntro(asMap, undefined);
+    for (const l of layers) {
+      const op = l.spec.paint["fill-opacity"] as unknown[];
+      expect(op.slice(0, 3)).toEqual(["interpolate", ["linear"], ["zoom"]]);
+      expect(op[3]).toBe(ZONE_INTRO_FULL_ZOOM);
+      expect(op[4]).toBeGreaterThan(0);
+      expect(op.slice(5)).toEqual([ZONE_INTRO_GONE_ZOOM, 0]);
+    }
+  });
+
+  it("is safe to call again (every style load): nothing is added twice", () => {
+    const { map, asMap } = fakeMap();
+    syncZoneIntro(asMap, undefined);
+    syncZoneIntro(asMap, undefined);
+    expect(map.addSource).toHaveBeenCalledTimes(2);
+    expect(map.addLayer).toHaveBeenCalledTimes(2);
   });
 });

@@ -28,6 +28,7 @@ vi.mock("../map/maplibre.ts", () => ({
       recentre: () => undefined,
       onFrame: () => off,
       onRotate: () => off,
+      onZoom: () => off,
       onCameraIdle: () => off,
       destroy: () => undefined,
       clear: () => undefined,

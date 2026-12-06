@@ -5,6 +5,7 @@
 // if the two ever drift apart.
 import type { Map as MapLibreMap } from "maplibre-gl";
 import zoneP5 from "./zone-p5.json";
+import { ZONE_INTRO_FULL_ZOOM, ZONE_INTRO_GONE_ZOOM } from "./zoneIntro.ts";
 
 interface ZoneFeature {
   type: "Feature";
@@ -107,4 +108,99 @@ export function syncZoneOutline(map: MapLibreMap, beforeId: string | undefined):
     },
     beforeId,
   );
+}
+
+// PK-63 (spec 002 §S9): the zone intro. Zoomed out, the zone is tinted and the rest of the city
+// dimmed (the label is `ui/ZoneIntro.tsx`); both fade out with the zoom, leaving the outline.
+export { ZONE_INTRO_FULL_ZOOM, ZONE_INTRO_GONE_ZOOM, zoneIntroOpacity } from "./zoneIntro.ts";
+
+/**
+ * Everything but the zone: a world-sized ring with the พ.5 polygons cut out as holes. MapLibre
+ * tells holes from outer rings by winding, so the outer ring runs counter-clockwise and each hole
+ * clockwise (RFC 7946); the zone's rings are counter-clockwise, so they are reversed.
+ */
+export const ZONE_DIM_MASK: {
+  type: "FeatureCollection";
+  features: { type: "Feature"; properties: object; geometry: ZoneFeature["geometry"] }[];
+} = {
+  type: "FeatureCollection",
+  features: [
+    {
+      type: "Feature",
+      properties: {},
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [-180, -85],
+            [180, -85],
+            [180, 85],
+            [-180, 85],
+            [-180, -85],
+          ],
+          ...ZONE_OUTLINE.features.map((f) => clockwise(f.geometry.coordinates[0] ?? [])),
+        ],
+      },
+    },
+  ],
+};
+
+function clockwise(ring: [number, number][]): [number, number][] {
+  let twiceArea = 0;
+  for (let i = 0; i < ring.length - 1; i++) {
+    const [x0 = 0, y0 = 0] = ring[i] ?? [];
+    const [x1 = 0, y1 = 0] = ring[i + 1] ?? [];
+    twiceArea += x0 * y1 - x1 * y0;
+  }
+  return twiceArea > 0 ? [...ring].reverse() : ring;
+}
+
+const DIM_SOURCE = "zone-p5-dim";
+export const ZONE_DIM_LAYER = "zone-p5-dim";
+export const ZONE_TINT_LAYER = "zone-p5-tint";
+
+/** A fill opacity of `full` at zoom ≤ 14, fading linearly to 0 at zoom 15. */
+const fading = (full: number) =>
+  ["interpolate", ["linear"], ["zoom"], ZONE_INTRO_FULL_ZOOM, full, ZONE_INTRO_GONE_ZOOM, 0] as [
+    "interpolate",
+    ["linear"],
+    ["zoom"],
+    number,
+    number,
+    number,
+    number,
+  ];
+
+/**
+ * Draw the zone intro fills: the city outside dimmed with soot (`--ink`) and the zone washed in
+ * zoning red (`--limit`, the colour the Bangkok plan gives commercial land, DESIGN §3 note 2).
+ * Safe to call after every style load; `beforeId` keeps both under the zone outline.
+ */
+export function syncZoneIntro(map: MapLibreMap, beforeId: string | undefined): void {
+  if (!map.getSource(SOURCE)) map.addSource(SOURCE, { type: "geojson", data: ZONE_OUTLINE });
+  if (!map.getSource(DIM_SOURCE)) {
+    map.addSource(DIM_SOURCE, { type: "geojson", data: ZONE_DIM_MASK });
+  }
+  if (!map.getLayer(ZONE_DIM_LAYER)) {
+    map.addLayer(
+      {
+        id: ZONE_DIM_LAYER,
+        type: "fill",
+        source: DIM_SOURCE,
+        paint: { "fill-color": "#14181B", "fill-opacity": fading(0.32) },
+      },
+      beforeId,
+    );
+  }
+  if (!map.getLayer(ZONE_TINT_LAYER)) {
+    map.addLayer(
+      {
+        id: ZONE_TINT_LAYER,
+        type: "fill",
+        source: SOURCE,
+        paint: { "fill-color": "#C0182A", "fill-opacity": fading(0.1) },
+      },
+      beforeId,
+    );
+  }
 }
