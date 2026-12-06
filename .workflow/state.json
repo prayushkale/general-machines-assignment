@@ -14,8 +14,8 @@
   },
   "current_stage": "10-commit-pr-merge",
   "phase_mode": "code_locked_to_ticket",
-  "active_ticket": "PK-43",
-  "active_story_title": "Story 7: Live what-if, assumptions and \"Recommend one\"",
+  "active_ticket": "PK-52",
+  "active_story_title": "Bug: MapLibre canvas larger than maxCanvasSize warning",
   "linear_project": "https://linear.app/pk-projects/project/general-machines-assignment-313105404957",
   "stage_tickets": {
     "01a-domain-research": "PK-29",
