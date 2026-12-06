@@ -31,6 +31,7 @@ import { Captions, MuteButton } from "./Narration.tsx";
 import { createLotFinder } from "./lotFinder.ts";
 import { PlotCard } from "./PlotCard.tsx";
 import { RuleDrawer } from "./RuleDrawer.tsx";
+import { SourcesButton, SourcesDrawer, SourcesLink } from "./SourcesDrawer.tsx";
 import { SiteCounter } from "./SiteStatus.tsx";
 import { Stage } from "./Stage.tsx";
 import { StartOver } from "./StartOver.tsx";
@@ -124,6 +125,8 @@ export function App({
   const [openRow, setOpenRow] = useState<LimitRow | null>(null);
   const [openChecklist, setOpenChecklist] = useState<TypologyId | null>(null);
   const [asking, setAsking] = useState(false);
+  /** Sources drawer (PK-72): null = closed; `focus` = the clause it opened at, if any. */
+  const [sources, setSources] = useState<{ focus: string | null } | null>(null);
   const [canAsk, setCanAsk] = useState(false);
   const opener = useRef<HTMLButtonElement | null>(null);
   const checklistDesign = lastValid?.designs.find((d) => d.typology === openChecklist);
@@ -147,6 +150,7 @@ export function App({
     setOpenRow(null);
     setOpenChecklist(null);
     setAsking(false);
+    setSources(null);
     opener.current?.focus();
   }, []);
 
@@ -158,6 +162,12 @@ export function App({
           Buildable Bangkok <span className={styles["byline"]}>· GM assignment</span>
         </p>
         <div className={styles["actions"]}>
+          <SourcesButton
+            onOpen={(button) => {
+              opener.current = button;
+              setSources({ focus: null });
+            }}
+          />
           <MuteButton narrator={narrator} />
           <StartOver onStartOver={onStartOver ?? store.getState().startOver} />
         </div>
@@ -178,6 +188,12 @@ export function App({
           <h2 className={styles["sectionTitle"]}>
             <BlurIn text="The cuts" />
           </h2>
+          <SourcesLink
+            onOpen={(button) => {
+              opener.current = button;
+              setSources({ focus: null });
+            }}
+          />
           <CutList
             evaluation={evaluation}
             lastValid={shown}
@@ -220,7 +236,15 @@ export function App({
 
       {openRow && (
         <ErrorBoundary panel="Rule drawer">
-          <RuleDrawer row={openRow} onClose={closeDrawer} />
+          <RuleDrawer
+            row={openRow}
+            onClose={closeDrawer}
+            onOpenSource={(clauseId) => {
+              // Swap drawers; the opener stays the cut row, so closing Sources returns there.
+              setOpenRow(null);
+              setSources({ focus: clauseId });
+            }}
+          />
         </ErrorBoundary>
       )}
 
@@ -242,6 +266,12 @@ export function App({
             ask={ask}
             onClose={closeDrawer}
           />
+        </ErrorBoundary>
+      )}
+
+      {sources && (
+        <ErrorBoundary panel="Sources drawer">
+          <SourcesDrawer focusId={sources.focus} onClose={closeDrawer} />
         </ErrorBoundary>
       )}
 

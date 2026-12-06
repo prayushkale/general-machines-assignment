@@ -1,0 +1,41 @@
+{
+  "ticket": "PK-72",
+  "title": "Sources panel: Thai clauses with English translation",
+  "branch": "feat/pk-72-sources-panel",
+  "stage": "merged",
+  "status": "done",
+  "port": 5173,
+  "depends_on": [
+    "PK-54"
+  ],
+  "touches": [
+    "src/data/sources/**",
+    "src/ui/**"
+  ],
+  "ui": true,
+  "attempts": 2,
+  "started": "2026-12-07T03:51:27",
+  "history": [
+    {
+      "at": "2026-12-07T03:51:27",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T03:55:35",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T03:58:51",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T04:01:48",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T04:06:08",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T04:06:08"
+}
