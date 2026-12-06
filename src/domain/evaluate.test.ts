@@ -451,3 +451,17 @@ describe("degenerate input is reported, never shown as numbers", () => {
     ).toEqual([]);
   });
 });
+
+describe("G2 low-rise: W = 8 → no design ≥ 23 m or ≥ 10,000 m² (SC-002)", () => {
+  const result = evaluate(ratchadamri({ roadWidthM: 8 }));
+
+  it.each(["slab", "podium-tower", "stepped"] as const)("%s stays low-rise", (typology) => {
+    if (result.status !== "ok") throw new Error("expected ok");
+    const d = result.designs.find((x) => x.typology === typology);
+    expect(d).toBeDefined();
+    expect(d?.class).toBe("low");
+    expect(d?.heightM).toBeLessThan(23);
+    expect(d?.totalGfaM2).toBeLessThan(10_000);
+    expect(d?.envelope.setbacksM[3]).toBe(lowRiseRoadSetbackM(8));
+  });
+});

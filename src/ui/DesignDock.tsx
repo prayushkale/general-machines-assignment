@@ -1,0 +1,125 @@
+// Design dock (DESIGN §7.5, §8 Design dock row; T047): three cards, each with a glyph drawn from
+// the design's real floors and its figures. A failing design shows its reason and is never
+// hidden (FR-036). Selecting a card draws that design in 3D. Compare expands a full table.
+import { useState } from "react";
+import type { Design, TypologyId } from "../domain/index.ts";
+import type { OkEvaluation } from "../state/store.ts";
+import { CompareTable } from "./CompareTable.tsx";
+import styles from "./DesignDock.module.css";
+import { glyphPolygons } from "./glyph.ts";
+import { TYPOLOGY_NAMES } from "./typologyNames.ts";
+
+const EMPTY = "Designs appear once the plot and road are set";
+const ALL_FAIL = "No design fits these rules. The checklist says why.";
+const GLYPH_W = 64;
+const GLYPH_H = 48;
+
+interface Props {
+  evaluation: OkEvaluation | null;
+  selected: TypologyId;
+  onSelect: (typology: TypologyId) => void;
+}
+
+const gfaText = (d: Design) =>
+  `${Math.round(d.totalGfaM2).toLocaleString("en-US")} m² · FAR ${d.farUsed.toFixed(2)}`;
+const sizeText = (d: Design) =>
+  `${String(d.floorsAbove)} floors · ${String(Math.round(d.heightM))} m`;
+
+function Glyph({ design }: { design: Design }) {
+  return (
+    <svg
+      className={styles["glyph"]}
+      viewBox={`0 0 ${String(GLYPH_W)} ${String(GLYPH_H)}`}
+      aria-hidden="true"
+    >
+      {glyphPolygons(design, GLYPH_W, GLYPH_H).map((p, i) => (
+        <polygon
+          key={i}
+          points={p.points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ")}
+          fill={`var(--use-${p.use})`}
+        />
+      ))}
+    </svg>
+  );
+}
+
+export function DesignDock({ evaluation, selected, onSelect }: Props) {
+  const [comparing, setComparing] = useState(false);
+  if (!evaluation) {
+    return (
+      <section className={styles["dock"]} aria-label="Designs">
+        <p className={styles["empty"]}>{EMPTY}</p>
+      </section>
+    );
+  }
+  const { designs } = evaluation;
+  const allFail = designs.every((d) => !d.feasible);
+
+  return (
+    <section className={styles["dock"]} aria-label="Designs" data-comparing={comparing}>
+      {allFail && (
+        <p className={styles["headline"]} role="status">
+          {ALL_FAIL}
+        </p>
+      )}
+      <div className={styles["row"]}>
+        <div className={styles["cards"]}>
+          {designs.map((d) => {
+            const { letter, name } = TYPOLOGY_NAMES[d.typology];
+            const label = d.feasible
+              ? `${letter} ${name}: ${gfaText(d)}, ${sizeText(d)}`
+              : `${letter} ${name}: fails. ${d.failReason ?? ""}`;
+            return (
+              <button
+                key={d.typology}
+                type="button"
+                className={styles["card"]}
+                aria-pressed={selected === d.typology}
+                aria-label={label}
+                data-typology={d.typology}
+                data-feasible={d.feasible}
+                onClick={() => {
+                  onSelect(d.typology);
+                }}
+              >
+                <Glyph design={d} />
+                <span className={styles["text"]}>
+                  <span className={styles["title"]}>
+                    <span className={styles["letter"]}>{letter}</span> <span>{name}</span>
+                  </span>
+                  {d.feasible ? (
+                    <>
+                      <span className={styles["figure"]}>{gfaText(d)}</span>
+                      <span className={styles["figure"]}>{sizeText(d)}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className={styles["failTag"]}>✕ Fails</span>
+                      <span className={styles["reason"]}>{d.failReason}</span>
+                    </>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          className={styles["compareButton"]}
+          aria-expanded={comparing}
+          aria-controls="compare-table"
+          onClick={() => {
+            setComparing((c) => !c);
+          }}
+        >
+          Compare ⇕
+        </button>
+      </div>
+      {comparing && (
+        <div id="compare-table" className={styles["compareWrap"]}>
+          <CompareTable designs={designs} />
+        </div>
+      )}
+    </section>
+  );
+}

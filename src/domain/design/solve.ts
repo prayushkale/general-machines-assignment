@@ -1,0 +1,363 @@
+// The design solver (FR-030, FR-031a, FR-016; research R7, R8). For each typology it tries the
+// high class (when MR 33 allows) and the low class, keeps the variant with more legal floor area,
+// and lists a typology that cannot fit as failing with its reason (FR-036).
+import { intersect, totalArea, union } from "../geometry/clip.ts";
+import type { Envelope, EnvelopeClass } from "../geometry/envelope.ts";
+import {
+  EXTRA_LARGE_M2,
+  HIGH_RISE_M,
+  MIN_ROAD_OVER_CAP_M,
+  openSpaceRequired,
+  ROAD_CAP_M2,
+  useCaps,
+} from "../rules/limits.ts";
+import { requiredParking, type ParkingRequirement } from "../rules/parking.ts";
+import type { ZoneRules } from "../rules/types.ts";
+import type { Assumptions } from "../scenario/assumptions.ts";
+import type { BuildingType, TypologyId } from "../scenario/scenario.ts";
+import { podiumTower } from "./podiumTower.ts";
+import {
+  shrinkToArea,
+  type Massing,
+  type MassingContext,
+  type Rings,
+  type Role,
+} from "./plates.ts";
+import { slab } from "./slab.ts";
+import { useStack, type PrimaryUse } from "./stack.ts";
+import { stepped } from "./stepped.ts";
+import type { Design, Floor, FloorUse } from "./types.ts";
+
+export interface SolveInput {
+  plotAreaM2: number;
+  roadWidthM: number;
+  zone: ZoneRules;
+  nearStation: boolean;
+  buildingType: BuildingType;
+  assumptions: Assumptions;
+  /** MR 33 ข้อ 4 inset (6 m on every edge): basements stay inside it (AC4). */
+  sixMetreInset: Rings;
+  /** `high` only when MR 33 ข้อ 2 allows a high-rise building. */
+  envelopes: { high?: Envelope; low: Envelope };
+}
+
+export const TYPOLOGIES: readonly TypologyId[] = ["slab", "podium-tower", "stepped"];
+const MASSINGS: Record<TypologyId, (ctx: MassingContext) => Massing> = {
+  slab,
+  "podium-tower": podiumTower,
+  stepped,
+};
+
+/** A floor smaller than one parking space is not worth drawing. */
+const MIN_PLATE_M2 = 30;
+/** Safety stop; the plane and the floor-area cap end every stack long before this. */
+const MAX_FLOORS = 200;
+/** Bisection rounds for the parking count (research R8): 2^16 spaces is far beyond any plot. */
+const MAX_ROUNDS = 16;
+/** Low class: every floor top stays under 23 m (MR 33 ข้อ 1). */
+const LOW_CAP_M = HIGH_RISE_M - 1e-3;
+
+export function solveDesigns(input: SolveInput): [Design, Design, Design] {
+  const [a, b, c] = TYPOLOGIES.map((t) => bestVariant(t, input));
+  return [a as Design, b as Design, c as Design];
+}
+
+function bestVariant(typology: TypologyId, input: SolveInput): Design {
+  const { high, low } = input.envelopes;
+  const variants = (high ? [high, low] : [low]).map((env) => solveOne(typology, env, input));
+  // Feasible first, then more floor area; ties keep the high class (listed first).
+  variants.sort((x, y) => Number(y.feasible) - Number(x.feasible) || y.totalGfaM2 - x.totalGfaM2);
+  return variants[0] as Design;
+}
+
+/** Floor-area cap for a class: FAR, the MR 33 road cap, or under 10,000 m² for low-rise. */
+function gfaCap(cls: EnvelopeClass, input: SolveInput): number {
+  const far = Math.floor(input.zone.far * input.plotAreaM2 + 1e-6);
+  if (cls === "low") return Math.min(far, EXTRA_LARGE_M2 - 1);
+  return Math.min(far, input.roadWidthM >= MIN_ROAD_OVER_CAP_M ? Infinity : ROAD_CAP_M2);
+}
+
+interface Built {
+  floors: Floor[];
+  useArea: Record<PrimaryUse, number>;
+  units: number;
+  rooms: number;
+  parking: ParkingRequirement;
+  basementSpaces: number;
+  podiumSpaces: number;
+  levels: number;
+  podiumLevels: number;
+  shortfall: boolean;
+  /** The stack's primary uses (above the podium). */
+  primary: PrimaryUse[];
+}
+
+function solveOne(typology: TypologyId, env: Envelope, input: SolveInput): Design {
+  const { plotAreaM2: area, zone, buildingType: type, assumptions: a } = input;
+  const cap = gfaCap(env.class, input);
+  const base = { typology, class: env.class, envelope: env, gfaCapM2: cap };
+  if (env.insetPolygon.length === 0) {
+    return emptyDesign(base, input, "No buildable area: the setbacks leave no room to build.");
+  }
+
+  // Ground coverage leaves the open space the largest possible building would need (R7).
+  const open = openSpaceRequired(zone, type, area, cap);
+  const ground = shrinkToArea(env.insetPolygon, Math.min(env.insetAreaM2, area - open.openM2));
+  // Basements: inside the 6 m inset, leaving the permeable ground uncovered.
+  const coverMax = area - open.permeableM2;
+  let basement = shrinkToArea(input.sixMetreInset, coverMax);
+  if (totalArea(union([...basement, ...ground])) > coverMax + 1e-6)
+    basement = intersect(basement, ground);
+
+  const caps = useCaps(zone, input.roadWidthM, input.nearStation);
+  const useMax: Record<PrimaryUse, number> = {
+    retail: caps.retail?.maxGfaM2 ?? Infinity,
+    office: caps.office?.maxGfaM2 ?? Infinity,
+    residential: Infinity,
+    hotel:
+      caps.hotel?.maxRooms === undefined
+        ? Infinity
+        : (caps.hotel.maxRooms * a.hotelRoomM2) / a.efficiency,
+  };
+
+  const plan0 = useStack(type, a, cap);
+  const primary = plan0.tower[0]?.use ?? "retail";
+  const podiumFloors = Number.isFinite(plan0.podiumFloors) ? plan0.podiumFloors : 2;
+  const massing = MASSINGS[typology]({
+    inset: env.insetPolygon,
+    ground,
+    plane: env.plane,
+    capM: env.class === "low" ? LOW_CAP_M : Infinity,
+    f2fPrimaryM: a.f2f[primary],
+    podiumHeightM: podiumFloors * a.f2f.retail,
+    gfaCapM2: cap,
+  });
+
+  const build = (spaces: number): Built => {
+    const floors: Floor[] = [];
+    const m2 = a.parkingM2PerSpace;
+    const bArea = totalArea(basement);
+    const perLevel = Math.floor(bArea / m2);
+    let remaining = spaces;
+    let budget = cap;
+    let basementSpaces = 0;
+    let levels = 0;
+    // Basements first, full levels; the last one only as large as its spaces need, because
+    // parking counts as floor area (plan ข้อ 4) and an empty half-level would waste the cap.
+    while (remaining > 0 && perLevel > 0 && levels < a.basementLevels) {
+      const footprint =
+        remaining < perLevel ? shrinkToArea(basement, (remaining + 1) * m2 - 1e-6) : basement;
+      const areaM2 = totalArea(footprint);
+      const n = Math.floor(areaM2 / m2);
+      if (n === 0) break;
+      levels++;
+      floors.push({
+        level: -levels,
+        use: "parking",
+        footprint,
+        areaM2,
+        baseM: -levels * a.f2f.parking,
+        topM: -(levels - 1) * a.f2f.parking,
+      });
+      remaining -= n;
+      basementSpaces += n;
+      budget -= areaM2;
+    }
+    let podiumSpaces = 0;
+    let podiumLevels = 0;
+    const useArea: Record<PrimaryUse, number> = { retail: 0, office: 0, residential: 0, hotel: 0 };
+    let z = 0;
+
+    const addFloor = (use: FloorUse, role: Role): boolean => {
+      if (floors.length >= MAX_FLOORS) return false;
+      const top = z + a.f2f[use];
+      let plate = massing.plate(role, top);
+      let plateArea = totalArea(plate);
+      if (plateArea < MIN_PLATE_M2) return false;
+      if (use === "parking") {
+        const n = Math.floor(plateArea / a.parkingM2PerSpace);
+        if (n === 0 || plateArea > budget) return false;
+        podiumSpaces += n;
+        remaining -= n;
+        podiumLevels++;
+      } else {
+        const allowed = Math.min(budget, useMax[use] - useArea[use]);
+        if (allowed < MIN_PLATE_M2) return false;
+        if (plateArea > allowed) {
+          plate = shrinkToArea(plate, allowed);
+          plateArea = totalArea(plate);
+          if (plateArea < MIN_PLATE_M2) return false;
+        }
+        useArea[use] += plateArea;
+      }
+      floors.push({
+        level: floors.length - levels,
+        use,
+        footprint: plate,
+        areaM2: plateArea,
+        baseM: z,
+        topM: top,
+      });
+      budget -= plateArea;
+      z = top;
+      return true;
+    };
+
+    const plan = useStack(type, a, Math.max(0, budget));
+    for (let i = 0; i < plan.podiumFloors && useArea.retail < plan.podiumTargetM2 - 1e-6; i++) {
+      if (!addFloor("retail", "podium")) break;
+    }
+    while (remaining > 0 && addFloor("parking", "podium"));
+    const shortfall = remaining > 0;
+    for (const entry of plan.tower) {
+      // On failure (cap, budget or geometry) move on: the next use may still fit (other f2f).
+      while (useArea[entry.use] < entry.targetM2 - 1e-6 && addFloor(entry.use, "tower"));
+    }
+
+    const units = Math.floor((useArea.residential * a.efficiency) / a.condoUnitM2);
+    const rooms = Math.floor((useArea.hotel * a.efficiency) / a.hotelRoomM2);
+    const nonParking = useArea.retail + useArea.office + useArea.residential + useArea.hotel;
+    const parking = requiredParking({
+      residentialUnits: units,
+      hotelRooms: rooms,
+      retailM2: useArea.retail,
+      officeM2: useArea.office,
+      totalFloorAreaM2: nonParking,
+    });
+    const primary = plan.tower.map((t) => t.use);
+    return {
+      floors,
+      useArea,
+      units,
+      rooms,
+      parking,
+      basementSpaces,
+      podiumSpaces,
+      levels,
+      podiumLevels,
+      shortfall,
+      primary,
+    };
+  };
+
+  // Parking ↔ floor area fixed point (R8). More parking leaves less floor area for uses, so the
+  // requirement only falls as the space count rises: bisect for the smallest count that works.
+  // A build that could not place every requested space still works if what it placed suffices.
+  const works = (b: Built) => b.basementSpaces + b.podiumSpaces >= b.parking.required;
+  const none = build(0);
+  if (works(none)) return finish(base, input, none);
+  let lo = 0;
+  let hi = none.parking.required;
+  let best = build(hi);
+  if (!works(best)) return finish(base, input, best);
+  for (let round = 0; round < MAX_ROUNDS && hi - lo > 1; round++) {
+    const mid = Math.floor((lo + hi) / 2);
+    const b = build(mid);
+    if (works(b)) [hi, best] = [mid, b];
+    else lo = mid;
+  }
+  return finish(base, input, best);
+}
+
+const PRIMARY_LABEL: Record<PrimaryUse, string> = {
+  hotel: "hotel rooms",
+  office: "offices",
+  residential: "condo units",
+  retail: "shops",
+};
+
+type DesignBase = Pick<Design, "typology" | "class" | "envelope" | "gfaCapM2">;
+
+function finish(base: DesignBase, input: SolveInput, b: Built): Design {
+  const { plotAreaM2: area, zone, buildingType: type } = input;
+  const floors = b.floors;
+  const above = floors.filter((f) => f.level >= 0);
+  const totalGfaM2 = floors.reduce((s, f) => s + f.areaM2, 0);
+  const covered = totalArea(union(above.flatMap((f) => f.footprint)));
+  const coveredAll = totalArea(union(floors.flatMap((f) => f.footprint)));
+  const req = openSpaceRequired(zone, type, area, totalGfaM2);
+  const openM2 = area - covered;
+  const provided = b.basementSpaces + b.podiumSpaces;
+  const usesArea = b.useArea.retail + b.useArea.office + b.useArea.residential + b.useArea.hotel;
+  const parkingArea = totalGfaM2 - usesArea;
+
+  let failReason: string | undefined;
+  if (above.length === 0) failReason = "No floor fits inside the allowed space.";
+  else if (usesArea === 0)
+    failReason = "Parking fills the allowed space; no room is left for the building's uses.";
+  else if (b.primary.every((u) => b.useArea[u] === 0))
+    failReason = `No room is left for ${PRIMARY_LABEL[b.primary[0] ?? "retail"]} above the podium and parking.`;
+  else if (provided < b.parking.required)
+    failReason = `Needs ${String(b.parking.required)} parking spaces, but only ${String(provided)} fit.`;
+  else if (b.useArea.residential > 0 && b.units === 0)
+    failReason = "Floor plates are too small for one condo unit.";
+  else if (b.useArea.hotel > 0 && b.rooms === 0)
+    failReason = "Floor plates are too small for one hotel room.";
+  else if (openM2 < req.openM2 - 1e-6)
+    failReason = "Not enough open space is left around the building.";
+  else if (area - coveredAll < req.permeableM2 - 1e-6)
+    failReason = "Not enough permeable ground is left.";
+
+  return {
+    ...base,
+    floors,
+    totalGfaM2,
+    farUsed: totalGfaM2 / area,
+    heightM: above.reduce((h, f) => Math.max(h, f.topM), 0),
+    floorsAbove: above.length,
+    basementLevels: b.levels,
+    ...(b.useArea.residential > 0 ? { units: b.units } : {}),
+    ...(b.useArea.hotel > 0 ? { rooms: b.rooms } : {}),
+    parking: {
+      required: b.parking.required,
+      provided,
+      basementSpaces: b.basementSpaces,
+      podiumSpaces: b.podiumSpaces,
+      areaM2: parkingArea,
+      levels: b.levels,
+      podiumLevels: b.podiumLevels,
+      governs: b.parking.governs,
+    },
+    openSpace: {
+      m2: openM2,
+      pctOfPlot: (100 * openM2) / area,
+      requiredM2: req.openM2,
+      permeableM2: area - coveredAll,
+      permeableRequiredM2: req.permeableM2,
+    },
+    feasible: failReason === undefined,
+    ...(failReason === undefined ? {} : { failReason }),
+  };
+}
+
+function emptyDesign(base: DesignBase, input: SolveInput, failReason: string): Design {
+  const req = openSpaceRequired(input.zone, input.buildingType, input.plotAreaM2, 0);
+  return {
+    ...base,
+    floors: [],
+    totalGfaM2: 0,
+    farUsed: 0,
+    heightM: 0,
+    floorsAbove: 0,
+    basementLevels: 0,
+    parking: {
+      required: 0,
+      provided: 0,
+      basementSpaces: 0,
+      podiumSpaces: 0,
+      areaM2: 0,
+      levels: 0,
+      podiumLevels: 0,
+      governs: "by-use",
+    },
+    openSpace: {
+      m2: input.plotAreaM2,
+      pctOfPlot: 100,
+      requiredM2: req.openM2,
+      permeableM2: input.plotAreaM2,
+      permeableRequiredM2: req.permeableM2,
+    },
+    feasible: false,
+    failReason,
+  };
+}

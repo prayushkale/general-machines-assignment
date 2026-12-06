@@ -1,0 +1,63 @@
+// Design outputs (data-model.md §3 Floor, Design). Local metres, m², metres above ground.
+import type { Envelope, EnvelopeClass } from "../geometry/envelope.ts";
+import type { TypologyId } from "../scenario/scenario.ts";
+import type { Vec2 } from "../types.ts";
+
+export type FloorUse = "parking" | "retail" | "office" | "residential" | "hotel";
+
+export interface Floor {
+  /** 0 = ground floor; negative = basement. */
+  level: number;
+  use: FloorUse;
+  footprint: Vec2[][];
+  areaM2: number;
+  baseM: number;
+  topM: number;
+}
+
+export interface ParkingSummary {
+  required: number;
+  provided: number;
+  basementSpaces: number;
+  podiumSpaces: number;
+  /** Floor area of every parking floor, basements included (it counts as floor area). */
+  areaM2: number;
+  /** Basement parking levels. */
+  levels: number;
+  /** Above-ground parking floors. */
+  podiumLevels: number;
+  governs: "by-use" | "large-building";
+}
+
+export interface OpenSpaceSummary {
+  /** Plot land with no building above ground over it. */
+  m2: number;
+  pctOfPlot: number;
+  requiredM2: number;
+  /** Plot land with nothing over or under it (basements included): natural ground. */
+  permeableM2: number;
+  permeableRequiredM2: number;
+}
+
+export interface Design {
+  typology: TypologyId;
+  /** The envelope class this design was sized against. */
+  class: EnvelopeClass;
+  envelope: Envelope;
+  floors: Floor[];
+  /** Defined as the sum of `floors[].areaM2` (SC-003). */
+  totalGfaM2: number;
+  /** The floor-area cap this design was sized against (FAR, MR 33 road cap, low-rise cap). */
+  gfaCapM2: number;
+  farUsed: number;
+  heightM: number;
+  floorsAbove: number;
+  basementLevels: number;
+  units?: number;
+  rooms?: number;
+  parking: ParkingSummary;
+  openSpace: OpenSpaceSummary;
+  feasible: boolean;
+  /** Why the design does not work, when `feasible` is false (FR-036). */
+  failReason?: string;
+}

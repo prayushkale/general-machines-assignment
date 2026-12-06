@@ -43,6 +43,7 @@ export function Stage({ store }: { store: AppStore }) {
   const [mode, setMode] = useState<ViewMode>("3d");
 
   const showRemoved = useStore(store, (s) => s.scenario.showRemoved);
+  const selectedDesign = useStore(store, (s) => s.scenario.selectedDesign);
   const roadWidthM = useStore(store, (s) => s.scenario.roadWidthM);
   // The shown result and the place it was computed for change together (same store update), so
   // a preset switch never draws the old envelope at the new plot's origin.
@@ -50,6 +51,14 @@ export function Stage({ store }: { store: AppStore }) {
   const input = useStore(store, (s) => s.lastValidInput);
   const origin = useMemo(() => (input ? toLocal(input.plot).origin : null), [input]);
   const roadName = PRESETS.find((p) => p.id === input?.presetId)?.roadName ?? "Road";
+  const design = lastValid?.designs.find((d) => d.typology === selectedDesign) ?? null;
+  // A feasible design is drawn inside the envelope it was sized against (research R7); a failing
+  // one may carry an empty envelope, so the stage keeps the rules table's envelope for it.
+  const envelope = design?.feasible ? design.envelope : lastValid?.envelope;
+  const shown = useMemo(
+    () => (lastValid && envelope ? { ...lastValid, envelope } : null),
+    [lastValid, envelope],
+  );
 
   // Create the map once; input changes only update it (keeps the camera, US3-6).
   useEffect(() => {
@@ -94,19 +103,20 @@ export function Stage({ store }: { store: AppStore }) {
   }, [store, webgl2]);
 
   useEffect(() => {
-    if (!stageMap || !lastValid || !input || !origin) return;
+    if (!stageMap || !shown || !input || !origin) return;
     stageMap.update(
       {
         origin,
-        plot: lastValid.plot.ccwLocal,
-        frontageEdge: lastValid.plot.frontageEdge,
-        envelope: lastValid.envelope,
+        plot: shown.plot.ccwLocal,
+        frontageEdge: shown.plot.frontageEdge,
+        envelope: shown.envelope,
+        design,
         showRemoved,
         carveKey: input.presetId,
       },
       input.plot,
     );
-  }, [stageMap, lastValid, input, origin, showRemoved]);
+  }, [stageMap, shown, design, input, origin, showRemoved]);
 
   // For tests and tools: whether the camera has settled (written directly, no re-render).
   useEffect(
@@ -118,7 +128,7 @@ export function Stage({ store }: { store: AppStore }) {
   );
 
   const hidden = status === "no-webgl" || status === "load-failed";
-  const env = lastValid?.envelope;
+  const env = shown?.envelope;
 
   return (
     <div
@@ -128,6 +138,8 @@ export function Stage({ store }: { store: AppStore }) {
       data-envelope-area={env ? Math.round(env.insetAreaM2) : undefined}
       data-mesh-tris={env ? env.mesh.indices.length / 3 : undefined}
       data-inset-empty={env ? String(env.insetPolygon.length === 0) : undefined}
+      data-design={design?.typology}
+      data-design-floors={design ? design.floorsAbove : undefined}
     >
       <div ref={container} className={styles["map"]} hidden={hidden} />
       {status === "no-webgl" && (
@@ -154,10 +166,11 @@ export function Stage({ store }: { store: AppStore }) {
           {PAUSED}
         </div>
       )}
-      {status === "ready" && stageMap && lastValid && (
+      {status === "ready" && stageMap && shown && (
         <StageOverlays
           stageMap={stageMap}
-          evaluation={lastValid}
+          evaluation={shown}
+          design={design}
           roadName={roadName}
           roadWidthM={roadWidthM ?? 0}
           mode={mode}

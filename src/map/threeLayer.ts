@@ -14,6 +14,8 @@ import {
   DoubleSide,
   EdgesGeometry,
   Group,
+  LineBasicMaterial,
+  LineSegments,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -28,8 +30,9 @@ import {
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
-import type { Envelope, LngLat, Vec2 } from "../domain/index.ts";
+import type { Design, Envelope, LngLat, Vec2 } from "../domain/index.ts";
 import { ghostGeometry, plotFill } from "./ghost.ts";
+import { floorMeshes } from "./massing.ts";
 
 const LIMIT = 0xc0182a; // --limit
 const INK = 0x14181b; // --ink
@@ -44,6 +47,8 @@ export interface EnvelopeScene {
   plot: readonly Vec2[];
   frontageEdge: number;
   envelope: Envelope;
+  /** The selected design, drawn as massings coloured by use inside the envelope (T048). */
+  design: Design | null;
   showRemoved: boolean;
   /** A new key plays the carve once (preset loaded, plot confirmed); same key updates instantly. */
   carveKey: string;
@@ -139,6 +144,7 @@ export function createThreeLayer(): ThreeLayer {
   let model = new Matrix4();
   let current: EnvelopeScene | null = null;
   let envelopeMesh: Mesh | null = null;
+  let massing: Group | null = null;
   let finalZ: Float32Array | null = null;
   /** Set on the first frame drawn after a rebuild, so the carve is seen from its start. */
   let carveStart: number | null = null;
@@ -211,6 +217,23 @@ export function createThreeLayer(): ThreeLayer {
       finalZ = envelope.mesh.positions.filter((_, i) => i % 3 === 2);
     }
 
+    // The design: one prism per floor in its use colour, a faint darker line at each floor edge.
+    massing = null;
+    if (next.design) {
+      massing = new Group();
+      for (const mesh of floorMeshes(next.design)) {
+        const edges = new EdgesGeometry(mesh.geometry, 30);
+        mesh.add(
+          new LineSegments(
+            edges,
+            new LineBasicMaterial({ color: INK, transparent: true, opacity: 0.35 }),
+          ),
+        );
+        massing.add(mesh);
+      }
+      root.add(massing);
+    }
+
     carving = playCarve && envelopeMesh !== null && !reducedMotion();
     carveTop = ghostH;
     carveStart = null;
@@ -219,6 +242,8 @@ export function createThreeLayer(): ThreeLayer {
 
   /** t = 0: everything at the top of the block of air; t = 1: the final envelope. */
   function setCarve(t: number): void {
+    // The design appears once the air has been carved away.
+    if (massing) massing.visible = t >= 1;
     if (!envelopeMesh || !finalZ) return;
     const attr = envelopeMesh.geometry.getAttribute("position") as BufferAttribute;
     const e = easeCut(t);

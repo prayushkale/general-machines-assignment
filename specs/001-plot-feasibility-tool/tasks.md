@@ -149,18 +149,20 @@ Critical path: 0 → 1 → 2 → 3 → 4 → 7 → 8 → 9. Story 5 (site data) 
 6. A typology that cannot fit is listed as failing with its reason, never hidden.
 7. Selecting a design card shows that design in 3D inside the translucent envelope.
 
-- [ ] T038 [P] [US2] RED: parking rate tests (condo, hotel steps, office, retail, ข้อ 85 rounding, ข้อ 84(16) floor) in `src/domain/rules/parking.test.ts`
-- [ ] T039 [P] [US2] RED: G3, G4 and G5 property tests over presets × 5 types + ≥ 20 random simple plots (fast-check star- and L-shaped generators) in `src/domain/design/solve.test.ts`, `tests/fixtures/randomPlots.ts`
-- [ ] T040 [P] [US2] RED: G2 low-rise case (W = 8 → no design ≥ 23 m or ≥ 10,000 m²) in `src/domain/evaluate.test.ts`
-- [ ] T041 [US2] Implement parking requirements in `src/domain/rules/parking.ts`
-- [ ] T042 [US2] Implement use-in-zone tests as caps (research R9; `data-model.md UseTest.minRoadM`, `UseTest.stationExempt`) in `src/domain/rules/limits.ts`
-- [ ] T043 [US2] Implement the use stack per building type (podium uses, primary use, mixed split; `data-model.md Assumptions.podiumFloors`, `Assumptions.mixedSplit`) in `src/domain/design/stack.ts`
-- [ ] T044 [US2] Implement the Slab, Podium + tower and Stepped generators (research R7; slab depth 20 m, tower plate ≤ 40 % of the buildable area) in `src/domain/design/slab.ts`, `src/domain/design/podiumTower.ts`, `src/domain/design/stepped.ts`
-- [ ] T045 [US2] Implement the solver: floor-area/parking fixed point (research R8), basements first (`data-model.md Assumptions.basementLevels`, `Assumptions.parkingM2PerSpace`), then podium parking, open space and permeable checks, `feasible` + `failReason`; `totalGfaM2` defined as the sum of floors (`data-model.md Design.totalGfaM2`) in `src/domain/design/solve.ts`
-- [ ] T046 [US2] Add the three designs to `evaluate()` (`designs: [Design, Design, Design]`, `data-model.md Scenario.selectedDesign`) in `src/domain/evaluate.ts`
-- [ ] T047 [US2] Build the design dock (3 cards, SVG mini-axonometric glyph from the real massing, figures, failing card with reason, all-fail headline) and the Compare table (FLIP expand) per DESIGN §7.5 in `src/ui/DesignDock.tsx`, `src/ui/CompareTable.tsx`
-- [ ] T048 [US2] Draw the selected design's floors as massings coloured by use, with labels, inside the envelope in `src/map/threeLayer.ts`
-- [ ] T049 [US2] E2E: V1 (three designs + figures), select a design → 3D, failing card visible on the small preset in `tests/e2e/designs.spec.ts`
+- [x] T038 [P] [US2] RED: parking rate tests (condo, hotel steps, office, retail, ข้อ 85 rounding, ข้อ 84(16) floor) in `src/domain/rules/parking.test.ts`
+- [x] T039 [P] [US2] RED: G3, G4 and G5 property tests over presets × 5 types + ≥ 20 random simple plots (fast-check star- and L-shaped generators) in `src/domain/design/solve.test.ts`, `tests/fixtures/randomPlots.ts`
+- [x] T040 [P] [US2] RED: G2 low-rise case (W = 8 → no design ≥ 23 m or ≥ 10,000 m²) in `src/domain/evaluate.test.ts`
+- [x] T041 [US2] Implement parking requirements in `src/domain/rules/parking.ts`
+- [x] T042 [US2] Implement use-in-zone tests as caps (research R9; `data-model.md UseTest.minRoadM`, `UseTest.stationExempt`) in `src/domain/rules/limits.ts`
+- [x] T043 [US2] Implement the use stack per building type (podium uses, primary use, mixed split; `data-model.md Assumptions.podiumFloors`, `Assumptions.mixedSplit`) in `src/domain/design/stack.ts`
+- [x] T044 [US2] Implement the Slab, Podium + tower and Stepped generators (research R7; slab depth 20 m, tower plate ≤ 40 % of the buildable area) in `src/domain/design/slab.ts`, `src/domain/design/podiumTower.ts`, `src/domain/design/stepped.ts`
+- [x] T045 [US2] Implement the solver: floor-area/parking fixed point (research R8), basements first (`data-model.md Assumptions.basementLevels`, `Assumptions.parkingM2PerSpace`), then podium parking, open space and permeable checks, `feasible` + `failReason`; `totalGfaM2` defined as the sum of floors (`data-model.md Design.totalGfaM2`) in `src/domain/design/solve.ts`
+- [x] T046 [US2] Add the three designs to `evaluate()` (`designs: [Design, Design, Design]`, `data-model.md Scenario.selectedDesign`) in `src/domain/evaluate.ts`
+- [x] T047 [US2] Build the design dock (3 cards, SVG mini-axonometric glyph from the real massing, figures, failing card with reason, all-fail headline) and the Compare table (FLIP expand) per DESIGN §7.5 in `src/ui/DesignDock.tsx`, `src/ui/CompareTable.tsx`
+- [x] T048 [US2] Draw the selected design's floors as massings coloured by use, with labels, inside the envelope in `src/map/threeLayer.ts`
+- [x] T049 [US2] E2E: V1 (three designs + figures), select a design → 3D, failing card visible on the small preset in `tests/e2e/designs.spec.ts`
+
+*Story 3 build notes (PK-39):* parking floor area counts toward the floor-area cap, basements included (plan ข้อ 4, ข้อ 54); the ข้อ 84(16) large-building test reads the floor area of the uses (parking excluded). Use-in-zone caps (ข้อ 22 para 2(8)–(10)) apply to the use's gross floor area, which is stricter than "business floor area". Basements sit inside the 6 m inset for both classes (AC4), trimmed to leave the permeable ground uncovered, or kept under the building if that is not enough; the last basement level is only as large as its spaces need. Open space is the plot minus above-ground coverage; permeable ground is the plot minus all coverage, basements included. **Change to R8:** plain iteration overshot badly (Ratchadamri condo: 1,100 spaces for 510 required), so the solver bisects for the smallest space count that works; whole parking floors still round up (by up to about 2.5 floors' worth, tested). A design whose primary use gets no floors fails ("No room is left for hotel rooms above the podium and parking."), e.g. Podium + tower and Stepped for hotel-retail on an 8 m road, where a full-plot retail podium's parking takes the whole low-rise cap. "Recommend one" is stacked as Mixed until Story 7. A feasible design is drawn inside the envelope it was sized against; a failing one keeps the rules table's envelope. Not done: parking stall stripes, the basement section view, FLIP (the table fades in instead), dock card skeletons (`evaluate` runs synchronously at boot, so there is no loading state), the out-of-date stripe on the dock. Story 2's callout-layout E2E now expects 4 chips (the design label is the 4th).
 
 ---
 

@@ -214,4 +214,74 @@ export const CITES = {
     english:
       "Even where a Ministerial Regulation exists, a local authority may make an ordinance that adds detail without conflicting with it, or one that conflicts with it for special local necessity, the latter taking effect only with Building Control Committee approval and the Minister's sanction.",
   },
+  // Story 3 (PK-39): parking (BMA ข้อ 84–85) and the พ.5 use-in-zone road tests (plan ข้อ 22).
+  bmaParkingHotel: {
+    source: "bma-2544",
+    clause: "ข้อ 84(2)",
+    page: 27,
+    thai: "(2) โรงแรมที่มีห้องพักไม่เกิน 100 ห้อง ให้มีที่จอดรถไม่น้อยกว่า 10 คัน สำหรับห้องพัก 30 ห้องแรก ส่วนที่เกิน 30 ห้องให้มีที่จอดรถ 1 คันต่อจำนวนห้องพัก 5 ห้อง โรงแรมที่มีห้องพักเกิน 100 ห้องให้มีที่จอดรถตามอัตราที่กำหนดไว้ในวรรคหนึ่งสำหรับห้องพัก 100 ห้องแรก ส่วนที่เกิน 100 ห้องให้มีที่จอดรถ 1 คันต่อจำนวนห้องพัก 10 ห้อง",
+    english:
+      "A hotel of up to 100 rooms needs at least 10 parking spaces for the first 30 rooms, then 1 space per 5 rooms; above 100 rooms, the first 100 rooms follow that rate and the rest need 1 space per 10 rooms.",
+  },
+  bmaParkingCondo: {
+    source: "bma-2544",
+    clause: "ข้อ 84(3)",
+    page: 27,
+    thai: "(3) อาคารอยู่อาศัยรวมหรืออาคารชุด ให้มีที่จอดรถ 1 คันต่อ 1 ห้องชุด",
+    english: "A multi-family residential building or condominium needs 1 parking space per unit.",
+  },
+  bmaParkingRetail: {
+    source: "bma-2544",
+    clause: "ข้อ 84(5)",
+    page: 27,
+    thai: "(5) อาคารสรรพสินค้า ให้มีที่จอดรถ 1 คันต่อพื้นที่อาคาร 20 ตารางเมตร",
+    english: "A department store needs 1 parking space per 20 m² of floor area.",
+  },
+  bmaParkingOffice: {
+    source: "bma-2544",
+    clause: "ข้อ 84(6)",
+    page: 28,
+    thai: "(6) สำนักงาน ให้มีที่จอดรถ 1 คันต่อพื้นที่อาคาร 60 ตารางเมตร",
+    english: "An office needs 1 parking space per 60 m² of floor area.",
+  },
+  bmaParkingLarge: {
+    source: "bma-2544",
+    clause: "ข้อ 84(16)",
+    page: 28,
+    thai: "(16) อาคารขนาดใหญ่ ให้มีที่จอดรถ 1 คันต่อพื้นที่อาคาร 120 ตารางเมตร หรือให้มีที่จอดรถตามจำนวนที่กำหนดของแต่ละประเภทของอาคารที่ใช้เป็นที่ประกอบกิจการในอาคารขนาดใหญ่นั้นรวมกัน ทั้งนี้ ให้ถือที่จอดรถจำนวนที่มากกว่าเป็นเกณฑ์บังคับ ยกเว้น โรงงาน คลังสินค้า",
+    english:
+      "A large building needs 1 parking space per 120 m² of floor area, or the sum of the spaces each use inside it requires, whichever is greater (factories and warehouses excepted).",
+  },
+  bmaParkingMixed: {
+    source: "bma-2544",
+    clause: "ข้อ 85",
+    page: 28,
+    thai: "ข้อ 85 การคำนวณที่จอดรถตามที่กำหนดไว้ในข้อ 84 ให้คำนวณตามประเภทการใช้สอยรวมกัน หรือประเภทอาคารโดยให้ใช้จำนวนที่จอดรถรวมที่มากกว่าเป็นเกณฑ์ หากมีเศษของจำนวนที่จอดรถในแต่ละประเภทการใช้สอย ให้คิดเป็นที่จอดรถ 1 คันของแต่ละประเภท",
+    english:
+      "Parking under ข้อ 84 is calculated by adding up the uses, or by building type, taking the larger total; a fraction of a space for any use counts as 1 space for that use.",
+  },
+  pa5Hotel: {
+    source: "bkk-plan-2556",
+    clause: "ข้อ 22 para 2(8)",
+    page: 49,
+    thai: "(8) โรงแรมตามกฎหมายว่าด้วยโรงแรมที่มีจำนวนห้องพักเกิน 80 ห้อง เว้นแต่ที่ตั้งอยู่ริมถนนสาธารณะที่มีขนาดเขตทางไม่น้อยกว่า 12 เมตร หรือตั้งอยู่ภายในระยะ 500 เมตร จากบริเวณโดยรอบสถานีรถไฟฟ้าขนส่งมวลชน",
+    english:
+      "In zone Por.5 a hotel with more than 80 rooms is banned unless it fronts a public road with a right-of-way of at least 12 m, or lies within 500 m of a mass-transit station.",
+  },
+  pa5Retail: {
+    source: "bkk-plan-2556",
+    clause: "ข้อ 22 para 2(9)",
+    page: 49,
+    thai: "(9) การประกอบพาณิชยกรรมที่มีพื้นที่ประกอบการเกิน 10,000 ตารางเมตร เว้นแต่ที่ตั้งอยู่ริมถนนสาธารณะที่มีขนาดเขตทางไม่น้อยกว่า 16 เมตร หรือตั้งอยู่ภายในระยะ 500 เมตร จากบริเวณโดยรอบสถานีรถไฟฟ้าขนส่งมวลชน",
+    english:
+      "In zone Por.5 commerce with more than 10,000 m² of business floor area is banned unless it fronts a public road with a right-of-way of at least 16 m, or lies within 500 m of a mass-transit station.",
+  },
+  pa5Office: {
+    source: "bkk-plan-2556",
+    clause: "ข้อ 22 para 2(10)",
+    page: 49,
+    thai: "(10) สำนักงานที่มีพื้นที่ประกอบการเกิน 10,000 ตารางเมตร เว้นแต่ที่ตั้งอยู่ริมถนนสาธารณะที่มีขนาดเขตทางไม่น้อยกว่า 12 เมตร หรือตั้งอยู่ภายในระยะ 500 เมตร จากบริเวณโดยรอบสถานีรถไฟฟ้าขนส่งมวลชน",
+    english:
+      "In zone Por.5 an office with more than 10,000 m² of business floor area is banned unless it fronts a public road with a right-of-way of at least 12 m, or lies within 500 m of a mass-transit station.",
+  },
 } as const satisfies Record<string, Citation>;

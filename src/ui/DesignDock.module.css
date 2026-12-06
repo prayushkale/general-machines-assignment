@@ -1,0 +1,196 @@
+/* DESIGN.md §7.5 design dock: raised over the bottom of the stage. */
+.dock {
+  position: absolute;
+  inset: auto var(--s-4) var(--s-4);
+  z-index: 3;
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+}
+
+.empty,
+.headline {
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  color: var(--ink-3);
+}
+
+.headline {
+  color: var(--limit-text-on-tint);
+  font-weight: var(--weight-semibold);
+}
+
+.row {
+  display: flex;
+  gap: var(--s-3);
+  align-items: stretch;
+}
+
+.cards {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-2);
+}
+
+.card {
+  display: flex;
+  gap: var(--s-2);
+  align-items: center;
+  min-width: 0;
+  padding: var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card:hover {
+  border-color: var(--ink-3);
+}
+
+.card[aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.card:focus-visible,
+.compareButton:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.card[data-feasible="false"] {
+  border-style: dashed;
+}
+
+.glyph {
+  flex: none;
+  width: 64px;
+  height: 48px;
+}
+
+.glyph polygon {
+  stroke: var(--ink);
+  stroke-width: 0.4;
+  stroke-linejoin: round;
+}
+
+.text {
+  display: grid;
+  min-width: 0;
+}
+
+.title {
+  font-weight: var(--weight-semibold);
+}
+
+.letter {
+  color: var(--ink-3);
+}
+
+.figure,
+.reason {
+  overflow: hidden;
+  font-family: var(--font-condensed);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reason {
+  white-space: normal;
+}
+
+.failTag {
+  justify-self: start;
+  padding: 0 var(--s-1);
+  border-radius: var(--r-1);
+  background: var(--limit-tint);
+  color: var(--limit-text-on-tint);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+}
+
+.compareButton {
+  flex: none;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.compareWrap {
+  max-height: 40vh;
+  overflow: auto;
+}
+
+.compare {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-variant-numeric: tabular-nums;
+}
+
+.compare th,
+.compare td {
+  padding: var(--s-1) var(--s-2);
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.compare thead th {
+  border-top: 0;
+  font-weight: var(--weight-semibold);
+}
+
+.compare tbody th {
+  color: var(--ink-3);
+  font-weight: var(--weight-regular);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .compareWrap {
+    animation: expand 180ms ease-out;
+  }
+}
+
+@keyframes expand {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* DESIGN §6: below 768 px the dock becomes a vertical list. */
+@media (width < 768px) {
+  .row {
+    flex-direction: column;
+  }
+
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}

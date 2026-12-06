@@ -12,10 +12,10 @@
     "modal_gpu_tier": "",
     "notes": "Confirmed Stage 2: browser-only. MapLibre 6 + Three.js; all geometry procedural in browser; no Modal / Agent 37 / fal.ai / forma."
   },
-  "current_stage": "10-commit-pr-merge",
+  "current_stage": "07-implement-story",
   "phase_mode": "code_locked_to_ticket",
-  "active_ticket": "PK-38",
-  "active_story_title": "Story 2: The allowed space (envelope) in 3D",
+  "active_ticket": "PK-39",
+  "active_story_title": "Story 3: Three concept designs, sized and shown",
   "linear_project": "https://linear.app/pk-projects/project/general-machines-assignment-313105404957",
   "stage_tickets": {
     "01a-domain-research": "PK-29",

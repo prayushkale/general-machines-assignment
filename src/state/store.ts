@@ -10,6 +10,7 @@ import {
   type BuildingType,
   type Evaluation,
   type Scenario,
+  type TypologyId,
 } from "../domain/index.ts";
 import { PRESETS, type Preset } from "./presets.ts";
 import { browserFrame, createFrameScheduler, type RequestFrame } from "./scheduler.ts";
@@ -38,6 +39,8 @@ export interface AppState {
   setBuildingType: (type: BuildingType) => void;
   /** "Show what the law removes" (DESIGN §2); display only, part of the shared link. */
   setShowRemoved: (show: boolean) => void;
+  /** The design drawn in 3D (US2-5); view only, `evaluate` does not read it. */
+  setSelectedDesign: (typology: TypologyId) => void;
 }
 
 export type AppStore = StoreApi<AppState>;
@@ -117,6 +120,9 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
       },
       setShowRemoved: (show) => {
         set((st) => ({ scenario: { ...st.scenario, showRemoved: show } }));
+      },
+      setSelectedDesign: (typology) => {
+        set((st) => ({ scenario: { ...st.scenario, selectedDesign: typology } }));
       },
     };
   });

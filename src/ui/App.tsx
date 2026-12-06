@@ -5,6 +5,7 @@ import type { AppStore } from "../state/store.ts";
 import styles from "./App.module.css";
 import { AssumptionsLine } from "./AssumptionsLine.tsx";
 import { CutList } from "./CutList.tsx";
+import { DesignDock } from "./DesignDock.tsx";
 import { Disclaimer } from "./Disclaimer.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { PlotCard } from "./PlotCard.tsx";
@@ -20,6 +21,8 @@ export function App({ store }: { store: AppStore }) {
   const lastValid = useStore(store, (s) => s.lastValid);
   const showRemoved = useStore(store, (s) => s.scenario.showRemoved);
   const setShowRemoved = useStore(store, (s) => s.setShowRemoved);
+  const selectedDesign = useStore(store, (s) => s.scenario.selectedDesign);
+  const setSelectedDesign = useStore(store, (s) => s.setSelectedDesign);
   const [openRow, setOpenRow] = useState<LimitRow | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
 
@@ -58,6 +61,13 @@ export function App({ store }: { store: AppStore }) {
       <section className={styles["stage"]} aria-label="Map and 3D view">
         <ErrorBoundary panel="Stage">
           <Stage store={store} />
+        </ErrorBoundary>
+        <ErrorBoundary panel="Design dock">
+          <DesignDock
+            evaluation={lastValid}
+            selected={selectedDesign}
+            onSelect={setSelectedDesign}
+          />
         </ErrorBoundary>
       </section>
 

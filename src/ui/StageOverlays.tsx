@@ -3,7 +3,7 @@
 // projecting their anchors every frame and moving the chip through a ref (no React re-render).
 // chipLayout keeps them inside the stage, off the controls and off each other.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { heightAt, type Vec2 } from "../domain/index.ts";
+import { heightAt, type Design, type Vec2 } from "../domain/index.ts";
 import type { StageMap, ViewMode } from "../map/maplibre.ts";
 import type { OkEvaluation } from "../state/store.ts";
 import { layoutChips, type ChipRequest, type Rect } from "./chipLayout.ts";
@@ -20,7 +20,12 @@ interface Anchor {
 
 /** Callout anchors in local metres: street-side line, back line, then the road name (the
  * road label gives way to the height callouts when they collide). */
-function anchors(e: OkEvaluation, roadName: string, roadWidthM: number): Anchor[] {
+function anchors(
+  e: OkEvaluation,
+  roadName: string,
+  roadWidthM: number,
+  design: Design | null,
+): Anchor[] {
   const { ccwLocal, frontageEdge } = e.plot;
   const env = e.envelope;
   const a = ccwLocal[frontageEdge] as Vec2;
@@ -58,6 +63,21 @@ function anchors(e: OkEvaluation, roadName: string, roadWidthM: number): Anchor[
         : `Under ${fmtNumber(env.flatCapM)} m (low-rise rules)`,
     at: top,
   });
+  // The selected design: floor count and height, at the middle of its top floor (Story 3 AC1).
+  const topFloor = design?.floors.reduce<Design["floors"][number] | null>(
+    (best, f) => (f.level >= 0 && (best === null || f.topM >= best.topM) ? f : best),
+    null,
+  );
+  const ring = topFloor?.footprint[0];
+  if (design && topFloor && ring && ring.length > 0) {
+    const cx = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
+    const cy = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
+    list.push({
+      id: "design",
+      text: `${String(design.floorsAbove)} floors · ${fmtNumber(Math.round(design.heightM))} m`,
+      at: [cx, cy, topFloor.topM],
+    });
+  }
   list.push(road);
   return list;
 }
@@ -65,16 +85,25 @@ function anchors(e: OkEvaluation, roadName: string, roadWidthM: number): Anchor[
 interface Props {
   stageMap: StageMap;
   evaluation: OkEvaluation;
+  design: Design | null;
   roadName: string;
   roadWidthM: number;
   mode: ViewMode;
   onMode: (mode: ViewMode) => void;
 }
 
-export function StageOverlays({ stageMap, evaluation, roadName, roadWidthM, mode, onMode }: Props) {
+export function StageOverlays({
+  stageMap,
+  evaluation,
+  design,
+  roadName,
+  roadWidthM,
+  mode,
+  onMode,
+}: Props) {
   const list = useMemo(
-    () => anchors(evaluation, roadName, roadWidthM),
-    [evaluation, roadName, roadWidthM],
+    () => anchors(evaluation, roadName, roadWidthM, design),
+    [evaluation, roadName, roadWidthM, design],
   );
   const chips = useRef(new Map<string, HTMLElement>());
   const labels = useRef<HTMLDivElement>(null);

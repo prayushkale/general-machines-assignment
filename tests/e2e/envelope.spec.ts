@@ -201,7 +201,8 @@ test.describe("envelope in 3D", () => {
       for (const chip of await stage(page).locator("[data-callout]:visible").all()) {
         chips.push(await box(chip));
       }
-      expect(chips.length).toBe(3);
+      // Street line, back line, the selected design's floors-and-height label (Story 3), road.
+      expect(chips.length).toBe(4);
       for (const [i, c] of chips.entries()) {
         expect(c.x).toBeGreaterThanOrEqual(area.x);
         expect(c.y).toBeGreaterThanOrEqual(area.y);

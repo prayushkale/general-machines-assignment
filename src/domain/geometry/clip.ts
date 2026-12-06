@@ -1,5 +1,5 @@
 // Thin wrapper over clipper2-ts: our Vec2 rings in, CCW Vec2 rings out (research R12).
-import { differenceD, FillRule, intersectD, type PathsD } from "clipper2-ts";
+import { differenceD, FillRule, intersectD, unionD, type PathsD } from "clipper2-ts";
 import type { Vec2 } from "../types.ts";
 import { ensureCcw, signedArea } from "./polygon.ts";
 
@@ -35,6 +35,10 @@ export function subtract(
   b: readonly (readonly Vec2[])[],
 ): Vec2[][] {
   return fromPaths(differenceD(toPaths(a), toPaths(b), FillRule.NonZero, PRECISION));
+}
+
+export function union(rings: readonly (readonly Vec2[])[]): Vec2[][] {
+  return fromPaths(unionD(toPaths(rings), FillRule.NonZero, PRECISION));
 }
 
 export function totalArea(rings: readonly (readonly Vec2[])[]): number {

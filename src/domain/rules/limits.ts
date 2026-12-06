@@ -2,7 +2,7 @@
 // (Building Control Act ss. 9–10 policy, FR-010). Pure numbers; no geometry beyond lengths.
 import { hasResidential, type BuildingType } from "../scenario/scenario.ts";
 import { RULES } from "./data/pa5.ts";
-import type { Citation, RuleId, RuleStatus, ZoneRules } from "./types.ts";
+import type { Citation, RuleId, RuleStatus, UseKind, ZoneRules } from "./types.ts";
 
 export type LimitKey =
   | "setback"
@@ -53,8 +53,8 @@ export const HIGH_RISE_M = 23;
 export const EXTRA_LARGE_M2 = 10_000;
 /** MR 33 ข้อ 2: road and frontage thresholds. */
 const MIN_ROAD_M = 10;
-const MIN_ROAD_OVER_CAP_M = 18;
-const ROAD_CAP_M2 = 30_000;
+export const MIN_ROAD_OVER_CAP_M = 18;
+export const ROAD_CAP_M2 = 30_000;
 const MIN_FRONTAGE_M = 12;
 /** MR 33 ข้อ 4. */
 export const SETBACK_HIGH_M = 6;
@@ -80,6 +80,59 @@ export function lowRiseRoadSetbackM(roadWidthM: number): number {
   if (roadWidthM < 10) return 6 - roadWidthM / 2;
   if (roadWidthM <= 20) return roadWidthM / 10;
   return 2;
+}
+
+/**
+ * Open land a building needs (FR-013): OSR × floor area or the land share of the plot (30 % with
+ * housing, else 10 %), whichever is larger; at least half of it permeable. Whole m², rounded up.
+ */
+export function openSpaceRequired(
+  zone: ZoneRules,
+  buildingType: BuildingType,
+  areaM2: number,
+  floorAreaM2: number,
+): { osrM2: number; landM2: number; landShare: number; openM2: number; permeableM2: number } {
+  const osrM2 = ceilM2(zone.osr * floorAreaM2);
+  const landShare = hasResidential(buildingType) ? LAND_OPEN_RESIDENTIAL : LAND_OPEN_OTHER;
+  const landM2 = ceilM2(landShare * areaM2);
+  const openM2 = Math.max(osrM2, landM2);
+  return {
+    osrM2,
+    landM2,
+    landShare,
+    openM2,
+    permeableM2: ceilM2(zone.permeableShareOfOpen * openM2),
+  };
+}
+
+export interface UseCap {
+  maxRooms?: number;
+  maxGfaM2?: number;
+  minRoadM: number;
+  citation: Citation;
+}
+
+/**
+ * Use-in-zone road tests as caps (FR-015, research R9): a use over its threshold needs a wide
+ * enough road or a station within 500 m, so without either the generator stops at the threshold.
+ */
+export function useCaps(
+  zone: ZoneRules,
+  roadWidthM: number,
+  nearStation: boolean,
+): Partial<Record<UseKind, UseCap>> {
+  const caps: Partial<Record<UseKind, UseCap>> = {};
+  if (nearStation) return caps;
+  for (const t of zone.useTests) {
+    if (roadWidthM >= t.minRoadM) continue;
+    caps[t.use] = {
+      ...(t.threshold.rooms === undefined ? {} : { maxRooms: t.threshold.rooms }),
+      ...(t.threshold.gfaM2 === undefined ? {} : { maxGfaM2: t.threshold.gfaM2 }),
+      minRoadM: t.minRoadM,
+      citation: t.citation,
+    };
+  }
+  return caps;
 }
 
 function rule(id: RuleId) {
@@ -202,11 +255,9 @@ export function computeLimits(input: LimitInput): LimitRow[] {
       };
 
   // Open space: OSR (share of floor area) vs land open space (share of plot); larger wins.
-  const osrReq = ceilM2(zone.osr * floorCap);
-  const landShare = hasResidential(buildingType) ? LAND_OPEN_RESIDENTIAL : LAND_OPEN_OTHER;
-  const landReq = ceilM2(landShare * areaM2);
+  const open = openSpaceRequired(zone, buildingType, areaM2, floorCap);
+  const { osrM2: osrReq, landM2: landReq, landShare, openM2: openReq } = open;
   const landGoverns = landReq > osrReq;
-  const openReq = Math.max(osrReq, landReq);
   const osrCites = [...zone.osrCitations, ...rule("osr").citations];
   const openSpace: LimitRow = {
     key: "open-space",
@@ -232,7 +283,7 @@ export function computeLimits(input: LimitInput): LimitRow[] {
     label: "Permeable green",
     meaning: rule("permeable").meaning,
     op: "≥",
-    permitted: ceilM2(zone.permeableShareOfOpen * openReq),
+    permitted: open.permeableM2,
     unit: "m²",
     governing: false,
     status: "in-force",
