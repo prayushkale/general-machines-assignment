@@ -37,6 +37,11 @@ p {
   margin: 0;
 }
 
+/* PK-73: no one-word last lines in hints, captions and notes. */
+p {
+  text-wrap: pretty;
+}
+
 :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;

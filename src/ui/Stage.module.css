@@ -24,6 +24,13 @@
   height: 100%;
 }
 
+/* PK-73: MapLibre's bottom corners (the map credit) sit above the design dock, not under it.
+   --dock-lift is how far the dock reaches up over the stage (useDockLift.ts). */
+.stage :global(.maplibregl-ctrl-bottom-left),
+.stage :global(.maplibregl-ctrl-bottom-right) {
+  bottom: var(--dock-lift, 0px);
+}
+
 .message {
   position: absolute;
   top: 50%;
@@ -149,6 +156,16 @@
   .controlRow {
     flex-wrap: wrap;
     justify-content: flex-end;
+  }
+
+  /* PK-73: on the 52svh phone stage a five-row column covered half the 3D view. The rows pack
+     side by side instead (Neighbours beside Map / Satellite, the north arrow beside the links),
+     right-aligned, three rows in all. */
+  .controls {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: flex-start;
   }
 }
 
@@ -522,6 +539,32 @@
 
   .zoneLabel[data-at-top] .zonePlace {
     font-size: var(--text-caption);
+  }
+}
+
+/* Phones (PK-73): the Map / Satellite toggle takes the top-right corner, so the label sits top-left
+   beside it, left-aligned and a step smaller, instead of centred under it. */
+@media (width < 768px) {
+  .zoneLabel[data-at-top] {
+    left: var(--s-4);
+    align-items: flex-start;
+    max-width: calc(100% - 2 * var(--s-4) - 11rem);
+    text-align: left;
+    transform: none;
+  }
+
+  .zoneLabel[data-at-top] .zoneName {
+    font-size: var(--text-h2);
+  }
+
+  /* Too long for the corner: still read out, shown again when zoomed out (centred). */
+  .zoneLabel[data-at-top] .zonePlace {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

@@ -1,5 +1,5 @@
 /* The "every rule passes" celebration (spec 002 § S15 AC2): a raised chip, top-centre of the
-   stage, that snaps in with a ring of small squares bursting out of it, then fades. Green is
+   stage, that rises in with a ring of small squares bursting out of it, then fades. Green is
    --pass, the app's one meaning of "passes" (DESIGN §3); the ✓ glyph carries it without colour.
    Reduced motion (global.css) leaves the chip, with no burst. */
 .layer {
@@ -9,6 +9,15 @@
   z-index: 5;
   margin-top: var(--s-7);
   pointer-events: none;
+}
+
+/* Phones (PK-73): the stage's controls pack into rows across the top of the 52svh map, so the
+   chip lands mid-map instead of on them. */
+@media (width < 768px) {
+  .layer {
+    margin-top: 26svh;
+    transform: translateY(-50%);
+  }
 }
 
 .chip {
@@ -27,7 +36,7 @@
   line-height: var(--lh-row);
   box-shadow: var(--shadow-float);
   animation:
-    pop var(--dur-panel) var(--ease-snap) both,
+    pop var(--dur-panel) var(--ease-out) both,
     leave var(--dur-ui) var(--ease-out) 2200ms forwards;
 }
 

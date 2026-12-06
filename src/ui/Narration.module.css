@@ -123,3 +123,22 @@
   width: 18px;
   height: 18px;
 }
+
+/* Phones: the speaker icon alone (the button is still named "Mute narration"), so the wordmark
+   and "Start over" keep the top bar inside 375 px. */
+@media (width < 768px) {
+  .mute {
+    justify-content: center;
+    min-width: 44px;
+    padding: 0;
+  }
+
+  .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

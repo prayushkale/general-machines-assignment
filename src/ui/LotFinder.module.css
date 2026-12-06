@@ -46,12 +46,12 @@
   gap: var(--s-2);
 }
 
+/* The card's own name, set like the drawer titles (PK-73: no all-caps eyebrow over the lot). */
 .heading {
   margin: 0;
-  font-size: var(--text-caption);
+  font-size: var(--text-row);
+  line-height: var(--lh-row);
   font-weight: var(--weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .close {
@@ -92,11 +92,10 @@
   color: var(--ink);
 }
 
-/* The honest label (AC4): on the ochre "not settled" wash. */
+/* The honest label (AC4): on the ochre "not settled" wash, the tint alone (PK-73: no side stripe). */
 .label {
   margin: var(--s-2) 0 0;
   padding: var(--s-1) var(--s-2);
-  border-left: 3px solid var(--settle);
   border-radius: var(--r-1);
   background: var(--settle-tint);
   color: var(--settle-text-on-tint);
@@ -137,6 +136,14 @@
   flex: 1 0 auto;
   background: var(--ink);
   color: var(--on-ink);
+}
+
+/* DESIGN.md §5: 44 px hit targets on touch screens. */
+@media (pointer: coarse) {
+  .step,
+  .use {
+    min-height: var(--hit-min);
+  }
 }
 
 .step:active:not(:disabled),

@@ -17,6 +17,7 @@ import { LotFinderCard } from "./LotFinder.tsx";
 import { MapLinks } from "./MapLinks.tsx";
 import { selectedLot, type LotFinder, type LotFinderState } from "./lotFinder.ts";
 import styles from "./Stage.module.css";
+import { useDockLift } from "./useDockLift.ts";
 import { useShown } from "./useShown.ts";
 import { StreetLevelButton, WalkPad } from "./WalkPad.tsx";
 import { SiteChip } from "./SiteStatus.tsx";
@@ -76,6 +77,7 @@ export function Stage({
 }) {
   const container = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLDivElement>(null);
+  useDockLift(stageEl);
   const [stageMap, setStageMap] = useState<StageMap | null>(null);
   // Checked once at mount; jsdom and old browsers have no WebGL2.
   const [webgl2] = useState(hasWebGL2);

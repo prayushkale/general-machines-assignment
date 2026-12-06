@@ -73,6 +73,12 @@
   outline-offset: 2px;
 }
 
+@media (pointer: coarse) {
+  .open {
+    min-height: 44px;
+  }
+}
+
 /* Phones: the top bar is already full (PK-82), so Sources is reached from the rail link. */
 @media (width < 768px) {
   .open {
