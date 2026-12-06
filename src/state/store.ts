@@ -135,6 +135,9 @@ export interface AppState {
   cancelDrawing: () => void;
   /** Closes the shape; needs at least 3 corners (AC5). */
   confirmDrawing: () => void;
+  /** PK-64: makes these corners the plot, as if drawn and confirmed (one undo step; three corners
+   * stay a triangle). Used for "Use this lot as my plot". */
+  adoptPlot: (corners: readonly LngLat[]) => void;
   moveCorner: (index: number, corner: LngLat) => void;
   /** A corner drag starts / ends: all its moves are one undo step. */
   beginCornerDrag: () => void;
@@ -621,6 +624,29 @@ export function createAppStore(
             ...st.scenario,
             // Three corners become a parallelogram (PK-59); a 4th click replaced the preview.
             plot: closedCorners(draw.corners),
+            frontageEdge: 0,
+            roadWidthM: null,
+            roadWidthSource: "unset",
+            zoneOverride: null,
+            nearStation: false,
+          },
+        }));
+        schedule();
+      },
+      adoptPlot: (corners) => {
+        if (corners.length < 3 || corners.length > MAX_CORNERS) return;
+        step();
+        beforeDraw = null;
+        drawnCount += 1;
+        emptyPlot({ mode: "editing" });
+        set((st) => ({
+          stationByUser: false,
+          drawingOver: null,
+          roadNote: "Reading the road…",
+          view: "plan",
+          scenario: {
+            ...st.scenario,
+            plot: [...corners],
             frontageEdge: 0,
             roadWidthM: null,
             roadWidthSource: "unset",

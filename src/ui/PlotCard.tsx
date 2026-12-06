@@ -25,6 +25,8 @@ import {
 } from "../state/store.ts";
 import { HoldButton, rollIn } from "./craft/primitives.tsx";
 import { fmtNumber } from "./format.ts";
+import { FindLotButton } from "./LotFinder.tsx";
+import type { LotFinder } from "./lotFinder.ts";
 import { PlaceSearch } from "./PlaceSearch.tsx";
 import styles from "./Rail.module.css";
 
@@ -49,9 +51,12 @@ function zoneSource(zone: ZoneDetection): string {
 export function PlotCard({
   store,
   search,
+  finder,
 }: {
   store: AppStore;
   search: (query: string, signal: AbortSignal) => Promise<Place[]>;
+  /** "Find an empty lot" (PK-64); absent in tests that do not need it. */
+  finder?: LotFinder | undefined;
 }) {
   const presetId = useStore(store, (s) => s.presetId);
   const scenario = useStore(store, (s) => s.scenario);
@@ -207,6 +212,9 @@ export function PlotCard({
               >
                 {EXAMPLE_LABEL}
               </button>
+            )}
+            {finder && (
+              <FindLotButton store={store} finder={finder} className={styles["secondaryButton"]} />
             )}
           </div>
         </div>

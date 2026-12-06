@@ -77,6 +77,16 @@ export const StationsSchema = collection(
   Area,
 );
 
+/** PK-64: OSM "possibly vacant" lots in พ.5 (spec 002 §S10). `osm` is the way it came from
+ * ("way/123"), for checking it on openstreetmap.org; `name` is the OSM name, if any. */
+const VacantLotProps = v.strictObject({
+  id: Id,
+  osm: v.pipe(v.string(), v.regex(/^way\/\d+$/)),
+  kind: v.picklist(["brownfield", "greenfield", "construction", "building-construction"]),
+  name: v.optional(v.string()),
+});
+export const VacantLotsSchema = collection(VacantLotProps, Polygon);
+
 export const ManifestSchema = v.strictObject({
   files: v.array(
     v.strictObject({
@@ -96,5 +106,6 @@ export type BuildingCollection = v.InferOutput<typeof BuildingsSchema>;
 export type RoadCollection = v.InferOutput<typeof RoadsSchema>;
 export type ZoneCollection = v.InferOutput<typeof ZonesSchema>;
 export type StationCollection = v.InferOutput<typeof StationsSchema>;
+export type VacantLotCollection = v.InferOutput<typeof VacantLotsSchema>;
 export type Manifest = v.InferOutput<typeof ManifestSchema>;
 export type SiteBBox = v.InferOutput<typeof BBox>;
