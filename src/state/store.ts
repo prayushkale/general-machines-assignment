@@ -321,7 +321,8 @@ function placeOf(r: RestoredState): Omit<RestoredState, "drawing"> {
 }
 
 /** The plot shape at one point in the undo history (PK-60). Settings (road width, building type,
- * assumptions, station) are left out: undo never changes them (spec S6 AC3). */
+ * assumptions, station) are not undo steps (spec S6 AC3): undo on the same plot keeps them. Those a
+ * new plot resets (road width, station) come back with the plot they belonged to. */
 interface ShapeSnapshot {
   presetId: string | null;
   draw: DrawState;
@@ -333,6 +334,11 @@ interface ShapeSnapshot {
   zoneOverride: ZoneCode | null;
   roadName: string | null;
   roadNote: string;
+  /** Confirm resets these for the new plot, so going back to another plot brings them back. */
+  roadWidthM: number | null;
+  roadWidthSource: Scenario["roadWidthSource"];
+  nearStation: boolean;
+  stationByUser: boolean;
   /** Closure state of the store, so Cancel and place keys stay right after an undo. */
   beforeDraw: AppState | null;
   drawnCount: number;
@@ -401,6 +407,10 @@ export function createAppStore(
         zoneOverride: st.scenario.zoneOverride,
         roadName: st.roadName,
         roadNote: st.roadNote,
+        roadWidthM: st.scenario.roadWidthM,
+        roadWidthSource: st.scenario.roadWidthSource,
+        nearStation: st.scenario.nearStation,
+        stationByUser: st.stationByUser,
         beforeDraw,
         drawnCount,
       };
@@ -430,12 +440,18 @@ export function createAppStore(
         drawingOver: to.drawingOver,
         roadName: keep ? keep.roadName : to.roadName,
         roadNote: keep ? keep.roadNote : to.roadNote,
-        scenario: {
-          ...st.scenario,
-          plot: to.plot,
-          frontageEdge: keep ? keep.scenario.frontageEdge : to.frontageEdge,
-          zoneOverride: keep ? keep.scenario.zoneOverride : to.zoneOverride,
-        },
+        stationByUser: keep ? keep.stationByUser : to.stationByUser,
+        scenario: keep
+          ? { ...st.scenario, plot: to.plot }
+          : {
+              ...st.scenario,
+              plot: to.plot,
+              frontageEdge: to.frontageEdge,
+              zoneOverride: to.zoneOverride,
+              roadWidthM: to.roadWidthM,
+              roadWidthSource: to.roadWidthSource,
+              nearStation: to.nearStation,
+            },
         comparing: false,
         // Drawing is done top-down.
         ...(to.draw.mode === "drawing" ? { view: "plan" as const } : {}),
@@ -544,13 +560,16 @@ export function createAppStore(
         step();
         set({ draw: { mode: "drawing", corners: [...draw.corners, corner] } });
       },
+      // Not mid-drag: the peg under the mouse would leave the stored plot (Stage 9).
       undo: () => {
+        if (drag !== "none") return;
         const back = undo(history, snapshot());
         if (!back) return;
         history = back.history;
         restore(back.state);
       },
       redo: () => {
+        if (drag !== "none") return;
         const fwd = redo(history, snapshot());
         if (!fwd) return;
         history = fwd.history;
@@ -577,6 +596,8 @@ export function createAppStore(
             neighbours: get().neighbours,
             drawingOver: null,
             comparing: false,
+            // beforeDraw carries the flags from when drawing started.
+            ...flags(),
           });
           // Re-evaluate the kept edits, or restart a comparison that drawing stopped.
           if (edited || beforeDraw.comparing) schedule();

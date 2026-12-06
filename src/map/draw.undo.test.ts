@@ -107,4 +107,11 @@ describe("draw control and undo (PK-60)", () => {
     control.set({ ...view, corners: C, frontageEdge: 2 });
     expect(live()).toEqual(before);
   });
+
+  it("pegs removed mid-drag (the plot replaced) end the drag", () => {
+    const { control, handlers, view } = setup();
+    (live()[2] as FakeMarker).fire("dragstart");
+    control.set({ ...view, mode: "idle", corners: [] });
+    expect(handlers.onDragEnd).toHaveBeenCalledTimes(1);
+  });
 });

@@ -215,3 +215,66 @@ describe("settings are not in the history (AC3)", () => {
     expect(other.getState().canRedo).toBe(false);
   });
 });
+
+describe("review fixes (Stage 9)", () => {
+  it("Cancel leaves the Undo / Redo buttons matching the history", () => {
+    const store = createAppStore(now, "ratchadamri");
+    store.getState().startDrawing();
+    store.getState().addCorner(SQUARE[0] as LngLat);
+    store.getState().cancelDrawing();
+    expect(store.getState().canUndo).toBe(true);
+    expect(store.getState().canRedo).toBe(false);
+
+    const other = confirmed();
+    other.getState().moveCorner(2, at(30, 30));
+    other.getState().undo();
+    other.getState().startDrawing();
+    other.getState().cancelDrawing();
+    expect(other.getState().canRedo).toBe(false);
+  });
+
+  it("undo back to the example brings back its road width and results", () => {
+    const store = createAppStore(now, "ratchadamri");
+    const width = store.getState().scenario.roadWidthM;
+    expect(store.getState().evaluation?.status).toBe("ok");
+    store.getState().startDrawing();
+    for (const c of SQUARE) store.getState().addCorner(c);
+    store.getState().confirmDrawing();
+    while (store.getState().canUndo) store.getState().undo();
+    const s = store.getState();
+    expect(s.presetId).toBe("ratchadamri");
+    expect(s.scenario.roadWidthM).toBe(width);
+    expect(s.scenario.roadWidthSource).toBe("preset");
+    expect(s.evaluation?.status).toBe("ok");
+  });
+
+  it("undo back to an earlier drawn plot brings back that plot's width and station", () => {
+    const store = confirmed();
+    store.getState().setNearStation(true);
+    store.getState().startDrawing();
+    for (const c of SQUARE.slice(0, 3)) store.getState().addCorner(c);
+    store.getState().confirmDrawing();
+    store.getState().setRoadWidth(8);
+    // Back over: Confirm, 3 corners, "Draw a new plot".
+    for (let i = 0; i < 5; i++) store.getState().undo();
+    expect(store.getState().scenario.plot).toEqual(SQUARE);
+    const s = store.getState();
+    expect(s.scenario.roadWidthM).toBe(20);
+    expect(s.scenario.nearStation).toBe(true);
+    expect(s.stationByUser).toBe(true);
+  });
+
+  it("undo and redo wait while a corner is being dragged", () => {
+    const store = confirmed();
+    store.getState().beginCornerDrag();
+    store.getState().moveCorner(2, at(25, 25));
+    store.getState().undo();
+    store.getState().redo();
+    store.getState().moveCorner(2, at(30, 30));
+    store.getState().endCornerDrag();
+    expect(store.getState().scenario.plot[2]).toEqual(at(30, 30));
+    store.getState().undo();
+    // The whole drag was one step: one undo puts the corner back.
+    expect(store.getState().scenario.plot).toEqual(SQUARE);
+  });
+});

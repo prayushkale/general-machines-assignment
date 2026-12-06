@@ -18,6 +18,8 @@ function Harness({ store }: { store: AppStore }) {
   return (
     <>
       <input aria-label="Some field" />
+      <input type="radio" aria-label="Some choice" />
+      <input type="range" aria-label="Some slider" />
       <PlotCard store={store} search={() => Promise.resolve([])} />
     </>
   );
@@ -113,6 +115,23 @@ describe("keyboard shortcuts", () => {
     const store = setup();
     startWithTwoCorners(store);
     fireEvent.keyDown(document.body, { key: "z" });
+    expect(cornerCount(store)).toBe(2);
+  });
+});
+
+describe("shortcuts on non-text controls (Stage 9)", () => {
+  it("work while a radio button or a slider has focus", () => {
+    const store = setup();
+    startWithTwoCorners(store);
+    fireEvent.keyDown(screen.getByRole("radio", { name: "Some choice" }), {
+      key: "z",
+      metaKey: true,
+    });
+    expect(cornerCount(store)).toBe(1);
+    fireEvent.keyDown(screen.getByRole("slider", { name: "Some slider" }), {
+      key: "y",
+      ctrlKey: true,
+    });
     expect(cornerCount(store)).toBe(2);
   });
 });

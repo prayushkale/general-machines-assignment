@@ -3,15 +3,14 @@
 import { useEffect } from "react";
 import type { AppStore } from "../state/store.ts";
 
+/** Inputs with no text of their own: the shortcut still undoes the shape there. */
+const NOT_TEXT = new Set(["radio", "checkbox", "range", "button", "submit", "reset", "color"]);
+
 /** A field the user types in: the shortcut is its own text undo there. */
 function isTyping(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.isContentEditable ||
-    target instanceof HTMLInputElement ||
-    target instanceof HTMLTextAreaElement ||
-    target instanceof HTMLSelectElement
-  );
+  if (target instanceof HTMLInputElement) return !NOT_TEXT.has(target.type);
+  return target.isContentEditable || target instanceof HTMLTextAreaElement;
 }
 
 /** "undo", "redo", or null for any other key. */

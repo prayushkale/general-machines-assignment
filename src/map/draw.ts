@@ -149,6 +149,11 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
   };
 
   const syncMarkers = () => {
+    // A peg removed mid-drag never fires dragend: end the drag here, or undo stays blocked.
+    if (dragging) {
+      dragging = false;
+      handlers.onDragEnd();
+    }
     for (const m of markers) m.remove();
     markers = [];
     if (view.mode === "idle") return;
