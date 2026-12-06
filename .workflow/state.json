@@ -12,7 +12,7 @@
     "modal_gpu_tier": "",
     "notes": "Confirmed Stage 2: browser-only. MapLibre 6 + Three.js; all geometry procedural in browser; no Modal / Agent 37 / fal.ai / forma."
   },
-  "current_stage": "09-review-and-security",
+  "current_stage": "10-commit-pr-merge",
   "phase_mode": "code_locked_to_ticket",
   "active_ticket": "PK-37",
   "active_story_title": "Story 1: Cited rules for the benchmark plot",
@@ -36,7 +36,8 @@
     "05-stories-and-linear",
     "06-story-0-foundation",
     "07-implement-story",
-    "08-verify-and-browser"
+    "08-verify-and-browser",
+    "09-review-and-security"
   ],
   "return_stage": "",
   "return_phase_mode": "",
