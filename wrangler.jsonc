@@ -1,12 +1,26 @@
-// Cloudflare Workers static assets only: no Worker script (ADR-001).
+// Static assets plus one small Worker for /api/ai (ADR-001, amended by ADR-006).
 // Deploy only via `pnpm run deploy` (asks for confirmation) or the manual-approval GitHub workflow.
+// The Claude key is a secret: `wrangler secret put ANTHROPIC_API_KEY` (prod), `.dev.vars` (local,
+// git-ignored). Without it the Worker reports { enabled: false } and the app hides "Ask ✦".
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "buildable-bangkok",
   "compatibility_date": "2026-12-01",
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    // Only /api/* reaches the Worker first; every page and data file is served as before.
+    "run_worker_first": ["/api/*"],
     // Unknown paths return a real 404; the app is one page and keeps its state in the URL fragment.
     "not_found_handling": "none",
   },
+  "ratelimits": [
+    {
+      // 10 questions a minute per visitor (keyed by CF-Connecting-IP, per Cloudflare location).
+      "name": "AI_RATE_LIMITER",
+      "namespace_id": "7001",
+      "simple": { "limit": 10, "period": 60 },
+    },
+  ],
 }

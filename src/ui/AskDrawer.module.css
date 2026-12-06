@@ -1,0 +1,144 @@
+/* "Ask about this plot" drawer (PK-70): the Rule/Checklist drawer shell from Rail.module.css,
+   plus a question thread and a one-line form pinned under it. */
+
+.intro {
+  margin: var(--s-2) 0 var(--s-4);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.thread {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.exchange {
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+
+.question {
+  margin: 0 0 var(--s-2);
+  font-size: var(--text-row);
+  font-weight: var(--weight-semibold);
+  line-height: var(--lh-row);
+}
+
+.answer {
+  margin: 0 0 var(--s-2);
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  white-space: pre-wrap;
+}
+
+.working {
+  margin: 0;
+  color: var(--ink-3);
+  font-style: italic;
+}
+
+.error {
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--r-1);
+  background: var(--limit-tint);
+  color: var(--limit-text-on-tint);
+}
+
+.cited {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-caption);
+}
+
+.cited a {
+  color: var(--ink-2);
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.suggestion {
+  min-height: var(--hit-min);
+  padding: var(--s-1) var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-row);
+  text-align: left;
+  cursor: pointer;
+}
+
+.suggestion:hover {
+  border-color: var(--ink-3);
+}
+
+.form {
+  position: sticky;
+  bottom: calc(-1 * var(--s-5));
+  margin: var(--s-5) calc(-1 * var(--s-5)) calc(-1 * var(--s-5));
+  padding: var(--s-3) var(--s-5) var(--s-5);
+  border-top: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+
+.label {
+  display: block;
+  margin-bottom: var(--s-1);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+}
+
+.row {
+  display: flex;
+  gap: var(--s-2);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--hit-min);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  background: var(--surface-raised);
+  color: inherit;
+  font: inherit;
+}
+
+.send {
+  flex: none;
+  min-height: var(--hit-min);
+  padding: 0 var(--s-4);
+  border: 1px solid var(--ink);
+  border-radius: var(--r-2);
+  background: var(--ink);
+  color: var(--on-ink);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.send:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.suggestion:focus-visible,
+.input:focus-visible,
+.send:focus-visible,
+.cited a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}

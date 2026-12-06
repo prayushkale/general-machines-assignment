@@ -22,6 +22,8 @@ interface Props {
   selected: TypologyId;
   onSelect: (typology: TypologyId) => void;
   onOpenChecklist?: (typology: TypologyId, opener: HTMLButtonElement) => void;
+  /** "Ask ✦" (PK-70): given only when the Worker has a Claude key, so the button is hidden. */
+  onOpenAsk?: (opener: HTMLButtonElement) => void;
 }
 
 const gfaText = (d: Design) =>
@@ -46,7 +48,7 @@ function Glyph({ design }: { design: Design }) {
   );
 }
 
-export function DesignDock({ evaluation, selected, onSelect, onOpenChecklist }: Props) {
+export function DesignDock({ evaluation, selected, onSelect, onOpenChecklist, onOpenAsk }: Props) {
   const [comparing, setComparing] = useState(false);
   if (!evaluation) {
     return (
@@ -134,6 +136,18 @@ export function DesignDock({ evaluation, selected, onSelect, onOpenChecklist }: 
         >
           Compare ⇕
         </button>
+        {onOpenAsk && (
+          <button
+            type="button"
+            className={styles["compareButton"]}
+            aria-label="Ask about this plot"
+            onClick={(e) => {
+              onOpenAsk(e.currentTarget);
+            }}
+          >
+            Ask ✦
+          </button>
+        )}
       </div>
       {comparing && (
         <div id="compare-table" className={styles["compareWrap"]}>
