@@ -1,0 +1,70 @@
+name: Deploy to Cloudflare (manual approval)
+
+# SAFETY: this workflow NEVER runs on push or pull request.
+# Production changes only when a human:
+#   1. clicks "Run workflow" in the Actions tab and types DEPLOY, AND
+#   2. approves the "production" GitHub Environment gate (required reviewers).
+#
+# One-time GitHub setup:
+#   Settings -> Environments -> New environment "production"
+#     -> Required reviewers: add yourself
+#     -> Deployment branches: "Selected branches" -> main
+#     -> Environment secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_deploy:
+        description: "Type DEPLOY to confirm a production deploy to Cloudflare"
+        required: true
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloudflare-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Verify and deploy main
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+    steps:
+      - name: Check explicit confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm_deploy }}
+        run: |
+          if [[ "$CONFIRM" != "DEPLOY" ]]; then
+            echo "::error::Deploy cancelled: the confirmation input was not DEPLOY."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify (same gates as CI, minus e2e)
+        run: |
+          pnpm typecheck
+          pnpm lint
+          pnpm test
+          pnpm build
+
+      - name: Deploy static assets with Wrangler
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm exec wrangler deploy
