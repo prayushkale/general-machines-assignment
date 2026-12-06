@@ -281,7 +281,7 @@ each row with its clause in Thai and English.
 - **FR-016**: The system MUST compute required parking per use (condo 1 per unit; hotel 10 for the
   first 30 rooms, then 1 per 5 rooms up to 100, then 1 per 10; office 1 per 60 m²; retail 1 per
   20 m²), combine mixed uses per ข้อ 85 with fractions rounded up, and for large buildings
-  (> 2,000 m²) take the greater of that sum and 1 per 120 m² of floor area (ข้อ 84(16)).
+  (ข้อ 5(101): > 2,000 m², or ≥ 15 m tall with > 1,000 m²) take the greater of that sum and 1 per 120 m² of floor area (ข้อ 84(16)).
 - **FR-017**: The FAR bonus (plan ข้อ 51–57, up to +20 %) MUST be off and shown as a To settle row
   explaining the conflict with MR 33's 10:1 cap in พ.5.
 - **FR-018**: Every rule MUST carry a plain-English meaning, clause reference, original Thai

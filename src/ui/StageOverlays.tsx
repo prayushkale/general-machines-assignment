@@ -3,11 +3,11 @@
 // projecting their anchors every frame and moving the chip through a ref (no React re-render).
 // chipLayout keeps them inside the stage, off the controls and off each other.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { heightAt, type Vec2 } from "../domain/index.ts";
+import { heightAt, type Design, type Vec2 } from "../domain/index.ts";
 import type { StageMap, ViewMode } from "../map/maplibre.ts";
 import type { OkEvaluation } from "../state/store.ts";
 import { layoutChips, type ChipRequest, type Rect } from "./chipLayout.ts";
-import { fmtNumber } from "./format.ts";
+import { fmtHeight, fmtNumber } from "./format.ts";
 import styles from "./Stage.module.css";
 
 type Point3 = readonly [number, number, number];
@@ -20,7 +20,12 @@ interface Anchor {
 
 /** Callout anchors in local metres: street-side line, back line, then the road name (the
  * road label gives way to the height callouts when they collide). */
-function anchors(e: OkEvaluation, roadName: string, roadWidthM: number): Anchor[] {
+function anchors(
+  e: OkEvaluation,
+  roadName: string,
+  roadWidthM: number,
+  design: Design | null,
+): Anchor[] {
   const { ccwLocal, frontageEdge } = e.plot;
   const env = e.envelope;
   const a = ccwLocal[frontageEdge] as Vec2;
@@ -58,6 +63,21 @@ function anchors(e: OkEvaluation, roadName: string, roadWidthM: number): Anchor[
         : `Under ${fmtNumber(env.flatCapM)} m (low-rise rules)`,
     at: top,
   });
+  // The selected design: floor count and height, at the middle of its top floor (Story 3 AC1).
+  const topFloor = design?.floors.reduce<Design["floors"][number] | null>(
+    (best, f) => (f.level >= 0 && (best === null || f.topM >= best.topM) ? f : best),
+    null,
+  );
+  const ring = topFloor?.footprint[0];
+  if (design && topFloor && ring && ring.length > 0) {
+    const cx = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
+    const cy = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
+    list.push({
+      id: "design",
+      text: `${String(design.floorsAbove)} floors · ${fmtHeight(design.heightM)}${design.feasible ? "" : " · fails"}`,
+      at: [cx, cy, topFloor.topM],
+    });
+  }
   list.push(road);
   return list;
 }
@@ -65,20 +85,33 @@ function anchors(e: OkEvaluation, roadName: string, roadWidthM: number): Anchor[
 interface Props {
   stageMap: StageMap;
   evaluation: OkEvaluation;
+  design: Design | null;
+  /** High-rise is allowed, but the selected design follows the low-rise rules (viewFor). */
+  lowRiseByChoice: boolean;
   roadName: string;
   roadWidthM: number;
   mode: ViewMode;
   onMode: (mode: ViewMode) => void;
 }
 
-export function StageOverlays({ stageMap, evaluation, roadName, roadWidthM, mode, onMode }: Props) {
+export function StageOverlays({
+  stageMap,
+  evaluation,
+  design,
+  lowRiseByChoice,
+  roadName,
+  roadWidthM,
+  mode,
+  onMode,
+}: Props) {
   const list = useMemo(
-    () => anchors(evaluation, roadName, roadWidthM),
-    [evaluation, roadName, roadWidthM],
+    () => anchors(evaluation, roadName, roadWidthM, design),
+    [evaluation, roadName, roadWidthM, design],
   );
   const chips = useRef(new Map<string, HTMLElement>());
   const labels = useRef<HTMLDivElement>(null);
   const controls = useRef<HTMLDivElement>(null);
+  const note = useRef<HTMLParagraphElement>(null);
   const north = useRef<HTMLDivElement>(null);
   const [bearing, setBearing] = useState(0);
 
@@ -88,7 +121,7 @@ export function StageOverlays({ stageMap, evaluation, roadName, roadWidthM, mode
         const area = labels.current;
         if (!area) return;
         // Read every size first, then write: one layout pass per frame.
-        const keepOut: Rect[] = [controls.current, north.current].flatMap((el) =>
+        const keepOut: Rect[] = [controls.current, north.current, note.current].flatMap((el) =>
           el ? [{ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }] : [],
         );
         const requests: ChipRequest[] = [];
@@ -138,6 +171,17 @@ export function StageOverlays({ stageMap, evaluation, roadName, roadWidthM, mode
           </span>
         ))}
       </div>
+
+      {design && !design.feasible ? (
+        <p className={styles["designNote"]} data-tone="fail" ref={note} role="status">
+          <strong>This design fails.</strong> {design.failReason}
+        </p>
+      ) : lowRiseByChoice ? (
+        <p className={styles["designNote"]} ref={note} role="status">
+          This design follows the low-rise rules: under 23 m fits more floor area on this plot. The
+          rules table shows those rules.
+        </p>
+      ) : null}
 
       <div className={styles["controls"]} ref={controls}>
         <div className={styles["segmented"]} role="group" aria-label="View">

@@ -100,8 +100,30 @@ export const PA5: ZoneRules = {
   far: 10,
   osr: 0.03,
   permeableShareOfOpen: 0.5,
-  // Use-in-zone road tests are entered with the design generator (Story 3, FR-015).
-  useTests: [],
+  // Use-in-zone road tests (FR-015); a station within 500 m exempts each one.
+  useTests: [
+    {
+      use: "hotel",
+      threshold: { rooms: 80 },
+      minRoadM: 12,
+      stationExempt: true,
+      citation: CITES.pa5Hotel,
+    },
+    {
+      use: "retail",
+      threshold: { gfaM2: 10_000 },
+      minRoadM: 16,
+      stationExempt: true,
+      citation: CITES.pa5Retail,
+    },
+    {
+      use: "office",
+      threshold: { gfaM2: 10_000 },
+      minRoadM: 12,
+      stationExempt: true,
+      citation: CITES.pa5Office,
+    },
+  ],
   farCitations: [CITES.pa5Far],
   osrCitations: [CITES.pa5Osr],
   permeableCitations: [CITES.permeable],

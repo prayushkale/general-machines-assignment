@@ -2,7 +2,7 @@
 // (Building Control Act ss. 9–10 policy, FR-010). Pure numbers; no geometry beyond lengths.
 import { hasResidential, type BuildingType } from "../scenario/scenario.ts";
 import { RULES } from "./data/pa5.ts";
-import type { Citation, RuleId, RuleStatus, ZoneRules } from "./types.ts";
+import type { Citation, RuleId, RuleStatus, UseKind, ZoneRules } from "./types.ts";
 
 export type LimitKey =
   | "setback"
@@ -46,6 +46,11 @@ export interface LimitInput {
    * low-rise building fits (TECH_RESEARCH §7.1-C). Every row then shows the low-rise rules.
    */
   highBlockedBySetbacks?: boolean;
+  /**
+   * High-rise is allowed, but the selected design stays low-rise because that fits more floor area
+   * (research R7). Every row then shows the low-rise rules, and the class row says why.
+   */
+  lowRiseChosen?: boolean;
 }
 
 /** MR 33 ข้อ 1: high-rise ≥ 23 m; extra-large ≥ 10,000 m². */
@@ -53,8 +58,8 @@ export const HIGH_RISE_M = 23;
 export const EXTRA_LARGE_M2 = 10_000;
 /** MR 33 ข้อ 2: road and frontage thresholds. */
 const MIN_ROAD_M = 10;
-const MIN_ROAD_OVER_CAP_M = 18;
-const ROAD_CAP_M2 = 30_000;
+export const MIN_ROAD_OVER_CAP_M = 18;
+export const ROAD_CAP_M2 = 30_000;
 const MIN_FRONTAGE_M = 12;
 /** MR 33 ข้อ 4. */
 export const SETBACK_HIGH_M = 6;
@@ -82,6 +87,59 @@ export function lowRiseRoadSetbackM(roadWidthM: number): number {
   return 2;
 }
 
+/**
+ * Open land a building needs (FR-013): OSR × floor area or the land share of the plot (30 % with
+ * housing, else 10 %), whichever is larger; at least half of it permeable. Whole m², rounded up.
+ */
+export function openSpaceRequired(
+  zone: ZoneRules,
+  buildingType: BuildingType,
+  areaM2: number,
+  floorAreaM2: number,
+): { osrM2: number; landM2: number; landShare: number; openM2: number; permeableM2: number } {
+  const osrM2 = ceilM2(zone.osr * floorAreaM2);
+  const landShare = hasResidential(buildingType) ? LAND_OPEN_RESIDENTIAL : LAND_OPEN_OTHER;
+  const landM2 = ceilM2(landShare * areaM2);
+  const openM2 = Math.max(osrM2, landM2);
+  return {
+    osrM2,
+    landM2,
+    landShare,
+    openM2,
+    permeableM2: ceilM2(zone.permeableShareOfOpen * openM2),
+  };
+}
+
+export interface UseCap {
+  maxRooms?: number;
+  maxGfaM2?: number;
+  minRoadM: number;
+  citation: Citation;
+}
+
+/**
+ * Use-in-zone road tests as caps (FR-015, research R9): a use over its threshold needs a wide
+ * enough road or a station within 500 m, so without either the generator stops at the threshold.
+ */
+export function useCaps(
+  zone: ZoneRules,
+  roadWidthM: number,
+  nearStation: boolean,
+): Partial<Record<UseKind, UseCap>> {
+  const caps: Partial<Record<UseKind, UseCap>> = {};
+  if (nearStation) return caps;
+  for (const t of zone.useTests) {
+    if (roadWidthM >= t.minRoadM) continue;
+    caps[t.use] = {
+      ...(t.threshold.rooms === undefined ? {} : { maxRooms: t.threshold.rooms }),
+      ...(t.threshold.gfaM2 === undefined ? {} : { maxGfaM2: t.threshold.gfaM2 }),
+      minRoadM: t.minRoadM,
+      citation: t.citation,
+    };
+  }
+  return caps;
+}
+
 function rule(id: RuleId) {
   return RULES[id];
 }
@@ -97,7 +155,8 @@ export function computeLimits(input: LimitInput): LimitRow[] {
   // Frontage comes from projected corners, so allow float noise below exactly 12 m.
   const frontageOk = frontageLengthM >= MIN_FRONTAGE_M - 1e-6;
   const highBlocked = roadOk && frontageOk && input.highBlockedBySetbacks === true;
-  const highAllowed = roadOk && frontageOk && !highBlocked;
+  const lowByChoice = roadOk && frontageOk && !highBlocked && input.lowRiseChosen === true;
+  const highAllowed = roadOk && frontageOk && !highBlocked && !lowByChoice;
 
   // Floor-area cap: FAR, or the MR 33 road cap, whichever is lower.
   // Whole m², rounded down: a maximum never rounds up (float noise ignored).
@@ -202,11 +261,9 @@ export function computeLimits(input: LimitInput): LimitRow[] {
       };
 
   // Open space: OSR (share of floor area) vs land open space (share of plot); larger wins.
-  const osrReq = ceilM2(zone.osr * floorCap);
-  const landShare = hasResidential(buildingType) ? LAND_OPEN_RESIDENTIAL : LAND_OPEN_OTHER;
-  const landReq = ceilM2(landShare * areaM2);
+  const open = openSpaceRequired(zone, buildingType, areaM2, floorCap);
+  const { osrM2: osrReq, landM2: landReq, landShare, openM2: openReq } = open;
   const landGoverns = landReq > osrReq;
-  const openReq = Math.max(osrReq, landReq);
   const osrCites = [...zone.osrCitations, ...rule("osr").citations];
   const openSpace: LimitRow = {
     key: "open-space",
@@ -232,7 +289,7 @@ export function computeLimits(input: LimitInput): LimitRow[] {
     label: "Permeable green",
     meaning: rule("permeable").meaning,
     op: "≥",
-    permitted: ceilM2(zone.permeableShareOfOpen * openReq),
+    permitted: open.permeableM2,
     unit: "m²",
     governing: false,
     status: "in-force",
@@ -247,17 +304,23 @@ export function computeLimits(input: LimitInput): LimitRow[] {
     label: "Building class",
     meaning: rule("building-class").meaning,
     op: "=",
-    permitted: highAllowed ? "High-rise allowed" : "Low-rise only",
+    permitted: highAllowed
+      ? "High-rise allowed"
+      : lowByChoice
+        ? "Low-rise chosen"
+        : "Low-rise only",
     unit: "",
     governing: false,
-    pass: highAllowed,
+    pass: highAllowed || lowByChoice,
     status: "in-force",
     citations: rule("building-class").citations,
     note: highAllowed
       ? `${fmt(HIGH_RISE_M)} m+ or ${fmt(EXTRA_LARGE_M2)} m²+ is allowed here; MR 33 then applies.`
-      : highBlocked
-        ? `The road and frontage pass MR 33 ข้อ 2, but its 6 m setbacks leave no buildable area: stay under ${fmt(HIGH_RISE_M)} m and under ${fmt(EXTRA_LARGE_M2)} m².`
-        : `Must stay under ${fmt(HIGH_RISE_M)} m and under ${fmt(EXTRA_LARGE_M2)} m²: the road or frontage fails MR 33 ข้อ 2.`,
+      : lowByChoice
+        ? `High-rise is allowed here, but staying under ${fmt(HIGH_RISE_M)} m and under ${fmt(EXTRA_LARGE_M2)} m² fits more floor area on this plot, so this design follows the low-rise rules.`
+        : highBlocked
+          ? `The road and frontage pass MR 33 ข้อ 2, but its 6 m setbacks leave no buildable area: stay under ${fmt(HIGH_RISE_M)} m and under ${fmt(EXTRA_LARGE_M2)} m².`
+          : `Must stay under ${fmt(HIGH_RISE_M)} m and under ${fmt(EXTRA_LARGE_M2)} m²: the road or frontage fails MR 33 ข้อ 2.`,
   };
 
   const roadNote = !roadOk

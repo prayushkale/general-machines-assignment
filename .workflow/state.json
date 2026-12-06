@@ -14,8 +14,8 @@
   },
   "current_stage": "10-commit-pr-merge",
   "phase_mode": "code_locked_to_ticket",
-  "active_ticket": "PK-38",
-  "active_story_title": "Story 2: The allowed space (envelope) in 3D",
+  "active_ticket": "PK-39",
+  "active_story_title": "Story 3: Three concept designs, sized and shown",
   "linear_project": "https://linear.app/pk-projects/project/general-machines-assignment-313105404957",
   "stage_tickets": {
     "01a-domain-research": "PK-29",

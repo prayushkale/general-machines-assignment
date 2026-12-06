@@ -104,3 +104,23 @@
     border-top: 1px solid var(--line);
   }
 }
+
+/* Below 768 px (DESIGN.md §6): the 3D view keeps 52svh and the dock follows it as a list. */
+@media (width < 768px) {
+  .app {
+    grid-template:
+      "top" var(--topbar-h)
+      "stage" auto
+      "rail" auto
+      "footer" auto
+      / 1fr;
+  }
+
+  /* place-items too: browsers now apply justify-items in block layout, which would shrink the
+     3D view (absolute children only) to zero width. */
+  .stage {
+    display: block;
+    place-items: normal;
+    padding: 0;
+  }
+}

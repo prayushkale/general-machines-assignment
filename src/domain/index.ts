@@ -8,7 +8,7 @@ export const DOMAIN_API_VERSION = 1;
 
 export const RULESETS: Readonly<Record<ZoneCode, ZoneRules>> = { "พ.5": PA5 };
 
-export { evaluate, validatePlot } from "./evaluate.ts";
+export { evaluate, validatePlot, viewFor } from "./evaluate.ts";
 export type {
   Evaluation,
   EvaluationInput,
@@ -17,6 +17,9 @@ export type {
   NoticeCode,
   PlotMetrics,
 } from "./evaluate.ts";
+export type { Design, Floor, FloorUse, OpenSpaceSummary, ParkingSummary } from "./design/types.ts";
+export { SLAB_DEPTH_M } from "./design/slab.ts";
+export { TOWER_PLATE_SHARE } from "./design/podiumTower.ts";
 export type { Envelope, EnvelopeClass, EnvelopePart } from "./geometry/envelope.ts";
 export type { EnvelopeMesh } from "./geometry/envelopeMesh.ts";
 export { plotArea } from "./geometry/polygon.ts";
