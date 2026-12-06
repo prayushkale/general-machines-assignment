@@ -84,6 +84,18 @@ describe("Juice: sounds", () => {
     });
     expect(sfx.thunk).toHaveBeenCalledTimes(1);
   });
+
+  it("stays quiet while the tab is hidden (the build itself pauses there)", () => {
+    const store = createAppStore(sync, "ratchadamri");
+    const sfx = mount(store);
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    act(() => {
+      buildProgress.set({ playing: true, totals: 0 });
+      vi.advanceTimersByTime(10_000);
+    });
+    expect(sfx.thunk).not.toHaveBeenCalled();
+    hidden.mockRestore();
+  });
 });
 
 describe("Juice: celebration", () => {
@@ -143,6 +155,67 @@ describe("Juice: celebration", () => {
       store.setState({ evaluation: { status: "invalid", issues: [] } });
       store.setState({ evaluation: valid });
     });
+    expect(sfx.chime).toHaveBeenCalledTimes(1);
+  });
+
+  it("celebrates each passing design once per place (A, B, A again: two)", () => {
+    const store = createAppStore(sync, "ratchadamri");
+    const sfx = mount(store);
+    act(() => {
+      setVerdicts(store, "fail");
+      setVerdicts(store, "pass");
+    });
+    expect(sfx.chime).toHaveBeenCalledTimes(1);
+    const first = store.getState().scenario.selectedDesign;
+    const other = first === "slab" ? "stepped" : "slab";
+    act(() => {
+      store.getState().setSelectedDesign(other);
+    });
+    expect(sfx.chime).toHaveBeenCalledTimes(2);
+    act(() => {
+      store.getState().setSelectedDesign(first);
+    });
+    expect(sfx.chime).toHaveBeenCalledTimes(2);
+  });
+
+  it("Draw then Cancel brings the same result back: no celebration, before or after the replay", () => {
+    const store = createAppStore(sync, "ratchadamri");
+    const sfx = mount(store);
+    act(() => {
+      setVerdicts(store, "fail");
+      setVerdicts(store, "pass");
+    });
+    expect(sfx.chime).toHaveBeenCalledTimes(1);
+    act(() => {
+      store.getState().startDrawing();
+      store.getState().cancelDrawing();
+    });
+    expect(sfx.chime).toHaveBeenCalledTimes(1);
+    act(() => {
+      emitBuildReady({ key: store.getState().lastValidInput?.placeKey ?? "" });
+    });
+    expect(sfx.chime).toHaveBeenCalledTimes(1);
+  });
+
+  it("Start over, then the same example again: not celebrated twice, never before its build", () => {
+    const store = createAppStore(sync);
+    const sfx = mount(store);
+    const land = () => {
+      emitBuildReady({ key: store.getState().lastValidInput?.placeKey ?? "" });
+    };
+    act(() => {
+      store.getState().setPreset("ratchadamri");
+      setVerdicts(store, "pass");
+      land();
+    });
+    expect(sfx.chime).toHaveBeenCalledTimes(1);
+    act(() => {
+      store.getState().startOver();
+      store.getState().setPreset("ratchadamri");
+      setVerdicts(store, "pass");
+    });
+    expect(sfx.chime).toHaveBeenCalledTimes(1);
+    act(land);
     expect(sfx.chime).toHaveBeenCalledTimes(1);
   });
 

@@ -108,15 +108,14 @@ export function missionsFromStore(prev: AppState, next: AppState): MissionId[] {
     next.viewTarget !== null &&
     !isHome(next.viewTarget.center);
   if ((next.presetId !== null && next.presetId !== prev.presetId) || searched) out.push("find");
-  // A drawing confirmed (or a lot adopted): a drawn plot appears, not from editing one (a corner
-  // drag, undo) and not mid-drawing.
+  // A drawn plot appears or changes while editing: a drawing confirmed, a lot adopted (its
+  // corners arrive after the plot is emptied), or a drawn plot edited, which was drawn first.
   const plot = next.scenario.plot;
   if (
     plot !== prev.scenario.plot &&
     plot.length >= 3 &&
     next.presetId === null &&
-    next.draw.mode !== "drawing" &&
-    prev.draw.mode !== "editing"
+    next.draw.mode === "editing"
   ) {
     out.push("draw");
   }

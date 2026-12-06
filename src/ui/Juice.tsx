@@ -7,7 +7,14 @@ import type { Sfx } from "../audio/sfx.ts";
 import { buildProgress, onBuildReady } from "../state/build.ts";
 import type { AppStore } from "../state/store.ts";
 import styles from "./Juice.module.css";
-import { celebrationKey, cornerAdded, floorCount, selectedFails, thunkTimes } from "./juice.ts";
+import {
+  celebrationKey,
+  cornerAdded,
+  designKey,
+  floorCount,
+  selectedFails,
+  thunkTimes,
+} from "./juice.ts";
 
 /** How long the celebration stays. */
 const CELEBRATE_MS = 2400;
@@ -27,22 +34,28 @@ export function Juice({ store, sfx }: { store: AppStore; sfx: Sfx }) {
     let hide: ReturnType<typeof setTimeout> | undefined;
     let count = 0;
 
-    // The result on screen at mount is not news; nor is a place already built.
-    let celebrated = celebrationKey(store.getState());
+    // Each result is celebrated once: the one on screen at mount is not news, and switching
+    // back to a design, Cancel, Undo or the same example again does not replay it. A result
+    // that fails is forgotten, so fixing it is celebrated again.
+    const celebrated = new Set<string>();
+    const mounted = celebrationKey(store.getState());
+    if (mounted) celebrated.add(mounted);
+    /** The place whose build last landed; forgotten when the plot goes. */
     let built = store.getState().lastValidInput?.placeKey ?? null;
     const check = () => {
       const s = store.getState();
-      const key = celebrationKey(s);
-      if (key === null) {
-        // Failing: fixing it later is worth celebrating again. (Not while the input is only
-        // half-typed, or retyping the road width would replay the celebration.)
-        if (selectedFails(s)) celebrated = null;
+      if (!s.lastValidInput) built = null;
+      const key = designKey(s);
+      // No result, or a half-typed input: says nothing about the design.
+      if (key === null) return;
+      if (selectedFails(s)) {
+        celebrated.delete(key);
         return;
       }
-      if (key === celebrated) return;
+      if (celebrated.has(key)) return;
       // A new place celebrates once its building has landed.
       if (s.lastValidInput?.placeKey !== built || buildProgress.get().playing) return;
-      celebrated = key;
+      celebrated.add(key);
       sfx.chime();
       count += 1;
       setCelebration(count);
@@ -68,7 +81,8 @@ export function Juice({ store, sfx }: { store: AppStore; sfx: Sfx }) {
       if (!design) return;
       thunks = thunkTimes(floorCount(design)).map((ms) =>
         setTimeout(() => {
-          sfx.thunk();
+          // The build runs on animation frames, which stop in a hidden tab: so do the thunks.
+          if (!document.hidden) sfx.thunk();
         }, ms),
       );
     });

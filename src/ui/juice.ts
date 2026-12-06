@@ -49,8 +49,13 @@ export function cornerAdded(prev: AppState, next: AppState): boolean {
  * including while the input is invalid and the result on screen is out of date.
  */
 export function celebrationKey(s: AppState): string | null {
+  return selectedFails(s) ? null : designKey(s);
+}
+
+/** The place, building type and selected design of the current valid result, pass or fail;
+ * null while there is none (no plot, or the input is invalid). */
+export function designKey(s: AppState): string | null {
   if (!s.lastValid || !s.lastValidInput || s.evaluation?.status !== "ok") return null;
-  if (selectedFails(s)) return null;
   return [s.lastValidInput.placeKey, s.scenario.buildingType, s.scenario.selectedDesign].join("|");
 }
 

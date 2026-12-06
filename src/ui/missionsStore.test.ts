@@ -114,6 +114,22 @@ describe("missionsFromStore", () => {
     expect(missionsFromStore(prev, store.getState())).toContain("draw");
   });
 
+  it("adopting a found lot as the plot is drawing it", () => {
+    const store = createAppStore(sync, "ratchadamri");
+    const seen = new Set<string>();
+    const off = store.subscribe((next, prev) => {
+      for (const id of missionsFromStore(prev, next)) seen.add(id);
+    });
+    store.getState().adoptPlot([
+      [100.54, 13.745],
+      [100.5405, 13.745],
+      [100.5405, 13.7455],
+      [100.54, 13.7455],
+    ]);
+    off();
+    expect(seen.has("draw")).toBe(true);
+  });
+
   it("changing the building type or the selected design is choosing a type", () => {
     const store = createAppStore(sync, "ratchadamri");
     let prev = store.getState();
