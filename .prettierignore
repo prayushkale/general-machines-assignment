@@ -10,3 +10,5 @@ test-results/
 docs/
 specs/
 *.md
+# Site-data snapshot: hashed in manifest.json, so never reformatted (contracts/site-data.md).
+public/data/

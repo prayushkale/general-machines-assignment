@@ -2,7 +2,7 @@
 // north arrow, Plan|3D and recentre. All sit on raised chips. Labels follow the 3D view by
 // projecting their anchors every frame and moving the chip through a ref (no React re-render).
 // chipLayout keeps them inside the stage, off the controls and off each other.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { heightAt, type Design, type Vec2 } from "../domain/index.ts";
 import type { StageMap, ViewMode } from "../map/maplibre.ts";
 import type { OkEvaluation } from "../state/store.ts";
@@ -92,6 +92,8 @@ interface Props {
   roadWidthM: number;
   mode: ViewMode;
   onMode: (mode: ViewMode) => void;
+  /** The site-data status chip (SiteChip), stacked above the design note. */
+  chip?: ReactNode;
 }
 
 export function StageOverlays({
@@ -103,6 +105,7 @@ export function StageOverlays({
   roadWidthM,
   mode,
   onMode,
+  chip,
 }: Props) {
   const list = useMemo(
     () => anchors(evaluation, roadName, roadWidthM, design),
@@ -111,7 +114,7 @@ export function StageOverlays({
   const chips = useRef(new Map<string, HTMLElement>());
   const labels = useRef<HTMLDivElement>(null);
   const controls = useRef<HTMLDivElement>(null);
-  const note = useRef<HTMLParagraphElement>(null);
+  const status = useRef<HTMLDivElement>(null);
   const north = useRef<HTMLDivElement>(null);
   const [bearing, setBearing] = useState(0);
 
@@ -120,10 +123,14 @@ export function StageOverlays({
       stageMap.onFrame((project) => {
         const area = labels.current;
         if (!area) return;
-        // Read every size first, then write: one layout pass per frame.
-        const keepOut: Rect[] = [controls.current, north.current, note.current].flatMap((el) =>
-          el ? [{ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }] : [],
-        );
+        // Read every size first, then write: one layout pass per frame. Keep-outs are measured
+        // against the label area (the stage), since the controls sit inside the top row.
+        const origin = area.getBoundingClientRect();
+        const keepOut: Rect[] = [controls.current, north.current, status.current].flatMap((el) => {
+          if (!el) return [];
+          const r = el.getBoundingClientRect();
+          return [{ x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height }];
+        });
         const requests: ChipRequest[] = [];
         for (const { id, at } of list) {
           const el = chips.current.get(id);
@@ -172,42 +179,47 @@ export function StageOverlays({
         ))}
       </div>
 
-      {design && !design.feasible ? (
-        <p className={styles["designNote"]} data-tone="fail" ref={note} role="status">
-          <strong>This design fails.</strong> {design.failReason}
-        </p>
-      ) : lowRiseByChoice ? (
-        <p className={styles["designNote"]} ref={note} role="status">
-          This design follows the low-rise rules: under 23 m fits more floor area on this plot. The
-          rules table shows those rules.
-        </p>
-      ) : null}
-
-      <div className={styles["controls"]} ref={controls}>
-        <div className={styles["segmented"]} role="group" aria-label="View">
-          {(["plan", "3d"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mode === m}
-              onClick={() => {
-                onMode(m);
-              }}
-            >
-              {m === "plan" ? "Plan" : "3D"}
-            </button>
-          ))}
+      <div className={styles["topBar"]}>
+        <div className={styles["topLeft"]} ref={status}>
+          {chip}
+          {design && !design.feasible ? (
+            <p className={styles["designNote"]} data-tone="fail" role="status">
+              <strong>This design fails.</strong> {design.failReason}
+            </p>
+          ) : lowRiseByChoice ? (
+            <p className={styles["designNote"]} role="status">
+              This design follows the low-rise rules: under 23 m fits more floor area on this plot.
+              The rules table shows those rules.
+            </p>
+          ) : null}
         </div>
-        <button
-          type="button"
-          className={styles["iconButton"]}
-          aria-label="Recentre on the plot"
-          onClick={() => {
-            stageMap.recentre();
-          }}
-        >
-          ⌖
-        </button>
+
+        <div className={styles["controls"]} ref={controls}>
+          <div className={styles["segmented"]} role="group" aria-label="View">
+            {(["plan", "3d"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                onClick={() => {
+                  onMode(m);
+                }}
+              >
+                {m === "plan" ? "Plan" : "3D"}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className={styles["iconButton"]}
+            aria-label="Recentre on the plot"
+            onClick={() => {
+              stageMap.recentre();
+            }}
+          >
+            ⌖
+          </button>
+        </div>
       </div>
 
       <div className={styles["north"]} ref={north} role="img" aria-label="North arrow">

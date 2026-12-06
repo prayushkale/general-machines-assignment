@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { LimitRow, TypologyId } from "../domain/index.ts";
+import { loadSiteData, type SiteLoad } from "../data/loaders.ts";
 import type { AppStore } from "../state/store.ts";
 import styles from "./App.module.css";
 import { AssumptionsLine } from "./AssumptionsLine.tsx";
@@ -11,14 +12,26 @@ import { Disclaimer } from "./Disclaimer.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { PlotCard } from "./PlotCard.tsx";
 import { RuleDrawer } from "./RuleDrawer.tsx";
+import { SiteCounter } from "./SiteStatus.tsx";
 import { Stage } from "./Stage.tsx";
 import { useShown } from "./useShown.ts";
+import { useSite } from "./useSite.ts";
+
+/** The committed snapshot; module-level so `useSite`'s effect sees a stable function. */
+const loadCommittedSite = (signal: AbortSignal) => loadSiteData({ signal });
 
 /**
  * App shell (DESIGN.md §6). The rail holds the Plot card, The Cuts and the assumptions; the
  * stage loads the map chunk after the rail has rendered (results first, SC-007).
  */
-export function App({ store }: { store: AppStore }) {
+export function App({
+  store,
+  loadSite = loadCommittedSite,
+}: {
+  store: AppStore;
+  /** Where the surrounding city comes from; tests pass a stand-in. Aborted on unmount. */
+  loadSite?: (signal: AbortSignal) => Promise<SiteLoad>;
+}) {
   const evaluation = useStore(store, (s) => s.evaluation);
   const lastValid = useStore(store, (s) => s.lastValid);
   // The Cuts describes the class the selected design was sized against, like the stage.
@@ -31,6 +44,7 @@ export function App({ store }: { store: AppStore }) {
   const [openChecklist, setOpenChecklist] = useState<TypologyId | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const checklistDesign = lastValid?.designs.find((d) => d.typology === openChecklist);
+  const site = useSite(store, loadSite);
 
   // Stable, so the drawer's key listener is attached once, not on every render.
   const closeDrawer = useCallback(() => {
@@ -68,7 +82,7 @@ export function App({ store }: { store: AppStore }) {
 
       <section className={styles["stage"]} aria-label="Map and 3D view">
         <ErrorBoundary panel="Stage">
-          <Stage store={store} />
+          <Stage store={store} site={site} />
         </ErrorBoundary>
         <ErrorBoundary panel="Design dock">
           <DesignDock
@@ -100,7 +114,9 @@ export function App({ store }: { store: AppStore }) {
       )}
 
       <ErrorBoundary panel="Disclaimer">
-        <Disclaimer />
+        <Disclaimer>
+          <SiteCounter site={site} />
+        </Disclaimer>
       </ErrorBoundary>
     </div>
   );
