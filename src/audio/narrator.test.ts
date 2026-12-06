@@ -295,6 +295,16 @@ describe("narrator: stopping and stuck speech (Stage 9 review)", () => {
   });
 });
 
+describe("narrator: unmuting primes speech (iOS)", () => {
+  it("speaks a silent utterance when unmuted after a muted start", () => {
+    const { narrator, synth, gesture } = setup({ storage: memoryStorage({ [MUTE_KEY]: "muted" }) });
+    gesture();
+    expect(synth?.speak).not.toHaveBeenCalled();
+    narrator.setMuted(false);
+    expect(synth?.speak).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("pickVoice", () => {
   it("prefers a natural / Google English voice, then en-US / en-GB, then any English", () => {
     expect(

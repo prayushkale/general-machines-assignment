@@ -128,6 +128,12 @@ describe("plotCues", () => {
     store.getState().startDrawing();
     await settle();
     expect(hushes()).toBe(2);
+    store.getState().cancelDrawing();
+    await settle();
+    // "Use this lot as my plot" swaps the plot in one update.
+    store.getState().adoptPlot(SQUARE);
+    await settle();
+    expect(hushes()).toBe(3);
   });
 
   it("asks for the road width when the road is found without one", async () => {

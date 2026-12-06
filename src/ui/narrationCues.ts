@@ -25,10 +25,12 @@ function plotFacts(s: AppState): Line {
   });
 }
 
-/** The plot went away or a new drawing started: whatever is being said is about an old plot. */
+/** The plot went away, a new drawing started, or another plot took its place (a confirmed
+ * drawing or an adopted lot starts reading its site): whatever is being said is out of date. */
 export function plotLeft(prev: AppState, next: AppState): boolean {
   const had = prev.scenario.plot.length > 0 && prev.draw.mode !== "drawing";
-  return had && (next.scenario.plot.length === 0 || next.draw.mode === "drawing");
+  const replaced = prev.zone.status !== "reading" && next.zone.status === "reading";
+  return had && (next.scenario.plot.length === 0 || next.draw.mode === "drawing" || replaced);
 }
 
 /** The lines to speak for one store change (none for what-if tweaks and corner drags). */

@@ -243,15 +243,18 @@ export function createNarrator({
     if (next) speak(next);
   };
 
+  /** iOS allows speech only after a speak() inside a gesture: say nothing, silently, now. */
+  const prime = () => {
+    if (current || queue.length > 0 || !canSpeak() || !synth || !Utterance) return;
+    const u = new Utterance("");
+    u.volume = 0;
+    synth.speak(u);
+  };
+
   const unlock = () => {
     unlocked = true;
     for (const g of GESTURES) gestureTarget?.removeEventListener(g, unlock, true);
-    if (queue.length === 0 && canSpeak() && synth && Utterance) {
-      // iOS allows speech only after a speak() inside a gesture: say nothing, silently, now.
-      const prime = new Utterance("");
-      prime.volume = 0;
-      synth.speak(prime);
-    }
+    prime();
     pump();
   };
   for (const g of GESTURES) gestureTarget?.addEventListener(g, unlock, true);
@@ -297,6 +300,8 @@ export function createNarrator({
         finishCaption(LINGER_MS);
       }
       set({ muted });
+      // Unmuting is a click: prime there too, for a visit that began muted.
+      if (!muted && unlocked) prime();
     },
     dispose() {
       disposed = true;
