@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { tryExample } from "./example.ts";
 
 // Story 1 (PK-37): quickstart V1 (limits part) and V4 (FAR rule drawer), plus the 12 m road cap.
 
 test.describe("cited rules for the benchmark plot", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");
+    await tryExample(page);
   });
 
   test("V1: the Ratchadamri preset shows every limit on first load", async ({ page }) => {
@@ -49,6 +51,7 @@ test.describe("cited rules for the benchmark plot", () => {
     // must already sit on the Assumptions bar (Stage 8 defect D3: it used to sit below the fold).
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
+    await tryExample(page);
     const rail = page.getByRole("complementary", { name: "Plot and rules" });
     await expect(page.getByRole("status", { name: "Result" })).toBeInViewport();
     const railBox = await rail.boundingBox();

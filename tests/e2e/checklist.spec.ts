@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { offlineBasemap } from "./basemap.ts";
+import { tryExample } from "./example.ts";
 
 // Story 4 (PK-40), T054: open each design's checklist. Ratchadamri with a 12 m road stays legal
 // (the solver caps floor area at 30,000 m²), so the Fail-with-gap case uses the narrow soi with
@@ -12,6 +13,7 @@ test.describe("a checklist for every design", () => {
   test.beforeEach(async ({ page }) => {
     await offlineBasemap(page);
     await page.goto("/");
+    await tryExample(page);
   });
 
   test("Ratchadamri, 12 m road: each checklist opens, groups its rows and totals the floors", async ({
@@ -52,20 +54,25 @@ test.describe("a checklist for every design", () => {
     }
   });
 
-  test("narrow soi, Mixed use, 8 m road: a Fail row shows the numeric gap", async ({ page }) => {
-    await page.getByLabel("Preset").selectOption("narrow-soi");
-    await page.getByRole("radio", { name: "Mixed use" }).check();
-    const slab = dock(page).getByRole("button", { name: /^A / });
-    await expect(slab).toContainText("✕ Fails");
+  test("the example on an 8 m road: B fails, and its checklist leads with the Fail row", async ({
+    page,
+  }) => {
+    // Until PK-57 this used the narrow-soi preset (now a domain-test fixture, where the numeric
+    // parking gap is still checked). On the example an 8 m road leaves no room for the hotel.
+    const width = page.getByRole("spinbutton", { name: "Road width (m)" });
+    await width.fill("8");
+    await expect(width).toHaveValue("8");
+    const podium = dock(page).getByRole("button", { name: /^B / });
+    await expect(podium).toContainText("✕ Fails");
     // A failing card leads with its fails (DESIGN §7.5).
-    await expect(slab.getByRole("img", { name: /^[1-9]\d* fail, \d+ pass/ })).toBeVisible();
+    await expect(podium.getByRole("img", { name: /^[1-9]\d* fail, \d+ pass/ })).toBeVisible();
 
-    await dock(page).getByRole("button", { name: "Checklist for A Slab" }).click();
-    const drawer = page.getByRole("dialog", { name: "Checklist: A Slab" });
+    await dock(page).getByRole("button", { name: "Checklist for B Podium + tower" }).click();
+    const drawer = page.getByRole("dialog", { name: "Checklist: B Podium + tower" });
     const first = drawer.getByRole("heading", { level: 3 }).first();
     await expect(first).toHaveText(/^Fail \(\d+\)$/);
-    await expect(drawer.getByRole("row", { name: /^Parking/ })).toContainText(
-      /needs ≥ \d+ spaces, have \d+ spaces/,
+    await expect(drawer.getByRole("row", { name: /^Fits inside the allowed space/ })).toContainText(
+      "No room is left for hotel rooms above the podium and parking.",
     );
   });
 });

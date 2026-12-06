@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { offlineBasemap } from "./basemap.ts";
+import { tryExample } from "./example.ts";
 
 // Story 3 (PK-39): quickstart V1 (three designs + figures), AC7 (select a design → 3D) and AC6
 // (a failing card stays visible, with its reason, on the small preset).
@@ -11,6 +12,7 @@ test.describe("three concept designs", () => {
   test.beforeEach(async ({ page }) => {
     await offlineBasemap(page);
     await page.goto("/");
+    await tryExample(page);
   });
 
   test("V1: the Ratchadamri preset shows three designs with their figures", async ({ page }) => {
@@ -64,6 +66,7 @@ test.describe("three concept designs", () => {
   test("375 px: the dock is a list below the 3D view, not over it", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
+    await tryExample(page);
     await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-status", "ready");
     const view = await stage(page).locator("[data-status]").boundingBox();
     const list = await dock(page).boundingBox();
@@ -74,19 +77,22 @@ test.describe("three concept designs", () => {
     expect(scrollWidth).toBeLessThanOrEqual(375);
   });
 
-  test("AC6: on the small preset a failing design stays listed with its reason", async ({
+  test("AC6: a failing design stays listed with its reason (the example on an 8 m road)", async ({
     page,
   }) => {
-    await page.getByLabel("Preset").selectOption("narrow-soi");
-    await page.getByRole("radio", { name: "Mixed use" }).check();
-    const slab = dock(page).getByRole("button", { name: /^A / });
-    await expect(slab).toContainText("✕ Fails");
-    await expect(slab).toContainText(/Needs \d+ parking spaces, but only \d+ fit\./);
+    const width = page.getByRole("spinbutton", { name: "Road width (m)" });
+    await width.fill("8");
+    await expect(width).toHaveValue("8");
+    const podium = dock(page).getByRole("button", { name: /^B / });
+    await expect(podium).toContainText("✕ Fails");
+    await expect(podium).toContainText(
+      "No room is left for hotel rooms above the podium and parking.",
+    );
     await expect(dock(page).getByRole("button", { name: /^(A|B|C) / })).toHaveCount(3);
     // Selected, it is drawn faded with its reason on the stage, never as a valid building (I6).
-    await slab.click();
+    await podium.click();
     await expect(page.getByRole("status").filter({ hasText: "This design fails." })).toContainText(
-      /Needs \d+ parking spaces/,
+      /No room is left for hotel rooms/,
     );
     await expect(page.locator('[data-callout="design"]')).toHaveText(/ · fails$/);
   });

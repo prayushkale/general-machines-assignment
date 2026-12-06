@@ -89,6 +89,25 @@ describe("drawing (AC1, AC5)", () => {
   });
 });
 
+describe("no plot yet (PK-57)", () => {
+  it("offers the Ratchadamri example beside Draw a plot, so it works without the 3D view", () => {
+    const store = createAppStore((cb) => {
+      cb();
+    });
+    render(<PlotCard store={store} search={() => Promise.resolve([])} />);
+    fireEvent.click(card().getByRole("button", { name: "Try the Ratchadamri example" }));
+    expect(store.getState().presetId).toBe("ratchadamri");
+    expect(store.getState().evaluation?.status).toBe("ok");
+    // With a plot on screen it is gone (focus stays in the card); Clear plot brings it back.
+    expect(card().queryByRole("button", { name: "Try the Ratchadamri example" })).toBeNull();
+    expect(document.activeElement).toBe(card().getByRole("button", { name: "Draw a plot" }));
+    act(() => {
+      store.getState().clearPlot();
+    });
+    expect(card().getByRole("button", { name: "Try the Ratchadamri example" })).toBeTruthy();
+  });
+});
+
 describe("zone (AC2, AC7)", () => {
   const estimate = {
     roadWidthM: 20,

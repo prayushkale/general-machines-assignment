@@ -14,6 +14,7 @@ import {
   validatePlot,
   type BuildingType,
 } from "../domain/index.ts";
+import { EXAMPLE_LABEL, EXAMPLE_PRESET_ID } from "../state/presets.ts";
 import {
   ROAD_MAX_M,
   ROAD_MIN_M,
@@ -178,10 +179,23 @@ export function PlotCard({
             >
               {draw.mode === "editing" ? "Draw a new plot" : "Draw a plot"}
             </button>
-            {corners > 0 && (
+            {corners > 0 ? (
               <HoldButton className={styles["secondaryButton"]} onConfirm={st.clearPlot}>
                 Clear plot
               </HoldButton>
+            ) : (
+              // Also here, not only on the stage: it works without the 3D view (PK-57).
+              <button
+                type="button"
+                className={styles["secondaryButton"]}
+                onClick={() => {
+                  st.setPreset(EXAMPLE_PRESET_ID);
+                  // This button goes away with the plot loaded: keep focus in the card.
+                  drawButton.current?.focus();
+                }}
+              >
+                {EXAMPLE_LABEL}
+              </button>
             )}
           </div>
         </div>

@@ -1,10 +1,8 @@
 // Stage Empty state (DESIGN §8, CHK010): no plot yet, also the first load (PK-57). A raised
 // card over the top-down map: draw a plot, or try the one example.
+import { EXAMPLE_LABEL, EXAMPLE_PRESET_ID } from "../state/presets.ts";
 import type { AppStore } from "../state/store.ts";
 import styles from "./Stage.module.css";
-
-/** The one example plot (src/data/presets.json). */
-const EXAMPLE_ID = "ratchadamri";
 
 export function EmptyStage({ store }: { store: AppStore }) {
   const { startDrawing, setPreset } = store.getState();
@@ -44,10 +42,10 @@ export function EmptyStage({ store }: { store: AppStore }) {
           type="button"
           className={styles["messageButton"]}
           onClick={() => {
-            setPreset(EXAMPLE_ID);
+            setPreset(EXAMPLE_PRESET_ID);
           }}
         >
-          Try the Ratchadamri example
+          {EXAMPLE_LABEL}
         </button>
       </div>
     </div>

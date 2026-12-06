@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { offlineBasemap } from "./basemap.ts";
+import { tryExample } from "./example.ts";
 
 // Story 5 (PK-41), T062: the surrounding city loads from the committed snapshot around the
 // preset, buildings on the plot are hidden, and the footer counts measured vs estimated heights.
@@ -18,6 +19,7 @@ test.describe("surrounding city", () => {
     page,
   }) => {
     await page.goto("/");
+    await tryExample(page);
     await expect(stageState(page)).toHaveAttribute("data-status", "ready");
     await expect(stageState(page)).toHaveAttribute("data-site", "ok");
     // One surveyed building stands on the benchmark plot (site assumed cleared).
@@ -29,11 +31,14 @@ test.describe("surrounding city", () => {
     await expect(stage(page).getByText(FAILED)).toBeHidden();
   });
 
-  test("AC2: switching preset hides that plot's buildings instead", async ({ page }) => {
+  test("AC2: with no plot no building is hidden; the example hides its own (PK-57)", async ({
+    page,
+  }) => {
     await page.goto("/");
+    await expect(stageState(page)).toHaveAttribute("data-site", "ok");
+    await expect(stageState(page)).toHaveAttribute("data-site-hidden", "0");
+    await tryExample(page);
     await expect(stageState(page)).toHaveAttribute("data-site-hidden", "1");
-    await page.getByLabel("Preset").selectOption("l-shaped");
-    await expect(stageState(page)).toHaveAttribute("data-site-hidden", "25");
   });
 
   test("AC4: with the site data blocked, results still show with the could-not-load notice", async ({
@@ -43,6 +48,7 @@ test.describe("surrounding city", () => {
     page.on("pageerror", (e) => errors.push(e.message));
     await page.route("**/data/**", (route) => route.abort());
     await page.goto("/");
+    await tryExample(page);
     await expect(stage(page).getByText(FAILED)).toBeVisible();
     await expect(stageState(page)).toHaveAttribute("data-site", "unavailable");
     await expect(stageState(page)).toHaveAttribute("data-status", "ready");
@@ -58,6 +64,7 @@ test.describe("surrounding city", () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.route("**/data/**", (route) => route.abort());
     await page.goto("/");
+    await tryExample(page);
     const notice = stage(page).getByText(FAILED);
     await expect(notice).toBeVisible();
     await expect(stageState(page)).toHaveAttribute("data-status", "ready");
@@ -69,12 +76,11 @@ test.describe("surrounding city", () => {
     await stage(page)
       .getByRole("button", { name: "Recentre on the plot" })
       .click({ timeout: 2000 });
-    // A failing design's note sits below the notice, not under it.
-    await page.getByLabel("Preset").selectOption("narrow-soi");
-    await page.getByRole("radio", { name: "Mixed use" }).check();
+    // A failing design's note sits below the notice, not under it (B fails on an 8 m road).
+    await page.getByRole("spinbutton", { name: "Road width (m)" }).fill("8");
     await page
       .getByRole("region", { name: "Designs" })
-      .getByRole("button", { name: /^A / })
+      .getByRole("button", { name: /^B / })
       .click();
     const note = stage(page).getByRole("status").filter({ hasText: "This design fails." });
     await expect(note).toBeVisible();
@@ -88,6 +94,7 @@ test.describe("surrounding city", () => {
       route.fulfill({ json: { type: "FeatureCollection", features: "not a list" } }),
     );
     await page.goto("/");
+    await tryExample(page);
     await expect(stage(page).getByText(FAILED)).toBeVisible();
     await expect(page.getByRole("status", { name: "Result" })).toBeVisible();
   });

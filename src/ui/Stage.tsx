@@ -212,6 +212,7 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
       className={styles["stage"]}
       data-status={status}
       data-envelope-area={env ? Math.round(env.insetAreaM2) : undefined}
+      data-view={mode}
       data-plot-corners={shown ? shown.plot.ccwLocal.length : undefined}
       data-frontage-edge={shown ? shown.plot.frontageEdge : undefined}
       data-mesh-tris={env ? env.mesh.indices.length / 3 : undefined}
@@ -246,7 +247,8 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
           {PAUSED}
         </div>
       )}
-      {empty && status !== "no-webgl" && <EmptyStage store={store} />}
+      {/* Not over a "could not load" message: the Plot card offers the same choices. */}
+      {empty && (status === "loading" || status === "ready") && <EmptyStage store={store} />}
       {status === "ready" && stageMap && shown ? (
         <StageOverlays
           stageMap={stageMap}

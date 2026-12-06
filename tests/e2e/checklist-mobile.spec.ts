@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { offlineBasemap } from "./basemap.ts";
+import { tryExample } from "./example.ts";
 
 // Story 4 (PK-40), Stage 8 findings: at 375 px the checklist drawer overflowed by the scrollbar's
 // width (it was sized in 100vw) and its four columns squeezed the rule text to ~100 px.
@@ -13,6 +14,7 @@ test.describe("a checklist for every design, on a phone-width desktop window", (
   test.beforeEach(async ({ page }) => {
     await offlineBasemap(page);
     await page.goto("/");
+    await tryExample(page);
   });
 
   test("375 px: the drawer fits beside a scrollbar and each row reads as a card", async ({
