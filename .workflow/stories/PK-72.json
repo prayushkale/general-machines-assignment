@@ -2,7 +2,7 @@
   "ticket": "PK-72",
   "title": "Sources panel: Thai clauses with English translation",
   "branch": "feat/pk-72-sources-panel",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [
@@ -23,6 +23,10 @@
     {
       "at": "2026-12-07T03:55:35",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T03:58:51",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
