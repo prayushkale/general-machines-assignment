@@ -1,6 +1,38 @@
 // Public API of the pure domain core (contracts/domain-api.md).
 // PURE: no DOM, no I/O, no clock, no randomness. ESLint enforces this (ADR-003).
-// Story 1+ adds evaluate(), rules and geometry here.
+import { PA5 } from "./rules/data/pa5.ts";
+import type { ZoneCode, ZoneRules } from "./rules/types.ts";
 
 /** Bumped when the public domain API changes shape. */
 export const DOMAIN_API_VERSION = 1;
+
+export const RULESETS: Readonly<Record<ZoneCode, ZoneRules>> = { "พ.5": PA5 };
+
+export { evaluate, validatePlot } from "./evaluate.ts";
+export type {
+  Evaluation,
+  EvaluationInput,
+  InputIssue,
+  IssueCode,
+  NoticeCode,
+  PlotMetrics,
+} from "./evaluate.ts";
+export { plotArea } from "./geometry/polygon.ts";
+export { toLngLat, toLocal } from "./geometry/projection.ts";
+export { RULES } from "./rules/data/pa5.ts";
+export type { LimitKey, LimitRow } from "./rules/limits.ts";
+export { SOURCES, citationLabel, sourcePageUrl } from "./rules/sources.ts";
+export type {
+  Citation,
+  Rule,
+  RuleId,
+  RuleStatus,
+  SourceDoc,
+  SourceId,
+  ZoneCode,
+  ZoneRules,
+} from "./rules/types.ts";
+export { DEFAULT_ASSUMPTIONS } from "./scenario/assumptions.ts";
+export type { Assumptions } from "./scenario/assumptions.ts";
+export type { BuildingType, RoadWidthSource, Scenario, TypologyId } from "./scenario/scenario.ts";
+export type { LngLat, RaiNganWah, Vec2 } from "./types.ts";

@@ -12,10 +12,10 @@
     "modal_gpu_tier": "",
     "notes": "Confirmed Stage 2: browser-only. MapLibre 6 + Three.js; all geometry procedural in browser; no Modal / Agent 37 / fal.ai / forma."
   },
-  "current_stage": "06-story-0-foundation",
+  "current_stage": "10-commit-pr-merge",
   "phase_mode": "code_locked_to_ticket",
-  "active_ticket": "PK-36",
-  "active_story_title": "Story 0: Foundation & CI/CD",
+  "active_ticket": "PK-37",
+  "active_story_title": "Story 1: Cited rules for the benchmark plot",
   "linear_project": "https://linear.app/pk-projects/project/general-machines-assignment-313105404957",
   "stage_tickets": {
     "01a-domain-research": "PK-29",
@@ -33,7 +33,11 @@
     "02-tech-research",
     "03-architecture",
     "04a-ui-ux-opendesign",
-    "05-stories-and-linear"
+    "05-stories-and-linear",
+    "06-story-0-foundation",
+    "07-implement-story",
+    "08-verify-and-browser",
+    "09-review-and-security"
   ],
   "return_stage": "",
   "return_phase_mode": "",

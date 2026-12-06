@@ -80,23 +80,23 @@ Critical path: 0 → 1 → 2 → 3 → 4 → 7 → 8 → 9. Story 5 (site data) 
 6. The FAR bonus appears as a To settle row explaining the conflict with MR 33's 10:1 cap.
 7. The assumptions list (FR-052) and the disclaimer (FR-053) are always visible.
 
-- [ ] T011 [P] [US1] RED: write contract test G1 (limits part) and G2 (30,000 m² cap at W = 12) in `src/domain/evaluate.test.ts`
-- [ ] T012 [P] [US1] RED: write G9 (every `LimitRow` citation resolves in `SOURCES`; every `Citation.page` maps to an archived PDF) in `src/domain/rules/sources.test.ts`
-- [ ] T013 [P] [US1] RED: unit tests for local projection, CCW normalisation, area and rai-ngan-wah (`data-model.md PlotMetrics.areaRaiNganWah`) in `src/domain/geometry/projection.test.ts`, `src/domain/geometry/polygon.test.ts`
-- [ ] T014 [US1] Implement `SourceDoc` registry mirroring SOURCES.md 03–07 (`data-model.md SourceDoc.id`, `SourceDoc.archivePath`) in `src/domain/rules/sources.ts`
-- [ ] T015 [US1] Implement rule types `Rule`, `Citation`, `ZoneRules`, `UseTest` (`data-model.md Rule.status`, `Rule.citations` ≥ 1, `Citation.page`) in `src/domain/rules/types.ts`
-- [ ] T016 [US1] Enter the พ.5 + MR 33 + BMA rule rows with Thai sentences and pages copied from the archived PDFs in `src/domain/rules/data/pa5.ts`
-- [ ] T017 [US1] Implement projection (research R11), polygon area, CCW, simplicity check and rai-ngan-wah in `src/domain/geometry/projection.ts`, `src/domain/geometry/polygon.ts`
-- [ ] T018 [US1] Implement building class, road and frontage tests and governing-cap selection (min over caps, with rule id) in `src/domain/rules/limits.ts`
-- [ ] T019 [US1] Implement the `Scenario` type and defaults (`data-model.md Scenario.plot`, `Scenario.frontageEdge`, `Scenario.roadWidthM`, `Scenario.roadWidthSource`, `Scenario.buildingType`, `Scenario.nearStation`) and `Assumptions` defaults in `src/domain/scenario/scenario.ts`, `src/domain/scenario/assumptions.ts`
-- [ ] T020 [US1] Implement `evaluate()` returning `status`, `plot`, `zone`, `limits` and `notices` (`FAR_BONUS_OFF`, `ONE_ROAD_ONLY`) per `contracts/domain-api.md`; designs are added in Story 3, in `src/domain/evaluate.ts`, `src/domain/index.ts`
-- [ ] T021 [P] [US1] Add the three preset plots (Ratchadamri benchmark, a narrow-road plot, an L-shaped plot) per `contracts/site-data.md` presets.json in `src/data/presets.json`
-- [ ] T022 [US1] Implement the zustand vanilla store with rAF-coalesced `evaluate` (research R10) and `lastValid` kept on invalid in `src/state/store.ts`, `src/state/scheduler.ts`
-- [ ] T023 [US1] Build the Plot card (preset select, area, zone chip, road stepper `[−] W m [+]` in whole metres, station Yes/No, building-type radios) per DESIGN §7.2 in `src/ui/PlotCard.tsx`
-- [ ] T024 [US1] Build The Cuts list (cut, test and To settle rows in the DESIGN §7.3 order, Governs tag, Result line) in `src/ui/CutList.tsx`
-- [ ] T025 [US1] Build the Rule drawer (focus trap, Esc, focus return; source link; "Source page not archived yet" fallback) per DESIGN §7.6 in `src/ui/RuleDrawer.tsx`
-- [ ] T026 [P] [US1] Build the always-visible assumptions line per FR-052 and DESIGN §7.3 in `src/ui/AssumptionsLine.tsx`
-- [ ] T027 [US1] E2E: V1 (limits part) and V4 (FAR rule drawer) in `tests/e2e/rules.spec.ts`
+- [x] T011 [P] [US1] RED: write contract test G1 (limits part) and G2 (30,000 m² cap at W = 12) in `src/domain/evaluate.test.ts`
+- [x] T012 [P] [US1] RED: write G9 (every `LimitRow` citation resolves in `SOURCES`; every `Citation.page` maps to an archived PDF) in `src/domain/rules/sources.test.ts`
+- [x] T013 [P] [US1] RED: unit tests for local projection, CCW normalisation, area and rai-ngan-wah (`data-model.md PlotMetrics.areaRaiNganWah`) in `src/domain/geometry/projection.test.ts`, `src/domain/geometry/polygon.test.ts`
+- [x] T014 [US1] Implement `SourceDoc` registry mirroring SOURCES.md 03–07 (`data-model.md SourceDoc.id`, `SourceDoc.archivePath`) in `src/domain/rules/sources.ts`
+- [x] T015 [US1] Implement rule types `Rule`, `Citation`, `ZoneRules`, `UseTest` (`data-model.md Rule.status`, `Rule.citations` ≥ 1, `Citation.page`) in `src/domain/rules/types.ts`
+- [x] T016 [US1] Enter the พ.5 + MR 33 + BMA rule rows with Thai sentences and pages copied from the archived PDFs in `src/domain/rules/data/pa5.ts`
+- [x] T017 [US1] Implement projection (research R11), polygon area, CCW, simplicity check and rai-ngan-wah in `src/domain/geometry/projection.ts`, `src/domain/geometry/polygon.ts`
+- [x] T018 [US1] Implement building class, road and frontage tests and governing-cap selection (min over caps, with rule id) in `src/domain/rules/limits.ts`
+- [x] T019 [US1] Implement the `Scenario` type and defaults (`data-model.md Scenario.plot`, `Scenario.frontageEdge`, `Scenario.roadWidthM`, `Scenario.roadWidthSource`, `Scenario.buildingType`, `Scenario.nearStation`) and `Assumptions` defaults in `src/domain/scenario/scenario.ts`, `src/domain/scenario/assumptions.ts`
+- [x] T020 [US1] Implement `evaluate()` returning `status`, `plot`, `zone`, `limits` and `notices` (`FAR_BONUS_OFF`, `ONE_ROAD_ONLY`) per `contracts/domain-api.md`; designs are added in Story 3, in `src/domain/evaluate.ts`, `src/domain/index.ts`
+- [x] T021 [P] [US1] Add the three preset plots (Ratchadamri benchmark, a narrow-road plot, an L-shaped plot) per `contracts/site-data.md` presets.json in `src/data/presets.json`
+- [x] T022 [US1] Implement the zustand vanilla store with rAF-coalesced `evaluate` (research R10) and `lastValid` kept on invalid in `src/state/store.ts`, `src/state/scheduler.ts`
+- [x] T023 [US1] Build the Plot card (preset select, area, zone chip, road stepper `[−] W m [+]` in whole metres, station Yes/No, building-type radios) per DESIGN §7.2 in `src/ui/PlotCard.tsx`
+- [x] T024 [US1] Build The Cuts list (cut, test and To settle rows in the DESIGN §7.3 order, Governs tag, Result line) in `src/ui/CutList.tsx`
+- [x] T025 [US1] Build the Rule drawer (focus trap, Esc, focus return; source link; "Source page not archived yet" fallback) per DESIGN §7.6 in `src/ui/RuleDrawer.tsx`
+- [x] T026 [P] [US1] Build the always-visible assumptions line per FR-052 and DESIGN §7.3 in `src/ui/AssumptionsLine.tsx`
+- [x] T027 [US1] E2E: V1 (limits part) and V4 (FAR rule drawer) in `tests/e2e/rules.spec.ts`
 
 ---
 

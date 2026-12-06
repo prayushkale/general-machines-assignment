@@ -1,12 +1,30 @@
+import { useRef, useState } from "react";
+import { useStore } from "zustand";
+import type { LimitRow } from "../domain/index.ts";
+import type { AppStore } from "../state/store.ts";
 import styles from "./App.module.css";
+import { AssumptionsLine } from "./AssumptionsLine.tsx";
+import { CutList } from "./CutList.tsx";
 import { Disclaimer } from "./Disclaimer.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
+import { PlotCard } from "./PlotCard.tsx";
+import { RuleDrawer } from "./RuleDrawer.tsx";
 
 /**
- * App shell (DESIGN.md §6). Story 0 shows every region in its Empty state (DESIGN.md §8);
- * later stories fill the rail, the stage (map + 3D) and the design dock.
+ * App shell (DESIGN.md §6). The rail holds the Plot card, The Cuts and the assumptions;
+ * the stage keeps its Empty card until the map arrives (Story 2).
  */
-export function App() {
+export function App({ store }: { store: AppStore }) {
+  const evaluation = useStore(store, (s) => s.evaluation);
+  const lastValid = useStore(store, (s) => s.lastValid);
+  const [openRow, setOpenRow] = useState<LimitRow | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+
+  function closeDrawer() {
+    setOpenRow(null);
+    opener.current?.focus();
+  }
+
   return (
     <div className={styles["app"]}>
       <header className={styles["topbar"]}>
@@ -18,7 +36,17 @@ export function App() {
       <aside className={styles["rail"]} aria-label="Plot and rules">
         <ErrorBoundary panel="Rail">
           <h1 className={styles["title"]}>Your plot</h1>
-          <p className={styles["caption"]}>No plot yet.</p>
+          <PlotCard store={store} />
+          <h2 className={styles["sectionTitle"]}>The cuts</h2>
+          <CutList
+            evaluation={evaluation}
+            lastValid={lastValid}
+            onOpenRule={(row, button) => {
+              opener.current = button;
+              setOpenRow(row);
+            }}
+          />
+          <AssumptionsLine />
         </ErrorBoundary>
       </aside>
 
@@ -30,6 +58,12 @@ export function App() {
           </div>
         </ErrorBoundary>
       </section>
+
+      {openRow && (
+        <ErrorBoundary panel="Rule drawer">
+          <RuleDrawer row={openRow} onClose={closeDrawer} />
+        </ErrorBoundary>
+      )}
 
       <ErrorBoundary panel="Disclaimer">
         <Disclaimer />

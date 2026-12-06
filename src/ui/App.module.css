@@ -30,7 +30,11 @@
 .rail {
   grid-area: rail;
   overflow-y: auto;
-  padding: var(--s-5) var(--s-4);
+  /* No bottom padding: a sticky child stops at the scroll container's padding edge, which
+     left a 24 px strip under the Result line where rows showed through. The pinned
+     Assumptions bar (last child) owns the bottom edge; the Result line sits on top of it. */
+  --assumptions-bar: 2.25rem;
+  padding: var(--s-5) var(--s-4) 0;
   border-right: 1px solid var(--line);
   background: var(--surface);
 }
@@ -46,6 +50,13 @@
   color: var(--ink-3);
   font-size: var(--text-caption);
   line-height: var(--lh-caption);
+}
+
+.sectionTitle {
+  margin: var(--s-5) 0 var(--s-2);
+  font-size: var(--text-h2);
+  line-height: var(--lh-h2);
+  font-weight: var(--weight-semibold);
 }
 
 .stage {

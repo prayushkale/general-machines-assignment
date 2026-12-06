@@ -1,0 +1,90 @@
+// G9 (SC-009): every limit row cites at least one clause, and every citation resolves to an
+// archived source PDF page. Node-only test: it reads the archived files from disk.
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { DEFAULT_ASSUMPTIONS, RULES, RULESETS, SOURCES, evaluate } from "../index.ts";
+import type { BuildingType, Citation, Vec2 } from "../index.ts";
+
+const sha256 = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
+
+function checkCitation(c: Citation): void {
+  const doc = SOURCES[c.source];
+  expect(doc, `unknown source ${c.source}`).toBeDefined();
+  expect(
+    Number.isInteger(c.page) && c.page >= 1 && c.page <= doc.pages,
+    `${c.source} p.${String(c.page)}`,
+  ).toBe(true);
+  expect(c.clause.trim()).not.toBe("");
+  expect(c.thai.trim(), `${c.source} ${c.clause} needs the Thai sentence`).not.toBe("");
+  expect(c.english.trim()).not.toBe("");
+}
+
+describe("SOURCES registry mirrors docs/research/domain/SOURCES.md 03–07", () => {
+  it("has the five primary-law documents", () => {
+    expect(Object.keys(SOURCES).sort()).toEqual(
+      ["bca-2522", "bkk-plan-2556", "bma-2544", "mr33", "mr55"].sort(),
+    );
+  });
+
+  it.each(Object.values(SOURCES))("$id: archived PDF exists with the recorded sha256", (doc) => {
+    expect(existsSync(doc.archivePath), doc.archivePath).toBe(true);
+    expect(sha256(doc.archivePath)).toBe(doc.archiveSha256);
+  });
+
+  it.each(Object.values(SOURCES))("$id: the copy the app serves is byte-identical", (doc) => {
+    const served = `public${doc.servedPath}`;
+    expect(existsSync(served), served).toBe(true);
+    expect(sha256(served)).toBe(doc.archiveSha256);
+  });
+});
+
+describe("every rule is cited data (Constitution I)", () => {
+  it.each(Object.values(RULES))("rule $id has ≥ 1 resolvable citation", (rule) => {
+    expect(rule.citations.length).toBeGreaterThan(0);
+    rule.citations.forEach(checkCitation);
+  });
+
+  it.each(Object.values(RULESETS))("zone $code has ≥ 1 resolvable citation", (zone) => {
+    expect(zone.citations.length).toBeGreaterThan(0);
+    zone.citations.forEach(checkCitation);
+  });
+});
+
+describe("G9: every LimitRow citation resolves", () => {
+  const square: Vec2[] = [
+    [-40, -40],
+    [40, -40],
+    [40, 40],
+    [-40, 40],
+  ];
+  const types: BuildingType[] = [
+    "office-retail",
+    "condo",
+    "hotel-retail",
+    "retail-leisure",
+    "mixed",
+  ];
+  const cases = types.flatMap((buildingType) =>
+    [8, 12, 30].map((roadWidthM) => ({ buildingType, roadWidthM })),
+  );
+
+  it.each(cases)("$buildingType on a $roadWidthM m road", ({ buildingType, roadWidthM }) => {
+    const result = evaluate({
+      plotLocal: square,
+      frontageEdge: 0,
+      roadWidthM,
+      zone: RULESETS["พ.5"],
+      zoneIsWhatIf: false,
+      nearStation: false,
+      buildingType,
+      assumptions: DEFAULT_ASSUMPTIONS,
+    });
+    if (result.status !== "ok") throw new Error("expected ok");
+    expect(result.limits.length).toBeGreaterThan(0);
+    for (const row of result.limits) {
+      expect(row.citations.length, `${row.key} has no citation`).toBeGreaterThan(0);
+      row.citations.forEach(checkCitation);
+    }
+  });
+});
