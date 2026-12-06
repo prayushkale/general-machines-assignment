@@ -52,6 +52,37 @@ test.describe("surrounding city", () => {
     expect(errors).toEqual([]);
   });
 
+  test("375 px: the could-not-load notice leaves Plan|3D and recentre usable, and stacks above the design note", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.route("**/data/**", (route) => route.abort());
+    await page.goto("/");
+    const notice = stage(page).getByText(FAILED);
+    await expect(notice).toBeVisible();
+    await expect(stageState(page)).toHaveAttribute("data-status", "ready");
+    // Real clicks: Playwright refuses if another element would receive them.
+    const plan = stage(page).getByRole("button", { name: "Plan" });
+    await plan.click({ timeout: 2000 });
+    await expect(plan).toHaveAttribute("aria-pressed", "true");
+    await stage(page).getByRole("button", { name: "3D" }).click({ timeout: 2000 });
+    await stage(page)
+      .getByRole("button", { name: "Recentre on the plot" })
+      .click({ timeout: 2000 });
+    // A failing design's note sits below the notice, not under it.
+    await page.getByLabel("Preset").selectOption("narrow-soi");
+    await page.getByRole("radio", { name: "Mixed use" }).check();
+    await page
+      .getByRole("region", { name: "Designs" })
+      .getByRole("button", { name: /^A / })
+      .click();
+    const note = stage(page).getByRole("status").filter({ hasText: "This design fails." });
+    await expect(note).toBeVisible();
+    const n = await notice.boundingBox();
+    const d = await note.boundingBox();
+    expect(n && d && d.y >= n.y + n.height).toBe(true);
+  });
+
   test("AC4: a data file that fails its schema check gives the same notice", async ({ page }) => {
     await page.route("**/data/site-buildings.geojson", (route) =>
       route.fulfill({ json: { type: "FeatureCollection", features: "not a list" } }),

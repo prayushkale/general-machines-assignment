@@ -129,6 +129,13 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
   const hidden = status === "no-webgl" || status === "load-failed";
   const env = shown?.envelope;
 
+  // The site-data chip shares the status column with the design note (inside the overlays), or
+  // stands alone while the map is still loading.
+  const chip =
+    status === "loading" || status === "ready" ? (
+      <SiteChip site={site} basemapLoading={status === "loading" || basemap === "loading"} />
+    ) : null;
+
   return (
     <div
       ref={stageEl}
@@ -167,7 +174,7 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
           {PAUSED}
         </div>
       )}
-      {status === "ready" && stageMap && shown && (
+      {status === "ready" && stageMap && shown ? (
         <StageOverlays
           stageMap={stageMap}
           evaluation={shown}
@@ -180,10 +187,14 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
             setMode(m);
             stageMap.setView(m);
           }}
+          chip={chip}
         />
-      )}
-      {(status === "loading" || status === "ready") && (
-        <SiteChip site={site} basemapLoading={status === "loading" || basemap === "loading"} />
+      ) : (
+        chip && (
+          <div className={styles["topBar"]}>
+            <div className={styles["topLeft"]}>{chip}</div>
+          </div>
+        )
       )}
     </div>
   );

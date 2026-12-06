@@ -75,12 +75,40 @@
   font-style: italic;
 }
 
-.controls {
+/* The stage's top row: the status column on the left, Plan|3D and recentre on the right. One
+ * flex row, so a long notice wraps instead of covering the controls on a narrow stage. The row
+ * itself lets map drags through; only its children take pointer events. */
+.topBar {
   position: absolute;
   top: var(--s-4);
   right: var(--s-4);
+  left: var(--s-4);
   display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: var(--s-2);
+  pointer-events: none;
+}
+
+.topBar > * {
+  pointer-events: auto;
+}
+
+/* The status column: the loading / could-not-load chip, then the selected design's note. */
+.topLeft {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  min-width: 0;
+  max-width: 26rem;
+}
+
+.controls {
+  display: flex;
+  flex: none;
+  gap: var(--s-2);
+  margin-left: auto;
 }
 
 .segmented {
@@ -135,9 +163,6 @@
 }
 
 .chip {
-  position: absolute;
-  top: var(--s-4);
-  left: var(--s-4);
   margin: 0;
   padding: var(--s-1) var(--s-3);
   border-radius: var(--r-1);
@@ -168,13 +193,9 @@
 }
 
 /* The selected design's status on the stage: failing (with its reason) or low-rise by choice.
- * Top-left, below the slot of the loading / city-map chip (.chip), since the dock covers the
- * stage's bottom edge on wide screens. */
+ * In the status column (.topLeft) under the chip, since the dock covers the stage's bottom edge
+ * on wide screens. */
 .designNote {
-  position: absolute;
-  top: calc(var(--s-4) + 2.5rem);
-  left: var(--s-4);
-  max-width: min(26rem, calc(100% - 2 * var(--s-4)));
   margin: 0;
   padding: var(--s-2) var(--s-3);
   border-radius: var(--r-2);
