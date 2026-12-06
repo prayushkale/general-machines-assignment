@@ -1,0 +1,27 @@
+{
+  "ticket": "PK-57",
+  "title": "Start empty, Ratchadamri example button, remove two presets",
+  "branch": "feat/pk-57-start-empty",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5174,
+  "depends_on": [
+    "PK-54"
+  ],
+  "touches": [
+    "src/state/**",
+    "src/data/presets.json",
+    "src/ui/**",
+    "tests/e2e/**",
+    "scripts/snapshot/**"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-06T21:13:46",
+  "history": [
+    {
+      "at": "2026-12-06T21:13:46",
+      "event": "start"
+    }
+  ]
+}
