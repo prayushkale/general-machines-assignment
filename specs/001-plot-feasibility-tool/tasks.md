@@ -50,16 +50,16 @@ Critical path: 0 → 1 → 2 → 3 → 4 → 7 → 8 → 9. Story 5 (site data) 
 5. The page shows the top bar, an empty rail, the stage's empty card and the always-visible disclaimer text from FR-053. All colours, type and spacing come from `src/styles/tokens.css`, generated from DESIGN.md §3–5.
 6. `CLAUDE.md` §7 lists the real commands; `AI_USAGE.md` has entries for Stages 1–5; `.env.example` exists and states that the app needs no secrets.
 
-- [ ] T001 Scaffold Vite 8 + React 19 + TypeScript 6 (strict flags from plan §Technical Context), pnpm 11 `packageManager` pin, ESM only, in `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx`
-- [ ] T002 [P] Add ESLint flat config with `typescript-eslint` `strictTypeChecked` and the domain-boundary rules (ADR-003) in `eslint.config.js`; add the failing fixture `tests/fixtures/lint/domain-violation.ts` and the test `tests/lint/domain-boundary.test.ts`
-- [ ] T003 [P] Configure Vitest 5 (node environment for `src/domain/**`, jsdom for `src/ui/**`), fast-check and `vitest bench` in `vitest.config.ts`; add `src/domain/index.ts` exporting an empty public API, plus a smoke test
-- [ ] T004 [P] Configure Playwright 1.65 (Chromium, against `vite preview`) in `playwright.config.ts`; add `tests/e2e/shell.spec.ts` (title, empty card, disclaimer visible)
-- [ ] T005 [P] Add `wrangler.jsonc` (assets only, `directory: "./dist"`, `not_found_handling: "none"`) and the `preview:cf` + `deploy` scripts (deploy prints a confirmation reminder) in `package.json`
-- [ ] T006 [P] Generate `src/styles/tokens.css` from DESIGN.md §3–5 (colour, type, space, radius, elevation tokens; Thai font stack) and `src/styles/global.css`
-- [ ] T007 Build the app shell layout from DESIGN.md §6 (top bar, 380 px rail, stage, dock slot, footer strip) with an `ErrorBoundary` around each panel in `src/ui/App.tsx`, `src/ui/ErrorBoundary.tsx`, `src/ui/Disclaimer.tsx`, `src/ui/*.module.css`
-- [ ] T008 [P] Add `.github/workflows/ci.yml` (install, typecheck, lint, test, build, e2e) and `.github/workflows/deploy.yml` (`workflow_dispatch` only, `environment: production` with required reviewers, `wrangler deploy`)
-- [ ] T009 [P] Add `.env.example` (no secrets needed; comment explains why), and update `.gitignore`
-- [ ] T010 Fill `CLAUDE.md` §7 with the real commands, and add Stage 1–5 audit entries to `AI_USAGE.md`
+- [x] T001 Scaffold Vite 8 + React 19 + TypeScript 6 (strict flags from plan §Technical Context), pnpm 11 `packageManager` pin, ESM only, in `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx`
+- [x] T002 [P] Add ESLint flat config with `typescript-eslint` `strictTypeChecked` and the domain-boundary rules (ADR-003) in `eslint.config.js`; add the failing fixture `tests/fixtures/lint/domain-violation.ts` and the test `tests/lint/domain-boundary.test.ts`
+- [x] T003 [P] Configure Vitest 5 (node environment for `src/domain/**`, jsdom for `src/ui/**`), fast-check and `vitest bench` in `vitest.config.ts`; add `src/domain/index.ts` exporting an empty public API, plus a smoke test
+- [x] T004 [P] Configure Playwright 1.65 (Chromium, against `vite preview`) in `playwright.config.ts`; add `tests/e2e/shell.spec.ts` (title, empty card, disclaimer visible)
+- [x] T005 [P] Add `wrangler.jsonc` (assets only, `directory: "./dist"`, `not_found_handling: "none"`) and the `preview:cf` + `deploy` scripts (deploy prints a confirmation reminder) in `package.json`
+- [x] T006 [P] Generate `src/styles/tokens.css` from DESIGN.md §3–5 (colour, type, space, radius, elevation tokens; Thai font stack) and `src/styles/global.css`
+- [x] T007 Build the app shell layout from DESIGN.md §6 (top bar, 380 px rail, stage, dock slot, footer strip) with an `ErrorBoundary` around each panel in `src/ui/App.tsx`, `src/ui/ErrorBoundary.tsx`, `src/ui/Disclaimer.tsx`, `src/ui/*.module.css`
+- [x] T008 [P] Add `.github/workflows/ci.yml` (install, typecheck, lint, test, build, e2e) and `.github/workflows/deploy.yml` (`workflow_dispatch` only, `environment: production` with required reviewers, `wrangler deploy`)
+- [x] T009 [P] Add `.env.example` (no secrets needed; comment explains why), and update `.gitignore`
+- [x] T010 Fill `CLAUDE.md` §7 with the real commands, and add Stage 1–5 audit entries to `AI_USAGE.md`
 
 ---
 

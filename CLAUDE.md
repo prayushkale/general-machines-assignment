@@ -34,10 +34,11 @@
 3. **Surgical changes:** Touch ONLY files relevant to the active Linear ticket.
 4. **Goal-driven verification:** Prove every change with fresh command output and browser checks.
 
-## 7. Project Tech Commands (Populated in Stage 6 / Story 0)
-- **Dev server:** `<!-- populated in Stage 6 -->`
-- **Typecheck:** `<!-- populated in Stage 6 -->`
-- **Lint:** `<!-- populated in Stage 6 -->`
-- **Unit/Integration tests:** `<!-- populated in Stage 6 -->`
-- **E2E tests:** `<!-- populated in Stage 6 -->`
-- **Deploy (manual confirmation required):** `<!-- populated in Stage 6 -->`
+## 7. Project Tech Commands (Node 26, pnpm 11 via `packageManager`)
+- **Install:** `pnpm install --frozen-lockfile` (build scripts allowed only for esbuild/workerd in `pnpm-workspace.yaml`)
+- **Dev server:** `pnpm dev` → http://localhost:5173
+- **Typecheck:** `pnpm typecheck` · **Lint (incl. ADR-003 domain boundary):** `pnpm lint` · **Format:** `pnpm format` / `pnpm format:check`
+- **Unit/property tests:** `pnpm test` (Vitest projects: `domain` = node, `ui` = jsdom, `tooling`) · **Bench:** `pnpm bench`
+- **E2E tests:** `pnpm e2e` (Playwright, builds then serves `vite preview` on :4173; first run `pnpm exec playwright install chromium`)
+- **Build:** `pnpm build` · **Local Cloudflare preview:** `pnpm preview:cf` (`wrangler dev`, serves `dist/`, unknown path → 404)
+- **Deploy (manual confirmation required):** `pnpm run deploy` (asks you to type DEPLOY; note `pnpm deploy` is pnpm's own built-in, NOT this) or GitHub Actions → "Deploy to Cloudflare (manual approval)".
