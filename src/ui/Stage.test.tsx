@@ -96,6 +96,9 @@ async function mount(): Promise<{ store: AppStore }> {
   }, "ratchadamri");
   render(<Stage store={store} site={{ status: "loading" }} />);
   await screen.findByRole("button", { name: "Recentre on the plot" });
+  // The button is in the DOM before React runs the stage's passive effects (its map and store
+  // subscriptions); flush them, or a test can act before anything listens.
+  await act(() => Promise.resolve());
   return { store };
 }
 

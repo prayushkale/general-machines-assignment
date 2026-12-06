@@ -14,7 +14,7 @@
     "src/state/**"
   ],
   "ui": true,
-  "attempts": 1,
+  "attempts": 2,
   "started": "2026-12-07T02:04:27",
   "history": [
     {
