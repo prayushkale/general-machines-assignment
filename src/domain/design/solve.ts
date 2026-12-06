@@ -108,29 +108,40 @@ interface Built {
 const useM2 = (d: Sized, use: PrimaryUse) =>
   d.floors.reduce((s, f) => (f.use === use ? s + f.areaM2 : s), 0);
 const mostlyRetail = (d: Sized) => useM2(d, "office") < useM2(d, "retail") - 1e-6;
-/** "an 8 m road", "an 11 m road", "a 12 m road". */
-const aRoad = (m: number) =>
-  `${/^(8|1[18](\.|$))/.test(String(m)) ? "an" : "a"} ${String(m)} m road`;
+/** "an 8 m road", "an 11 m road", "a 12.5 m road" (one decimal at most). */
+function aRoad(m: number): string {
+  const w = m.toLocaleString("en-US", { maximumFractionDigits: 1 });
+  return `${/^(8|1[18](\.|$))/.test(w) ? "an" : "a"} ${w} m road`;
+}
+
+/**
+ * The design with the most podium floors, from `floors` down to 1, whose offices are at least as
+ * large as its shops; the 1-floor design when none is. `floors` itself is solved first and kept
+ * when it already holds, so a design that was fine never changes.
+ */
+export function largestPodium(solve: (floors: number) => Sized, floors: number): Sized {
+  let d = solve(floors);
+  for (let n = floors - 1; n >= 1 && mostlyRetail(d); n--) d = solve(n);
+  return d;
+}
 
 /**
  * Office over retail is mostly office (spec 002 § S1). The podium plate is the whole ground
- * coverage, so two shop floors can out-size a tower the height plane keeps short: the podium drops
- * floors (min 1) until the offices are at least as large, and says so when even one is too many.
+ * coverage, so two shop floors can out-size the offices above when the height plane keeps the
+ * tower short or the floor-area cap runs out: the podium drops floors (min 1) until the offices
+ * are at least as large. A working design that is still mostly shops says why in a note.
  */
 function solveOne(typology: TypologyId, env: Envelope, input: SolveInput): Sized {
-  let d = solveStack(typology, env, input);
-  if (input.buildingType !== "office-retail") return d;
-  for (let n = input.assumptions.podiumFloors - 1; n >= 1 && mostlyRetail(d); n--) {
-    d = solveStack(typology, env, {
-      ...input,
-      assumptions: { ...input.assumptions, podiumFloors: n },
-    });
-  }
-  if (!mostlyRetail(d)) return d;
-  return {
-    ...d,
-    note: `Mostly retail on ${aRoad(input.roadWidthM)}: the height limit caps the tower.`,
-  };
+  const withPodium = (n: number) =>
+    solveStack(typology, env, { ...input, assumptions: { ...input.assumptions, podiumFloors: n } });
+  if (input.buildingType !== "office-retail") return withPodium(input.assumptions.podiumFloors);
+  const d = largestPodium(withPodium, input.assumptions.podiumFloors);
+  if (!d.feasible || !mostlyRetail(d)) return d;
+  const why =
+    d.totalGfaM2 >= d.gfaCapM2 - 1
+      ? "the floor-area cap leaves little room for offices"
+      : "the height limit caps the tower";
+  return { ...d, note: `Mostly retail on ${aRoad(input.roadWidthM)}: ${why}.` };
 }
 
 function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Sized {
