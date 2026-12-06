@@ -1,10 +1,12 @@
 // "Describe it in words" (PK-71): one line of text at the top of the Plot card. Claude (via the
 // Worker) reads which settings it names; they are set through the store's own setters, the
-// changed fields flash, and one Reset puts back what was there before the first fill. Only
-// settings: the plot's shape, road edge and zone are never touched.
+// changed fields flash, and one Reset puts back what was there before the first fill (only the
+// fields a fill set and the user has not changed since). Only settings: the plot's shape, road
+// edge and zone are never touched.
 import { useEffect, useId, useRef, useState } from "react";
 import { BUILDING_TYPE_LABELS, type BuildingType } from "../domain/index.ts";
 import type { AppStore } from "../state/store.ts";
+import { MAX_DESCRIBE_CHARS } from "../../worker/describeSchema.ts";
 import type { Describe } from "./describeApi.ts";
 import styles from "./Rail.module.css";
 
@@ -45,6 +47,22 @@ function apply(store: AppStore, target: Partial<Settings>): FilledField[] {
   return changed;
 }
 
+/** Per field a fill changed: its value before the first fill, and the value the last fill set. */
+type Undo = { [K in FilledField]?: { was: Settings[K]; set: Settings[K] } };
+
+/** The fields to put back: those whose value is still what a fill set (a later edit by hand
+ * wins over Reset). */
+function restoreTarget(undo: Undo, now: Settings): Partial<Settings> {
+  const target: Partial<Settings> = {};
+  if (undo.buildingType && now.buildingType === undo.buildingType.set)
+    target.buildingType = undo.buildingType.was;
+  if (undo.roadWidthM && now.roadWidthM === undo.roadWidthM.set)
+    target.roadWidthM = undo.roadWidthM.was;
+  if (undo.nearStation && now.nearStation === undo.nearStation.set)
+    target.nearStation = undo.nearStation.was;
+  return target;
+}
+
 function summary(s: Settings, fields: readonly FilledField[]): string {
   const parts = fields.map((f) => {
     switch (f) {
@@ -70,11 +88,13 @@ export function DescribeField({
   onFilled: (fields: readonly FilledField[]) => void;
 }) {
   const inputId = useId();
+  const statusId = useId();
+  const input = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  /** The settings before the first fill; null when there is nothing to reset. */
-  const [before, setBefore] = useState<Settings | null>(null);
+  /** What Reset puts back; empty when there is nothing to reset. */
+  const [undo, setUndo] = useState<Undo>({});
   const pending = useRef<AbortController | null>(null);
 
   useEffect(
@@ -87,12 +107,12 @@ export function DescribeField({
   const fill = async () => {
     const line = text.trim();
     if (line === "" || busy) return;
-    pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
     setBusy(true);
     setMessage("Reading…");
     const result = await describe(line, controller.signal);
+    // Reset (or unmount) while Claude was reading: drop the late reply.
     if (controller.signal.aborted) return;
     pending.current = null;
     setBusy(false);
@@ -115,16 +135,35 @@ export function DescribeField({
       setMessage(ALREADY);
       return;
     }
-    if (before === null) setBefore(was);
-    setMessage(summary(current(store), changed));
+    const now = current(store);
+    setUndo((u) => {
+      const next: Undo = { ...u };
+      // The first fill's "was" is kept: Reset goes back to before the first fill.
+      if (changed.includes("buildingType"))
+        next.buildingType = { was: u.buildingType?.was ?? was.buildingType, set: now.buildingType };
+      if (changed.includes("roadWidthM"))
+        next.roadWidthM = {
+          was: u.roadWidthM ? u.roadWidthM.was : was.roadWidthM,
+          set: now.roadWidthM,
+        };
+      if (changed.includes("nearStation"))
+        next.nearStation = { was: u.nearStation?.was ?? was.nearStation, set: now.nearStation };
+      return next;
+    });
+    setMessage(summary(now, changed));
     onFilled(changed);
   };
 
+  const canReset = Object.keys(undo).length > 0;
   const reset = () => {
-    if (before === null) return;
-    onFilled(apply(store, before));
-    setBefore(null);
+    pending.current?.abort();
+    pending.current = null;
+    setBusy(false);
+    onFilled(apply(store, restoreTarget(undo, current(store))));
+    setUndo({});
     setMessage("Settings put back.");
+    // The Reset button goes away: keep keyboard focus in the field rather than the page.
+    input.current?.focus();
   };
 
   return (
@@ -140,11 +179,13 @@ export function DescribeField({
       </label>
       <input
         id={inputId}
+        ref={input}
         className={styles["select"]}
         type="text"
-        maxLength={300}
+        maxLength={MAX_DESCRIBE_CHARS}
         autoComplete="off"
         placeholder="hotel on a 12 m soi near BTS…"
+        aria-describedby={statusId}
         value={text}
         onChange={(e) => {
           setText(e.target.value);
@@ -159,13 +200,13 @@ export function DescribeField({
         >
           Fill settings
         </button>
-        {before !== null && (
+        {canReset && (
           <button type="button" className={styles["secondaryButton"]} onClick={reset}>
             Reset
           </button>
         )}
       </div>
-      <p className={styles["sub"]} role="status" aria-label="Describe result">
+      <p id={statusId} className={styles["sub"]} role="status" aria-label="Describe result">
         {message ?? "Claude reads the building type, road width and station; the plot stays put."}
       </p>
     </form>

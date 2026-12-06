@@ -1,7 +1,9 @@
 // PK-71 "Describe it in words" (AC1, AC2). The Worker is a stand-in; the store is real.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createAppStore, type AppStore } from "../state/store.ts";
+import { RECOMMENDABLE } from "../domain/index.ts";
+import { ROAD_MAX_M, ROAD_MIN_M, createAppStore, type AppStore } from "../state/store.ts";
+import { DESCRIBE_TYPES, ROAD_MAX, ROAD_MIN } from "../../worker/describeSchema.ts";
 import { App } from "./App.tsx";
 import { describeAi, type Describe } from "./describeApi.ts";
 import { PlotCard } from "./PlotCard.tsx";
@@ -33,7 +35,8 @@ async function fill(text: string) {
     );
   });
 }
-const flashing = (el: Element) => el.closest("[data-flash]")?.getAttribute("data-flash") === "on";
+const flashOf = (el: Element) => el.closest("[data-flash]")?.getAttribute("data-flash") ?? null;
+const flashing = (el: Element) => flashOf(el) !== null;
 const stationGroup = () => screen.getByRole("group", { name: "Rail station within 500 m" });
 const typeGroup = () => screen.getByRole("group", { name: "Building type" });
 const roadField = () => screen.getByRole("spinbutton", { name: "Road width (m)" });
@@ -138,6 +141,89 @@ describe("Describe it in words (AC1)", () => {
     setup(d);
     fireEvent.click(screen.getByRole("button", { name: "Fill settings" }));
     expect(d).not.toHaveBeenCalled();
+  });
+});
+
+describe("Reset edge cases (Stage 9 review)", () => {
+  it("Reset while Claude is still reading drops the late reply", async () => {
+    let answer: (r: Awaited<ReturnType<Describe>>) => void = () => undefined;
+    let calls = 0;
+    const store = setup((_text, signal) => {
+      calls += 1;
+      if (calls === 1) return Promise.resolve({ ok: true, settings: { ...HOTEL } });
+      expect(signal?.aborted).toBe(false);
+      return new Promise((res) => {
+        answer = res;
+      });
+    });
+    const before = store.getState().scenario;
+    await fill("hotel on a 12 m soi near BTS");
+    fireEvent.change(field(), { target: { value: "condo" } });
+    fireEvent.click(screen.getByRole("button", { name: "Fill settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    await act(async () => {
+      answer({
+        ok: true,
+        settings: { buildingType: "condo", roadWidthM: null, nearStation: null },
+      });
+      await Promise.resolve();
+    });
+    const after = store.getState().scenario;
+    expect(after.buildingType).toBe(before.buildingType);
+    expect(after.roadWidthM).toBe(before.roadWidthM);
+    expect(screen.getByRole("button", { name: "Fill settings" }).hasAttribute("disabled")).toBe(
+      false,
+    );
+    expect(screen.getByRole("status", { name: "Describe result" }).textContent).toBe(
+      "Settings put back.",
+    );
+  });
+
+  it("Reset keeps a setting the user changed by hand after the fill", async () => {
+    const store = setup(returning(HOTEL));
+    act(() => {
+      store.getState().setNearStation(false);
+    });
+    await fill("hotel on a 12 m soi near BTS");
+    expect(store.getState().scenario.nearStation).toBe(true);
+    act(() => {
+      store.getState().setRoadWidth(20);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(store.getState().scenario.roadWidthM).toBe(20);
+    expect(store.getState().scenario.nearStation).toBe(false);
+  });
+
+  it("Reset leaves keyboard focus in the field, not on the page", async () => {
+    setup(returning(HOTEL));
+    await fill("hotel on a 12 m soi near BTS");
+    const reset = screen.getByRole("button", { name: "Reset" });
+    reset.focus();
+    fireEvent.click(reset);
+    expect(document.activeElement).toBe(field());
+  });
+
+  it("a field filled twice in a row replays its flash", async () => {
+    let width = 12;
+    setup(() =>
+      Promise.resolve({
+        ok: true,
+        settings: { buildingType: null, roadWidthM: width, nearStation: null },
+      }),
+    );
+    await fill("12 m soi");
+    const first = flashOf(roadField());
+    width = 14;
+    await fill("14 m soi");
+    const second = flashOf(roadField());
+    expect(first).not.toBeNull();
+    expect(second).not.toBeNull();
+    expect(second).not.toBe(first);
+  });
+
+  it("the shared schema matches the domain's building types and road range", () => {
+    expect([...DESCRIBE_TYPES]).toEqual([...RECOMMENDABLE]);
+    expect([ROAD_MIN, ROAD_MAX]).toEqual([ROAD_MIN_M, ROAD_MAX_M]);
   });
 });
 

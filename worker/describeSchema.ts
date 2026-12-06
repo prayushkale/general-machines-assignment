@@ -13,8 +13,8 @@ export const DESCRIBE_TYPES = [
 
 export const MAX_DESCRIBE_CHARS = 300;
 /** The road width range the Plot card accepts (src/state/store.ts ROAD_MIN_M / ROAD_MAX_M). */
-const ROAD_MIN = 1;
-const ROAD_MAX = 200;
+export const ROAD_MIN = 1;
+export const ROAD_MAX = 200;
 
 /** null: the text did not say. Enum values are compared without case (structured outputs may
  * change the capitalisation). */

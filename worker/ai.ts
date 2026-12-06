@@ -64,11 +64,42 @@ function foreignOrigin(request: Request): boolean {
 }
 
 type Failed = { error: string; status: number };
+
+/** A JSON body of { text } at MAX_DESCRIBE_CHARS (up to 4 UTF-8 bytes each) plus its wrapper. */
+const DESCRIBE_BODY_BYTES = MAX_DESCRIBE_CHARS * 4 + 64;
+const TOO_LARGE: Failed = { error: "The request is too large.", status: 413 };
+
+/** The body as text, read as a stream and abandoned past `maxBytes`: a chunked body has no
+ * Content-Length, so the header check alone cannot bound what `request.text()` would buffer. */
+export async function readCapped(request: Request, maxBytes: number): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    all.set(c, at);
+    at += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
 type Parsed = { question: string; facts: object } | Failed;
 
 async function parse(request: Request): Promise<Parsed> {
-  const text = await request.text();
-  if (text.length > MAX_BODY_CHARS) return { error: "The request is too large.", status: 413 };
+  // Bytes, not characters: Thai clause labels take 3 bytes each, so allow up to 4 per character.
+  const text = await readCapped(request, MAX_BODY_CHARS * 4);
+  if (text === null || text.length > MAX_BODY_CHARS) return TOO_LARGE;
   let body: unknown;
   try {
     body = JSON.parse(text);
@@ -98,27 +129,35 @@ async function parse(request: Request): Promise<Parsed> {
 
 /** Read a description body: { text } with 1..MAX_DESCRIBE_CHARS characters. */
 async function parseDescription(request: Request): Promise<{ text: string } | Failed> {
-  const raw = await request.text();
-  if (raw.length > MAX_DESCRIBE_CHARS * 4)
-    return { error: "The request is too large.", status: 413 };
+  const raw = await readCapped(request, DESCRIBE_BODY_BYTES);
+  if (raw === null) return TOO_LARGE;
   let body: unknown;
   try {
     body = JSON.parse(raw);
   } catch {
     return { error: "The request is not JSON.", status: 400 };
   }
-  const text = (body as { text?: unknown } | null)?.text;
-  if (typeof text !== "string" || text.trim() === "") {
-    return { error: "Describe the building first.", status: 400 };
-  }
+  const given = (body as { text?: unknown } | null)?.text;
+  const text = typeof given === "string" ? given.trim() : "";
+  if (text === "") return { error: "Describe the building first.", status: 400 };
   if (text.length > MAX_DESCRIBE_CHARS) return { error: "That is too long.", status: 400 };
-  return { text: text.trim() };
+  return { text };
 }
 
-/** The checks both POST routes share, cheapest first; a Response means stop with it. */
-async function guard(request: Request, env: Env): Promise<Response | string> {
+/** The checks both POST routes share, cheapest first; a Response means stop with it, a string
+ * is the key. `maxBytes` caps the declared Content-Length; the read itself is capped again. */
+async function guard(
+  request: Request,
+  env: Env,
+  allow: "GET, POST" | "POST",
+  maxBytes: number,
+): Promise<Response | string> {
   const key = env.ANTHROPIC_API_KEY;
-  if (request.method !== "POST") return json({ error: "Use GET or POST." }, 405);
+  if (request.method !== "POST") {
+    const res = json({ error: `Use ${allow.replace(", ", " or ")}.` }, 405);
+    res.headers.set("allow", allow);
+    return res;
+  }
   if (!key) return json({ error: "Asking is not set up on this site." }, 503);
 
   // A JSON content type means another site's page needs a CORS preflight, which these routes
@@ -127,15 +166,15 @@ async function guard(request: Request, env: Env): Promise<Response | string> {
     return json({ error: "Send JSON." }, 415);
   }
   if (foreignOrigin(request)) return json({ error: "Not from this site." }, 403);
-  if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_CHARS) {
-    return json({ error: "The request is too large." }, 413);
+  if (Number(request.headers.get("content-length") ?? 0) > maxBytes) {
+    return json({ error: TOO_LARGE.error }, 413);
   }
 
   const visitor = visitorKey(request.headers.get("CF-Connecting-IP"));
   const perVisitor = await env.AI_RATE_LIMITER.limit({ key: visitor });
   const siteWide = perVisitor.success && (await env.AI_GLOBAL_LIMITER.limit({ key: "global" }));
   if (!perVisitor.success || !siteWide || !siteWide.success) {
-    return json({ error: "Too many questions: wait a minute and try again." }, 429);
+    return json({ error: "Too many requests: wait a minute and try again." }, 429);
   }
   return key;
 }
@@ -155,7 +194,7 @@ export async function handle(
 ): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname === "/api/ai/parse") {
-    const key = await guard(request, env);
+    const key = await guard(request, env, "POST", DESCRIBE_BODY_BYTES);
     if (typeof key !== "string") return key;
     const parsed = await parseDescription(request);
     if ("error" in parsed) return json({ error: parsed.error }, parsed.status);
@@ -167,7 +206,10 @@ export async function handle(
     }
     const settings = v.safeParse(DescribedSettings, reply);
     if (!settings.success) {
-      console.error("Claude settings failed validation", settings.issues[0].message);
+      // The issue's kind and path only: its message quotes the value, which may echo the visitor.
+      const issue = settings.issues[0];
+      const path = issue.path?.map((p) => String(p.key)).join(".") ?? "";
+      console.error("Claude settings failed validation", issue.type, path);
       return json({ error: "Claude's reply could not be read. Try rewording it." }, 502);
     }
     return json({ settings: settings.output });
@@ -175,7 +217,7 @@ export async function handle(
   if (pathname !== "/api/ai") return env.ASSETS.fetch(request);
 
   if (request.method === "GET") return json({ enabled: Boolean(env.ANTHROPIC_API_KEY) });
-  const key = await guard(request, env);
+  const key = await guard(request, env, "GET, POST", MAX_BODY_CHARS);
   if (typeof key !== "string") return key;
 
   const parsed = await parse(request);

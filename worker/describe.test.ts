@@ -103,6 +103,46 @@ describe("POST /api/ai/parse (AC1)", () => {
   });
 });
 
+describe("body size caps (Stage 9 security review)", () => {
+  const chunked = (url: string, bytes: number) =>
+    new Request(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", "CF-Connecting-IP": "203.0.113.7" },
+      body: new ReadableStream({
+        start(c) {
+          c.enqueue(new TextEncoder().encode(`{"text":"${"x".repeat(bytes)}"}`));
+          c.close();
+        },
+      }),
+      duplex: "half",
+    } as RequestInit);
+
+  it("caps a chunked body with no Content-Length on both routes", async () => {
+    const d = vi.fn(() => Promise.resolve(HOTEL));
+    const a = vi.fn(() => Promise.resolve("x"));
+    const parse = await handle(chunked("https://bb.example/api/ai/parse", 5_000), env(), a, d);
+    expect(parse.status).toBe(413);
+    const asking = await handle(chunked("https://bb.example/api/ai", 200_000), env(), a, d);
+    expect(asking.status).toBe(413);
+    expect(d).not.toHaveBeenCalled();
+    expect(a).not.toHaveBeenCalled();
+  });
+
+  it("caps /api/ai/parse's declared Content-Length at its own small limit", async () => {
+    const res = await handle(post({ text: "hotel" }, { "content-length": "5000" }), env(), ask);
+    expect(res.status).toBe(413);
+  });
+
+  it("trims before the length check, and says POST (with Allow) on a GET", async () => {
+    const d = vi.fn(() => Promise.resolve(HOTEL));
+    const padded = `  ${"x".repeat(MAX_DESCRIBE_CHARS)}  `;
+    expect((await handle(post({ text: padded }), env(), ask, d)).status).toBe(200);
+    const get = await handle(new Request("https://bb.example/api/ai/parse"), env(), ask, d);
+    expect(get.headers.get("allow")).toBe("POST");
+    expect(((await get.json()) as { error: string }).error).toBe("Use POST.");
+  });
+});
+
 describe("the Claude request for /api/ai/parse", () => {
   it("uses Haiku 5.5 with the settings JSON schema as structured output", () => {
     const req = buildDescribeRequest("hotel on a 12 m soi near BTS");
@@ -123,5 +163,9 @@ describe("the Claude request for /api/ai/parse", () => {
     expect(
       readSettings({ stop_reason: "max_tokens", content: [{ type: "text", text: '{"buil' }] }),
     ).toEqual(none);
+    // Broken JSON on a normal stop throws, which the route turns into a plain 502.
+    expect(() =>
+      readSettings({ stop_reason: "end_turn", content: [{ type: "text", text: "{nope" }] }),
+    ).toThrow(SyntaxError);
   });
 });

@@ -1,7 +1,7 @@
 // Rail: Plot card (DESIGN §7.2, §8 Plot card row). Place search, draw / edit corners,
 // area, zone (detected, with an override), road edge and width, station, building type.
 // With a Claude key, "Describe it in words" (PK-71) sits at the top and fills the settings.
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { Place } from "../data/photon.ts";
 import { hasRules } from "../data/siteQueries.ts";
@@ -34,7 +34,7 @@ import { PlaceSearch } from "./PlaceSearch.tsx";
 import styles from "./Rail.module.css";
 
 const BUILDING_TYPES: readonly BuildingType[] = [...RECOMMENDABLE, "recommend"];
-/** How long a field filled from the description stays highlighted (matches the CSS). */
+/** How long a field filled from the description stays highlighted (= the CSS animation). */
 const FLASH_MS = 1200;
 
 const ZONE_WHATIF = "This zone's rules aren't loaded; showing พ.5 rules as a what-if.";
@@ -88,18 +88,26 @@ export function PlotCard({
   /** The width as typed, while the field has focus; null shows the stored width. */
   const [widthDraft, setWidthDraft] = useState<string | null>(null);
   const widthInput = useRef<HTMLInputElement>(null);
-  /** The fields "Describe it in words" just changed, highlighted for FLASH_MS. */
-  const [flashed, setFlashed] = useState<readonly FilledField[]>([]);
+  /** The fields "Describe it in words" just changed, highlighted for FLASH_MS. `round` alternates
+   * a/b so a field filled twice in a row replays its animation (as the Cut List does). */
+  const [flashed, setFlashed] = useState<{ fields: readonly FilledField[]; round: number }>({
+    fields: [],
+    round: 0,
+  });
   useEffect(() => {
-    if (flashed.length === 0) return;
+    if (flashed.fields.length === 0) return;
     const t = setTimeout(() => {
-      setFlashed([]);
+      setFlashed((f) => ({ ...f, fields: [] }));
     }, FLASH_MS);
     return () => {
       clearTimeout(t);
     };
   }, [flashed]);
-  const flash = (f: FilledField) => (flashed.includes(f) ? "on" : undefined);
+  const onFilled = useCallback((fields: readonly FilledField[]) => {
+    setFlashed((f) => ({ fields, round: f.round + 1 }));
+  }, []);
+  const flash = (f: FilledField) =>
+    flashed.fields.includes(f) ? (flashed.round % 2 === 0 ? "b" : "a") : undefined;
   const road = scenario.roadWidthM;
   const drawn = presetId === null;
   const corners = scenario.plot.length;
@@ -154,7 +162,7 @@ export function PlotCard({
     <section className={styles["card"]} aria-label="Plot">
       <h2 className={styles["cardTitle"]}>Plot</h2>
 
-      {describe && <DescribeField store={store} describe={describe} onFilled={setFlashed} />}
+      {describe && <DescribeField store={store} describe={describe} onFilled={onFilled} />}
 
       <PlaceSearch
         search={search}

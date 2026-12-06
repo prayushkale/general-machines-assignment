@@ -32,3 +32,4 @@
 2026-12-07 | 10-commit-pr-merge PK-69 | PK-69 autopilot: story port 5173 was already taken by the main checkout's dev server; used 5183 instead (story.sh should allocate a port that is free, not the default)
 2026-12-07 | 10-commit-pr-merge PK-69 | PK-69 autopilot: piping a check through 'tail' hid its exit code, so a commit went in after lint failed (scratch files only). Run gates with captured exit codes
 2026-12-07 | 10-commit-pr-merge PK-69 | PK-69 autopilot: Playwright wipes its outputDir (test-results/), which deleted a scratch spec kept there; there is no blessed place for throwaway browser-check scripts outside lint's reach
+2026-12-07 | 10-commit-pr-merge PK-71 | PK-71 story port 5173 was already taken by the main checkout's dev server; curl 200 looked like success but served main's code. Stage 8 now has to check the port owner (or story.sh should allocate a free port).
