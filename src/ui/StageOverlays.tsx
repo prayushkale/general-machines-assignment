@@ -225,7 +225,22 @@ export function StageOverlays({
                 stageMap.recentre();
               }}
             >
-              ⌖
+              <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                <circle
+                  cx="10"
+                  cy="10"
+                  r="5.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                />
+                <circle cx="10" cy="10" r="1.6" fill="var(--limit)" />
+                <path
+                  d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                />
+              </svg>
             </button>
           </Tooltip>
         </div>

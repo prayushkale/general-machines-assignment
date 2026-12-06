@@ -46,6 +46,19 @@ button {
   font: inherit;
 }
 
+/* Browser surfaces carry the design too (PK-54 impeccable pass). */
+::selection {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+:root {
+  accent-color: var(--ink);
+  caret-color: var(--ink);
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

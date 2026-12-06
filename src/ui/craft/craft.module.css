@@ -76,7 +76,7 @@
 .markSquare {
   transform-box: fill-box;
   transform-origin: 0% 100%;
-  animation: snapUp 420ms var(--ease-snap) 460ms both;
+  animation: snapUp 360ms var(--ease-out) 460ms both;
 }
 
 .markPeg {

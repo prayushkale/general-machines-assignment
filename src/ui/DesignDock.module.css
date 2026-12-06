@@ -39,25 +39,52 @@
 /* A card and its Checklist button (a button cannot hold another button). */
 .slot {
   display: grid;
-  gap: var(--s-1);
+  grid-template-rows: 1fr auto;
   min-width: 0;
 }
 
+/* PK-54 impeccable pass: card and Checklist read as one unit, the checklist as its footer. */
+.slot > .card {
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
 .checklistButton {
-  justify-self: start;
   min-height: var(--hit-min);
   padding: 0 var(--s-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-1);
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 var(--r-2) var(--r-2);
   background: var(--surface-raised);
-  color: inherit;
+  color: var(--ink-2);
   font: inherit;
   font-size: var(--text-caption);
+  text-align: left;
   cursor: pointer;
+  transition:
+    background-color var(--dur-ui) var(--ease-out),
+    color var(--dur-ui) var(--ease-out);
+}
+
+.checklistButton::after {
+  content: " ▸";
 }
 
 .checklistButton:hover {
   background: var(--surface);
+  color: var(--ink);
+}
+
+.slot:has(.card[aria-pressed="true"]) > .checklistButton {
+  border-color: var(--ink);
+  box-shadow:
+    inset 1px 0 0 var(--ink),
+    inset -1px 0 0 var(--ink),
+    inset 0 -1px 0 var(--ink);
+}
+
+.slot:has(.card[data-feasible="false"]) > .checklistButton {
+  border-style: dashed;
 }
 
 .checklistButton:focus-visible {
@@ -246,7 +273,7 @@
 
 .glyph {
   transform-origin: 50% 100%;
-  animation: standUp 520ms var(--ease-snap) both;
+  animation: standUp 420ms var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 70ms + 80ms);
   transition: transform var(--dur-panel) var(--ease-out);
 }

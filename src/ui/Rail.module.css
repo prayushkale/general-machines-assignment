@@ -919,7 +919,7 @@
 /* #9 Haptics switch: the thumb stretches while pressed and lands with a small overshoot */
 .toggleTrack::after {
   transition:
-    transform 260ms var(--ease-snap),
+    transform var(--dur-ui) var(--ease-out),
     width var(--dur-press) var(--ease-out);
 }
 
