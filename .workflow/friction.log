@@ -14,3 +14,4 @@
 2026-12-06 | 10-commit-pr-merge PK-59 | PK-59 autopilot: story port 5173 was already taken by the main checkout's vite dev server; Stage 8 ran on 5180 instead. story.sh start could pick a free port.
 2026-12-06 | 10-commit-pr-merge PK-59 | PK-59 autopilot: full pnpm e2e hit the known PK-76 phone-width scroll flake (designs.spec.ts 375 px); had to rerun on a temp origin/main worktree to prove it is pre-existing. Quarantine or fix PK-76 so story runs don't trip on it.
 2026-12-06 | 10-commit-pr-merge PK-60 | PK-60 autopilot: story port 5173 was already taken by the main checkout's own dev server; story previews should get a port distinct from the main checkout's default (used 5180)
+2026-12-06 | 10-commit-pr-merge PK-60 | PK-60 autopilot: wrote an unbounded while-loop in a RED test, which hung vitest for 2 minutes until the task was stopped; RED tests should use bounded loops
