@@ -9,11 +9,13 @@ import {
   ManifestSchema,
   RoadsSchema,
   StationsSchema,
+  VacantLotsSchema,
   ZonesSchema,
   type BuildingCollection,
   type RoadCollection,
   type SiteBBox,
   type StationCollection,
+  type VacantLotCollection,
   type ZoneCollection,
 } from "./schemas.ts";
 
@@ -136,6 +138,33 @@ export async function loadPlanData({
     return { status: "ok", zones, stations };
   } catch (error) {
     console.error("[plan data] zone map or station buffers failed to load", error);
+    return {
+      status: "unavailable",
+      reason: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+export type VacantLoad =
+  { status: "ok"; lots: VacantLotCollection } | { status: "unavailable"; reason: string };
+
+/** The OSM "possibly vacant" lots in พ.5 (PK-64), about 40 kB gzipped. Loaded once the map is up
+ * (or on "Find an empty lot"); a failure only means no lots to show. */
+export async function loadVacantLots({
+  fetchFn = (input, init) => fetch(input, init),
+  base = `${import.meta.env.BASE_URL}data/`,
+  timeoutMs = SITE_TIMEOUT_MS,
+}: { fetchFn?: typeof fetch; base?: string; timeoutMs?: number } = {}): Promise<VacantLoad> {
+  try {
+    const lots = await fetchChecked(
+      fetchFn,
+      `${base}vacant-lots.geojson`,
+      VacantLotsSchema,
+      AbortSignal.timeout(timeoutMs),
+    );
+    return { status: "ok", lots };
+  } catch (error) {
+    console.error("[vacant lots] failed to load", error);
     return {
       status: "unavailable",
       reason: error instanceof Error ? error.message : String(error),

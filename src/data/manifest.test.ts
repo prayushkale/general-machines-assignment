@@ -34,6 +34,8 @@ const ALLOWED: Record<string, readonly string[]> = {
   "site-roads.geojson": ["id", "name", "nameTh", "lanes", "ls"],
   "zones-2556.geojson": ["code", "subZone", "far", "osr"],
   "stations-500m.geojson": ["name", "type"],
+  // PK-64: OSM "possibly vacant" lots; an OSM way id and its tag kind, never an owner.
+  "vacant-lots.geojson": ["id", "osm", "kind", "name"],
 };
 
 describe("manifest.json", () => {

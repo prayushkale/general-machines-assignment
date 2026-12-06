@@ -2,9 +2,11 @@
 // card over the top-down map: draw a plot, or try the one example.
 import { EXAMPLE_LABEL, EXAMPLE_PRESET_ID } from "../state/presets.ts";
 import type { AppStore } from "../state/store.ts";
+import { FindLotButton } from "./LotFinder.tsx";
+import type { LotFinder } from "./lotFinder.ts";
 import styles from "./Stage.module.css";
 
-export function EmptyStage({ store }: { store: AppStore }) {
+export function EmptyStage({ store, finder }: { store: AppStore; finder?: LotFinder | undefined }) {
   const { startDrawing, setPreset } = store.getState();
   return (
     <div className={styles["emptyCard"]} role="region" aria-label="No plot yet">
@@ -47,6 +49,10 @@ export function EmptyStage({ store }: { store: AppStore }) {
         >
           {EXAMPLE_LABEL}
         </button>
+        {/* PK-64: an OSM "possibly vacant" lot as the plot. */}
+        {finder && (
+          <FindLotButton store={store} finder={finder} className={styles["messageButton"]} />
+        )}
       </div>
     </div>
   );

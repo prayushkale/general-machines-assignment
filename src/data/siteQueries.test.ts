@@ -201,6 +201,32 @@ describe("suggestRoad", () => {
     expect(suggestRoad(r, PLOT)).toMatchObject({ edge: 2, road: { id: 7 } });
   });
 
+  it("on a corner plot, picks the edge facing the widest adjacent road (PK-64 §S10 AC2)", () => {
+    const r = roads([
+      {
+        id: 1,
+        name: "Soi",
+        lanes: 2,
+        line: [
+          [30, -300],
+          [30, 300],
+        ],
+      },
+      {
+        id: 2,
+        name: "Main Road",
+        lanes: 6,
+        line: [
+          [-300, -38],
+          [300, -38],
+        ],
+      },
+    ]);
+    // The soi is nearer (10 m off the east edge) but the main road (18 m off the south edge) is
+    // wider and still adjacent.
+    expect(suggestRoad(r, PLOT)).toMatchObject({ edge: 0, road: { id: 2, name: "Main Road" } });
+  });
+
   it("ignores roads more than 100 m away: no suggestion", () => {
     const r = roads([
       {

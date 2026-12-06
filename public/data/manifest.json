@@ -39,6 +39,16 @@
       "fetchedAt": "2026-12-06T08:54:31Z",
       "licence": "© OpenStreetMap contributors, ODbL 1.0",
       "featureCount": 2765
+    },
+    {
+      "path": "vacant-lots.geojson",
+      "bytes": 24456,
+      "sha256": "1750da66d8d6a89146c201015f338a43f86de6bd4ac6d64ac403e61e0911d4bf",
+      "source": "osm",
+      "layer": "OSM Overpass way[landuse~brownfield|greenfield|construction] + way[building=construction], centre in พ.5",
+      "fetchedAt": "2026-12-06T19:13:16Z",
+      "licence": "© OpenStreetMap contributors, ODbL 1.0",
+      "featureCount": 66
     }
   ]
 }

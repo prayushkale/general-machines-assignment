@@ -1,0 +1,170 @@
+/* PK-64: the "Empty lots" card on the stage (DESIGN §7.4 raised surfaces, §3 --settle for data we
+   have not checked). Top-left on wide screens, over the status column while open; along the
+   bottom of the short stage below 768 px. */
+.card {
+  position: absolute;
+  top: var(--s-4);
+  left: var(--s-4);
+  z-index: 3;
+  width: min(22rem, calc(100% - 2 * var(--s-4)));
+  padding: var(--s-3) var(--s-4) var(--s-4);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  animation: lotIn var(--dur-panel) var(--ease-out) both;
+}
+
+@media (width < 768px) {
+  .card {
+    top: auto;
+    right: var(--s-2);
+    bottom: var(--s-2);
+    left: var(--s-2);
+    width: auto;
+    padding: var(--s-2) var(--s-3) var(--s-3);
+  }
+}
+
+@keyframes lotIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.close {
+  width: var(--hit-min);
+  height: var(--hit-min);
+  margin: calc(-1 * var(--s-2)) calc(-1 * var(--s-3)) calc(-1 * var(--s-2)) 0;
+  border: 0;
+  border-radius: var(--r-2);
+  background: transparent;
+  color: var(--ink);
+  font-size: 1.375rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.position,
+.meta,
+.message {
+  margin: 0;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.position {
+  /* --line-strong fails contrast for text (DESIGN §3); a darker slate passes AA on white. */
+  color: var(--later);
+}
+
+.title {
+  margin: var(--s-1) 0 0;
+  font-size: var(--text-h2);
+  line-height: 1.25;
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.meta a {
+  color: var(--ink);
+}
+
+/* The honest label (AC4): on the ochre "not settled" wash. */
+.label {
+  margin: var(--s-2) 0 0;
+  padding: var(--s-1) var(--s-2);
+  border-left: 3px solid var(--settle);
+  border-radius: var(--r-1);
+  background: var(--settle-tint);
+  color: var(--settle-text-on-tint);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.problem {
+  margin: var(--s-2) 0 0;
+  color: var(--limit-text-on-tint);
+  font-size: var(--text-caption);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+}
+
+.step,
+.use {
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--ink);
+  border-radius: var(--r-2);
+  font: inherit;
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.step {
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+.use {
+  flex: 1 0 auto;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.step:active:not(:disabled),
+.use:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.step:disabled,
+.use:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.close:focus-visible,
+.step:focus-visible,
+.use:focus-visible,
+.meta a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .step:hover:not(:disabled),
+  .close:hover {
+    background: var(--surface);
+  }
+
+  .use:hover:not(:disabled) {
+    background: #000;
+  }
+}

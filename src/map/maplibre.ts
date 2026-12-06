@@ -10,6 +10,8 @@ import {
 } from "maplibre-gl";
 // MapLibre parses tiles in a Web Worker shipped as its own file; Vite bundles it and gives its URL.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import type { VacantLotCollection } from "../data/schemas.ts";
+import type { VacantLot } from "../data/vacantLots.ts";
 import type { LngLat } from "../domain/index.ts";
 import { createDrawControl, type DrawHandlers, type DrawView } from "./draw.ts";
 import { stagePixelRatio } from "./pixelRatio.ts";
@@ -22,6 +24,7 @@ import {
   type NeighboursMode,
   type SiteLayerData,
 } from "./siteLayers.ts";
+import { syncVacantLots, VACANT_FILL_LAYER } from "./vacantLayers.ts";
 import { createThreeLayer, type EnvelopeScene, type Projector } from "./threeLayer.ts";
 import {
   clampToZone,
@@ -82,6 +85,12 @@ export interface StageMap {
   recentre(): void;
   onFrame(listener: (project: Projector) => void): () => void;
   onRotate(listener: (bearing: number) => void): () => void;
+  /** The OSM "possibly vacant" lots (PK-64), or null for none. */
+  setLots(lots: VacantLotCollection | null): void;
+  /** Outline this lot and fly to it, top-down; null only removes the outline. */
+  showLot(lot: VacantLot | null): void;
+  /** A lot was clicked (not while drawing, nor on a plot edge). Returns an unsubscribe. */
+  onLotClick(listener: (id: number) => void): () => void;
   /** Called with the zoom now and on every zoom change (PK-63). Returns an unsubscribe. */
   onZoom(listener: (zoom: number) => void): () => void;
   /** true once the camera has stopped and the frame is drawn; false while it moves. */
@@ -129,6 +138,9 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   let carveKey: string | null = null;
   let site: SiteLayerData | null = null;
   let neighbours: NeighboursMode = "solid";
+  let lots: VacantLotCollection | null = null;
+  let selectedLot: number | null = null;
+  let drawMode: DrawView["mode"] = "idle";
   // Sources can be added only between a "style.load" and the next setStyle. (isStyleLoaded()
   // also waits for tiles, so a city arriving mid-load would be dropped.)
   let styleReady = false;
@@ -234,6 +246,35 @@ export function createStageMap(opts: StageMapOptions): StageMap {
 
   const draw = createDrawControl(map, opts.draw);
 
+  // The lots sit under the zone outline (and so under the plot and the envelope), above the
+  // zone intro's fills, which have faded out by the time the lots show (PK-64).
+  const drawLots = () => {
+    try {
+      syncVacantLots(map, lots, selectedLot, ZONE_OUTLINE_LAYER);
+    } catch (error) {
+      console.error(error);
+    }
+    opts.container.dataset["lots"] = String(lots?.features.length ?? 0);
+    opts.container.dataset["selectedLot"] = selectedLot === null ? "" : String(selectedLot);
+  };
+  const lotListeners = new Set<(id: number) => void>();
+  map.on("click", VACANT_FILL_LAYER, (e) => {
+    // A click while drawing places a corner; one on a plot edge picks the road edge.
+    if (drawMode === "drawing") return;
+    if (map.getLayer("draw-edge-hit")) {
+      if (map.queryRenderedFeatures(e.point, { layers: ["draw-edge-hit"] }).length > 0) return;
+    }
+    const id: unknown = e.features?.[0]?.properties["id"];
+    if (typeof id !== "number") return;
+    for (const listener of lotListeners) listener(id);
+  });
+  map.on("mouseenter", VACANT_FILL_LAYER, () => {
+    if (drawMode !== "drawing") map.getCanvas().style.cursor = "pointer";
+  });
+  map.on("mouseleave", VACANT_FILL_LAYER, () => {
+    map.getCanvas().style.cursor = "";
+  });
+
   map.on("resize", () => {
     const next = zoneLimits(opts.container.clientWidth, opts.container.clientHeight);
     if (!next) return;
@@ -286,6 +327,8 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     syncZoneOutline(map, three.layer.id);
     // The zone intro's tint and dimmed city, under the outline (PK-63).
     syncZoneIntro(map, ZONE_OUTLINE_LAYER);
+    // The possibly vacant lots, between the intro and the outline (PK-64).
+    drawLots();
     // The outline and its pick lines sit under the 3D layer, so the envelope stays on top.
     draw.restyle(three.layer.id);
     styleReady = true;
@@ -319,7 +362,32 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       carveKey = "";
     },
     setDraw(view) {
+      drawMode = view.mode;
       draw.set(view);
+    },
+    setLots(next) {
+      lots = next;
+      if (styleReady) drawLots();
+    },
+    showLot(lot) {
+      selectedLot = lot?.properties.id ?? null;
+      if (styleReady) drawLots();
+      if (!lot) return;
+      const b = new LngLatBounds();
+      for (const [lng, lat] of lot.geometry.coordinates[0] ?? []) b.extend([lng, lat]);
+      mode = "plan";
+      if (styleReady) applyLook();
+      map.fitBounds(b, {
+        padding: 80,
+        maxZoom: 18,
+        ...CAMERA.plan,
+        duration: cameraMs(600),
+        easing: easeInOut,
+      });
+    },
+    onLotClick(listener) {
+      lotListeners.add(listener);
+      return () => lotListeners.delete(listener);
     },
     goTo(center) {
       mode = "plan";

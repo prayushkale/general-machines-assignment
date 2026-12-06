@@ -2,13 +2,15 @@
 // map chunk (MapLibre + Three) with import() from an effect, i.e. after the rail has rendered
 // (AC7). Without WebGL2, if the chunk fails to load, or while the 3D context is lost, it shows a
 // message and the rail keeps working.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useStore } from "zustand";
 import { toLocal, validatePlot } from "../domain/index.ts";
 import type { StageMap } from "../map/maplibre.ts";
 import { parallelogramCorner } from "../state/parallelogram.ts";
 import { drawingIssues, type AppStore } from "../state/store.ts";
 import { EmptyStage } from "./EmptyStage.tsx";
+import { LotFinderCard } from "./LotFinder.tsx";
+import type { LotFinder } from "./lotFinder.ts";
 import styles from "./Stage.module.css";
 import { useShown } from "./useShown.ts";
 import { SiteChip } from "./SiteStatus.tsx";
@@ -24,6 +26,14 @@ const PAUSED = "3D view paused; restoring…";
 /** The map chunk has not arrived in this time: treat it as failed (offer a reload). */
 const LOAD_TIMEOUT_MS = 15_000;
 
+/** Whether the empty-lots card is open; false without a finder. */
+function useFinderOpen(finder: LotFinder | undefined): boolean {
+  return useSyncExternalStore(
+    (onChange) => finder?.subscribe(onChange) ?? (() => undefined),
+    () => finder?.getState().open ?? false,
+  );
+}
+
 function hasWebGL2(): boolean {
   try {
     const gl = document.createElement("canvas").getContext("webgl2");
@@ -35,7 +45,16 @@ function hasWebGL2(): boolean {
   }
 }
 
-export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
+export function Stage({
+  store,
+  site,
+  finder,
+}: {
+  store: AppStore;
+  site: SiteView;
+  /** "Find an empty lot" (PK-64); absent in tests that do not need it. */
+  finder?: LotFinder | undefined;
+}) {
   const container = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLDivElement>(null);
   const [stageMap, setStageMap] = useState<StageMap | null>(null);
@@ -70,6 +89,8 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
         s.evaluation.issues.some((i) => i.code === "PLOT_SELF_INTERSECTS"),
   );
   const empty = draw.mode === "idle" && corners.length === 0;
+  // PK-64: while the empty-lots card is open, the "No plot yet" card stands aside.
+  const findingLots = useFinderOpen(finder);
 
   // Create the map once; input changes only update it (keeps the camera, US3-6).
   useEffect(() => {
@@ -194,6 +215,34 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
     stageMap?.setNeighbours(neighbours);
   }, [stageMap, neighbours]);
 
+  // PK-64: the possibly vacant lots. Loaded once the map is up, highlighted when zoomed in; a
+  // click on one opens the empty-lots card on it (not while drawing, where a click is a corner).
+  useEffect(() => {
+    if (!stageMap || !finder) return;
+    void finder.getState().ensureLoaded();
+    const show = (
+      s: ReturnType<LotFinder["getState"]>,
+      prev?: ReturnType<LotFinder["getState"]>,
+    ) => {
+      if (s.lots !== prev?.lots) stageMap.setLots(s.lots);
+      const lot = s.selected();
+      const before = prev?.selected() ?? null;
+      if (lot === before) return;
+      // Looking at a lot is a top-down job: the store's view follows, then the map flies to it.
+      if (lot && store.getState().view !== "plan") store.getState().setView("plan");
+      stageMap.showLot(lot);
+    };
+    show(finder.getState());
+    const offFinder = finder.subscribe(show);
+    const offClick = stageMap.onLotClick((id) => {
+      finder.getState().pick(id);
+    });
+    return () => {
+      offFinder();
+      offClick();
+    };
+  }, [store, stageMap, finder]);
+
   // The surrounding city (Story 5): drawn once loaded, with the plot's buildings hidden.
   const siteLayer = site.status === "ok" ? site.layer : null;
   useEffect(() => {
@@ -270,7 +319,10 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
         <ZoneIntro stageMap={stageMap} atTop={corners.length === 0 || draw.mode !== "idle"} />
       )}
       {/* Not over a "could not load" message: the Plot card offers the same choices. */}
-      {empty && (status === "loading" || status === "ready") && <EmptyStage store={store} />}
+      {empty && !findingLots && (status === "loading" || status === "ready") && (
+        <EmptyStage store={store} finder={finder} />
+      )}
+      {finder && <LotFinderCard store={store} finder={finder} />}
       {status === "ready" && stageMap && shown ? (
         <StageOverlays
           stageMap={stageMap}

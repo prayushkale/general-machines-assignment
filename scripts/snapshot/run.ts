@@ -3,14 +3,18 @@
 // Thai IP (TECH_RESEARCH §3.6), so run it on a Thai VPN. If the BMA building layer cannot be
 // reached, buildings come from OpenStreetMap only and the manifest says so. The app never calls
 // these servers: it reads the committed files in public/data.
+// `pnpm snapshot -- --only vacant` (PK-64) refreshes only the OSM "possibly vacant" lots, clipped to
+// the committed พ.5 zone map, and needs no Thai VPN.
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import * as v from "valibot";
 import {
   BuildingsSchema,
+  ManifestSchema,
   RoadsSchema,
   StationsSchema,
+  VacantLotsSchema,
   ZonesSchema,
   toArabicDigits,
 } from "../../src/data/schemas.ts";
@@ -28,6 +32,7 @@ import {
   roundCoords,
   type BBox,
 } from "./transform.ts";
+import { mergeManifest, vacantLots, vacantQuery } from "./vacant.ts";
 
 const BMA = "https://cityplangis.bangkok.go.th/arcgis/rest/services";
 const LAYERS = {
@@ -55,6 +60,7 @@ const OUT = new URL("../../public/data/", import.meta.url);
 const HEADERS = { "User-Agent": "buildable-bangkok-snapshot/1.0" };
 
 type Pos = [number, number];
+type Manifest = v.InferOutput<typeof ManifestSchema>;
 type Geometry =
   { type: "Polygon"; coordinates: Pos[][] } | { type: "MultiPolygon"; coordinates: Pos[][][] };
 interface GeoFeature {
@@ -228,6 +234,63 @@ function encode(
   };
 }
 
+/** The OSM "possibly vacant" lots whose centre lies in พ.5 (PK-64, spec 002 §S10 AC1). */
+async function vacantStep(zones: { properties: { code: string }; geometry: Geometry }[]) {
+  log("OSM possibly vacant lots (Overpass), clipped to พ.5…");
+  const p5 = zones
+    .filter((z) => z.properties.code === "พ.5")
+    .flatMap((z) => polygonsOf(z.geometry));
+  const box = bboxAround(p5.flat(2), 0);
+  const ways = await overpass(vacantQuery(box, OVERPASS_QUERY_S));
+  const lots = vacantLots(ways, p5);
+  // Few lots is fine: ship what OSM has (spec AC5). None at all is more likely a bad answer.
+  requireSome("possibly vacant lots in พ.5", lots.features);
+  log(`  ${String(ways.length)} ways in the box, ${String(lots.features.length)} in พ.5`);
+  return encode("vacant-lots.geojson", VacantLotsSchema, lots, {
+    source: "osm",
+    layer:
+      "OSM Overpass way[landuse~brownfield|greenfield|construction] + way[building=construction], centre in พ.5",
+    licence: OSM_LICENCE,
+  });
+}
+
+/** Writes the files and the manifest; entries for files not written this run are kept. */
+function writeAll(written: Written[], fetchedAt: string) {
+  mkdirSync(OUT, { recursive: true });
+  for (const w of written) writeFileSync(new URL(w.path, OUT), w.bytes);
+  let existing: Manifest["files"] = [];
+  try {
+    existing = v.parse(
+      ManifestSchema,
+      JSON.parse(readFileSync(new URL("manifest.json", OUT), "utf8")),
+    ).files;
+  } catch {
+    log("  No readable manifest.json yet; writing a new one.");
+  }
+  const manifest = {
+    files: mergeManifest(
+      existing,
+      written.map((w) => ({
+        path: w.path,
+        bytes: w.bytes.length,
+        sha256: createHash("sha256").update(w.bytes).digest("hex"),
+        source: w.source,
+        layer: w.layer,
+        fetchedAt,
+        licence: w.licence,
+        featureCount: w.featureCount,
+      })),
+    ),
+  };
+  writeFileSync(new URL("manifest.json", OUT), `${JSON.stringify(manifest, null, 2)}\n`);
+  log("\nWritten to public/data:");
+  for (const w of written) {
+    log(
+      `  ${w.path}: ${String(w.featureCount)} features, ${(w.bytes.length / 1e6).toFixed(2)} MB, ${(gzipSync(w.bytes).length / 1e6).toFixed(2)} MB gzipped (${w.source})`,
+    );
+  }
+}
+
 async function main() {
   const extentArg =
     process.argv.find((a) => a.startsWith("--extent="))?.split("=")[1] ??
@@ -235,6 +298,21 @@ async function main() {
   const extentMode = extentArg === "pa5" ? "pa5" : "presets";
   const fetchedAt = new Date().toISOString().replace(/\.\d+Z$/, "Z");
   const written: Written[] = [];
+
+  const only =
+    process.argv.find((a) => a.startsWith("--only="))?.split("=")[1] ??
+    (process.argv.includes("--only")
+      ? process.argv[process.argv.indexOf("--only") + 1]
+      : undefined);
+  if (only === "vacant") {
+    const committed = v.parse(
+      ZonesSchema,
+      JSON.parse(readFileSync(new URL("zones-2556.geojson", OUT), "utf8")),
+    );
+    writeAll([await vacantStep(committed.features)], fetchedAt);
+    return;
+  }
+  if (only !== undefined) throw new Error(`Unknown --only ${only} (only "vacant" is supported)`);
 
   log("Zones (BMA comprehensiveplan_2556/8, city-wide)…");
   const zoneFields = ["LUP_ZONE", "LUP_SUBZON", "LUP_FAR", "LUP_OSR"];
@@ -410,30 +488,11 @@ async function main() {
     ),
   );
 
-  mkdirSync(OUT, { recursive: true });
-  for (const w of written) writeFileSync(new URL(w.path, OUT), w.bytes);
-  const manifest = {
-    files: written.map((w) => ({
-      path: w.path,
-      bytes: w.bytes.length,
-      sha256: createHash("sha256").update(w.bytes).digest("hex"),
-      source: w.source,
-      layer: w.layer,
-      fetchedAt,
-      licence: w.licence,
-      featureCount: w.featureCount,
-    })),
-  };
-  writeFileSync(new URL("manifest.json", OUT), `${JSON.stringify(manifest, null, 2)}\n`);
+  written.push(await vacantStep(zones));
+  writeAll(written, fetchedAt);
 
   const counts = { bma: 0, osm: 0, estimate: 0 };
   for (const b of buildings) counts[b.properties.hs]++;
-  log("\nWritten to public/data:");
-  for (const w of written) {
-    log(
-      `  ${w.path}: ${String(w.featureCount)} features, ${(w.bytes.length / 1e6).toFixed(2)} MB, ${(gzipSync(w.bytes).length / 1e6).toFixed(2)} MB gzipped (${w.source})`,
-    );
-  }
   log(
     `  Heights: ${String(counts.bma)} BMA, ${String(counts.osm)} OSM, ${String(counts.estimate)} estimated`,
   );

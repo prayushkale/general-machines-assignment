@@ -346,3 +346,51 @@ it("goTo records a map target for the stage; each call is a new target (AC3)", (
   store.getState().goTo([100.53, 13.72]);
   expect(store.getState().viewTarget).not.toBe(first);
 });
+
+describe("using an empty lot as the plot (PK-64 §S10 AC2)", () => {
+  const TRIANGLE = [at(-20, -20), at(20, -20), at(-20, 20)];
+
+  it("makes the lot's corners the plot, ready to edit, and reads the zone and road", () => {
+    const store = createAppStore(now, "ratchadamri");
+    store.getState().setView("3d");
+    store.getState().adoptPlot(TRIANGLE);
+    const s = store.getState();
+    expect(s.presetId).toBeNull();
+    // A triangle stays a triangle: no parallelogram for a lot.
+    expect(s.scenario.plot).toEqual(TRIANGLE);
+    expect(s.draw.mode).toBe("editing");
+    expect(s.zone.status).toBe("reading");
+    expect(s.roadName).toBeNull();
+    expect(s.scenario.roadWidthM).toBeNull();
+    expect(s.scenario.frontageEdge).toBe(0);
+    expect(s.view).toBe("plan");
+  });
+
+  it("is one undo step back to the place before", () => {
+    const store = drawn();
+    const before = store.getState().scenario.plot;
+    store.getState().adoptPlot(TRIANGLE);
+    store.getState().undo();
+    expect(store.getState().scenario.plot).toEqual(before);
+    store.getState().redo();
+    expect(store.getState().scenario.plot).toEqual(TRIANGLE);
+  });
+
+  it("ends a drawing in progress", () => {
+    const store = createAppStore(now, "ratchadamri");
+    store.getState().startDrawing();
+    store.getState().addCorner(at(0, 0));
+    store.getState().adoptPlot(SQUARE);
+    expect(store.getState().draw.mode).toBe("editing");
+    expect(store.getState().drawingOver).toBeNull();
+    expect(store.getState().scenario.plot).toEqual(SQUARE);
+  });
+
+  it(`ignores fewer than 3 or more than ${String(MAX_CORNERS)} corners`, () => {
+    const store = createAppStore(now, "ratchadamri");
+    const before = store.getState().scenario.plot;
+    store.getState().adoptPlot(SQUARE.slice(0, 2));
+    store.getState().adoptPlot(Array.from({ length: MAX_CORNERS + 1 }, (_, i) => at(i, i % 2)));
+    expect(store.getState().scenario.plot).toEqual(before);
+  });
+});

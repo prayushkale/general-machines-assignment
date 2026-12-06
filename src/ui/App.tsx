@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import type { LimitRow, TypologyId } from "../domain/index.ts";
-import { loadPlanData, loadSiteData, type PlanLoad, type SiteLoad } from "../data/loaders.ts";
+import {
+  loadPlanData,
+  loadSiteData,
+  loadVacantLots,
+  type PlanLoad,
+  type SiteLoad,
+  type VacantLoad,
+} from "../data/loaders.ts";
 import { searchPlaces, type Place } from "../data/photon.ts";
 import type { AppStore } from "../state/store.ts";
 import styles from "./App.module.css";
@@ -13,6 +20,7 @@ import { CutList } from "./CutList.tsx";
 import { DesignDock } from "./DesignDock.tsx";
 import { Disclaimer } from "./Disclaimer.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
+import { createLotFinder } from "./lotFinder.ts";
 import { PlotCard } from "./PlotCard.tsx";
 import { RuleDrawer } from "./RuleDrawer.tsx";
 import { SiteCounter } from "./SiteStatus.tsx";
@@ -27,6 +35,7 @@ import { BlurIn, SetSquareMark } from "./craft/primitives.tsx";
 /** The committed snapshot; module-level so `useSite`'s effect sees a stable function. */
 const loadCommittedSite = (signal: AbortSignal) => loadSiteData({ signal });
 const loadCommittedPlan = () => loadPlanData();
+const loadCommittedLots = () => loadVacantLots();
 const photonSearch = (query: string, signal: AbortSignal) => searchPlaces(query, { signal });
 
 /**
@@ -37,6 +46,7 @@ export function App({
   store,
   loadSite = loadCommittedSite,
   loadPlan = loadCommittedPlan,
+  loadLots = loadCommittedLots,
   search = photonSearch,
   onStartOver,
   aiCheck = aiEnabled,
@@ -49,6 +59,8 @@ export function App({
   loadSite?: (signal: AbortSignal) => Promise<SiteLoad>;
   /** The zone map and station buffers, loaded on the first drawn plot (Story 6). */
   loadPlan?: () => Promise<PlanLoad>;
+  /** The OSM "possibly vacant" lots (PK-64); tests pass a stand-in. */
+  loadLots?: () => Promise<VacantLoad>;
   /** Place search (Photon); tests pass a stand-in. */
   search?: (query: string, signal: AbortSignal) => Promise<Place[]>;
   /** Does the Worker have a Claude key (PK-70)? No: "Ask ✦" stays hidden. Tests pass a stand-in. */
@@ -56,6 +68,8 @@ export function App({
   /** Sends one question to /api/ai; tests pass a stand-in. */
   ask?: Ask;
 }) {
+  // "Find an empty lot" (PK-64), shared by the Plot card and the stage. Made once per mount.
+  const [finder] = useState(() => createLotFinder(loadLots));
   const evaluation = useStore(store, (s) => s.evaluation);
   const noPlot = useStore(store, (s) => s.scenario.plot.length === 0);
   const lastValid = useStore(store, (s) => s.lastValid);
@@ -108,7 +122,7 @@ export function App({
           <h1 className={styles["title"]}>
             <BlurIn text="Your plot" />
           </h1>
-          <PlotCard store={store} search={search} />
+          <PlotCard store={store} search={search} finder={finder} />
           <h2 className={styles["sectionTitle"]}>
             <BlurIn text="The cuts" />
           </h2>
@@ -129,7 +143,7 @@ export function App({
 
       <section className={styles["stage"]} aria-label="Map and 3D view">
         <ErrorBoundary panel="Stage">
-          <Stage store={store} site={site} />
+          <Stage store={store} site={site} finder={finder} />
         </ErrorBoundary>
         <ErrorBoundary panel="Design dock">
           <DesignDock
