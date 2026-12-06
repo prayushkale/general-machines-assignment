@@ -26,7 +26,8 @@ Every item below is ticked: TDD, each fix with a failing test first. Final run o
 - **C2 decision:** a timing test inside the parallel `pnpm test` read 54–60 ms for a ~15 ms call,
   so the gate runs alone (`pnpm test:speed`, `vitest.speed.config.ts`, CI step). The 100-corner
   figure stays "measured and reported" at 50 ms and is gated at 100 ms; every type sits near 50 ms,
-  not only Mixed, so no Mixed-only tweak.
+  not only Mixed, so no Mixed-only tweak. *(Stage 10, user decision: the gate is now 150 ms, 3 ×,
+  because the GitHub runner measured 51–108 ms on PR #9.)*
 - **N6 changed visible copy:** on Ratchadamri 30 m, the line now reads "All five types reach the
   same floor area, 64,000 m²; … leaves the most for uses after parking (…)". Tests and E2E updated.
 - **T7 found a weak check:** the open-space total is 1,920 m² for every type there (OSR 3 % of

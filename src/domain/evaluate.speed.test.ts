@@ -3,8 +3,9 @@
 // parallel `pnpm test`. `pnpm bench` (evaluate.bench.ts) measures and reports; this asserts:
 // - benchmark plot, "recommend" (all five types in one call): p95 ≤ 50 ms;
 // - 100-corner plot, one type (the shell evaluates "Recommend one" a type per frame there):
-//   p95 ≤ 100 ms. That is 2 × the 50 ms target, as headroom for slower shared CI machines (this
-//   laptop measures about 22–50 ms); it still catches a real slowdown. The 50 ms figure for
+//   p95 ≤ 150 ms. That is 3 × the 50 ms target, as headroom for slower shared CI machines (this
+//   laptop measures about 22–50 ms; the GitHub runner about 2.5 × that, 51–108 ms on PR #9, so
+//   2 × failed there); it still catches a real slowdown (the old solver took 225–754 ms here). The 50 ms figure for
 //   100 corners is measured and reported by `pnpm bench`, not gated.
 import { describe, expect, it } from "vitest";
 import { evaluate, type EvaluationInput } from "./evaluate.ts";
@@ -67,9 +68,9 @@ describe("G11 speed gate", { timeout: 60_000 }, () => {
     expect(ms).toBeLessThanOrEqual(50);
   });
 
-  it.each(RECOMMENDABLE)("100 corners, %s: p95 ≤ 100 ms (2 × headroom)", (type) => {
+  it.each(RECOMMENDABLE)("100 corners, %s: p95 ≤ 150 ms (3 × headroom)", (type) => {
     const ms = p95(() => evaluate(input(PLOT_100, type)), 20);
     console.info(`G11 100 corners, ${type}: p95 ${ms.toFixed(1)} ms`);
-    expect(ms).toBeLessThanOrEqual(100);
+    expect(ms).toBeLessThanOrEqual(150);
   });
 });
