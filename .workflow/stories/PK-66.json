@@ -2,8 +2,8 @@
   "ticket": "PK-66",
   "title": "Street-level walk mode",
   "branch": "feat/pk-66-street-level-walk",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [
     "PK-61"
@@ -31,6 +31,11 @@
     {
       "at": "2026-12-07T02:03:11",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T02:04:10",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T02:04:10"
 }
