@@ -15,7 +15,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import type { VacantLotCollection } from "../data/schemas.ts";
 import type { VacantLot } from "../data/vacantLots.ts";
 import type { LngLat } from "../domain/index.ts";
-import { BUILD_MS, orbitBearing, type BuildState } from "./cinematic.ts";
+import { BUILD_MS, orbitBearing, skipCamera, type BuildState } from "./cinematic.ts";
 import { createDrawControl, type DrawHandlers, type DrawView } from "./draw.ts";
 import { stagePixelRatio } from "./pixelRatio.ts";
 import {
@@ -548,12 +548,13 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     buildCamera = { ...fit, bearing, pitch };
     map.easeTo({ ...buildCamera, duration: cameraMs(BUILD_MS), easing: easeOut });
   };
-  /** Any click, drag, wheel or key while the build plays lands it at once (AC3). A key also
-   *  lands the camera; a pointer stops it where it is, so what was grabbed stays under it. */
+  /** Any click, drag, wheel or key while the build plays lands it at once (AC3); skipCamera
+   *  says whether the camera lands too or stops where it is under the pointer. */
   const skipBuild = (e: Event) => {
     const playing = three.skip();
     if (playing && buildCamera) {
-      if (e.type === "keydown") map.jumpTo(buildCamera);
+      const onMap = e.target instanceof Node && map.getContainer().contains(e.target);
+      if (skipCamera(e.type, onMap) === "jump") map.jumpTo(buildCamera);
       else map.stop();
     }
     buildCamera = null;
@@ -643,6 +644,9 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     clear() {
       leaveWalk(null);
       three.clear();
+      // A build cut short by a cleared plot: its camera stops heading for the old plot.
+      if (buildCamera) map.stop();
+      buildCamera = null;
       // Not null: the next place (a preset from the empty card, or the drawn plot) is framed.
       carveKey = "";
     },
@@ -700,6 +704,8 @@ export function createStageMap(opts: StageMapOptions): StageMap {
         if (styleReady) applyLook();
         return;
       }
+      // Any other view takes the camera over from the build.
+      buildCamera = null;
       // Plan / 3D while walking: back to the view before street level, in the chosen view.
       if (walk) {
         leaveWalk(CAMERA[next]);

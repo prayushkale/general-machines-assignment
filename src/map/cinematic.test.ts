@@ -4,9 +4,11 @@ import {
   BUILD_MS,
   buildFrame,
   CARVE_END_MS,
+  createBuildClock,
   FLOOR_DROP_MS,
   floorStart,
   orbitBearing,
+  skipCamera,
   STRING_END_MS,
 } from "./cinematic.ts";
 
@@ -82,5 +84,99 @@ describe("orbitBearing (AC2 slow ~15° orbit)", () => {
   });
   it("stays within -180..180", () => {
     expect(orbitBearing(-170)).toBe(175);
+  });
+});
+
+describe("createBuildClock (the build's state across play / tick / skip / drop)", () => {
+  function clock(reduced = false) {
+    let t = 1000;
+    const c = createBuildClock(
+      () => t,
+      () => reduced,
+    );
+    return {
+      c,
+      advance: (ms: number) => {
+        t += ms;
+      },
+    };
+  }
+
+  it("reports nothing until a build plays", () => {
+    const { c } = clock();
+    expect(c.tick(3).state).toBeNull();
+    expect(c.frame(3).done).toBe(true);
+  });
+
+  it("starts on the first frame drawn, reports playing with the totals, then ready exactly once", () => {
+    const { c, advance } = clock();
+    c.play("a");
+    advance(5000); // time before the first frame does not count
+    expect(c.tick(2).state).toEqual({ phase: "playing", totals: 0, key: "a" });
+    advance(BUILD_MS);
+    expect(c.tick(2).state).toEqual({ phase: "ready", key: "a" });
+    expect(c.tick(2).state).toBeNull();
+  });
+
+  it("a what-if mid-build keeps the clock: the frame carries on", () => {
+    const { c, advance } = clock();
+    c.play("a");
+    c.tick(2);
+    advance(CARVE_END_MS);
+    expect(c.frame(2).carve).toBe(1);
+    expect(c.playing()).toBe(true);
+  });
+
+  it("skip lands the build: the final frame at once, ready on the next tick", () => {
+    const { c } = clock();
+    c.play("a");
+    c.tick(2);
+    expect(c.skip()).toBe(true);
+    expect(c.frame(2)).toMatchObject({ floors: [1, 1], totals: 1 });
+    expect(c.tick(2).state).toEqual({ phase: "ready", key: "a" });
+    expect(c.skip()).toBe(false);
+  });
+
+  it("replaying mid-build restarts it and reports ready once, for the replay", () => {
+    const { c, advance } = clock();
+    c.play("a");
+    c.tick(1);
+    advance(1000);
+    c.play("a");
+    const states = [c.tick(1).state];
+    advance(BUILD_MS);
+    states.push(c.tick(1).state, c.tick(1).state);
+    expect(states.filter((s) => s?.phase === "ready")).toHaveLength(1);
+    expect(states[0]).toMatchObject({ phase: "playing", totals: 0 });
+  });
+
+  it("drop (a new place or a cleared plot) ends a build without a ready", () => {
+    const { c } = clock();
+    c.play("a");
+    c.tick(1);
+    c.drop();
+    expect(c.tick(1).state).toBeNull();
+    expect(c.frame(1).done).toBe(true);
+  });
+
+  it("reduced motion: lands on the first frame without ever playing", () => {
+    const { c } = clock(true);
+    c.play("a");
+    expect(c.frame(2)).toMatchObject({ floors: [1, 1], done: true });
+    expect(c.tick(2).state).toEqual({ phase: "ready", key: "a" });
+  });
+});
+
+describe("skipCamera (AC3)", () => {
+  it("a key lands the camera at the end of its move", () => {
+    expect(skipCamera("keydown", false)).toBe("jump");
+  });
+  it("a press or wheel on the map stops it where it is, so what was grabbed stays put", () => {
+    expect(skipCamera("pointerdown", true)).toBe("stop");
+    expect(skipCamera("wheel", true)).toBe("stop");
+  });
+  it("a press or wheel elsewhere (a card, the rail) lands it at the end", () => {
+    expect(skipCamera("pointerdown", false)).toBe("jump");
+    expect(skipCamera("wheel", false)).toBe("jump");
   });
 });

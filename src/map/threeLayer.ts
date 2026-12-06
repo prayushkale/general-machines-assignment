@@ -32,7 +32,7 @@ import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
 import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import type { Design, Envelope, LngLat, Vec2 } from "../domain/index.ts";
-import { buildFrame, DROP_M, type BuildFrame, type BuildState } from "./cinematic.ts";
+import { createBuildClock, DROP_M, type BuildFrame, type BuildState } from "./cinematic.ts";
 import { ghostGeometry, plotFill } from "./ghost.ts";
 import { floorMeshes } from "./massing.ts";
 
@@ -78,7 +78,6 @@ export interface ThreeLayer {
 }
 
 const easeCut = (t: number) => 1 - Math.pow(1 - t, 3); // close to --ease-cut's soft stop
-const DONE: BuildFrame = buildFrame(Number.POSITIVE_INFINITY, 0);
 
 function hatchTexture(): CanvasTexture | null {
   const canvas = document.createElement("canvas");
@@ -163,9 +162,6 @@ export function createThreeLayer(): ThreeLayer {
   /** The massing's floor meshes, grouped by level, bottom first (the build stacks them). */
   let floors: Mesh[][] = [];
   let finalZ: Float32Array | null = null;
-  /** The build playing (PK-67): `start` is set on the first frame drawn after it began, so it is
-   *  seen from its start; -Infinity skips it to the end. */
-  let build: { key: string; start: number | null } | null = null;
   let plotLine: LineSegments2 | null = null;
   let plotCentre: [number, number] = [0, 0];
   let plotSegments = 0;
@@ -174,13 +170,8 @@ export function createThreeLayer(): ThreeLayer {
   const listeners = new Set<(project: Projector) => void>();
   const buildListeners = new Set<(state: BuildState) => void>();
   const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  /** The build's frame now: the final frame when none plays. */
-  function frameNow(): BuildFrame {
-    if (!build) return DONE;
-    const elapsed = build.start === null ? 0 : performance.now() - build.start;
-    return buildFrame(elapsed, floors.length);
-  }
+  /** The build playing (PK-67): string line → carve → floors → totals, on one clock. */
+  const clock = createBuildClock(() => performance.now(), reducedMotion);
 
   function rebuild(next: EnvelopeScene): void {
     disposeTree(root);
@@ -273,7 +264,7 @@ export function createThreeLayer(): ThreeLayer {
 
     carveTop = ghostH;
     // A what-if tweak mid-build keeps the build going on the new geometry.
-    applyFrame(frameNow());
+    applyFrame(clock.frame(floors.length));
   }
 
   function applyFrame(f: BuildFrame): void {
@@ -284,8 +275,8 @@ export function createThreeLayer(): ThreeLayer {
 
   /** Start the build from the beginning; with reduced motion it lands at once (AC3). */
   function play(key: string): void {
-    build = { key, start: reducedMotion() ? Number.NEGATIVE_INFINITY : null };
-    applyFrame(frameNow());
+    clock.play(key);
+    applyFrame(clock.frame(floors.length));
   }
 
   /** Each floor appears when its turn comes and falls DROP_M onto the one below (ease-out). */
@@ -367,18 +358,12 @@ export function createThreeLayer(): ThreeLayer {
     },
     render(gl, args) {
       if (!renderer || !map) return;
-      if (build) {
-        build.start ??= performance.now();
-        const f = frameNow();
-        applyFrame(f);
-        const { key } = build;
-        if (f.done) {
-          build = null;
-          report({ phase: "ready", key });
-        } else {
-          report({ phase: "playing", totals: f.totals, key });
-          map.triggerRepaint(); // rAF: the browser pauses this while the tab is hidden
-        }
+      const { frame, state } = clock.tick(floors.length);
+      if (state) {
+        applyFrame(frame);
+        report(state);
+        // rAF: the browser pauses this while the tab is hidden.
+        if (state.phase === "playing") map.triggerRepaint();
       }
       // Follow canvas resizes: three keeps its own viewport, and wide lines need the real size.
       renderer.setViewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -404,7 +389,7 @@ export function createThreeLayer(): ThreeLayer {
       const isNew = current?.carveKey !== next.carveKey;
       current = next;
       // A new place: a new build (a still-playing one for the old place is dropped, not ended).
-      if (isNew) build = null;
+      if (isNew) clock.drop();
       rebuild(next);
       if (isNew) play(next.carveKey);
       map?.triggerRepaint();
@@ -415,9 +400,8 @@ export function createThreeLayer(): ThreeLayer {
       map?.triggerRepaint();
     },
     skip() {
-      if (!build) return false;
-      build.start = Number.NEGATIVE_INFINITY;
-      applyFrame(DONE);
+      if (!clock.skip()) return false;
+      applyFrame(clock.frame(floors.length));
       map?.triggerRepaint();
       return true;
     },
@@ -434,7 +418,7 @@ export function createThreeLayer(): ThreeLayer {
       floors = [];
       finalZ = null;
       // Nothing is built for no plot: the stage resets the build's progress itself.
-      build = null;
+      clock.drop();
       map?.triggerRepaint();
     },
     onFrame(listener) {

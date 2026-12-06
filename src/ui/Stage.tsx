@@ -198,7 +198,11 @@ export function Stage({
         buildProgress.set({ playing: true, totals: state.totals });
       } else {
         buildProgress.set(IDLE_BUILD);
-        emitBuildReady({ key: state.key });
+        // Out of MapLibre's render callback, so listeners (narration) may use the map freely.
+        const { key } = state;
+        queueMicrotask(() => {
+          emitBuildReady({ key });
+        });
       }
     });
     return () => {

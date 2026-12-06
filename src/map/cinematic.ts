@@ -58,3 +58,62 @@ export function orbitBearing(bearing: number): number {
   const b = (((bearing - ORBIT_DEG + 180) % 360) + 360) % 360;
   return b - 180;
 }
+
+/** The final frame: what a skipped, finished or absent build shows. */
+const DONE_FRAME = (floorCount: number): BuildFrame =>
+  buildFrame(Number.POSITIVE_INFINITY, floorCount);
+
+/**
+ * The build's state (PK-67): which build plays and since when. `tick` is called once per frame
+ * drawn; the clock starts on the first one (so the build is seen from its start), reports
+ * "playing" each frame and "ready" exactly once when it lands. Time comes from `now`, so it is
+ * testable without a GPU.
+ */
+export function createBuildClock(now: () => number, reducedMotion: () => boolean) {
+  /** `start` null: not drawn yet; -Infinity: skipped (or reduced motion) — lands next frame. */
+  let build: { key: string; start: number | null } | null = null;
+  const frame = (floorCount: number): BuildFrame => {
+    if (!build) return DONE_FRAME(floorCount);
+    return buildFrame(build.start === null ? 0 : now() - build.start, floorCount);
+  };
+  return {
+    /** Start (or restart) a build from the beginning; reduced motion lands it at once (AC3). */
+    play(key: string): void {
+      build = { key, start: reducedMotion() ? Number.NEGATIVE_INFINITY : null };
+    },
+    /** Land a playing build at once (AC3). Returns whether one was playing. */
+    skip(): boolean {
+      if (!build) return false;
+      build.start = Number.NEGATIVE_INFINITY;
+      return true;
+    },
+    /** End a build without landing it (a new place, a cleared plot): no "ready". */
+    drop(): void {
+      build = null;
+    },
+    playing: (): boolean => build !== null,
+    /** The frame to show now (the final frame when no build plays). */
+    frame,
+    /** One frame drawn: the frame to show and the state to report (null: nothing playing). */
+    tick(floorCount: number): { frame: BuildFrame; state: BuildState | null } {
+      if (!build) return { frame: DONE_FRAME(floorCount), state: null };
+      build.start ??= now();
+      const f = frame(floorCount);
+      const { key } = build;
+      if (!f.done) return { frame: f, state: { phase: "playing", totals: f.totals, key } };
+      build = null;
+      return { frame: f, state: { phase: "ready", key } };
+    },
+  };
+}
+
+export type BuildClock = ReturnType<typeof createBuildClock>;
+
+/**
+ * What a skip does to the build's camera (AC3): a key lands it at the end of its move; a press
+ * or wheel on the map stops it where it is (what was grabbed stays under the pointer); one
+ * anywhere else (a design card, the rail) lands it too, so it never freezes part-way.
+ */
+export function skipCamera(eventType: string, onMap: boolean): "jump" | "stop" {
+  return eventType !== "keydown" && onMap ? "stop" : "jump";
+}

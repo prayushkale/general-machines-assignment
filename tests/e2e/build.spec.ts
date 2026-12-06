@@ -39,8 +39,8 @@ test.describe("cinematic build (PK-67)", () => {
       .click();
     await replay(page).click();
     await expect(stageState(page)).toHaveAttribute("data-view", "3d");
-    await expect(stageState(page)).toHaveAttribute("data-build", "ready", { timeout: 10_000 });
-    expect(await readyCount(page)).toBe(2);
+    // data-build still says "ready" from the first build until the replay's first frame.
+    await expect.poll(() => readyCount(page), { timeout: 10_000 }).toBe(2);
 
     const road = page.getByRole("spinbutton", { name: "Road width (m)" });
     await road.fill("24");
@@ -63,7 +63,7 @@ test.describe("cinematic build (PK-67)", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page);
     await replay(page).click();
-    await expect(stageState(page)).toHaveAttribute("data-build", "ready", { timeout: 1_000 });
-    expect(await readyCount(page)).toBe(2);
+    // Never "playing": the replay lands on its first frame.
+    await expect.poll(() => readyCount(page), { timeout: 1_000 }).toBe(2);
   });
 });

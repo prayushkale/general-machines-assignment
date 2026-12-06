@@ -445,8 +445,9 @@ it('reports the build on the stage and emits "build ready" when it lands (AC4)',
   expect(el?.getAttribute("data-build")).toBe("playing");
   expect(buildProgress.get()).toEqual({ playing: true, totals: 0.25 });
   expect(ready).not.toHaveBeenCalled();
-  act(() => {
+  await act(async () => {
     spies.build?.({ phase: "ready", key: "ratchadamri" });
+    await Promise.resolve();
   });
   expect(el?.getAttribute("data-build")).toBe("ready");
   expect(buildProgress.get()).toEqual({ playing: false, totals: 1 });
