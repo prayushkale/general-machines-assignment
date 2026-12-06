@@ -54,7 +54,7 @@ const AssumptionsSchema = v.strictObject({
 const SessionSchema = v.strictObject({
   v: v.literal(1),
   presetId: v.nullable(Text),
-  /** The confirmed plot; empty while drawing or before any plot. */
+  /** The confirmed plot (while drawing: the one the drawing replaces); empty before any plot. */
   plot: Corners,
   /** Corners placed so far while drawing; null when not drawing. */
   drawing: v.nullable(Corners),
@@ -87,13 +87,17 @@ const SessionSchema = v.strictObject({
   roadNote: Text,
   view: v.picklist(["plan", "3d"]),
   neighbours: v.picklist(["solid", "ghost", "off"]),
-  camera: v.nullable(
-    v.strictObject({
-      center: Corner,
-      zoom: finiteIn(0, 24),
-      bearing: finiteIn(-360, 360),
-      pitch: finiteIn(0, 90),
-    }),
+  // A bad camera alone is dropped (the map then frames the plot), not the whole session.
+  camera: v.fallback(
+    v.nullable(
+      v.strictObject({
+        center: Corner,
+        zoom: finiteIn(0, 24),
+        bearing: finiteIn(-360, 360),
+        pitch: finiteIn(0, 90),
+      }),
+    ),
+    null,
   ),
 });
 
@@ -101,10 +105,20 @@ export type SavedSession = v.InferOutput<typeof SessionSchema>;
 
 /** The part of the app state a refresh should bring back. */
 export function snapshot(s: AppState): SavedSession {
-  const sc = s.scenario;
+  // While drawing, the place is the one Cancel goes back to; building type and assumptions
+  // changed meanwhile are kept by Cancel, so they come from the current scenario.
+  const over = s.draw.mode === "drawing" ? s.drawingOver : null;
+  const place = over ?? s;
+  const sc = over
+    ? {
+        ...over.scenario,
+        buildingType: s.scenario.buildingType,
+        assumptions: s.scenario.assumptions,
+      }
+    : s.scenario;
   return {
     v: 1,
-    presetId: s.presetId,
+    presetId: place.presetId,
     plot: sc.plot.map(([lng, lat]) => [lng, lat]),
     drawing: s.draw.mode === "drawing" ? s.draw.corners.map(([lng, lat]) => [lng, lat]) : null,
     frontageEdge: sc.frontageEdge,
@@ -112,14 +126,14 @@ export function snapshot(s: AppState): SavedSession {
     roadWidthSource: sc.roadWidthSource,
     zoneOverride: sc.zoneOverride,
     nearStation: sc.nearStation,
-    stationByUser: s.stationByUser,
+    stationByUser: place.stationByUser,
     buildingType: sc.buildingType,
     assumptions: sc.assumptions,
     selectedDesign: sc.selectedDesign,
     showRemoved: sc.showRemoved,
-    zone: s.zone,
-    roadName: s.roadName,
-    roadNote: s.roadNote,
+    zone: place.zone,
+    roadName: place.roadName,
+    roadNote: place.roadNote,
     view: s.view,
     neighbours: s.neighbours,
     camera: s.camera ? { ...s.camera, center: [s.camera.center[0], s.camera.center[1]] } : null,
@@ -130,7 +144,6 @@ export function snapshot(s: AppState): SavedSession {
 function consistent(s: SavedSession): boolean {
   const n = s.plot.length;
   if (n > 0 && n < 3) return false;
-  if (n > 0 && s.drawing !== null) return false;
   if (n > 0 ? s.frontageEdge >= n : s.frontageEdge !== 0) return false;
   if (s.presetId !== null && (n === 0 || !PRESETS.some((p) => p.id === s.presetId))) return false;
   return assumptionIssues({ ...DEFAULT_ASSUMPTIONS, ...s.assumptions }).length === 0;
@@ -143,10 +156,21 @@ export function parseSession(raw: string | null): SavedSession | null {
   try {
     json = JSON.parse(raw);
   } catch {
+    console.warn(`${LOG} ignored: not JSON`);
     return null;
   }
+  // A dropped session is logged, so a schema that drifts from `snapshot` is noticed.
   const result = v.safeParse(SessionSchema, json);
-  return result.success && consistent(result.output) ? result.output : null;
+  if (!result.success) {
+    const paths = result.issues.map((i) => v.getDotPath(i) ?? "(root)");
+    console.warn(`${LOG} ignored: does not match v1 at`, paths.join(", "));
+    return null;
+  }
+  if (!consistent(result.output)) {
+    console.warn(`${LOG} ignored: inconsistent plot, preset or assumptions`);
+    return null;
+  }
+  return result.output;
 }
 
 /** The store state a saved session restores to. */
@@ -173,12 +197,8 @@ export function restoredState(s: SavedSession): RestoredState {
       : plot.length > 0
         ? s.zone
         : { status: "reading" },
-    draw:
-      s.drawing !== null
-        ? { mode: "drawing", corners: s.drawing }
-        : plot.length > 0 && !preset
-          ? { mode: "editing" }
-          : { mode: "idle" },
+    draw: plot.length > 0 && !preset ? { mode: "editing" } : { mode: "idle" },
+    drawing: s.drawing,
     roadName: s.roadName,
     roadNote: s.roadNote,
     view: s.view,
@@ -254,11 +274,32 @@ export function persistSession(store: AppStore, storage: Storage): SessionSaver 
   };
 }
 
-/** The app's store, restored from `storage` and saved back to it, plus "Start over". */
+/** `window.localStorage`, or null where reading it throws (site data blocked in Chrome). */
+export function browserStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch (error) {
+    console.error(`${LOG} storage unavailable; this session will not be kept`, error);
+    return null;
+  }
+}
+
+/** The app's store, restored from `storage` and saved back to it, plus "Start over". With no
+ * storage the app works as before, without persistence. */
 export function startSession(
-  storage: Storage,
+  storage: Storage | null,
   requestFrame: RequestFrame = browserFrame,
 ): { store: AppStore; startOver: () => void; stop: () => void } {
+  if (!storage) {
+    const store = createAppStore(requestFrame);
+    return {
+      store,
+      startOver: () => {
+        store.getState().startOver();
+      },
+      stop: () => undefined,
+    };
+  }
   const saved = loadSession(storage);
   let store: AppStore;
   try {

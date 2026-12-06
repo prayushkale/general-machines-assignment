@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toLngLat, type LngLat } from "../domain/index.ts";
 import {
   SESSION_KEY,
+  browserStorage,
   loadSession,
   parseSession,
   persistSession,
@@ -96,7 +97,38 @@ describe("session snapshot and restore (AC1, AC2)", () => {
     const after = restore(roundTrip(store));
     expect(after.draw).toEqual({ mode: "drawing", corners: SQUARE.slice(0, 2) });
     expect(after.view).toBe("plan");
-    after.cancelDrawing();
+  });
+
+  it("a refresh while redrawing keeps the plot from before; Cancel brings it back (Stage 9)", () => {
+    const store = customised();
+    const before = store.getState();
+    store.getState().startDrawing();
+    store.getState().addCorner(SQUARE[0] as LngLat);
+    // Settings changed while drawing are kept by Cancel, as without a refresh.
+    store.getState().setBuildingType("office-retail");
+    const saved = roundTrip(store);
+    if (!saved) throw new Error("the session did not parse");
+    const restored = createAppStore(now, null, restoredState(saved));
+    expect(restored.getState().draw).toEqual({ mode: "drawing", corners: [SQUARE[0]] });
+    expect(restored.getState().scenario.plot).toEqual([]);
+    restored.getState().cancelDrawing();
+    const after = restored.getState();
+    expect(after.draw).toEqual({ mode: "editing" });
+    expect(after.scenario).toEqual({ ...before.scenario, buildingType: "office-retail" });
+    expect(after.zone).toEqual(before.zone);
+    expect(after.roadName).toBe(before.roadName);
+    expect(after.evaluation?.status).toBe("ok");
+  });
+
+  it("a refresh while redrawing the example keeps the example", () => {
+    const store = createAppStore(now, "ratchadamri");
+    store.getState().startDrawing();
+    const saved = roundTrip(store);
+    if (!saved) throw new Error("the session did not parse");
+    const restored = createAppStore(now, null, restoredState(saved));
+    restored.getState().cancelDrawing();
+    expect(restored.getState().presetId).toBe("ratchadamri");
+    expect(restored.getState().view).toBe("3d");
   });
 
   it("restores the empty start as the empty start", () => {
@@ -147,9 +179,16 @@ describe("corrupted or old data is ignored (AC2)", () => {
     ["an assumption out of range", bad({ assumptions: { efficiency: 7 } })],
     ["a negative road width", bad({ roadWidthM: -3 })],
     ["an unknown view", bad({ view: "street" })],
-    ["a camera with no zoom", bad({ camera: { center: [1, 2], bearing: 0, pitch: 0 } })],
   ])("%s → empty start", (_label, raw) => {
     expect(parseSession(raw)).toBeNull();
+  });
+
+  it("a bad camera alone drops only the camera, not the plot", () => {
+    const saved = parseSession(
+      bad({ camera: { center: [181, 2], zoom: 16, bearing: 0, pitch: 0 } }),
+    );
+    expect(saved?.camera).toBeNull();
+    expect(saved?.plot).toHaveLength(4);
   });
 
   it("a good session parses", () => {
@@ -274,5 +313,22 @@ describe("Start over (AC3)", () => {
     expect(store.getState().scenario.plot).toEqual([]);
     expect(store.getState().evaluation).toBeNull();
     stop();
+  });
+});
+
+describe("site data blocked (Stage 9)", () => {
+  it("reading localStorage throws: no storage, and the app still starts and can Start over", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const getter = vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new DOMException("denied", "SecurityError");
+    });
+    expect(browserStorage()).toBeNull();
+    getter.mockRestore();
+    const { store, startOver, stop } = startSession(null, now);
+    store.getState().setPreset("ratchadamri");
+    startOver();
+    expect(store.getState().scenario.plot).toEqual([]);
+    stop();
+    errors.mockRestore();
   });
 });

@@ -273,7 +273,8 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       };
     },
     camera() {
-      const { lng, lat } = map.getCenter();
+      // Wrapped to ±180°: a pan across the antimeridian must not make the saved camera invalid.
+      const { lng, lat } = map.getCenter().wrap();
       return {
         center: [lng, lat],
         zoom: map.getZoom(),

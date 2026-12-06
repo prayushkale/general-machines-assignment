@@ -229,7 +229,7 @@ describe("usePlotAnswers", () => {
 });
 
 describe("a drawn plot restored from the session (PK-58)", () => {
-  function restored(stationByUser: boolean) {
+  function restored(stationByUser: boolean, loadPlan = vi.fn(() => Promise.resolve(PLAN))) {
     const store = createAppStore(
       (cb) => {
         cb();
@@ -257,14 +257,32 @@ describe("a drawn plot restored from the session (PK-58)", () => {
         neighbours: "solid",
         camera: null,
         stationByUser,
+        drawing: null,
       },
     );
-    const loadPlan = vi.fn(() => Promise.resolve(PLAN));
     renderHook(() => {
       usePlotAnswers(store, SITE_OK, loadPlan);
     });
     return { store, loadPlan };
   }
+
+  it("keeps the saved zone: nothing is re-read until a corner moves", async () => {
+    const { store, loadPlan } = restored(false);
+    await settle(300);
+    expect(loadPlan).toHaveBeenCalledTimes(1);
+    expect(detectZone).not.toHaveBeenCalled();
+    expect(stationCoversPlot).not.toHaveBeenCalled();
+    expect(store.getState().zone).toEqual({ status: "known", code: "พ.5" });
+  });
+
+  it("a zone map that fails to load leaves the saved zone alone", async () => {
+    const { store } = restored(
+      false,
+      vi.fn(() => Promise.reject(new Error("offline"))),
+    );
+    await settle(300);
+    expect(store.getState().zone).toEqual({ status: "known", code: "พ.5" });
+  });
 
   it("keeps the user's road edge, width and station answer; a corner drag is re-read", async () => {
     const { store, loadPlan } = restored(true);
