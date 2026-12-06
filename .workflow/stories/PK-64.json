@@ -1,0 +1,27 @@
+{
+  "ticket": "PK-64",
+  "title": "Find empty lots and use one as my plot",
+  "branch": "feat/pk-64-empty-lots",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5174,
+  "depends_on": [
+    "PK-63"
+  ],
+  "touches": [
+    "scripts/snapshot/**",
+    "public/data/**",
+    "src/data/**",
+    "src/map/**",
+    "src/ui/**"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T00:35:52",
+  "history": [
+    {
+      "at": "2026-12-07T00:35:52",
+      "event": "start"
+    }
+  ]
+}
