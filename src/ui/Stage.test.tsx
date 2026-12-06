@@ -351,3 +351,39 @@ it("PK-65: Google Maps and Street View open in a new tab at the plot, with no ke
     expect(link.getAttribute("href")).not.toMatch(/key=/);
   }
 });
+
+it("PK-65 Stage 9: 'Powered by Esri' stays on screen while the imagery shows", async () => {
+  vi.stubEnv("VITE_ESRI_KEY", "TESTKEY");
+  await mount();
+  expect(screen.queryByText("Powered by Esri")).toBeNull();
+  act(() => {
+    screen.getByRole("button", { name: "Satellite" }).click();
+  });
+  expect(screen.getByText("Powered by Esri")).toBeTruthy();
+  act(() => {
+    screen.getByRole("button", { name: "Map" }).click();
+  });
+  expect(screen.queryByText("Powered by Esri")).toBeNull();
+});
+
+it("PK-65 Stage 9: the 'unavailable' message lands in a status region that was already there", async () => {
+  vi.stubEnv("VITE_ESRI_KEY", "BADKEY");
+  await mount();
+  const status = screen.getByTestId("satellite-status");
+  expect(status.getAttribute("role")).toBe("status");
+  expect(status.textContent).toBe("");
+  act(() => {
+    stageMap.opts?.onSatelliteError();
+  });
+  expect(screen.getByTestId("satellite-status")).toBe(status);
+  expect(status.textContent).toBe("Satellite imagery is unavailable.");
+});
+
+it("PK-65 Stage 9: the link-outs say they open a new tab", async () => {
+  vi.stubEnv("VITE_ESRI_KEY", "");
+  await mount();
+  expect(
+    screen.getByRole("link", { name: "Open in Google Maps (opens in a new tab)" }),
+  ).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Street View (opens in a new tab)" })).toBeTruthy();
+});

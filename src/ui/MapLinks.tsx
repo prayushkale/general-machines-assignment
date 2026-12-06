@@ -24,10 +24,21 @@ export function MapLinks({ origin, plot, frontageEdge, roadWidthM }: Props) {
   );
   return (
     <nav className={styles["mapLinks"]} aria-label="Open elsewhere">
-      <a href={maps} target="_blank" rel="noopener noreferrer">
+      {/* Short on screen; the names say where each goes and that it opens a new tab. */}
+      <a
+        href={maps}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Open in Google Maps (opens in a new tab)"
+      >
         Google Maps <span aria-hidden="true">↗</span>
       </a>
-      <a href={street} target="_blank" rel="noopener noreferrer">
+      <a
+        href={street}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Street View (opens in a new tab)"
+      >
         Street View <span aria-hidden="true">↗</span>
       </a>
     </nav>

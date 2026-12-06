@@ -27,7 +27,15 @@ import {
   type SiteLayerData,
 } from "./siteLayers.ts";
 import { lotClickOpens, syncVacantLots, VACANT_FILL_LAYER } from "./vacantLayers.ts";
-import { isSatelliteError, readBaseLayer, syncSatellite, type BaseLayer } from "./satellite.ts";
+import {
+  isSatelliteError,
+  readBaseLayer,
+  SATELLITE_SOURCE,
+  satelliteHealth,
+  satellitePlacement,
+  syncSatellite,
+  type BaseLayer,
+} from "./satellite.ts";
 import { createThreeLayer, type EnvelopeScene, type Projector } from "./threeLayer.ts";
 import {
   clampToZone,
@@ -188,6 +196,20 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       intro = "error";
     }
     opts.container.dataset["zoneIntro"] = intro;
+    // The imagery's place: under the city, the zone layers and the envelope (PK-65).
+    let imagery: string;
+    try {
+      imagery = styleReady
+        ? satellitePlacement(
+            map.getStyle().layers.map((l) => l.id),
+            [...SITE_CITY_LAYERS, ZONE_INTRO_BOTTOM_LAYER, ZONE_OUTLINE_LAYER, three.layer.id],
+          )
+        : "none";
+    } catch (error) {
+      console.error(error);
+      imagery = "error";
+    }
+    opts.container.dataset["satellite"] = imagery;
   };
   const applyLook = () => {
     try {
@@ -344,13 +366,17 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   // any error means the haze fallback; after it loaded, repeated tile/source errors mean the
   // basemap is not coming (the city itself comes from our own files, Story 5).
   let laterErrors = 0;
-  let satelliteErrors = 0;
+  const satellite = satelliteHealth(SATELLITE_MAX_ERRORS);
+  let satelliteLogged = 0;
+  map.on("sourcedata", (e) => {
+    if (e.sourceId === SATELLITE_SOURCE && e.tile) satellite.loaded();
+  });
   map.on("error", (e) => {
-    // The imagery is optional: its errors never count against the basemap (PK-65). Tiles already
-    // in flight keep failing after it gives up; only the first few are logged.
+    // The imagery is optional: its errors never count against the basemap (PK-65). A bad key
+    // fails every tile; only the first few are logged.
     if (isSatelliteError(e)) {
-      if (++satelliteErrors <= SATELLITE_MAX_ERRORS) console.error(e.error);
-      if (satelliteErrors === SATELLITE_MAX_ERRORS) {
+      if (++satelliteLogged <= SATELLITE_MAX_ERRORS) console.error(e.error);
+      if (satellite.error(baseLayer)) {
         baseLayer = "map";
         if (styleReady) drawSatellite();
         opts.onSatelliteError();

@@ -10,6 +10,8 @@ import {
   readBaseLayer,
   SATELLITE_LAYER,
   SATELLITE_SOURCE,
+  satelliteHealth,
+  satellitePlacement,
   satelliteTileUrl,
   syncSatellite,
 } from "./satellite.ts";
@@ -111,5 +113,49 @@ describe("isSatelliteError", () => {
     expect(isSatelliteError({ sourceId: SATELLITE_SOURCE })).toBe(true);
     expect(isSatelliteError({ sourceId: "openmaptiles" })).toBe(false);
     expect(isSatelliteError({})).toBe(false);
+  });
+});
+
+describe("satelliteHealth (Stage 9)", () => {
+  it("gives up once, on the third error in a row while the imagery is on", () => {
+    const health = satelliteHealth(3);
+    expect(health.error("satellite")).toBe(false);
+    expect(health.error("satellite")).toBe(false);
+    expect(health.error("satellite")).toBe(true);
+    // Tiles still in flight keep failing: it has already given up, so not again.
+    expect(health.error("satellite")).toBe(false);
+  });
+
+  it("a tile that loads clears the count: scattered network blips are not a bad key", () => {
+    const health = satelliteHealth(3);
+    health.error("satellite");
+    health.error("satellite");
+    health.loaded();
+    expect(health.error("satellite")).toBe(false);
+    expect(health.error("satellite")).toBe(false);
+    expect(health.error("satellite")).toBe(true);
+  });
+
+  it("ignores errors from tiles that fail after the user went back to the map", () => {
+    const health = satelliteHealth(3);
+    for (let i = 0; i < 5; i++) expect(health.error("map")).toBe(false);
+    expect(health.error("satellite")).toBe(false);
+  });
+});
+
+describe("satellitePlacement (for the E2E tests)", () => {
+  const above = ["site-roads", "zone-intro", "envelope"];
+  it("is 'under' when every layer that must cover it is above it", () => {
+    expect(
+      satellitePlacement(["bg", SATELLITE_LAYER, "site-roads", "zone-intro", "envelope"], above),
+    ).toBe("under");
+    // A layer that is not there (no city yet) does not count.
+    expect(satellitePlacement(["bg", SATELLITE_LAYER, "envelope"], above)).toBe("under");
+  });
+  it("is 'over' when any of them is below it, and 'none' without the layer", () => {
+    expect(satellitePlacement(["bg", "site-roads", SATELLITE_LAYER, "envelope"], above)).toBe(
+      "over",
+    );
+    expect(satellitePlacement(["bg", "site-roads"], above)).toBe("none");
   });
 });

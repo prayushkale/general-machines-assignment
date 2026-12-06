@@ -289,21 +289,34 @@ export function Stage({
 
   const hidden = status === "no-webgl" || status === "load-failed";
 
+  // Map / Satellite, Esri's credit while the imagery shows (MapLibre's compact credit folds away
+  // on the first drag, and the design dock covers it on wide screens), and a status line that is
+  // always mounted, so "unavailable" is announced when it appears (PK-65 Stage 9).
   const baseToggle =
-    satelliteKey === null ? null : satelliteFailed ? (
-      <p className={styles["chip"]} role="status">
-        Satellite imagery is unavailable.
-      </p>
-    ) : (
-      <Segmented
-        label="Base map"
-        value={baseLayer}
-        options={[
-          { value: "map", label: "Map" },
-          { value: "satellite", label: "Satellite" },
-        ]}
-        onChange={setBaseLayer}
-      />
+    satelliteKey === null ? null : (
+      <div className={styles["baseLayer"]}>
+        {!satelliteFailed && (
+          <Segmented
+            label="Base map"
+            value={baseLayer}
+            options={[
+              { value: "map", label: "Map" },
+              { value: "satellite", label: "Satellite" },
+            ]}
+            onChange={setBaseLayer}
+          />
+        )}
+        {!satelliteFailed && baseLayer === "satellite" && (
+          <p className={styles["credit"]}>Powered by Esri</p>
+        )}
+        <p
+          className={satelliteFailed ? styles["chip"] : styles["visuallyHidden"]}
+          role="status"
+          data-testid="satellite-status"
+        >
+          {satelliteFailed ? "Satellite imagery is unavailable." : ""}
+        </p>
+      </div>
     );
   const env = shown?.envelope;
 

@@ -29,8 +29,10 @@ open Google in a new tab; they need no key.
   under the city, zone intro, plot and envelope. Attribution "Powered by Esri · Source: Esri,
   Vantor, Earthstar Geographics, and the GIS User Community" rides on the source, so MapLibre shows
   it exactly while the imagery is on.
-- Three imagery tile errors switch back to the map and replace the toggle with "Satellite imagery
-  is unavailable." They never count against the basemap's own failure check.
+- Three imagery tile errors in a row while the imagery is on (a tile that loads resets the count)
+  switch back to the map and replace the toggle with "Satellite imagery is unavailable." They never
+  count against the basemap's own failure check. "Powered by Esri" also stays on screen under the
+  toggle while the imagery shows, because MapLibre's compact credit folds away on the first drag.
 - CSP (`public/_headers`): `https://ibasemaps-api.arcgis.com` added to `connect-src` and `img-src`.
 - Google Maps ("satellite / 3D") and Street View are **link-outs** (Google Maps URLs, new tab,
   `noopener noreferrer`): Street View stands mid-road in front of the frontage edge and faces the

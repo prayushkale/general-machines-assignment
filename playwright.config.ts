@@ -21,5 +21,8 @@ export default defineConfig({
     url: BASE_URL,
     reuseExistingServer: !isCI,
     timeout: 120_000,
+    // PK-65: a dummy Esri key, so the Map / Satellite toggle is built in every run (CI has no key)
+    // and a real one in .env.local is never used. satellite.spec.ts serves the imagery tiles.
+    env: { VITE_ESRI_KEY: "e2e-dummy-esri-key" },
   },
 });

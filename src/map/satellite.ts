@@ -69,3 +69,40 @@ export function isSatelliteError(event: object): boolean {
   // MapLibre adds `sourceId` to errors from a source; its type does not declare it.
   return "sourceId" in event && event.sourceId === SATELLITE_SOURCE;
 }
+
+/**
+ * When to give up on the imagery: `max` tile errors in a row while it is on (a bad or expired key
+ * fails every tile). A tile that loads clears the count, and errors from tiles still in flight
+ * after the user went back to the map are ignored. It gives up once.
+ */
+export function satelliteHealth(max: number): {
+  /** An imagery tile failed; true exactly when it is time to give up. */
+  error(shown: BaseLayer): boolean;
+  /** An imagery tile loaded. */
+  loaded(): void;
+} {
+  let inARow = 0;
+  let gaveUp = false;
+  return {
+    error(shown) {
+      if (gaveUp || shown !== "satellite") return false;
+      inARow += 1;
+      if (inARow < max) return false;
+      gaveUp = true;
+      return true;
+    },
+    loaded() {
+      inARow = 0;
+    },
+  };
+}
+
+/** Where the imagery sits among `above` (layers that must draw over it), for the E2E tests. */
+export function satellitePlacement(
+  ids: readonly string[],
+  above: readonly string[],
+): "none" | "under" | "over" {
+  const at = ids.indexOf(SATELLITE_LAYER);
+  if (at < 0) return "none";
+  return above.every((id) => !ids.includes(id) || ids.indexOf(id) > at) ? "under" : "over";
+}
