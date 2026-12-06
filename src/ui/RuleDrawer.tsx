@@ -1,6 +1,7 @@
 // Rule drawer (DESIGN §7.6): meaning → value → clause → Thai sentence → source page link.
 // Focus-trapped; Esc closes; the parent returns focus to the opener (useDrawerKeys).
 import { useEffect, useRef } from "react";
+import { TRANSLATION_NOTE, clauseIdFor } from "../data/sources/clauses.ts";
 import { SOURCES, citationLabel, sourcePageUrl, type LimitRow } from "../domain/index.ts";
 import { fmtLimit } from "./format.ts";
 import styles from "./Rail.module.css";
@@ -10,9 +11,11 @@ import { ThreadEdge } from "./craft/primitives.tsx";
 interface Props {
   row: LimitRow;
   onClose: () => void;
+  /** Opens the Sources drawer at a clause (PK-72); the button is hidden when not given. */
+  onOpenSource?: (clauseId: string) => void;
 }
 
-export function RuleDrawer({ row, onClose }: Props) {
+export function RuleDrawer({ row, onClose, onOpenSource }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
 
@@ -63,6 +66,7 @@ export function RuleDrawer({ row, onClose }: Props) {
           {row.citations.map((c, i) => {
             const doc = SOURCES[c.source];
             const archived = Number.isInteger(c.page) && c.page >= 1 && c.page <= doc.pages;
+            const clauseId = clauseIdFor(c);
             return (
               // Index too: two definitions can share a source and clause (MR 33 ข้อ 1).
               <li key={`${c.source}-${c.clause}-${String(i)}`} className={styles["citation"]}>
@@ -73,6 +77,19 @@ export function RuleDrawer({ row, onClose }: Props) {
                   {c.thai}
                 </blockquote>
                 <p className={styles["sub"]}>{c.english}</p>
+                <p className={styles["translationNote"]}>{TRANSLATION_NOTE}</p>
+                {/* Before the page link, so the link stays the drawer's last stop for Tab. */}
+                {onOpenSource && clauseId && (
+                  <button
+                    type="button"
+                    className={styles["linkButton"]}
+                    onClick={() => {
+                      onOpenSource(clauseId);
+                    }}
+                  >
+                    Read {citationLabel(c)} in Sources
+                  </button>
+                )}
                 {archived ? (
                   <a
                     href={sourcePageUrl(c.source, c.page)}

@@ -1,0 +1,82 @@
+/* Sources drawer (PK-72): document headings, the translation note and the opened clause. */
+.docTitle {
+  margin: var(--s-6) 0 var(--s-2);
+  font-size: var(--text-row);
+  line-height: var(--lh-row);
+  font-weight: var(--weight-semibold);
+}
+
+.docShort {
+  display: inline-block;
+  margin-right: var(--s-1);
+  padding: 0 var(--s-2);
+  border-radius: var(--r-1);
+  background: var(--limit-tint);
+  color: var(--limit-text-on-tint);
+}
+
+.clause {
+  scroll-margin-top: var(--s-4);
+  border-radius: var(--r-1);
+}
+
+/* The clause a Rule drawer citation opened: tinted so the eye lands on it. */
+.clause[aria-current="true"] {
+  padding: var(--s-3);
+  background: var(--limit-tint);
+}
+
+.clause:focus-visible {
+  outline: 2px solid var(--limit);
+  outline-offset: 2px;
+}
+
+.note {
+  margin-top: var(--s-1);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-style: italic;
+}
+
+/* WCAG 2.5.8: standalone links get at least a 24 px tap target. */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+/* Top-bar "Sources" button: matches Start over (StartOver.module.css .button). */
+.open {
+  min-height: 36px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    border-color var(--dur-ui) var(--ease-out);
+}
+
+.open:hover {
+  border-color: var(--ink);
+}
+
+.open:active {
+  transform: scale(0.97);
+}
+
+.open:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}

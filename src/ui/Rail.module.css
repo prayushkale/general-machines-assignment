@@ -523,6 +523,14 @@
   color: var(--settle-text-on-tint);
 }
 
+/* PK-72 AC3: every English translation says how it was made. */
+.translationNote {
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-style: italic;
+}
+
 /* Story 6: draw controls, plot errors, zone notices and place search (DESIGN §7.2, §8). */
 .actions {
   display: flex;
