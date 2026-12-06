@@ -120,9 +120,12 @@ describe("the surrounding city in the app", () => {
         "Neighbour heights: 2 from map data, 1 estimated (3 storeys × 3.5 m).",
       ),
     ).toBeTruthy();
-    const last = drawn.at(-1);
-    expect(last?.hidden).toEqual(new Set([1]));
-    expect(last?.data).toBe(DATA);
+    // The footer and the map draw are separate async steps (the map chunk is a lazy import, and
+    // setSite runs in an effect), so wait for the draw too: on a slow CI runner it lands later.
+    await vi.waitFor(() => {
+      expect(drawn.at(-1)?.hidden).toEqual(new Set([1]));
+    });
+    expect(drawn.at(-1)?.data).toBe(DATA);
     const stage = container.querySelector("[data-status]");
     expect(stage?.getAttribute("data-site")).toBe("ok");
     expect(stage?.getAttribute("data-site-hidden")).toBe("1");
