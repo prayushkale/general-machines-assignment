@@ -62,3 +62,23 @@ test("AC2 + AC3: Neighbours Solid / Ghost / Off in 3D, kept after a refresh", as
   );
   await expect(mapEl(page)).toHaveAttribute("data-neighbours-look", "ghost");
 });
+
+// Stage 8 defect: the north arrow sat on top of "Off" in 3D.
+for (const width of [1440, 375]) {
+  test(`${String(width)} px: the north arrow sits clear of the Neighbours control`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width > 400 ? 900 : 812 });
+    await page.goto("/");
+    await tryExample(page);
+    const a = await neighbours(page).boundingBox();
+    const b = await stage(page).getByRole("img", { name: "North arrow" }).boundingBox();
+    if (!a || !b) throw new Error("no box");
+    const apart =
+      a.x + a.width <= b.x ||
+      b.x + b.width <= a.x ||
+      a.y + a.height <= b.y ||
+      b.y + b.height <= a.y;
+    expect(apart).toBe(true);
+  });
+}
