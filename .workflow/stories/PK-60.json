@@ -2,8 +2,8 @@
   "ticket": "PK-60",
   "title": "Drawing: undo / redo for the plot shape",
   "branch": "feat/pk-60-draw-undo-redo",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [
     "PK-59"
@@ -32,6 +32,11 @@
     {
       "at": "2026-12-06T23:49:36",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-06T23:50:31",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-06T23:50:31"
 }
