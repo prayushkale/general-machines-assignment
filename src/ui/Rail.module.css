@@ -295,6 +295,7 @@
 /* Assumptions */
 .assumptions {
   margin-top: var(--s-5);
+  padding-bottom: var(--s-5); /* the rail's bottom spacing; see .rail in App.module.css */
 }
 
 .assumptionList {

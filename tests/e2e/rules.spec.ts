@@ -38,6 +38,27 @@ test.describe("cited rules for the benchmark plot", () => {
     await expect(cap).toContainText("MR 33 ข้อ 2");
   });
 
+  test("the sticky Result line sits flush with the rail's bottom edge (no rows peek below)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const rail = page.getByRole("complementary", { name: "Plot and rules" });
+    // Scroll the rail so the cut list fills it and the Result line is stuck, not in flow.
+    await page
+      .getByRole("list", { name: "The cuts" })
+      .getByRole("button", { name: /Floor-area cap/ })
+      .scrollIntoViewIfNeeded();
+    const railBox = await rail.boundingBox();
+    const resultBox = await page
+      .getByText(/of floor allowed/)
+      .locator("..")
+      .boundingBox();
+    if (!railBox || !resultBox) throw new Error("rail or Result line not rendered");
+    const railBottom = railBox.y + railBox.height;
+    const resultBottom = resultBox.y + resultBox.height;
+    expect(Math.abs(railBottom - resultBottom)).toBeLessThanOrEqual(1);
+  });
+
   test("V4: the FAR row opens the clause, Thai sentence and archived page", async ({ page }) => {
     const row = page
       .getByRole("list", { name: "The cuts" })

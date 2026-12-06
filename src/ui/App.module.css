@@ -30,7 +30,10 @@
 .rail {
   grid-area: rail;
   overflow-y: auto;
-  padding: var(--s-5) var(--s-4);
+  /* No bottom padding: a sticky child stops at the scroll container's padding edge, which
+     left a 24 px strip under the Result line where rows showed through. The assumptions
+     block (last child) carries that spacing instead. */
+  padding: var(--s-5) var(--s-4) 0;
   border-right: 1px solid var(--line);
   background: var(--surface);
 }

@@ -81,8 +81,10 @@ export function RuleDrawer({ row, onClose }: Props) {
             return (
               <li key={`${c.source}-${c.clause}`} className={styles["citation"]}>
                 <p className={styles["clauseRef"]}>{citationLabel(c)}</p>
+                {/* Verbatim: the blockquote rule marks the quotation (DESIGN §205), and some
+                    sentences already open with a quoted term, so no marks are added. */}
                 <blockquote lang="th" className={styles["thai"]}>
-                  “{c.thai}”
+                  {c.thai}
                 </blockquote>
                 <p className={styles["sub"]}>{c.english}</p>
                 {archived ? (

@@ -127,6 +127,20 @@ describe("Rule drawer (DESIGN §7.6, US1-4)", () => {
     expect(link.getAttribute("href")).toBe("/sources/mr33-2535-consolidated-asa.pdf#page=2");
   });
 
+  it("shows each Thai sentence verbatim, without doubling a quote mark the source opens with", () => {
+    renderApp();
+    act(() => {
+      fireEvent.click(rowButton(/Floor-area cap/));
+    });
+    const drawer = screen.getByRole("dialog", { name: /Floor-area cap/ });
+    const quotes = [...drawer.querySelectorAll('blockquote[lang="th"]')].map((q) => q.textContent);
+    // Plan 2556 ข้อ 4 itself opens with a quoted term: “อัตราส่วน…” หมายความว่า …
+    expect(quotes).toContain(
+      "“อัตราส่วนพื้นที่อาคารรวมต่อพื้นที่ดิน” หมายความว่า อัตราส่วนพื้นที่อาคารรวมทุกชั้นของอาคารทุกหลังต่อพื้นที่ดินที่ใช้เป็นที่ตั้งอาคาร",
+    );
+    for (const q of quotes) expect(q).not.toMatch(/^““/);
+  });
+
   it("closes on Escape and returns focus to the row that opened it", () => {
     renderApp();
     const opener = rowButton(/Height plane/);
