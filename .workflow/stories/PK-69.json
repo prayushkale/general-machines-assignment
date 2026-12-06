@@ -2,7 +2,7 @@
   "ticket": "PK-69",
   "title": "Game feel: missions tracker and juice",
   "branch": "feat/pk-69-game-feel",
-  "stage": "09-review-and-security",
+  "stage": "10-commit-pr-merge",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [
@@ -27,6 +27,10 @@
     {
       "at": "2026-12-07T03:29:22",
       "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T03:33:03",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
     }
   ]
 }
