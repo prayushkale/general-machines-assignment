@@ -1,7 +1,8 @@
 // Plot drawing on the map (Story 6, T067; built in-house on MapLibre, user decision 2026-12-06,
 // instead of Terra Draw: AC4 needs a crossing outline kept and drawn red, AC5 needs our own
 // Confirm). Clicks add corners while drawing; in editing the corners are survey-peg markers
-// (DESIGN §9: 12 px white square, red top) that drag, and clicking an edge makes it the road edge.
+// (PK-59: 12 px ink circles with a white ring) that drag, and clicking an edge makes it the road
+// edge. With exactly 3 corners a faded dashed 4th corner previews the parallelogram (PK-59).
 import {
   Marker,
   type FilterSpecification,
@@ -17,6 +18,8 @@ export interface DrawView {
   /** The current outline fails a check (crossing edges): drawn as a red dash (AC4). */
   invalid: boolean;
   frontageEdge: number;
+  /** While drawing 3 corners: the parallelogram's 4th corner D, previewed faded and dashed. */
+  preview?: LngLat | null;
 }
 
 interface OutlineProps {
@@ -28,16 +31,23 @@ interface EdgeProps {
   edge: number;
   frontage: boolean;
 }
+interface PreviewProps {
+  kind: "preview";
+}
+type DrawProps = OutlineProps | EdgeProps | PreviewProps;
 type DrawFeature = {
   type: "Feature";
-  properties: OutlineProps | EdgeProps;
-  geometry: { type: "LineString"; coordinates: [number, number][] };
+  properties: DrawProps;
+  geometry:
+    | { type: "LineString"; coordinates: [number, number][] }
+    | { type: "Point"; coordinates: [number, number] };
 };
 
-const line = (props: OutlineProps | EdgeProps, points: readonly LngLat[]): DrawFeature => ({
+const xy = (p: LngLat): [number, number] => [p[0], p[1]];
+const line = (props: DrawProps, points: readonly LngLat[]): DrawFeature => ({
   type: "Feature",
   properties: props,
-  geometry: { type: "LineString", coordinates: points.map((p): [number, number] => [p[0], p[1]]) },
+  geometry: { type: "LineString", coordinates: points.map(xy) },
 });
 
 /** The draw layer's GeoJSON: the outline so far, and in editing one pickable line per edge. */
@@ -45,12 +55,25 @@ export function drawFeatures(view: DrawView): {
   type: "FeatureCollection";
   features: DrawFeature[];
 } {
-  const { mode, corners, invalid, frontageEdge } = view;
+  const { mode, corners, invalid, frontageEdge, preview } = view;
   if (mode === "idle" || corners.length === 0) return { type: "FeatureCollection", features: [] };
   if (mode === "drawing") {
+    const outline = line({ kind: "outline", invalid }, [...corners]);
+    const [a, , c] = corners;
+    if (!preview || corners.length !== 3 || !a || !c) {
+      return { type: "FeatureCollection", features: [outline] };
+    }
     return {
       type: "FeatureCollection",
-      features: [line({ kind: "outline", invalid }, [...corners])],
+      features: [
+        outline,
+        line({ kind: "preview" }, [c, preview, a]),
+        {
+          type: "Feature",
+          properties: { kind: "preview" },
+          geometry: { type: "Point", coordinates: xy(preview) },
+        },
+      ],
     };
   }
   const first = corners[0] as LngLat;
@@ -87,12 +110,13 @@ const INK = "#14181b"; // --ink
 const PEG_CLASS = "survey-peg";
 
 /** A corner's survey peg. Only corner 1 while drawing does anything from the keyboard (it closes
- * the plot), so only it is a tab stop; the rest are mouse handles. */
+ * the plot), so only it is a tab stop, drawn larger with a gentle pulse; the rest are mouse
+ * handles. */
 export function peg(index: number, mode: "drawing" | "editing"): HTMLButtonElement {
   const el = document.createElement("button");
   el.type = "button";
-  el.className = PEG_CLASS;
   const closes = mode === "drawing" && index === 0;
+  el.className = closes ? `${PEG_CLASS} ${PEG_CLASS}--first` : PEG_CLASS;
   el.setAttribute("aria-label", `Corner ${String(index + 1)}${closes ? ", close the plot" : ""}`);
   el.tabIndex = closes ? 0 : -1;
   return el;
@@ -122,6 +146,13 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
       const el = peg(i, editing ? "editing" : "drawing");
       const m = new Marker({ element: el, draggable: editing }).setLngLat([c[0], c[1]]).addTo(map);
       if (editing) {
+        // MapLibre marks no marker as being dragged; the peg grows while it is (PK-59 AC1).
+        m.on("dragstart", () => {
+          el.classList.add(`${PEG_CLASS}--dragging`);
+        });
+        m.on("dragend", () => {
+          el.classList.remove(`${PEG_CLASS}--dragging`);
+        });
         m.on("drag", () => {
           const p = m.getLngLat();
           handlers.onMoveCorner(i, [p.lng, p.lat]);
@@ -209,6 +240,49 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
             source: SOURCE,
             filter: crossing,
             paint: { "line-color": LIMIT, "line-width": 2, "line-dasharray": [2, 2] },
+          },
+          beforeId,
+        );
+      }
+      const preview = (geometry: "LineString" | "Point"): FilterSpecification => [
+        "all",
+        ["==", ["get", "kind"], "preview"],
+        ["==", ["geometry-type"], geometry],
+      ];
+      if (!map.getLayer("draw-preview")) {
+        // PK-59: the parallelogram's 4th side, faded and dashed until Confirm makes it real.
+        map.addLayer(
+          {
+            id: "draw-preview",
+            type: "line",
+            source: SOURCE,
+            filter: preview("LineString"),
+            paint: {
+              "line-color": INK,
+              "line-width": 2,
+              "line-opacity": 0.45,
+              "line-dasharray": [2, 2],
+            },
+          },
+          beforeId,
+        );
+      }
+      if (!map.getLayer("draw-preview-corner")) {
+        // The previewed corner: a faded copy of a peg (12 px ink circle, 2 px white ring).
+        map.addLayer(
+          {
+            id: "draw-preview-corner",
+            type: "circle",
+            source: SOURCE,
+            filter: preview("Point"),
+            paint: {
+              "circle-radius": 6,
+              "circle-color": INK,
+              "circle-opacity": 0.35,
+              "circle-stroke-width": 2,
+              "circle-stroke-color": "#fff",
+              "circle-stroke-opacity": 0.6,
+            },
           },
           beforeId,
         );

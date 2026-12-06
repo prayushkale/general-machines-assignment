@@ -564,6 +564,11 @@
   outline-offset: 2px;
 }
 
+/* PK-59: what Confirm does with 3 corners; its own line under the corner count. */
+.drawNote {
+  display: block;
+}
+
 .hint {
   display: block;
   color: var(--limit-text-on-tint);

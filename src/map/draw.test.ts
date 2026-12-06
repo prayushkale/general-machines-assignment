@@ -53,6 +53,39 @@ describe("drawFeatures", () => {
   });
 });
 
+describe("drawFeatures: the parallelogram preview (PK-59 AC2)", () => {
+  const D: LngLat = [100.54, 13.741];
+  it("three corners and a preview D: a faded dashed C → D → A line and a point at D", () => {
+    const f = drawFeatures({
+      mode: "drawing",
+      corners: C.slice(0, 3),
+      invalid: false,
+      frontageEdge: 0,
+      preview: D,
+    });
+    expect(f.features).toHaveLength(3);
+    expect(f.features[1]).toMatchObject({
+      properties: { kind: "preview" },
+      geometry: { type: "LineString", coordinates: [C[2], D, C[0]] },
+    });
+    expect(f.features[2]).toMatchObject({
+      properties: { kind: "preview" },
+      geometry: { type: "Point", coordinates: D },
+    });
+  });
+
+  it("no preview: only the outline (a 4th corner replaces it)", () => {
+    const f = drawFeatures({
+      mode: "drawing",
+      corners: C,
+      invalid: false,
+      frontageEdge: 0,
+      preview: null,
+    });
+    expect(f.features.map((x) => x.properties.kind)).toEqual(["outline"]);
+  });
+});
+
 /** Just enough of a MapLibre map for the draw control's layers and events. */
 function fakeMap(setData: () => Promise<void> = () => Promise.resolve()) {
   const layers = new Map<string, LayerSpecification>();
@@ -91,6 +124,24 @@ describe("createDrawControl (Stage 9)", () => {
     expect(frontage).toHaveProperty(["paint", "line-dasharray"]);
   });
 
+  it("draws the parallelogram preview faded and dashed, with a faded corner at D (PK-59)", () => {
+    const { layers, asMap } = fakeMap();
+    createDrawControl(asMap, handlers).restyle();
+    const line = layers.get("draw-preview");
+    expect(line).toMatchObject({
+      type: "line",
+      filter: ["all", ["==", ["get", "kind"], "preview"], ["==", ["geometry-type"], "LineString"]],
+    });
+    expect(line).toHaveProperty(["paint", "line-dasharray"]);
+    expect(line).toHaveProperty(["paint", "line-opacity"]);
+    const corner = layers.get("draw-preview-corner");
+    expect(corner).toMatchObject({
+      type: "circle",
+      filter: ["all", ["==", ["get", "kind"], "preview"], ["==", ["geometry-type"], "Point"]],
+    });
+    expect(corner).toHaveProperty(["paint", "circle-opacity"]);
+  });
+
   it("destroy removes every map listener it added, hover included", () => {
     const { map, asMap } = fakeMap();
     createDrawControl(asMap, handlers).destroy();
@@ -116,6 +167,12 @@ describe("survey pegs (Stage 9 nit)", () => {
     expect(first.getAttribute("aria-label")).toBe("Corner 1, close the plot");
     expect(first.tabIndex).toBe(0);
     expect(peg(1, "drawing").tabIndex).toBe(-1);
+  });
+
+  it("while drawing, corner 1 is the larger, pulsing close target (PK-59 AC1)", () => {
+    expect(peg(0, "drawing").classList.contains("survey-peg--first")).toBe(true);
+    expect(peg(1, "drawing").classList.contains("survey-peg--first")).toBe(false);
+    expect(peg(0, "editing").classList.contains("survey-peg--first")).toBe(false);
   });
 
   it("while editing, pegs drag with the mouse and are not tab stops", () => {

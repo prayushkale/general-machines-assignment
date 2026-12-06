@@ -58,6 +58,23 @@ describe("drawing (AC1, AC5)", () => {
     );
   });
 
+  it("3 corners: says Confirm makes a parallelogram or a 4th click replaces it (PK-59 AC2)", () => {
+    const hint = "The dashed 4th corner completes a parallelogram; Confirm, or click a 4th corner.";
+    const store = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Draw a plot" }));
+    act(() => {
+      for (const c of SQUARE.slice(0, 3)) store.getState().addCorner(c);
+    });
+    expect(card().getByText(hint)).toBeTruthy();
+    act(() => {
+      store.getState().addCorner(SQUARE[3] as LngLat);
+    });
+    expect(card().queryByText(hint)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Undo corner" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm plot" }));
+    expect(store.getState().scenario.plot).toHaveLength(4);
+  });
+
   it("after confirming: area in m² and rai-ngan-wah, 'Reading zone…' and a drag hint", () => {
     const store = setup();
     drawSquare(store);

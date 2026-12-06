@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { toLocal, validatePlot } from "../domain/index.ts";
 import type { StageMap } from "../map/maplibre.ts";
+import { parallelogramCorner } from "../state/parallelogram.ts";
 import type { AppStore } from "../state/store.ts";
 import { EmptyStage } from "./EmptyStage.tsx";
 import styles from "./Stage.module.css";
@@ -155,6 +156,8 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
       corners: draw.mode === "drawing" ? draw.corners : corners,
       invalid,
       frontageEdge,
+      // Three corners: the parallelogram's 4th, previewed until Confirm or a 4th click (PK-59).
+      preview: draw.mode === "drawing" ? parallelogramCorner(draw.corners) : null,
     });
   }, [stageMap, draw, corners, invalid, frontageEdge]);
   // The store decides the view (drawing, clearing and a searched place go top-down, the example

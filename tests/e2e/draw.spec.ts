@@ -154,6 +154,51 @@ test.describe("draw your own plot", () => {
     await expect(result).toBeInViewport();
   });
 
+  test("PK-59 AC2/AC3: 3 clicks + Confirm make a 4-corner parallelogram; its area matches 4 clicks", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await stubPhoton(page);
+    await page.goto("/");
+    await tryExample(page);
+    await expect(stageState(page)).toHaveAttribute("data-status", "ready");
+    await searchSilom(page);
+    const card = plotCard(page);
+    const area = card.getByText(/^[\d,]+ m²$/);
+    const m2 = async () => Number((await area.textContent())?.replace(/[^\d]/g, ""));
+    // A slanted parallelogram, 120 px wide, its top edge shifted 40 px right.
+    const [a, b, c, d] = [
+      [-80, 60],
+      [40, 60],
+      [80, -60],
+      [-40, -60],
+    ] as const;
+
+    await card.getByRole("button", { name: "Draw a plot" }).click();
+    await clickMap(page, [a, b, c]);
+    await expect(card.getByText("3 corners")).toBeVisible();
+    await expect(card.getByText(/dashed 4th corner completes a parallelogram/)).toBeVisible();
+    await card.getByRole("button", { name: "Confirm plot" }).click();
+    await expect(stage(page).getByRole("button", { name: /^Corner \d$/ })).toHaveCount(4);
+    await expect(area).toBeVisible();
+    const fromThree = await m2();
+
+    await card.getByRole("button", { name: "Draw a new plot" }).click();
+    await expect(stageState(page)).toHaveAttribute("data-camera-idle", "true");
+    await clickMap(page, [a, b, c, d]);
+    await expect(card.getByText("4 corners")).toBeVisible();
+    await card.getByRole("button", { name: "Confirm plot" }).click();
+    await expect(stage(page).getByRole("button", { name: /^Corner \d$/ })).toHaveCount(4);
+    await expect(area).toBeVisible();
+    const fromFour = await m2();
+
+    expect(fromThree).toBeGreaterThan(1000);
+    // Same shape: D computed in metres vs D clicked on screen agree to well under 1 %.
+    expect(Math.abs(fromThree - fromFour) / fromFour).toBeLessThan(0.01);
+    expect(errors).toEqual([]);
+  });
+
   test("the 'Best on a laptop' note shows below 768 px only (DESIGN §6, Stage 8 defect D5)", async ({
     page,
   }) => {

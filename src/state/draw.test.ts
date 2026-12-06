@@ -1,7 +1,7 @@
 // Story 6 store flow (AC1, AC2, AC4–AC7): draw corners, confirm, take the site answers, drag a
 // corner, pick the road edge, override the zone, confirm an estimated width, clear the plot.
 import { describe, expect, it } from "vitest";
-import { MAX_CORNERS, toLngLat, type LngLat, type Vec2 } from "../domain/index.ts";
+import { MAX_CORNERS, plotArea, toLngLat, type LngLat, type Vec2 } from "../domain/index.ts";
 import { createAppStore, drawingIssues, type AppStore } from "./store.ts";
 
 /** Runs every requested frame at once. */
@@ -298,6 +298,21 @@ describe("drawing a plot", () => {
     ]);
     store.getState().confirmDrawing();
     expect(store.getState().draw.mode).toBe("drawing");
+  });
+
+  it("three corners + Confirm make a 4-corner parallelogram plot (PK-59 AC2)", () => {
+    const store = drawn([at(-20, -20), at(20, -20), at(20, 20)]);
+    const { plot } = store.getState().scenario;
+    expect(store.getState().draw.mode).toBe("editing");
+    expect(plot).toHaveLength(4);
+    expect(plotArea(plot).m2).toBeCloseTo(1600, 3);
+  });
+
+  it("a 4th corner replaces the preview: Confirm keeps the clicked corner (PK-59 AC2)", () => {
+    const store = drawn([at(-20, -20), at(20, -20), at(20, 20), at(-30, 25)]);
+    const { plot } = store.getState().scenario;
+    expect(plot).toHaveLength(4);
+    expect(plot[3]).toEqual(at(-30, 25));
   });
 
   it("Cancel does not fly back to a place searched before drawing (Stage 9 B4)", () => {
