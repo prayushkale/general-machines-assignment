@@ -50,7 +50,7 @@ const at = (x: number, y: number): LngLat => toLngLat(ORIGIN, [x, y] as Vec2);
 async function mount(): Promise<{ store: AppStore }> {
   const store = createAppStore((cb) => {
     cb();
-  });
+  }, "ratchadamri");
   render(<Stage store={store} site={{ status: "loading" }} />);
   await screen.findByRole("button", { name: "Recentre on the plot" });
   return { store };
@@ -95,4 +95,25 @@ it("counts camera moves on the stage, for the no-camera-move check (US3-6)", asy
   });
   expect(el?.getAttribute("data-camera-moves")).toBe("2");
   expect(el?.getAttribute("data-camera-idle")).toBe("true");
+});
+
+it("an empty first load waits top-down; the example then shows in 3D (PK-57 AC1)", async () => {
+  const store = createAppStore((cb) => {
+    cb();
+  });
+  render(<Stage store={store} site={{ status: "loading" }} />);
+  await screen.findByRole("region", { name: "No plot yet" });
+  await vi.waitFor(() => {
+    expect(document.querySelector("[data-status]")?.getAttribute("data-status")).toBe("ready");
+  });
+  // Let the stage subscribe to the store (a passive effect after the map is set).
+  await act(() => Promise.resolve());
+  // The map itself is created top-down when there is no plot (maplibre.ts); nothing to switch.
+  expect(spies.setView).not.toHaveBeenCalled();
+  act(() => {
+    store.getState().setPreset("ratchadamri");
+  });
+  expect(spies.setView).toHaveBeenCalledWith("3d");
+  const view = await screen.findByRole("button", { name: "3D" });
+  expect(view.getAttribute("aria-pressed")).toBe("true");
 });

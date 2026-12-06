@@ -1,7 +1,10 @@
-// Stage Empty state (DESIGN §8, CHK010): no plot yet. A raised card over the top-down map.
-import { PRESETS } from "../state/presets.ts";
+// Stage Empty state (DESIGN §8, CHK010): no plot yet, also the first load (PK-57). A raised
+// card over the top-down map: draw a plot, or try the one example.
 import type { AppStore } from "../state/store.ts";
 import styles from "./Stage.module.css";
+
+/** The one example plot (src/data/presets.json). */
+const EXAMPLE_ID = "ratchadamri";
 
 export function EmptyStage({ store }: { store: AppStore }) {
   const { startDrawing, setPreset } = store.getState();
@@ -28,7 +31,7 @@ export function EmptyStage({ store }: { store: AppStore }) {
           />
         ))}
       </svg>
-      <p>Click the corners of your plot. Or start from a preset.</p>
+      <p>Click the corners of your plot, or try the example.</p>
       <div className={styles["emptyActions"]}>
         <button
           type="button"
@@ -37,18 +40,15 @@ export function EmptyStage({ store }: { store: AppStore }) {
         >
           Draw a plot
         </button>
-        {PRESETS.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            className={styles["messageButton"]}
-            onClick={() => {
-              setPreset(p.id);
-            }}
-          >
-            {p.label}
-          </button>
-        ))}
+        <button
+          type="button"
+          className={styles["messageButton"]}
+          onClick={() => {
+            setPreset(EXAMPLE_ID);
+          }}
+        >
+          Try the Ratchadamri example
+        </button>
       </div>
     </div>
   );

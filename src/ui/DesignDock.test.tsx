@@ -143,7 +143,7 @@ describe("glyph projection", () => {
 
 describe("store: selecting a design", () => {
   it("setSelectedDesign updates the scenario", () => {
-    const store = createAppStore(() => 0);
+    const store = createAppStore(() => 0, "ratchadamri");
     store.getState().setSelectedDesign("stepped");
     expect(store.getState().scenario.selectedDesign).toBe("stepped");
   });

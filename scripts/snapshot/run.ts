@@ -18,6 +18,7 @@ import {
   BMA_BUILDING_FIELDS,
   arcgisPages,
   arcgisQueryUrl,
+  unionBBox,
   bboxAround,
   buildingSource as buildingSourceFor,
   overpassElements,
@@ -43,7 +44,8 @@ const OVERPASS = [
 const BMA_LICENCE =
   "© สำนักการวางผังและพัฒนาเมือง กรุงเทพมหานคร (BMA Department of City Planning and Urban Development)";
 const OSM_LICENCE = "© OpenStreetMap contributors, ODbL 1.0";
-/** Neighbours around each preset (Story 5 decision, 2026-12-06): presets + 600 m. */
+/** Neighbours around the preset (Story 5 decision, 2026-12-06): preset + 600 m. Since PK-57 the
+ * only preset is the Ratchadamri example. */
 const PRESET_MARGIN_M = 600;
 /** The whole zone (Story 13): its bounding box + 500 m (contracts/site-data.md). */
 const ZONE_MARGIN_M = 500;
@@ -186,6 +188,7 @@ async function overpass(query: string): Promise<OsmWay[]> {
 const ovBox = ([w, s, e, n]: BBox) => `${String(s)},${String(w)},${String(n)},${String(e)}`;
 const wayCoords = (w: OsmWay): Pos[] => (w.geometry ?? []).map((g) => [g.lon, g.lat]);
 
+/** The Ratchadamri example (the only preset since PK-57) + 600 m. */
 function presetExtent(): BBox {
   const presets = JSON.parse(
     readFileSync(new URL("../../src/data/presets.json", import.meta.url), "utf8"),
@@ -267,11 +270,15 @@ async function main() {
 
   const extent: BBox =
     extentMode === "pa5"
-      ? bboxAround(
-          zones
-            .filter((z) => z.properties.code === "พ.5")
-            .flatMap((z) => polygonsOf(z.geometry).flat(2)),
-          ZONE_MARGIN_M,
+      ? // The zone + 500 m, and always the example plot + 600 m too (PK-57 AC3).
+        unionBBox(
+          bboxAround(
+            zones
+              .filter((z) => z.properties.code === "พ.5")
+              .flatMap((z) => polygonsOf(z.geometry).flat(2)),
+            ZONE_MARGIN_M,
+          ),
+          presetExtent(),
         )
       : presetExtent();
   log(`Extent (${extentMode}): ${extent.map((n) => n.toFixed(5)).join(", ")}`);

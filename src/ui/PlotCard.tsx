@@ -1,4 +1,4 @@
-// Rail: Plot card (DESIGN §7.2, §8 Plot card row). Place search, preset, draw / edit corners,
+// Rail: Plot card (DESIGN §7.2, §8 Plot card row). Place search, draw / edit corners,
 // area, zone (detected, with an override), road edge and width, station, building type.
 import { useEffect, useId, useRef, useState } from "react";
 import { useStore } from "zustand";
@@ -14,7 +14,6 @@ import {
   validatePlot,
   type BuildingType,
 } from "../domain/index.ts";
-import { PRESETS } from "../state/presets.ts";
 import {
   ROAD_MAX_M,
   ROAD_MIN_M,
@@ -120,29 +119,6 @@ export function PlotCard({
           st.goTo(place.lngLat);
         }}
       />
-
-      <label className={styles["field"]}>
-        <span className={styles["fieldLabel"]}>Preset</span>
-        <select
-          className={styles["select"]}
-          value={presetId ?? ""}
-          onChange={(e) => {
-            rollIn(e.currentTarget);
-            if (e.target.value) st.setPreset(e.target.value);
-          }}
-        >
-          {drawn && (
-            <option value="" disabled>
-              {corners > 0 ? "Drawn plot" : "No plot yet"}
-            </option>
-          )}
-          {PRESETS.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.label}
-            </option>
-          ))}
-        </select>
-      </label>
 
       {/* Keyed: without keys React would reuse one branch's buttons for the other's, carrying
           focus from "Draw a plot" onto a disabled "Confirm plot". */}
@@ -252,7 +228,7 @@ export function PlotCard({
                       : (scenario.zoneOverride ?? "–")}
                 </span>
                 <span className={styles["sub"]}>
-                  {drawn ? zoneSource(zone) : "Set by the preset."}
+                  {drawn ? zoneSource(zone) : "Set by the example."}
                 </span>
               </dd>
             </div>

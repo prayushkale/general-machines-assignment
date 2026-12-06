@@ -16,7 +16,7 @@ const SQUARE = [at(-20, -20), at(20, -20), at(20, 20), at(-20, 20)];
 function setup(): AppStore {
   const store = createAppStore((cb) => {
     cb();
-  });
+  }, "ratchadamri");
   render(<PlotCard store={store} search={() => Promise.resolve([])} />);
   return store;
 }
@@ -82,11 +82,10 @@ describe("drawing (AC1, AC5)", () => {
     expect(card().getByText("1 rai 0 ngan 0 wah")).toBeTruthy();
   });
 
-  it("the preset menu shows 'Drawn plot' for a drawn plot", () => {
-    const store = setup();
-    drawSquare(store);
-    expect(card().getByRole<HTMLSelectElement>("combobox", { name: "Preset" }).value).toBe("");
-    expect(card().getByRole("option", { name: "Drawn plot" })).toBeTruthy();
+  it("has no Preset menu: the empty stage's example button replaces it (PK-57 AC3)", () => {
+    setup();
+    expect(card().queryByRole("combobox", { name: "Preset" })).toBeNull();
+    expect(card().queryByText("Preset")).toBeNull();
   });
 });
 
@@ -296,7 +295,7 @@ describe("keyboard focus when buttons disappear (Stage 9 D1)", () => {
   it("the empty stage's 'Draw a plot' also lands on the instructions", () => {
     const store = createAppStore((cb) => {
       cb();
-    });
+    }, "ratchadamri");
     store.getState().clearPlot();
     render(<Shell store={store} />);
     const region = screen.getByRole("region", { name: "No plot yet" });
@@ -340,7 +339,7 @@ describe("building type and Recommend one (US3-3, US3-4)", () => {
     const queue: (() => void)[] = [];
     const store = createAppStore((cb) => {
       queue.push(cb);
-    });
+    }, "ratchadamri");
     render(<PlotCard store={store} search={() => Promise.resolve([])} />);
     fireEvent.click(card().getByRole("radio", { name: "Recommend one" }));
     act(() => {

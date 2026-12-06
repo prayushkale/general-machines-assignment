@@ -11,7 +11,7 @@ afterEach(cleanup);
 function setup(): AppStore {
   const store = createAppStore((cb) => {
     cb();
-  });
+  }, "ratchadamri");
   render(<AssumptionsLine store={store} />);
   fireEvent.click(screen.getByRole("button", { name: "Edit assumptions" }));
   return store;
