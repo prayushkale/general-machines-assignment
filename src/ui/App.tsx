@@ -17,17 +17,20 @@ import { Stage } from "./Stage.tsx";
 import { useShown } from "./useShown.ts";
 import { useSite } from "./useSite.ts";
 
+/** The committed snapshot; module-level so `useSite`'s effect sees a stable function. */
+const loadCommittedSite = (signal: AbortSignal) => loadSiteData({ signal });
+
 /**
  * App shell (DESIGN.md §6). The rail holds the Plot card, The Cuts and the assumptions; the
  * stage loads the map chunk after the rail has rendered (results first, SC-007).
  */
 export function App({
   store,
-  loadSite = loadSiteData,
+  loadSite = loadCommittedSite,
 }: {
   store: AppStore;
-  /** Where the surrounding city comes from; tests pass a stand-in. */
-  loadSite?: () => Promise<SiteLoad>;
+  /** Where the surrounding city comes from; tests pass a stand-in. Aborted on unmount. */
+  loadSite?: (signal: AbortSignal) => Promise<SiteLoad>;
 }) {
   const evaluation = useStore(store, (s) => s.evaluation);
   const lastValid = useStore(store, (s) => s.lastValid);

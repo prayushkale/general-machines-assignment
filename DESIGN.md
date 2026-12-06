@@ -143,8 +143,8 @@ Rules: body ≥ 16 px, inputs ≥ 16 px, a 45–70ch measure in drawers, and no 
 │ ✂ Height plane     ● │ │ [A Slab ✓ 22·1·4] [B Podium+tower ✓] [C Terraces ✕2]  │ │
 │ ✂ Floor-area cap   ● │ │                                         [Compare ⇕]   │ │
 │ ⊘ Use-in-zone tests  │ └───────────────────────────────────────────────────────┘ │
-│ = 64,000 m² …        │ Concept feasibility only… · 1,983 of 8,789 heights measured │
-│ Assumptions (9) ▸    │                                                            │
+│ = 64,000 m² …        │ Concept feasibility only, not legal advice…                 │
+│ Assumptions (9) ▸    │ Neighbour heights: 10,739 from map data, 1,650 estimated…  │
 └──────────────────────┴────────────────────────────────────────────────────────────┘
                                               right DRAWER 440 px slides over stage
 ```

@@ -71,6 +71,36 @@ describe("buildingsInPlot", () => {
     };
     expect(buildingsInPlot(multi, PLOT)).toEqual(new Set([6]));
   });
+
+  it("hides a building exactly half on the plot (the 50 % line counts as on it)", () => {
+    expect(buildingsInPlot(fc([{ id: 7, ring: rect(10, -5, 30, 5) }]), PLOT)).toEqual(new Set([7]));
+  });
+
+  it("measures a courtyard building by its built area, not its outline", () => {
+    // A 60 × 60 m outline whose 50 × 50 m courtyard holds the whole 40 × 40 m plot: none of the
+    // 1,100 m² built ring is on the plot, so it stays (an outline-only check would hide it).
+    const courtyard: BuildingCollection = {
+      ...fc([]),
+      features: [
+        {
+          type: "Feature",
+          properties: { id: 8, h: 10, hs: "bma" },
+          geometry: {
+            type: "Polygon",
+            coordinates: [rect(-30, -30, 30, 30), rect(-25, -25, 25, 25)],
+          },
+        },
+      ],
+    };
+    expect(buildingsInPlot(courtyard, PLOT)).toEqual(new Set());
+  });
+
+  it("skips a zero-area footprint and an empty collection", () => {
+    const flat = rect(-5, 0, 5, 0);
+    expect(buildingsInPlot(fc([{ id: 9, ring: flat }]), PLOT)).toEqual(new Set());
+    expect(buildingsInPlot(fc([]), PLOT)).toEqual(new Set());
+    expect(heightCounts(fc([]), new Set())).toEqual({ measured: 0, estimated: 0 });
+  });
 });
 
 describe("heightCounts", () => {

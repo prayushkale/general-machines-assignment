@@ -16,9 +16,14 @@ import {
 } from "../../src/data/schemas.ts";
 import {
   BMA_BUILDING_FIELDS,
+  arcgisPages,
   arcgisQueryUrl,
   bboxAround,
+  buildingSource as buildingSourceFor,
+  overpassElements,
   pickHeight,
+  requireSome,
+  ringCentroid,
   roundCoords,
   type BBox,
 } from "./transform.ts";
@@ -59,14 +64,22 @@ const log = (msg: string) => {
   process.stdout.write(`${msg}\n`);
 };
 
+/** Overpass's own query limit, and how long the client waits (a little longer, so a heavy but
+ * successful query is not cut off and retried). */
+const OVERPASS_QUERY_S = 180;
+const OVERPASS_WAIT_MS = (OVERPASS_QUERY_S + 30) * 1000;
+
 async function getJson(
   url: string,
   init?: { method: "POST"; body: URLSearchParams },
+  timeoutMs = 120_000,
 ): Promise<unknown> {
   const res = await fetch(url, {
     ...init,
     headers: HEADERS,
-    signal: AbortSignal.timeout(120_000),
+    // Never follow a redirect: it could move the request off https or to another host.
+    redirect: "error",
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`${String(res.status)} from ${url}`);
   return res.json();
@@ -77,18 +90,14 @@ async function arcgisAll(
   layer: string,
   q: { outFields: readonly string[]; bbox?: BBox; maxAllowableOffset?: number },
 ): Promise<GeoFeature[]> {
-  const all: GeoFeature[] = [];
-  for (let offset = 0; ;) {
-    const page = (await getJson(arcgisQueryUrl(layer, { ...q, offset }))) as {
-      features?: GeoFeature[];
-      error?: unknown;
-    };
-    if (page.error) throw new Error(`ArcGIS error from ${layer}: ${JSON.stringify(page.error)}`);
-    const features = page.features ?? [];
-    all.push(...features);
-    log(`  ${layer.split("/services/")[1] ?? layer}: ${String(all.length)}`);
-    if (features.length === 0) return all;
-    offset += features.length;
+  const name = layer.split("/services/")[1] ?? layer;
+  try {
+    return await arcgisPages<GeoFeature>(async (offset) => {
+      log(`  ${name}: ${String(offset)}`);
+      return getJson(arcgisQueryUrl(layer, { ...q, offset }));
+    });
+  } catch (error) {
+    throw new Error(`${name}: ${String(error)}`, { cause: error });
   }
 }
 
@@ -107,11 +116,7 @@ const text = (value: unknown): string =>
 const polygonsOf = (g: Geometry): Pos[][][] =>
   g.type === "Polygon" ? [g.coordinates] : g.coordinates;
 
-function centroidOf(g: Geometry): Pos {
-  const ring = polygonsOf(g)[0]?.[0] ?? [];
-  const n = ring.length || 1;
-  return [ring.reduce((s, p) => s + p[0], 0) / n, ring.reduce((s, p) => s + p[1], 0) / n];
-}
+const centroidOf = (g: Geometry): Pos => ringCentroid(polygonsOf(g)[0]?.[0] ?? []);
 
 function bboxOf(g: Geometry): BBox {
   const pts = polygonsOf(g).flat(2);
@@ -167,12 +172,12 @@ async function overpass(query: string): Promise<OsmWay[]> {
     const endpoint = OVERPASS[attempt % OVERPASS.length] ?? "";
     try {
       const body = new URLSearchParams({ data: query });
-      const res = (await getJson(endpoint, { method: "POST", body })) as { elements?: OsmWay[] };
-      return (res.elements ?? []).filter((e) => (e.geometry?.length ?? 0) >= 2);
+      const answer = await getJson(endpoint, { method: "POST", body }, OVERPASS_WAIT_MS);
+      return overpassElements<OsmWay>(answer).filter((e) => (e.geometry?.length ?? 0) >= 2);
     } catch (error) {
       lastError = error;
-      log(`  Overpass attempt ${String(attempt + 1)} failed (${String(error)}); retrying…`);
-      await new Promise((r) => setTimeout(r, 5_000));
+      log(`  Overpass attempt ${String(attempt + 1)} failed (${String(error)})`);
+      if (attempt + 1 < 2 * OVERPASS.length) await new Promise((r) => setTimeout(r, 5_000));
     }
   }
   throw lastError;
@@ -235,7 +240,7 @@ async function main() {
     outFields: zoneFields,
     maxAllowableOffset: ZONE_SIMPLIFY_DEG,
   });
-  const zones = zonesRaw
+  const zones = requireSome("zones", zonesRaw)
     .filter((f): f is GeoFeature & { geometry: Geometry } => f.geometry !== null)
     .map((f) => ({
       type: "Feature" as const,
@@ -273,7 +278,10 @@ async function main() {
 
   log("Stations (BMA 500 m buffers)…");
   await assertFields(LAYERS.stations, ["STA_NAME", "STA_TYPE"]);
-  const stations = (await arcgisAll(LAYERS.stations, { outFields: ["STA_NAME", "STA_TYPE"] }))
+  const stations = requireSome(
+    "stations",
+    await arcgisAll(LAYERS.stations, { outFields: ["STA_NAME", "STA_TYPE"] }),
+  )
     .filter((f): f is GeoFeature & { geometry: Geometry } => f.geometry !== null)
     .map((f) => ({
       type: "Feature" as const,
@@ -298,28 +306,35 @@ async function main() {
 
   log("BMA buildings (Landuse_Building/0, whitelisted fields only)…");
   let bma: (GeoFeature & { geometry: Geometry })[] = [];
-  let buildingSource = "bma+osm";
   try {
     await assertFields(LAYERS.buildings, BMA_BUILDING_FIELDS);
     bma = (
       await arcgisAll(LAYERS.buildings, { outFields: BMA_BUILDING_FIELDS, bbox: extent })
     ).filter((f): f is GeoFeature & { geometry: Geometry } => f.geometry !== null);
   } catch (error) {
-    log(`  BMA buildings unavailable (${String(error)}); using OpenStreetMap only.`);
-    buildingSource = "osm";
+    log(`  BMA buildings unavailable (${String(error)}).`);
   }
+  // The manifest names BMA only if BMA footprints were really used (an empty answer is not BMA).
+  const buildingSource = buildingSourceFor(bma.length);
+  if (buildingSource === "osm") log("  Using OpenStreetMap only for buildings.");
 
   log("OSM buildings and roads (Overpass)…");
-  const osmBuildings = (
-    await overpass(`[out:json][timeout:180];way["building"](${ovBox(extent)});out geom;`)
+  const osmBuildings = requireSome(
+    "OSM buildings",
+    await overpass(
+      `[out:json][timeout:${String(OVERPASS_QUERY_S)}];way["building"](${ovBox(extent)});out geom;`,
+    ),
   )
     .map((w) => ({
       tags: w.tags ?? {},
       geometry: { type: "Polygon" as const, coordinates: [wayCoords(w)] },
     }))
     .filter((b) => (b.geometry.coordinates[0]?.length ?? 0) >= 4);
-  const roadsRaw = await overpass(
-    `[out:json][timeout:180];way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|(motorway|trunk|primary|secondary|tertiary)_link)$"](${ovBox(extent)});out geom;`,
+  const roadsRaw = requireSome(
+    "OSM roads",
+    await overpass(
+      `[out:json][timeout:${String(OVERPASS_QUERY_S)}];way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|(motorway|trunk|primary|secondary|tertiary)_link)$"](${ovBox(extent)});out geom;`,
+    ),
   );
   log(`  OSM: ${String(osmBuildings.length)} buildings, ${String(roadsRaw.length)} road ways`);
 
@@ -415,6 +430,12 @@ async function main() {
   log(
     `  Heights: ${String(counts.bma)} BMA, ${String(counts.osm)} OSM, ${String(counts.estimate)} estimated`,
   );
+  if (buildingSource === "osm") {
+    log(
+      "\n⚠ WARNING: no BMA buildings were used (BMA answers only from a Thai IP). Heights are\n" +
+        "  OpenStreetMap or estimates only. Connect a Thai VPN and run again for official storeys.",
+    );
+  }
 }
 
 main().catch((error: unknown) => {

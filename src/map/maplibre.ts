@@ -84,8 +84,14 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   const three = createThreeLayer();
   const cameraMs = (ms: number) =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms;
+  // The city is context: a failure drawing it is logged and must not stop the basemap or the
+  // envelope (it runs inside MapLibre's "style.load" handler below).
   const drawSite = () => {
-    syncSiteLayers(map, site, { beforeId: three.layer.id, fadeMs: cameraMs(200) });
+    try {
+      syncSiteLayers(map, site, { beforeId: three.layer.id, fadeMs: cameraMs(200) });
+    } catch (error) {
+      console.error(error);
+    }
   };
 
   const map = new MapLibreMap({
@@ -125,12 +131,12 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   map.on("style.load", () => {
     if (!map.getLayer(three.layer.id)) map.addLayer(three.layer);
     styleReady = true;
-    drawSite();
     if (basemap === "loading") {
       basemap = "loaded";
       window.clearTimeout(timer);
       opts.onBasemap("loaded");
     }
+    drawSite();
   });
   map.on("webglcontextlost", opts.onContextLost);
   // MapLibre rebuilds the style on restore; "style.load" above re-adds the envelope layer.

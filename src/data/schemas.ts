@@ -10,7 +10,11 @@ export function toArabicDigits(text: string): string {
   return text.replace(/[๐-๙]/g, (d) => String(THAI_DIGITS.indexOf(d)));
 }
 
-const Position = v.tuple([v.number(), v.number()]);
+/** A finite number between `min` and `max` (JSON "1e999" parses to Infinity). */
+const finiteIn = (min: number, max: number) =>
+  v.pipe(v.number(), v.finite(), v.minValue(min), v.maxValue(max));
+/** [longitude, latitude] in degrees. */
+const Position = v.tuple([finiteIn(-180, 180), finiteIn(-90, 90)]);
 const Ring = v.array(Position);
 const Polygon = v.strictObject({ type: v.literal("Polygon"), coordinates: v.array(Ring) });
 const MultiPolygon = v.strictObject({
@@ -23,7 +27,12 @@ const Line = v.variant("type", [
   v.strictObject({ type: v.literal("MultiLineString"), coordinates: v.array(v.array(Position)) }),
 ]);
 /** [west, south, east, north] in degrees: the extent the file covers. */
-const BBox = v.tuple([v.number(), v.number(), v.number(), v.number()]);
+const BBox = v.tuple([
+  finiteIn(-180, 180),
+  finiteIn(-90, 90),
+  finiteIn(-180, 180),
+  finiteIn(-90, 90),
+]);
 
 const Id = v.pipe(v.number(), v.integer(), v.minValue(1));
 
@@ -36,7 +45,8 @@ function collection<P extends v.GenericSchema, G extends v.GenericSchema>(props:
 
 const BuildingProps = v.strictObject({
   id: Id,
-  h: v.pipe(v.number(), v.gtValue(0)),
+  /** Metres. Above 0, and at most 1,000 m (the tallest building on Earth is 828 m). */
+  h: v.pipe(v.number(), v.finite(), v.gtValue(0), v.maxValue(1000)),
   hs: v.picklist(["bma", "osm", "estimate"]),
 });
 export const BuildingsSchema = v.strictObject({

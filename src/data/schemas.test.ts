@@ -67,6 +67,27 @@ describe("BuildingsSchema", () => {
     expect(ok(BuildingsSchema, buildings({ id: 1.5, h: 10, hs: "bma" }))).toBe(false);
   });
 
+  it("rejects an infinite or implausible height (JSON 1e999 parses to Infinity)", () => {
+    const parsed = (h: string): unknown =>
+      JSON.parse(
+        JSON.stringify(buildings({ id: 1, h: 0, hs: "bma" })).replace('"h":0', `"h":${h}`),
+      );
+    expect(ok(BuildingsSchema, parsed("1e999"))).toBe(false);
+    expect(ok(BuildingsSchema, parsed("1001"))).toBe(false);
+    expect(ok(BuildingsSchema, parsed("1000"))).toBe(true);
+  });
+
+  it("rejects coordinates outside longitude ±180 / latitude ±90", () => {
+    const fc = buildings({ id: 1, h: 10, hs: "bma" });
+    const bad = JSON.parse(JSON.stringify(fc).replace("100.54,13.745", "200.54,13.745")) as unknown;
+    expect(JSON.stringify(bad)).toContain("200.54");
+    expect(ok(BuildingsSchema, bad)).toBe(false);
+    const badLat = JSON.parse(
+      JSON.stringify(fc).replace("100.54,13.745", "100.54,93.745"),
+    ) as unknown;
+    expect(ok(BuildingsSchema, badLat)).toBe(false);
+  });
+
   it("needs a bbox (the data's extent) and polygon geometry", () => {
     const noBbox: Record<string, unknown> = { ...buildings({ id: 1, h: 10, hs: "bma" }) };
     delete noBbox["bbox"];

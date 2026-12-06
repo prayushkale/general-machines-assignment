@@ -1,6 +1,6 @@
 // T059 (tests first): loading the site data. Any failure means "site data unavailable", never a
 // crash (contracts/site-data.md; Story 5 AC4).
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { LngLat } from "../domain/index.ts";
 import { covers, loadSiteData, siteForPlot, type SiteLoad } from "./loaders.ts";
 
@@ -79,7 +79,7 @@ const all = {
 
 describe("loadSiteData", () => {
   it("loads buildings and roads named in the manifest", async () => {
-    const r = await loadSiteData(fakeFetch(all), "/data/");
+    const r = await loadSiteData({ fetchFn: fakeFetch(all), base: "/data/" });
     expect(r.status).toBe("ok");
     if (r.status !== "ok") return;
     expect(r.data.buildings.features).toHaveLength(1);
@@ -105,21 +105,57 @@ describe("loadSiteData", () => {
     ],
     ["the manifest does not list a file", { ...all, "manifest.json": { files: [] } }],
   ])("is unavailable (no throw) when %s", async (_why, files) => {
-    const r = await loadSiteData(fakeFetch(files), "/data/");
+    const r = await loadSiteData({ fetchFn: fakeFetch(files), base: "/data/" });
     expect(r).toMatchObject({ status: "unavailable", code: "SITE_DATA_UNAVAILABLE" });
   });
 
   it("is unavailable when fetch itself rejects (offline)", async () => {
-    const r = await loadSiteData(() => Promise.reject(new TypeError("offline")), "/data/");
+    const r = await loadSiteData({
+      fetchFn: () => Promise.reject(new TypeError("offline")),
+      base: "/data/",
+    });
     expect(r).toMatchObject({ status: "unavailable", code: "SITE_DATA_UNAVAILABLE" });
+  });
+
+  /** A fetch that never answers, but gives up when its signal aborts (like the real one). */
+  const hangingFetch: typeof fetch = (_input, init) =>
+    new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => {
+        reject(init.signal?.reason as Error);
+      });
+    });
+
+  it("is unavailable when the data is too slow (timeout), instead of loading forever", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const r = await loadSiteData({ fetchFn: hangingFetch, base: "/data/", timeoutMs: 20 });
+    expect(r).toMatchObject({ status: "unavailable", code: "SITE_DATA_UNAVAILABLE" });
+  });
+
+  it("stops quietly when the caller aborts (the stage went away)", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const ctl = new AbortController();
+    const pending = loadSiteData({ fetchFn: hangingFetch, base: "/data/", signal: ctl.signal });
+    ctl.abort();
+    expect((await pending).status).toBe("unavailable");
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it("the extent is where both files have data (the overlap of their bboxes)", async () => {
+    const smallerRoads = { ...roadsFc, bbox: [100.535, 13.738, 100.56, 13.748] };
+    const r = await loadSiteData({
+      fetchFn: fakeFetch({ ...all, "site-roads.geojson": smallerRoads }),
+      base: "/data/",
+    });
+    expect(r.status === "ok" && r.data.bbox).toEqual([100.535, 13.74, 100.55, 13.748]);
   });
 });
 
 describe("covers / siteForPlot", () => {
+  // In the middle of BBOX: at least 545 m from every edge.
   const inside: LngLat[] = [
-    [100.54, 13.745],
-    [100.541, 13.745],
-    [100.541, 13.746],
+    [100.54, 13.7449],
+    [100.541, 13.7449],
+    [100.541, 13.7451],
   ];
   const outside: LngLat[] = [
     [100.6, 13.8],
@@ -138,13 +174,30 @@ describe("covers / siteForPlot", () => {
     expect(covers(BBOX, straddling)).toBe(false);
   });
 
-  it("a plot outside the extent gets SITE_DATA_UNAVAILABLE for that plot only", async () => {
-    const load: SiteLoad = await loadSiteData(fakeFetch(all), "/data/");
+  it("a corner exactly on the extent's edge counts as inside", () => {
+    expect(covers(BBOX, [[100.53, 13.74]])).toBe(true);
+    expect(covers(BBOX, [[100.55, 13.75]])).toBe(true);
+  });
+
+  it("with a margin, every corner needs that many metres of data around it", () => {
+    // 13.7449 is about 545 m from the south edge and 567 m from the north edge.
+    expect(covers(BBOX, inside, 500)).toBe(true);
+    expect(covers(BBOX, inside, 600)).toBe(false);
+    // 0.004° of latitude (about 445 m) from the north edge: covered, but not with 500 m around.
+    const nearEdge: LngLat[] = [[100.54, 13.746]];
+    expect(covers(BBOX, nearEdge)).toBe(true);
+    expect(covers(BBOX, nearEdge, 500)).toBe(false);
+  });
+
+  it("a plot outside the extent (or within 500 m of its edge) gets SITE_OUT_OF_EXTENT", async () => {
+    const load: SiteLoad = await loadSiteData({ fetchFn: fakeFetch(all), base: "/data/" });
     expect(siteForPlot(load, inside).status).toBe("ok");
-    expect(siteForPlot(load, outside)).toMatchObject({
-      status: "unavailable",
-      code: "SITE_DATA_UNAVAILABLE",
-    });
+    for (const plot of [outside, [[100.54, 13.746]] as LngLat[]]) {
+      expect(siteForPlot(load, plot)).toMatchObject({
+        status: "unavailable",
+        code: "SITE_OUT_OF_EXTENT",
+      });
+    }
     expect(load.status).toBe("ok");
   });
 });

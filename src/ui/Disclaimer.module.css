@@ -7,3 +7,8 @@
   font-size: var(--text-caption);
   line-height: var(--lh-caption);
 }
+
+/* The site-data counter keeps one line even while empty, so the footer never changes height. */
+.counter {
+  min-block-size: 1lh;
+}

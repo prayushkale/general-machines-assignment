@@ -83,7 +83,18 @@ describe("size budget (Stage 2 kill line #1)", () => {
   it("the initial site data (buildings + roads) is at most 2.5 MB gzipped", () => {
     const gz =
       gzipSync(raw("site-buildings.geojson")).length + gzipSync(raw("site-roads.geojson")).length;
-    expect(gz).toBeLessThanOrEqual(2.5 * 1024 * 1024);
+    expect(gz).toBeLessThanOrEqual(2_500_000);
+  });
+});
+
+describe("height estimates (research R6, FR-041)", () => {
+  it("every committed estimate is exactly 3 storeys × 3.5 m, and every height is plausible", () => {
+    const buildings = json("site-buildings.geojson") as Collection;
+    for (const { properties: p } of buildings.features) {
+      if (p["hs"] === "estimate") expect(p["h"]).toBe(10.5);
+      expect(p["h"]).toBeGreaterThan(0);
+      expect(p["h"]).toBeLessThanOrEqual(1000);
+    }
   });
 });
 

@@ -10,7 +10,7 @@ import type { StageMap, StageMapOptions } from "../map/maplibre.ts";
 import { PRESETS } from "../state/presets.ts";
 import { createAppStore } from "../state/store.ts";
 import { App } from "./App.tsx";
-import { SiteCounter } from "./SiteStatus.tsx";
+import { CITY_FAILED, CITY_OUT_OF_RANGE, SiteCounter } from "./SiteStatus.tsx";
 
 const mapChunk = vi.hoisted(() => ({
   opts: undefined as StageMapOptions | undefined,
@@ -94,11 +94,14 @@ describe("SiteCounter (footer)", () => {
     ).toBeTruthy();
   });
 
-  it("says nothing while loading or when the city is unavailable", () => {
+  it("keeps its line while loading or when the city is unavailable (no layout shift)", () => {
     const { container, rerender } = render(<SiteCounter site={{ status: "loading" }} />);
-    expect(container.textContent).toBe("");
+    expect(container.querySelector("p")?.textContent).toBe("Neighbour heights: loading…");
     rerender(<SiteCounter site={{ status: "unavailable" }} />);
-    expect(container.textContent).toBe("");
+    const p = container.querySelector("p");
+    expect(p).not.toBeNull();
+    expect(p?.textContent).toBe("");
+    expect(p?.getAttribute("aria-hidden")).toBe("true");
   });
 });
 
@@ -155,13 +158,78 @@ describe("the surrounding city in the app", () => {
     expect(screen.queryByText(/Neighbour heights/)).toBeNull();
   });
 
-  it("a plot outside the data's extent is treated as unavailable", async () => {
+  it("announces the failure to screen readers in the same live region as 'Loading…'", async () => {
+    fakeWebGL2();
+    let resolve: (r: SiteLoad) => void = () => undefined;
+    const pending = new Promise<SiteLoad>((r) => {
+      resolve = r;
+    });
+    render(<App store={syncStore()} loadSite={() => pending} />);
+    // Once the 3D view is up, the chip lives in the overlays' status column for good.
+    await screen.findByRole("button", { name: "Recentre on the plot" });
+    const region = screen.getByText("Loading surrounding city…").closest("[role=status]");
+    expect(region).not.toBeNull();
+    await act(async () => {
+      resolve({ status: "unavailable", code: "SITE_DATA_UNAVAILABLE", reason: "x" });
+      await pending;
+    });
+    expect(region?.isConnected).toBe(true);
+    expect(region?.getAttribute("role")).toBe("status");
+    expect(region?.textContent).toBe(CITY_FAILED);
+  });
+
+  it("a plot the data does not reach says so (not 'could not load')", async () => {
     fakeWebGL2();
     const far: SiteLoad = { status: "ok", data: { ...DATA, bbox: [0, 0, 1, 1] } };
     const { container } = render(<App store={syncStore()} loadSite={() => Promise.resolve(far)} />);
-    expect(
-      await screen.findByText("The surrounding city could not load; plot and results still work."),
-    ).toBeTruthy();
+    expect(await screen.findByText(CITY_OUT_OF_RANGE)).toBeTruthy();
+    expect(screen.queryByText(CITY_FAILED)).toBeNull();
     expect(container.querySelector("[data-status]")?.getAttribute("data-site")).toBe("unavailable");
+  });
+
+  it("a loader that rejects shows 'could not load' instead of loading forever", async () => {
+    fakeWebGL2();
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    render(<App store={syncStore()} loadSite={() => Promise.reject(new Error("boom"))} />);
+    expect(await screen.findByText(CITY_FAILED)).toBeTruthy();
+    expect(error).toHaveBeenCalled();
+  });
+
+  it("an error while placing the city is contained: the chip shows, results still work", async () => {
+    fakeWebGL2();
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const broken = {
+      ...DATA,
+      buildings: {
+        ...DATA.buildings,
+        get features(): never {
+          throw new Error("bad geometry");
+        },
+      },
+    } as SiteData;
+    render(
+      <App store={syncStore()} loadSite={() => Promise.resolve({ status: "ok", data: broken })} />,
+    );
+    expect(await screen.findByText(CITY_FAILED)).toBeTruthy();
+    expect(screen.getByRole("status", { name: "Result" })).toBeTruthy();
+    expect(error).toHaveBeenCalled();
+  });
+
+  it("cancels the download when the app goes away", async () => {
+    fakeWebGL2();
+    let seen: AbortSignal | undefined;
+    const { unmount } = render(
+      <App
+        store={syncStore()}
+        loadSite={(signal) => {
+          seen = signal;
+          return new Promise<SiteLoad>(() => undefined);
+        }}
+      />,
+    );
+    await screen.findByText("Loading surrounding city…");
+    expect(seen?.aborted).toBe(false);
+    unmount();
+    expect(seen?.aborted).toBe(true);
   });
 });
