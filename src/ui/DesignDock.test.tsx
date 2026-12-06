@@ -209,3 +209,16 @@ describe("CompareTable values (review I6, I7, T4)", () => {
       expect(cells(row), row).toEqual(["—"]);
   });
 });
+
+describe("DesignDock: a design note (PK-55)", () => {
+  it("shows a working design's note on its card and in its name", () => {
+    const base = ratchadamri.designs[1];
+    const note = "Mostly retail on an 11 m road: the height limit caps the tower.";
+    const designs = ratchadamri.designs.map((d) => (d === base ? { ...d, note } : d));
+    const evaluation = { ...ratchadamri, designs } as OkEvaluation;
+    render(<DesignDock evaluation={evaluation} selected="slab" onSelect={vi.fn()} />);
+    const card = screen.getByRole("button", { name: /^B / });
+    expect(within(card).getByText(note)).toBeTruthy();
+    expect(card.getAttribute("aria-label")).toContain(note);
+  });
+});

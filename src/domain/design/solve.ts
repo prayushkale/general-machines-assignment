@@ -105,7 +105,35 @@ interface Built {
   primary: PrimaryUse[];
 }
 
+const useM2 = (d: Sized, use: PrimaryUse) =>
+  d.floors.reduce((s, f) => (f.use === use ? s + f.areaM2 : s), 0);
+const mostlyRetail = (d: Sized) => useM2(d, "office") < useM2(d, "retail") - 1e-6;
+/** "an 8 m road", "an 11 m road", "a 12 m road". */
+const aRoad = (m: number) =>
+  `${/^(8|1[18](\.|$))/.test(String(m)) ? "an" : "a"} ${String(m)} m road`;
+
+/**
+ * Office over retail is mostly office (spec 002 § S1). The podium plate is the whole ground
+ * coverage, so two shop floors can out-size a tower the height plane keeps short: the podium drops
+ * floors (min 1) until the offices are at least as large, and says so when even one is too many.
+ */
 function solveOne(typology: TypologyId, env: Envelope, input: SolveInput): Sized {
+  let d = solveStack(typology, env, input);
+  if (input.buildingType !== "office-retail") return d;
+  for (let n = input.assumptions.podiumFloors - 1; n >= 1 && mostlyRetail(d); n--) {
+    d = solveStack(typology, env, {
+      ...input,
+      assumptions: { ...input.assumptions, podiumFloors: n },
+    });
+  }
+  if (!mostlyRetail(d)) return d;
+  return {
+    ...d,
+    note: `Mostly retail on ${aRoad(input.roadWidthM)}: the height limit caps the tower.`,
+  };
+}
+
+function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Sized {
   const { plotAreaM2: area, zone, buildingType: type, assumptions: a } = input;
   const cap = gfaCap(env.class, input);
   const base = { typology, class: env.class, envelope: env, gfaCapM2: cap };

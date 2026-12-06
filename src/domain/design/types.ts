@@ -61,6 +61,8 @@ export interface Design {
   feasible: boolean;
   /** Why the design does not work, when `feasible` is false (FR-036). */
   failReason?: string;
+  /** A plain-English caveat about a design that still works, e.g. "Mostly retail on …". */
+  note?: string;
   /** One verdict per applicable rule (FR-034). */
   checklist: ChecklistItem[];
 }
