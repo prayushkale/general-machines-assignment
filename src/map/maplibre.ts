@@ -19,6 +19,7 @@ import { stagePixelRatio } from "./pixelRatio.ts";
 import {
   neighboursLook,
   readNeighboursLook,
+  setCityOverImagery,
   setNeighboursLook,
   SITE_CITY_LAYERS,
   syncSiteLayers,
@@ -201,6 +202,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   const drawSatellite = () => {
     try {
       syncSatellite(map, opts.satelliteKey, baseLayer, ZONE_INTRO_BOTTOM_LAYER);
+      setCityOverImagery(map, readBaseLayer(map) === "satellite");
     } catch (error) {
       console.error(error);
     }
@@ -219,6 +221,8 @@ export function createStageMap(opts: StageMapOptions): StageMap {
         fadeMs: cameraMs(200),
         look: neighboursLook(mode, neighbours),
       });
+      // A city drawn while the imagery is on fades like the one already there (PK-65).
+      setCityOverImagery(map, readBaseLayer(map) === "satellite");
     } catch (error) {
       console.error(error);
     }
@@ -342,16 +346,18 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   let laterErrors = 0;
   let satelliteErrors = 0;
   map.on("error", (e) => {
-    console.error(e.error);
-    // The imagery is optional: its errors never count against the basemap (PK-65).
+    // The imagery is optional: its errors never count against the basemap (PK-65). Tiles already
+    // in flight keep failing after it gives up; only the first few are logged.
     if (isSatelliteError(e)) {
-      if (++satelliteErrors === SATELLITE_MAX_ERRORS) {
+      if (++satelliteErrors <= SATELLITE_MAX_ERRORS) console.error(e.error);
+      if (satelliteErrors === SATELLITE_MAX_ERRORS) {
         baseLayer = "map";
         if (styleReady) drawSatellite();
         opts.onSatelliteError();
       }
       return;
     }
+    console.error(e.error);
     if (basemap === "loading") fallback();
     else if (basemap === "loaded" && ++laterErrors >= BASEMAP_MAX_ERRORS) {
       basemap = "fallback";

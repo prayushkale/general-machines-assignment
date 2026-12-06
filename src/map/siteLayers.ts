@@ -29,6 +29,20 @@ const GHOST_OPACITY = 0.15;
 /** Footprint outline (Ghost): DESIGN §3 `--line-strong`-like grey, thin. */
 const OUTLINE = "#9AA3A0";
 
+/** Over satellite imagery (PK-65): the flat footprints and road lines become a light veil, so
+ * the photo shows through; road names and the 3D neighbours are unchanged. */
+const FOOTPRINT_OVER_IMAGERY = 0.2;
+const ROADS_OVER_IMAGERY = 0.4;
+
+export function setCityOverImagery(map: MapLibreMap, imagery: boolean): void {
+  if (map.getLayer(FOOTPRINTS)) {
+    map.setPaintProperty(FOOTPRINTS, "fill-opacity", imagery ? FOOTPRINT_OVER_IMAGERY : 1);
+  }
+  if (map.getLayer(ROADS)) {
+    map.setPaintProperty(ROADS, "line-opacity", imagery ? ROADS_OVER_IMAGERY : 1);
+  }
+}
+
 /** The Neighbours setting in 3D (PK-62; saved with the session). */
 export type NeighboursMode = "solid" | "ghost" | "off";
 /** How neighbours are drawn now: Plan is always flat footprints (no extrusions). */

@@ -7,6 +7,7 @@ import type { SiteData } from "../data/loaders.ts";
 import {
   neighboursLook,
   readNeighboursLook,
+  setCityOverImagery,
   setNeighboursLook,
   syncSiteLayers,
 } from "./siteLayers.ts";
@@ -224,5 +225,18 @@ describe("PK-62: the neighbours' look", () => {
     syncSiteLayers(map, { data: DATA, hidden: new Set() }, { ...OPTS, look: "flat" });
     layout.set("site-buildings.visibility", "visible");
     expect(readNeighboursLook(map)).toBe("mixed");
+  });
+
+  it("PK-65: over satellite imagery the flat footprints and road lines fade, so the photo shows", () => {
+    const { map, paint } = fakeMap();
+    setCityOverImagery(map, true); // no city yet: nothing to change, no throw
+    expect(paint.size).toBe(0);
+    syncSiteLayers(map, { data: DATA, hidden: new Set() }, OPTS);
+    setCityOverImagery(map, true);
+    expect(paint.get("site-footprints.fill-opacity")).toBeLessThanOrEqual(0.3);
+    expect(paint.get("site-roads.line-opacity")).toBeLessThanOrEqual(0.5);
+    setCityOverImagery(map, false);
+    expect(paint.get("site-footprints.fill-opacity")).toBe(1);
+    expect(paint.get("site-roads.line-opacity")).toBe(1);
   });
 });
