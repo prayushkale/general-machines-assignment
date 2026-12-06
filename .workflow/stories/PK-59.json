@@ -15,7 +15,7 @@
     "src/ui/**"
   ],
   "ui": true,
-  "attempts": 0,
+  "attempts": 1,
   "started": "2026-12-06T22:51:02",
   "history": [
     {
