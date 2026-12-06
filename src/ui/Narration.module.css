@@ -1,11 +1,14 @@
 /* Narration (DESIGN.md §7 #23): captions bottom-centre of the stage, blur-in per phrase; the
    mute toggle in the top bar beside "Start over". */
+/* A grid item in the app's stage area, over the stage section, just above the design dock. */
 .captions {
-  position: absolute;
-  inset: auto var(--s-4) var(--captions-bottom, var(--s-4));
+  grid-area: stage;
+  align-self: end;
   z-index: 4;
   display: flex;
   justify-content: center;
+  min-width: 0;
+  margin: 0 var(--s-4) calc(var(--dock-clearance, 0px) + var(--s-3));
   /* Never in the way of the map or the dock under it. */
   pointer-events: none;
 }
@@ -23,6 +26,13 @@
   text-wrap: balance;
   box-shadow: var(--shadow-float);
   animation: rise var(--dur-ui) var(--ease-out) both;
+}
+
+@media (width < 768px) {
+  .line {
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
 }
 
 /* Not spoken yet: readable but quiet. */

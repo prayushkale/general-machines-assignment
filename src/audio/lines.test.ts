@@ -82,6 +82,12 @@ describe("buildLine (S14 AC2: building ready)", () => {
     );
   });
 
+  it("counts a design within 1 m² of its cap as 100%", () => {
+    expect(captionOf(buildLine({ ...ready, totalGfaM2: 38_399.6 }))).toContain(
+      "38,400 square metres, 100% of the allowed floor area",
+    );
+  });
+
   it("says one floor, not one floors", () => {
     expect(captionOf(buildLine({ ...ready, floorsAbove: 1 }))).toContain("1 floor,");
   });

@@ -94,8 +94,14 @@ export function buildLine(f: BuildFacts): Line {
       phrases: [head, say(`It does not work: ${f.failReason ?? ""}`.trim())],
     };
   }
-  // Rounded down: a design just under its cap must not read as using all of it.
-  const share = f.gfaCapM2 > 0 ? Math.floor((f.totalGfaM2 / f.gfaCapM2) * 100 + 1e-9) : 0;
+  // Within 1 m² of the cap is at the cap (as the design note counts it); otherwise rounded down,
+  // so a design just under its cap never reads as using all of it.
+  const share =
+    f.totalGfaM2 >= f.gfaCapM2 - 1
+      ? 100
+      : f.gfaCapM2 > 0
+        ? Math.floor((f.totalGfaM2 / f.gfaCapM2) * 100)
+        : 0;
   const floors = `${n(f.floorsAbove)} ${f.floorsAbove === 1 ? "floor" : "floors"}`;
   const limit = f.limitedBy.charAt(0).toUpperCase() + f.limitedBy.slice(1);
   return {

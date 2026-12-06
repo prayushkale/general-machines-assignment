@@ -86,6 +86,7 @@ export function App({
   // "Find an empty lot" (PK-64), shared by the Plot card and the stage. Made once per mount.
   const [finder] = useState(() => createLotFinder(loadLots));
   const [narrator] = useState(() => givenNarrator ?? browserNarrator());
+  const stageSection = useRef<HTMLElement>(null);
   const evaluation = useStore(store, (s) => s.evaluation);
   const noPlot = useStore(store, (s) => s.scenario.plot.length === 0);
   const lastValid = useStore(store, (s) => s.lastValid);
@@ -161,7 +162,7 @@ export function App({
         </ErrorBoundary>
       </aside>
 
-      <section className={styles["stage"]} aria-label="Map and 3D view">
+      <section ref={stageSection} className={styles["stage"]} aria-label="Map and 3D view">
         <ErrorBoundary panel="Stage">
           <Stage store={store} site={site} finder={finder} />
         </ErrorBoundary>
@@ -182,8 +183,8 @@ export function App({
             })}
           />
         </ErrorBoundary>
-        <Captions narrator={narrator} />
       </section>
+      <Captions narrator={narrator} stage={stageSection} />
 
       {openRow && (
         <ErrorBoundary panel="Rule drawer">

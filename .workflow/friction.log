@@ -28,3 +28,4 @@
 2026-12-07 | 10-commit-pr-merge PK-66 | PK-66 autopilot: the story port 5173 was already held by the main checkout's dev server; the Stage 8 preview ran on 5180 instead
 2026-12-07 | 10-commit-pr-merge PK-66 | PK-66: a stray 'pnpm preview' on 4173 made Playwright (reuseExistingServer locally) test the wrong build in another checkout; kill preview servers before e2e comparisons
 2026-12-07 | 10-commit-pr-merge PK-67 | PK-67 autopilot: story port 5173 was already in use by the main checkout's own vite dev server; story ran its preview on 5187 instead. Stories should not be assigned the main dev port.
+2026-12-07 | 10-commit-pr-merge PK-68 | PK-68 autopilot: story port 5173 was already held by another process (pid not started by this run); Stage 8 dev server used 5183 instead
