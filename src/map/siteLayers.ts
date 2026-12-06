@@ -35,6 +35,20 @@ export function neighboursLook(view: "plan" | "3d", mode: NeighboursMode): Neigh
   return view === "plan" ? "flat" : mode;
 }
 
+/** What the map shows now, read back from its layers (for tests and devtools): "none" without
+ * a city, "mixed" when the layers match no look (a failed switch). */
+export function readNeighboursLook(map: MapLibreMap): NeighboursLook | "none" | "mixed" {
+  if (!map.getLayer(BUILDINGS)) return "none";
+  const on = (id: string) => map.getLayoutProperty(id, "visibility") !== "none";
+  const key = [on(BUILDINGS), on(FOOTPRINTS), on(OUTLINES)].join();
+  const opacity: unknown = map.getPaintProperty(BUILDINGS, "fill-extrusion-opacity");
+  if (key === "false,true,false") return "flat";
+  if (key === "false,false,false") return "off";
+  if (key === "true,false,false" && opacity === NEIGHBOUR_OPACITY) return "solid";
+  if (key === "true,false,true" && opacity === GHOST_OPACITY) return "ghost";
+  return "mixed";
+}
+
 /** Shows the layers `look` needs and hides the rest. No city on the map: nothing to do. */
 export function setNeighboursLook(map: MapLibreMap, look: NeighboursLook): void {
   if (!map.getLayer(BUILDINGS)) return;

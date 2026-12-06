@@ -1,6 +1,7 @@
 // Stage overlays (DESIGN §7.4, T035): height callouts on the envelope, the road-name label, a
-// north arrow, Plan|3D, recentre and (3D only) Neighbours Solid / Ghost / Off (PK-62). All sit on
-// raised chips. Labels follow the 3D view by projecting their anchors every frame and moving the chip through a ref (no React re-render).
+// north arrow, Plan|3D, recentre and (3D only) Neighbours Solid / Ghost / Off (PK-62). All sit
+// on raised chips. Labels follow the 3D view by projecting their anchors every frame and moving
+// the chip through a ref (no React re-render).
 // chipLayout keeps them inside the stage, off the controls and off each other.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { heightAt, type Design, type Vec2 } from "../domain/index.ts";

@@ -133,6 +133,13 @@
   font-size: var(--text-caption);
 }
 
+/* A narrow stage keeps its width for the status column; the group is still named "Neighbours". */
+@media (width < 768px) {
+  .neighbours > span {
+    display: none;
+  }
+}
+
 .segmented {
   display: inline-flex;
   border-radius: var(--r-2);

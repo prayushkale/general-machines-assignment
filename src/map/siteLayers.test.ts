@@ -4,7 +4,12 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { describe, expect, it } from "vitest";
 import type { SiteData } from "../data/loaders.ts";
-import { neighboursLook, setNeighboursLook, syncSiteLayers } from "./siteLayers.ts";
+import {
+  neighboursLook,
+  readNeighboursLook,
+  setNeighboursLook,
+  syncSiteLayers,
+} from "./siteLayers.ts";
 
 interface FakeLayer {
   spec: { id: string; type: string; layout?: Record<string, unknown>; filter?: unknown };
@@ -43,6 +48,8 @@ function fakeMap({ glyphs = true } = {}) {
       paint.set(`${id}.${prop}`, value),
     setLayoutProperty: (id: string, prop: string, value: unknown) =>
       layout.set(`${id}.${prop}`, value),
+    getLayoutProperty: (id: string, prop: string) => layout.get(`${id}.${prop}`),
+    getPaintProperty: (id: string, prop: string) => paint.get(`${id}.${prop}`),
   };
   return { map: map as unknown as MapLibreMap, sources, layers, filters, layout, paint };
 }
@@ -204,5 +211,18 @@ describe("PK-62: the neighbours' look", () => {
     setNeighboursLook(map, "flat");
     expect(shown(layout, "site-buildings")).toBe("none");
     expect(shown(layout, "site-footprints")).toBe("visible");
+  });
+
+  it("readNeighboursLook reports what the layers show, not what was asked for", () => {
+    const { map, layout } = fakeMap();
+    expect(readNeighboursLook(map)).toBe("none");
+    for (const look of ["flat", "solid", "ghost", "off"] as const) {
+      syncSiteLayers(map, { data: DATA, hidden: new Set() }, { ...OPTS, look });
+      expect(readNeighboursLook(map)).toBe(look);
+    }
+    // A layer left in the wrong state shows up as a different look.
+    syncSiteLayers(map, { data: DATA, hidden: new Set() }, { ...OPTS, look: "flat" });
+    layout.set("site-buildings.visibility", "visible");
+    expect(readNeighboursLook(map)).toBe("mixed");
   });
 });

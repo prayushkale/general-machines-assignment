@@ -15,6 +15,7 @@ import { createDrawControl, type DrawHandlers, type DrawView } from "./draw.ts";
 import { stagePixelRatio } from "./pixelRatio.ts";
 import {
   neighboursLook,
+  readNeighboursLook,
   setNeighboursLook,
   syncSiteLayers,
   type NeighboursMode,
@@ -65,8 +66,8 @@ export interface StageMap {
   goTo(center: LngLat): void;
   /** The surrounding city (Story 5), or null for plain ground. */
   setSite(site: SiteLayerData | null): void;
-  /** Plan shows flat footprints; this picks how 3D shows neighbours (PK-62). */
   setView(mode: ViewMode): void;
+  /** Plan shows flat footprints; this picks how 3D shows neighbours (PK-62). */
   setNeighbours(mode: NeighboursMode): void;
   recentre(): void;
   onFrame(listener: (project: Projector) => void): () => void;
@@ -124,10 +125,17 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   const startBounds = plot.length > 0 ? boundsOf(plot) : new LngLatBounds([...ZONE_BBOX]);
   const cameraMs = (ms: number) =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms;
-  // The neighbours' look on screen, readable by the E2E tests (PK-62); "none" without a city.
+  // The neighbours' look on screen, read back from the map's layers so the E2E tests check
+  // what is drawn (PK-62): "none" without a city, "mixed" or "error" when a switch failed.
   const writeLook = () => {
-    opts.container.dataset["neighboursLook"] =
-      site && styleReady ? neighboursLook(mode, neighbours) : "none";
+    let look: string;
+    try {
+      look = styleReady ? readNeighboursLook(map) : "none";
+    } catch (error) {
+      console.error(error);
+      look = "error";
+    }
+    opts.container.dataset["neighboursLook"] = look;
   };
   const applyLook = () => {
     try {
@@ -226,6 +234,8 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     basemap = "fallback";
     styleReady = false;
     map.setStyle(HAZE_STYLE);
+    // The city goes with the old style until "style.load" draws it again.
+    writeLook();
     opts.onBasemap("fallback");
   };
   const timer = window.setTimeout(fallback, BASEMAP_TIMEOUT_MS);

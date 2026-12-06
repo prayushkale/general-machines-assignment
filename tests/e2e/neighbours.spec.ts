@@ -80,5 +80,7 @@ for (const width of [1440, 375]) {
       a.y + a.height <= b.y ||
       b.y + b.height <= a.y;
     expect(apart).toBe(true);
+    // Stage 9: on a narrow stage the control leaves room for the status column (design notes).
+    if (width < 768) expect(a.width).toBeLessThanOrEqual(200);
   });
 }
