@@ -46,7 +46,9 @@ describe("Plot card (DESIGN §7.2)", () => {
       fireEvent.click(minus);
     });
     expect(store.getState().scenario.roadWidthM).toBe(29);
-    expect(screen.getByRole("region", { name: "Plot" }).textContent).toContain("29 m");
+    expect(screen.getByRole<HTMLInputElement>("spinbutton", { name: "Road width (m)" }).value).toBe(
+      "29",
+    );
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: "Wider road" }));
     });

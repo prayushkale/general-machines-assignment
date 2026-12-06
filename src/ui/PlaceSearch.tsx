@@ -39,7 +39,7 @@ export function PlaceSearch({
         },
         (error: unknown) => {
           if (ctl.signal.aborted) return;
-          console.error(error);
+          console.error("[place search] search failed", error);
           setPlaces([]);
           setStatus("failed");
         },
@@ -52,6 +52,19 @@ export function PlaceSearch({
   }, [query, search]);
 
   const open = status === "done" && places.length > 0;
+  // One always-mounted live region whose text changes, so each state is announced (C3).
+  const statusText =
+    status === "searching"
+      ? "Searching…"
+      : status === "failed"
+        ? SEARCH_FAILED
+        : status === "done"
+          ? places.length === 0
+            ? "No place found"
+            : places.length === 1
+              ? "1 place"
+              : `${String(places.length)} places`
+          : "";
   const optionId = (i: number) => `${listId}-option-${String(i)}`;
   const pick = (p: Place) => {
     onPick(p);
@@ -77,10 +90,10 @@ export function PlaceSearch({
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
-          if (e.target.value.trim().length < MIN_CHARS) {
-            setStatus("idle");
-            setPlaces([]);
-          }
+          // The old results belong to the old query: close them so Enter cannot pick one (C1).
+          setActive(-1);
+          setStatus("idle");
+          if (e.target.value.trim().length < MIN_CHARS) setPlaces([]);
         }}
         onKeyDown={(e) => {
           if (!open) return;
@@ -89,9 +102,10 @@ export function PlaceSearch({
             e.preventDefault();
             const step = e.key === "ArrowDown" ? 1 : -1;
             setActive((i) => (i < 0 && step < 0 ? n - 1 : (i + step + n) % n));
-          } else if (e.key === "Enter" && active >= 0) {
+          } else if (e.key === "Enter") {
+            // Nothing highlighted: the first (best) match.
             e.preventDefault();
-            const p = places[active];
+            const p = places[Math.max(active, 0)];
             if (p) pick(p);
           } else if (e.key === "Escape") {
             e.preventDefault();
@@ -99,17 +113,9 @@ export function PlaceSearch({
           }
         }}
       />
-      {status === "searching" && <p className={styles["sub"]}>Searching…</p>}
-      {status === "failed" && (
-        <p className={styles["sub"]} role="status">
-          {SEARCH_FAILED}
-        </p>
-      )}
-      {status === "done" && places.length === 0 && (
-        <p className={styles["sub"]} role="status">
-          No place found
-        </p>
-      )}
+      <p className={styles["sub"]} role="status">
+        {statusText}
+      </p>
       <ul
         id={listId}
         role="listbox"
@@ -133,6 +139,7 @@ export function PlaceSearch({
           </li>
         ))}
       </ul>
+      <p className={styles["sub"]}>Search by Photon (komoot)</p>
     </div>
   );
 }

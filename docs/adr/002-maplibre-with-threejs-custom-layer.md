@@ -18,8 +18,14 @@ building correctly hides behind a real tower in front of it.
   domain meshes (metres) are used as is.
 - Three draws < 50 meshes: translucent envelope, opaque design floors coloured by use, edge lines.
   Only changed meshes are rebuilt per evaluation.
-- Terra Draw 1.40 (MapLibre adapter 1.5) handles drawing and corner dragging with
-  `ValidateNotSelfIntersecting`.
+- ~~Terra Draw 1.40 (MapLibre adapter 1.5) handles drawing and corner dragging with
+  `ValidateNotSelfIntersecting`.~~ **Amended 2026-12-06 (PK-42, user decision):** drawing is
+  built in-house on MapLibre in `src/map/draw.ts`: map clicks add corners, corners are draggable
+  `Marker`s styled as survey pegs, and a transparent line layer picks the road edge. Terra Draw
+  was dropped because its validation refuses a crossing edit instead of keeping it drawn red
+  (spec AC4), and it closes a shape on a click of the first point instead of through our own
+  Confirm (AC5). No new dependency; the editing extras it had (add a corner mid-edge, snapping)
+  are a later story.
 - Map code is a lazy chunk loaded after the first result; `GPUInitializationError` and
   `webglcontextlost` are caught and shown in the map panel only.
 

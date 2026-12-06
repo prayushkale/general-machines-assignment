@@ -7,6 +7,8 @@ import type { LngLat } from "../domain/index.ts";
 export const PHOTON_URL = "https://photon.komoot.io/api/";
 const BIAS = { lat: "13.75", lon: "100.53" };
 const LIMIT = 5;
+/** No SLA: a search that hangs this long is a failure ("Search unavailable…"). */
+export const SEARCH_TIMEOUT_MS = 8_000;
 
 export interface Place {
   label: string;
@@ -38,10 +40,16 @@ export async function searchPlaces(
   {
     fetchFn = (input, init) => fetch(input, init),
     signal,
-  }: { fetchFn?: typeof fetch; signal?: AbortSignal } = {},
+    timeoutMs = SEARCH_TIMEOUT_MS,
+  }: { fetchFn?: typeof fetch; signal?: AbortSignal; timeoutMs?: number } = {},
 ): Promise<Place[]> {
   const params = new URLSearchParams({ q: query, limit: String(LIMIT), lang: "en", ...BIAS });
-  const res = await fetchFn(`${PHOTON_URL}?${params.toString()}`, signal ? { signal } : {});
+  // The timeout rejects with a TimeoutError the caller shows as a failure; the caller's own
+  // abort (a newer query) rejects with an AbortError it ignores.
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const res = await fetchFn(`${PHOTON_URL}?${params.toString()}`, {
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+  });
   if (!res.ok) throw new Error(`Photon: HTTP ${String(res.status)}`);
   const answer = v.parse(Answer, await res.json());
   const places: Place[] = [];

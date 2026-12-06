@@ -30,7 +30,7 @@ into `CLAUDE.md` §7 then; they are listed here as the contract Story 0 must sat
 |---|---|---|---|---|
 | V1 | Benchmark | Open app (default = Ratchadamri preset) | 64,000 m² max GFA, ≥ 1,920 m² open space, ≥ 960 m² permeable, 6 m setback, 72 m at street line; 3 designs | SC-001, US1-3 |
 | V2 | Road steps | V1, set road 30 → 12 → 8 | 64,000 → 30,000 (MR 33 ข้อ 2 governing) → no design ≥ 23 m or ≥ 10,000 m²; no reload; camera unchanged | SC-002, US3-1/2/6 |
-| V3 | Draw | Search "Silom", click 5 corners of an L-shape, close | Area in m² + rai-ngan-wah; zone detected; frontage suggested; envelope follows the L | US1-1/2/5 |
+| V3 | Draw | Search "Silom", click the 6 corners of an L-shape, confirm | Area in m² + rai-ngan-wah; zone detected; frontage suggested; envelope follows the L | US1-1/2/5 |
 | V4 | Rule drawer | Open the FAR row | Plain English, ข้อ 22 para 3(1), Thai sentence, link to archived page | SC-009, US1-4 |
 | V5 | Types | Cycle all 6 types incl. "Recommend one" | Land open 30 % for condo vs 10 % others; recommendation names a type, one sentence, no money | US3-3/4 |
 | V6 | Share | Change 4 inputs, copy link, open in a fresh profile | Same outputs | US4-1 |

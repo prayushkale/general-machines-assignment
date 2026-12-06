@@ -62,15 +62,15 @@ async function drawL(page: Page) {
   await plotCard(page).getByRole("button", { name: "Confirm plot" }).click();
 }
 
-/** Results wait for a confirmed width: accept the estimate, or step one in from empty. */
+/** Results wait for a width. In the committed road data the L's suggested road (Thaniya Road)
+ * has no lane count, so the field stays empty with its source note (AC2, AC6): type one. */
 async function settleRoad(page: Page) {
   const card = plotCard(page);
   await expect(card.getByText("Reading zone…")).toBeHidden();
-  const use = card.getByRole("button", { name: /^Use \d+ m$/ });
-  if (await use.isVisible()) await use.click();
-  else {
-    for (let i = 0; i < 12; i++) await card.getByRole("button", { name: "Wider road" }).click();
-  }
+  await expect(card.getByText("No width in the map data; enter the right-of-way")).toBeVisible();
+  const width = card.getByRole("spinbutton", { name: "Road width (m)" });
+  await expect(width).toHaveValue("");
+  await width.fill("12");
 }
 
 test.describe("draw your own plot", () => {
@@ -100,12 +100,20 @@ test.describe("draw your own plot", () => {
     await expect(card.getByText("From the BMA zone map (Comprehensive Plan 2556).")).toBeVisible();
     await expect(card.getByRole("combobox", { name: "Zone rules" })).toBeVisible();
     // A suggested road edge on a 6-corner plot.
-    await expect(card.getByText(/^Edge [1-6] of 6$/)).toBeVisible();
-    // The envelope is the L's, not the benchmark's, and survey pegs mark the corners.
+    const edge = card.getByText(/^Edge [1-6] of 6$/);
+    await expect(edge).toBeVisible();
+    // The envelope is the L's (all 6 corners), not the benchmark's, and pegs mark the corners.
+    await expect(stageState(page)).toHaveAttribute("data-plot-corners", "6");
     await expect(stageState(page)).not.toHaveAttribute("data-envelope-area", benchmarkArea ?? "");
     await expect(stage(page).getByRole("button", { name: /^Corner \d$/ })).toHaveCount(6);
-    // Another edge can be picked (AC2).
+    // Another edge can be picked (AC2): the picker moves on and the shown envelope is recomputed
+    // against the new road edge. (Its ground area can stay the same: every edge of this L gets
+    // the same setback; the street-side height plane is what moves.)
+    const edgeBefore = await edge.textContent();
+    const frontageBefore = await stageState(page).getAttribute("data-frontage-edge");
     await card.getByRole("button", { name: "Next edge" }).click();
+    await expect(card.getByText(/^Edge [1-6] of 6$/)).not.toHaveText(edgeBefore ?? "");
+    await expect(stageState(page)).not.toHaveAttribute("data-frontage-edge", frontageBefore ?? "");
     await expect(page.getByRole("status", { name: "Result" })).toBeVisible();
     expect(errors).toEqual([]);
   });
@@ -130,17 +138,17 @@ test.describe("draw your own plot", () => {
     await page.mouse.move(box.x - 140, box.y + 30, { steps: 8 });
     await page.mouse.up();
 
-    await expect(plotCard(page).getByRole("alert")).toContainText(
+    await expect(plotCard(page).getByRole("status", { name: "Plot shape" })).toContainText(
       "Plot edges cross; drag a corner to fix",
     );
     await expect(page.getByText("Out of date: fix the plot to update").first()).toBeVisible();
+    // The last result stays on screen while out of date, and (Stage 8 defect D2) the Result line
+    // stays in view while the rail scrolls back up to the Plot card: checked by what the user
+    // sees, not by computed CSS on a parent found by XPath.
     const result = page.getByRole("status", { name: "Result" });
     await expect(result).toBeVisible();
-    // Stage 8 defect D2: the sticky Result line fades its text, never its background, so the
-    // rail scrolling under it does not show through.
-    const sticky = result.locator("xpath=..");
-    expect(await sticky.evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
-    expect(await sticky.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    await plotCard(page).getByRole("combobox", { name: "Search a place" }).scrollIntoViewIfNeeded();
+    await expect(result).toBeInViewport();
   });
 
   test("the 'Best on a laptop' note shows below 768 px only (DESIGN §6, Stage 8 defect D5)", async ({

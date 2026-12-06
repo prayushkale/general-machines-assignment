@@ -4,7 +4,7 @@
 // message and the rail keeps working.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
-import { toLocal } from "../domain/index.ts";
+import { toLocal, validatePlot } from "../domain/index.ts";
 import type { StageMap, ViewMode } from "../map/maplibre.ts";
 import type { AppStore } from "../state/store.ts";
 import { EmptyStage } from "./EmptyStage.tsx";
@@ -55,11 +55,14 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
   const draw = useStore(store, (s) => s.draw);
   const corners = useStore(store, (s) => s.scenario.plot);
   const frontageEdge = useStore(store, (s) => s.scenario.frontageEdge);
-  const invalid = useStore(
-    store,
-    (s) =>
-      s.evaluation?.status === "invalid" &&
-      s.evaluation.issues.some((i) => i.code === "PLOT_SELF_INTERSECTS"),
+  // Crossing edges are drawn red (AC4): from the evaluation once confirmed, and from the corners
+  // themselves while they are still being placed (no evaluation exists yet).
+  const invalid = useStore(store, (s) =>
+    s.draw.mode === "drawing"
+      ? s.draw.corners.length >= 3 &&
+        validatePlot(s.draw.corners).some((i) => i.code === "PLOT_SELF_INTERSECTS")
+      : s.evaluation?.status === "invalid" &&
+        s.evaluation.issues.some((i) => i.code === "PLOT_SELF_INTERSECTS"),
   );
   const empty = draw.mode === "idle" && corners.length === 0;
 
@@ -149,12 +152,15 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
       frontageEdge,
     });
   }, [stageMap, draw, corners, invalid, frontageEdge]);
-  // Drawing starts top-down, and a searched place is shown top-down (AC3). Store events, not
-  // render state, so the Plan|3D toggle follows without an effect-driven re-render.
+  // Drawing starts top-down, a cleared plot waits top-down for the next drawing, and a searched
+  // place is shown top-down (AC3). Store events, not render state, so the Plan|3D toggle follows
+  // without an effect-driven re-render.
   useEffect(() => {
     if (!stageMap) return;
     return store.subscribe((next, prev) => {
-      if (next.draw.mode === "drawing" && prev.draw.mode !== "drawing") {
+      const startedDrawing = next.draw.mode === "drawing" && prev.draw.mode !== "drawing";
+      const cleared = next.scenario.plot.length === 0 && prev.scenario.plot.length > 0;
+      if (startedDrawing || cleared) {
         setMode("plan");
         stageMap.setView("plan");
       }
@@ -196,6 +202,8 @@ export function Stage({ store, site }: { store: AppStore; site: SiteView }) {
       className={styles["stage"]}
       data-status={status}
       data-envelope-area={env ? Math.round(env.insetAreaM2) : undefined}
+      data-plot-corners={shown ? shown.plot.ccwLocal.length : undefined}
+      data-frontage-edge={shown ? shown.plot.frontageEdge : undefined}
       data-mesh-tris={env ? env.mesh.indices.length / 3 : undefined}
       data-inset-empty={env ? String(env.insetPolygon.length === 0) : undefined}
       data-design={design?.typology}

@@ -19,6 +19,8 @@ const CODES: readonly IssueCode[] = [
   "PLOT_TOO_MANY_CORNERS",
   "PLOT_ZERO_AREA",
   "PLOT_SELF_INTERSECTS",
+  "PLOT_REPEATED_CORNER",
+  "PLOT_OUT_OF_RANGE",
   "FRONTAGE_EDGE_INVALID",
   "ROAD_WIDTH_MISSING",
 ];
@@ -55,6 +57,13 @@ const junkPlot = fc.oneof(
   fc.array(junkPoint, { maxLength: 8 }),
   // Repeated corners and collinear runs: zero area.
   fc.array(fc.constantFrom<Vec2>([0, 0], [1, 1], [2, 2]), { maxLength: 6 }),
+  // A square far bigger than any real plot (clipper2 throws past its safe-integer range).
+  fc.double({ min: 1e7, max: 1e15, noNaN: true }).map((side): Vec2[] => [
+    [0, 0],
+    [side, 0],
+    [side, side],
+    [0, side],
+  ]),
   // Over the 100-corner limit.
   fc.array(fc.tuple(fc.double({ min: -50, max: 50, noNaN: true }), fc.constant(0)), {
     minLength: 101,
@@ -77,7 +86,7 @@ const junkScenario = fc.record({
 });
 
 describe("G8: junk input never throws", () => {
-  it("any junk scenario returns ok, or invalid with at least one known coded issue", () => {
+  it("never throws: any junk scenario returns ok, or invalid with a known coded issue", () => {
     fc.assert(
       fc.property(junkScenario, (junk) => {
         const result = evaluate(input(junk));
@@ -157,6 +166,36 @@ describe("G8: junk input never throws", () => {
       status: "invalid",
       issues: [{ code: "PLOT_SELF_INTERSECTS", message: "Plot edges cross; drag a corner to fix" }],
     });
+  });
+
+  it("a corner repeated on the same spot is PLOT_REPEATED_CORNER, not a crossing (Stage 9 E4)", () => {
+    const r = evaluate(
+      input({ plotLocal: [SQUARE[0], SQUARE[1], SQUARE[1], SQUARE[2], SQUARE[3]] as Vec2[] }),
+    );
+    expect(r).toEqual({
+      status: "invalid",
+      issues: [
+        {
+          code: "PLOT_REPEATED_CORNER",
+          message: "Two corners are on the same spot; drag one apart",
+        },
+      ],
+    });
+  });
+
+  it("a plot with coordinates beyond 10,000 km is PLOT_OUT_OF_RANGE, never a throw (Stage 9 A5)", () => {
+    const side = 1e10;
+    const r = evaluate(
+      input({
+        plotLocal: [
+          [0, 0],
+          [side, 0],
+          [side, side],
+          [0, side],
+        ],
+      }),
+    );
+    expect(r.status === "invalid" && r.issues.map((i) => i.code)).toEqual(["PLOT_OUT_OF_RANGE"]);
   });
 
   it("a missing, zero, negative or non-finite road width is ROAD_WIDTH_MISSING (AC6)", () => {

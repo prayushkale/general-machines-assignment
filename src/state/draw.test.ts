@@ -1,8 +1,8 @@
 // Story 6 store flow (AC1, AC2, AC4–AC7): draw corners, confirm, take the site answers, drag a
 // corner, pick the road edge, override the zone, confirm an estimated width, clear the plot.
 import { describe, expect, it } from "vitest";
-import { toLngLat, type LngLat, type Vec2 } from "../domain/index.ts";
-import { createAppStore, type AppStore } from "./store.ts";
+import { MAX_CORNERS, toLngLat, type LngLat, type Vec2 } from "../domain/index.ts";
+import { createAppStore, drawingIssues, type AppStore } from "./store.ts";
 
 /** Runs every requested frame at once. */
 const now = (cb: () => void) => {
@@ -22,6 +22,9 @@ function drawn(corners: readonly LngLat[] = SQUARE): AppStore {
   store.getState().confirmDrawing();
   return store;
 }
+
+/** The answers for the store's current plot. */
+const forPlot = (store: AppStore) => ({ plot: store.getState().scenario.plot });
 
 const answers = {
   zone: { status: "known", code: "พ.5" },
@@ -79,7 +82,7 @@ describe("drawing a plot", () => {
 
   it("site answers prefill the edge, width, station and zone; an estimate waits for confirm (R5)", () => {
     const store = drawn();
-    store.getState().applySiteAnswers(answers);
+    store.getState().applySiteAnswers({ ...forPlot(store), ...answers });
     let s = store.getState();
     expect(s.scenario).toMatchObject({
       frontageEdge: 1,
@@ -103,8 +106,9 @@ describe("drawing a plot", () => {
   it("no width in the map data: the field stays empty and results wait (AC6)", () => {
     const store = drawn();
     store.getState().applySiteAnswers({
+      ...forPlot(store),
       ...answers,
-      prefill: { roadWidthM: null, source: "user", note: "No width" },
+      prefill: { roadWidthM: null, source: "unset", note: "No width" },
     });
     expect(store.getState().evaluation?.status).toBe("invalid");
     store.getState().setRoadWidth(12);
@@ -113,7 +117,7 @@ describe("drawing a plot", () => {
 
   it("dragging a corner across makes it invalid; the last valid result stays (AC4)", () => {
     const store = drawn();
-    store.getState().applySiteAnswers(answers);
+    store.getState().applySiteAnswers({ ...forPlot(store), ...answers });
     store.getState().confirmRoadWidth();
     const good = store.getState().lastValid;
     // Drag the north-east corner below the south edge: edges 0 and 2 cross.
@@ -126,34 +130,167 @@ describe("drawing a plot", () => {
     expect(s.lastValid).toBe(good);
   });
 
-  it("picking another edge and overriding the zone re-evaluate", () => {
+  it("picking another edge re-evaluates; overriding an unloaded zone stays a what-if (FR-054)", () => {
     const store = drawn();
-    store.getState().applySiteAnswers({ ...answers, zone: { status: "known", code: "ย.3" } });
+    store
+      .getState()
+      .applySiteAnswers({ ...forPlot(store), ...answers, zone: { status: "known", code: "ย.3" } });
     store.getState().confirmRoadWidth();
     let s = store.getState();
     expect(s.evaluation?.status === "ok" && s.evaluation.notices).toContain("ZONE_WHATIF");
 
     store.getState().setZoneOverride("พ.5");
+    store.getState().setRoadWidth(20);
     store.getState().setFrontageEdge(3);
     s = store.getState();
     expect(s.scenario.frontageEdge).toBe(3);
-    expect(s.evaluation?.status === "ok" && s.evaluation.notices).not.toContain("ZONE_WHATIF");
+    // พ.5 rules on a ย.3 plot are still not the plot's own rules (Stage 9 A2).
+    expect(s.evaluation?.status === "ok" && s.evaluation.notices).toContain("ZONE_WHATIF");
   });
 
-  it("a plot outside the plan area gets OUTSIDE_PLAN_AREA (AC7)", () => {
+  it("overriding the zone of a plot outside the plan area keeps OUTSIDE_PLAN_AREA (Stage 9 A2)", () => {
     const store = drawn();
-    store.getState().applySiteAnswers({ ...answers, zone: { status: "outside" } });
+    store
+      .getState()
+      .applySiteAnswers({ ...forPlot(store), ...answers, zone: { status: "outside" } });
+    store.getState().setZoneOverride("พ.5");
     store.getState().confirmRoadWidth();
     const e = store.getState().evaluation;
     expect(e?.status === "ok" && e.notices).toContain("OUTSIDE_PLAN_AREA");
   });
 
-  it("site answers for an older plot are ignored", () => {
+  it("a plot outside the plan area gets OUTSIDE_PLAN_AREA (AC7)", () => {
     const store = drawn();
+    store
+      .getState()
+      .applySiteAnswers({ ...forPlot(store), ...answers, zone: { status: "outside" } });
+    store.getState().confirmRoadWidth();
+    const e = store.getState().evaluation;
+    expect(e?.status === "ok" && e.notices).toContain("OUTSIDE_PLAN_AREA");
+  });
+
+  it("site answers for an older plot are ignored (Stage 9 E1: the plot guard, not the preset)", () => {
+    const store = drawn();
+    store.getState().applySiteAnswers({ ...forPlot(store), ...answers });
+    store.getState().confirmRoadWidth();
     const stale = store.getState().scenario.plot;
-    store.getState().setPreset("narrow-soi");
-    store.getState().applySiteAnswers({ ...answers, plot: stale });
+    store.getState().moveCorner(2, at(25, 25));
+    const before = store.getState();
+    store
+      .getState()
+      .applySiteAnswers({ ...answers, plot: stale, zone: { status: "known", code: "ย.3" } });
+    const s = store.getState();
+    expect(s.presetId).toBeNull();
+    expect(s.zone).toEqual({ status: "known", code: "พ.5" });
+    expect(s.evaluation).toBe(before.evaluation);
+  });
+
+  it("no road nearby (edge −1) keeps edge 0; −1 is never stored (Stage 9 E7)", () => {
+    const store = drawn();
+    store.getState().applySiteAnswers({ ...forPlot(store), ...answers, frontageEdge: -1 });
+    expect(store.getState().scenario.frontageEdge).toBe(0);
+  });
+
+  it("dragging a corner onto its neighbour says two corners share a spot (Stage 9 E4)", () => {
+    const store = drawn();
+    store.getState().applySiteAnswers({ ...forPlot(store), ...answers });
+    store.getState().confirmRoadWidth();
+    store.getState().moveCorner(2, SQUARE[1] as LngLat);
+    expect(store.getState().evaluation).toMatchObject({
+      status: "invalid",
+      issues: [{ code: "PLOT_REPEATED_CORNER" }],
+    });
+  });
+
+  it("a station answer after a drag does not overwrite the user's choice (Stage 9 A3)", () => {
+    const store = drawn();
+    store.getState().applySiteAnswers({ ...forPlot(store), ...answers, nearStation: false });
+    // Not touched by the user yet: a re-read after a drag still updates it.
+    store.getState().moveCorner(2, at(21, 21));
+    store.getState().applySiteAnswers({ ...forPlot(store), nearStation: true });
+    expect(store.getState().scenario.nearStation).toBe(true);
+    store.getState().setNearStation(false);
+    store.getState().moveCorner(2, at(22, 22));
+    store.getState().applySiteAnswers({ ...forPlot(store), nearStation: true });
     expect(store.getState().scenario.nearStation).toBe(false);
+  });
+
+  it("results wait while the zone is being read, unless the user set the zone (Stage 9 A4)", () => {
+    const store = drawn();
+    store.getState().setRoadWidth(20);
+    let s = store.getState();
+    expect(s.zone.status).toBe("reading");
+    expect(s.evaluation).toMatchObject({ status: "invalid", issues: [{ code: "ZONE_READING" }] });
+    store.getState().setZoneOverride("พ.5");
+    s = store.getState();
+    expect(s.evaluation?.status === "ok" && s.evaluation.notices).toContain("ZONE_WHATIF");
+  });
+
+  it("an unconfirmed estimate asks to confirm it, not to enter a width (Stage 9 nit)", () => {
+    const store = drawn();
+    store.getState().applySiteAnswers({ ...forPlot(store), ...answers });
+    expect(store.getState().evaluation).toMatchObject({
+      status: "invalid",
+      issues: [{ code: "ROAD_WIDTH_UNCONFIRMED", message: "Confirm the estimated road width" }],
+    });
+  });
+
+  it("a confirmed plot has no width source until someone sets one (Stage 9 nit)", () => {
+    expect(drawn().getState().scenario.roadWidthSource).toBe("unset");
+  });
+
+  it("picking another edge of a drawn plot forgets the old road's name (Stage 9 B5)", () => {
+    const store = drawn();
+    store.getState().applySiteAnswers({ ...forPlot(store), ...answers });
+    store.getState().setFrontageEdge(1);
+    expect(store.getState().roadName).toBe("Near Road");
+    store.getState().setFrontageEdge(2);
+    expect(store.getState().roadName).toBeNull();
+    expect(store.getState().roadNote).toBe("Set the width for this road");
+  });
+
+  it("a click on the previous corner (a double-click) adds no corner (Stage 9 B2)", () => {
+    const store = createAppStore(now);
+    store.getState().startDrawing();
+    store.getState().addCorner(at(0, 0));
+    store.getState().addCorner(at(0.3, 0));
+    store.getState().addCorner(at(10, 0));
+    expect(store.getState().draw).toEqual({ mode: "drawing", corners: [at(0, 0), at(10, 0)] });
+  });
+
+  it(`no more than ${String(MAX_CORNERS)} corners can be placed (Stage 9 B2)`, () => {
+    const store = createAppStore(now);
+    store.getState().startDrawing();
+    for (let i = 0; i <= MAX_CORNERS; i++) {
+      const a = (i / (MAX_CORNERS + 1)) * 2 * Math.PI;
+      store.getState().addCorner(at(40 * Math.cos(a), 40 * Math.sin(a)));
+    }
+    const { draw } = store.getState();
+    expect(draw.mode === "drawing" && draw.corners.length).toBe(MAX_CORNERS);
+    // Exactly the limit is a valid plot (data-model.md: 3–100 corners).
+    expect(draw.mode === "drawing" && drawingIssues(draw.corners)).toEqual([]);
+  });
+
+  it("three corners on one line cannot be confirmed (Stage 9 B3)", () => {
+    const store = createAppStore(now);
+    store.getState().startDrawing();
+    for (const c of [at(0, 0), at(10, 0), at(20, 0)]) store.getState().addCorner(c);
+    const { draw } = store.getState();
+    expect(draw.mode === "drawing" && drawingIssues(draw.corners).map((i) => i.code)).toEqual([
+      "PLOT_ZERO_AREA",
+    ]);
+    store.getState().confirmDrawing();
+    expect(store.getState().draw.mode).toBe("drawing");
+  });
+
+  it("Cancel does not fly back to a place searched before drawing (Stage 9 B4)", () => {
+    const store = createAppStore(now);
+    store.getState().goTo([100.5, 13.7]);
+    store.getState().startDrawing();
+    store.getState().goTo([100.6, 13.8]);
+    const target = store.getState().viewTarget;
+    store.getState().cancelDrawing();
+    expect(store.getState().viewTarget).toBe(target);
   });
 
   it("clearing the plot shows the empty state: no plot, no result", () => {

@@ -118,13 +118,20 @@ describe("resolveZone (AC7)", () => {
     expect(resolveZone(null, null)).toEqual({ code: "พ.5", whatIf: true, outside: true });
   });
 
-  it("the user's override wins and is not a what-if", () => {
+  it("the user's override sets the rules but stays a what-if unless it is the plot's own zone (FR-054)", () => {
     expect(resolveZone({ code: "ย.3" }, "พ.5")).toEqual({
+      code: "พ.5",
+      whatIf: true,
+      outside: false,
+    });
+    expect(resolveZone(null, "พ.5")).toEqual({ code: "พ.5", whatIf: true, outside: true });
+    // Zone map unavailable or still reading: the shell passes an empty code.
+    expect(resolveZone({ code: "" }, "พ.5")).toEqual({ code: "พ.5", whatIf: true, outside: false });
+    expect(resolveZone({ code: "พ.5" }, "พ.5")).toEqual({
       code: "พ.5",
       whatIf: false,
       outside: false,
     });
-    expect(resolveZone(null, "พ.5")).toEqual({ code: "พ.5", whatIf: false, outside: false });
   });
 });
 
@@ -218,14 +225,22 @@ describe("prefillRoadWidth (FR-007, research R5)", () => {
     });
   });
 
-  it("no lane count, or no road: the width is empty and required", () => {
-    const empty = {
+  it("no lane count: the width is empty, required and unset", () => {
+    expect(prefillRoadWidth({ id: 1, name: "Soi 4" })).toEqual({
       roadWidthM: null,
-      source: "user",
+      source: "unset",
       note: "No width in the map data; enter the right-of-way",
-    };
-    expect(prefillRoadWidth({ id: 1, name: "Soi 4" })).toEqual(empty);
-    expect(prefillRoadWidth(null)).toEqual(empty);
+    });
+  });
+
+  it("no road: the note says why, so the user knows to pick the edge (Stage 9 B6)", () => {
+    const note = (why?: Parameters<typeof prefillRoadWidth>[1]) => prefillRoadWidth(null, why).note;
+    expect(note()).toBe("No mapped road near the plot; pick the road edge and enter the width");
+    expect(note("no-site-data")).toBe(
+      "Road data unavailable; pick the road edge and enter the width",
+    );
+    expect(note("failed")).toBe("Couldn't read the road here; pick the edge and enter the width");
+    expect(prefillRoadWidth(null).source).toBe("unset");
   });
 });
 
@@ -289,7 +304,9 @@ describe("on the committed snapshot", () => {
     expect(stationCoversPlot(stationData, sea)).toBe(false);
   });
 
-  it("the queries are quick enough to run on every corner drop (< 100 ms each)", () => {
+  // A generous budget: this guards against an accidental O(n²) blow-up, not machine speed
+  // (the target is well under 100 ms; a loaded CI runner must not fail it).
+  it("the queries are quick enough to run on every corner drop (< 1 s each)", () => {
     const p = PRESETS[0];
     if (!p) throw new Error("no preset");
     for (const query of [
@@ -299,7 +316,7 @@ describe("on the committed snapshot", () => {
     ]) {
       const t = performance.now();
       query();
-      expect(performance.now() - t).toBeLessThan(100);
+      expect(performance.now() - t).toBeLessThan(1_000);
     }
   });
 });

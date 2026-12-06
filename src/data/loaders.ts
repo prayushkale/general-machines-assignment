@@ -135,7 +135,7 @@ export async function loadPlanData({
     ]);
     return { status: "ok", zones, stations };
   } catch (error) {
-    console.error(error);
+    console.error("[plan data] zone map or station buffers failed to load", error);
     return {
       status: "unavailable",
       reason: error instanceof Error ? error.message : String(error),

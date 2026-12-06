@@ -19,7 +19,7 @@ test.describe("a checklist for every design", () => {
   }) => {
     const narrower = page.getByRole("button", { name: "Narrower road" });
     for (let i = 0; i < 18; i++) await narrower.click();
-    await expect(page.getByRole("region", { name: "Plot" })).toContainText("12 m");
+    await expect(page.getByRole("spinbutton", { name: "Road width (m)" })).toHaveValue("12");
 
     for (const name of ["A Slab", "B Podium + tower", "C Stepped terraces"]) {
       const card = dock(page).getByRole("button", { name: new RegExp(`^${name[0] ?? ""} `) });

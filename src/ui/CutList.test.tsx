@@ -100,4 +100,20 @@ describe("states before any result (DESIGN §8 Cut List row)", () => {
     expect(screen.getByText("Set the road width to see its limits")).toBeTruthy();
     expect(screen.queryByText("Fix the plot to see its limits")).toBeNull();
   });
+
+  it("a plot waiting only for the zone map says so, not to set the road (Stage 9 A4)", () => {
+    render(
+      <CutList
+        evaluation={{
+          status: "invalid",
+          issues: [{ code: "ZONE_READING", message: "Reading the zone map for this plot" }],
+        }}
+        lastValid={null}
+        noPlot={false}
+        {...props}
+      />,
+    );
+    expect(screen.getByText("Reading the zone to see its limits…")).toBeTruthy();
+    expect(screen.queryByText("Set the road width to see its limits")).toBeNull();
+  });
 });

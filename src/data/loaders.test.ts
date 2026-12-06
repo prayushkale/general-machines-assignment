@@ -2,7 +2,7 @@
 // crash (contracts/site-data.md; Story 5 AC4).
 import { describe, expect, it, vi } from "vitest";
 import type { LngLat } from "../domain/index.ts";
-import { covers, loadSiteData, siteForPlot, type SiteLoad } from "./loaders.ts";
+import { covers, loadPlanData, loadSiteData, siteForPlot, type SiteLoad } from "./loaders.ts";
 
 const BBOX = [100.53, 13.74, 100.55, 13.75] as const;
 const buildingsFc = {
@@ -147,6 +147,19 @@ describe("loadSiteData", () => {
       base: "/data/",
     });
     expect(r.status === "ok" && r.data.bbox).toEqual([100.535, 13.74, 100.55, 13.748]);
+  });
+});
+
+describe("loadPlanData", () => {
+  it("a failure is unavailable, logged with context (Stage 9 nit)", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const r = await loadPlanData({
+      fetchFn: () => Promise.reject(new TypeError("offline")),
+      base: "/data/",
+    });
+    expect(r).toMatchObject({ status: "unavailable" });
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("[plan data]"), expect.any(Error));
+    error.mockRestore();
   });
 });
 

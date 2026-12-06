@@ -227,7 +227,7 @@ Critical path: 0 → 1 → 2 → 3 → 4 → 7 → 8 → 9. Story 5 (site data) 
 
 **Goal**: search a place, click corners to draw any simple plot, drag corners, pick the road edge, confirm the detected zone and prefilled road width; bad shapes explain themselves and the last valid result stays, marked out of date.
 
-**Depends on**: Story 5 (zone, road and station data). **UI states (DESIGN §8)**: Stage *Empty* ("Click the corners of your plot. Or start from a preset." + 3 preset buttons); Plot card *Loading* (search spinner; "Reading zone…"), *Empty* ("No plot yet"), *Error* (crossing edges red dash; < 3 corners; zone not loaded; road unknown, red outline); Cut List *Out of date* stripe; survey-peg corner handles. **Covers**: US1-1, US1-2; FR-001, FR-003, FR-005, FR-006, FR-007, FR-008, FR-054; Edge cases: crossing edges, < 3 corners or zero area, road width unknown, zone not loaded, outside Bangkok, corner plot notice. Contract G8.
+**Depends on**: Story 5 (zone, road and station data). **UI states (DESIGN §8)**: Stage *Empty* ("Click the corners of your plot. Or start from a preset." + 3 preset buttons); Plot card *Loading* ("Searching…" status line; "Reading zone…"), *Empty* ("No plot yet"), *Error* (crossing edges red dash; < 3 corners; zone not loaded; road unknown, red outline); Cut List *Out of date* stripe; survey-peg corner handles. **Covers**: US1-1, US1-2; FR-001, FR-003, FR-005, FR-006, FR-007, FR-008, FR-054; Edge cases: crossing edges, < 3 corners or zero area, road width unknown, zone not loaded, outside Bangkok. Contract G8. *(The corner-plot notice was listed here but is delivered by Story 9, T083: removed in the Stage 9 review, 2026-12-06.)*
 
 **Domain citations**: plan ข้อ 7(4) (zone colours); "road width" = right-of-way (เขตทาง) per BMA Ordinance definitions (Source 06); station 500 m relaxation per plan ข้อ 22.
 
@@ -245,7 +245,7 @@ Critical path: 0 → 1 → 2 → 3 → 4 → 7 → 8 → 9. Story 5 (site data) 
 - [x] T064 [P] [US1] RED: zone detection (point in polygon), nearest-road edge suggestion and station prefill tests in `src/data/siteQueries.test.ts`
 - [x] T065 [US1] Implement input validation issues (`PLOT_TOO_FEW_CORNERS`, `PLOT_ZERO_AREA`, `PLOT_SELF_INTERSECTS`, `ROAD_WIDTH_MISSING`) and notices (`ZONE_WHATIF`, `OUTSIDE_PLAN_AREA`) in `src/domain/scenario/validate.ts`, `src/domain/evaluate.ts`
 - [x] T066 [US1] Implement zone detection, frontage suggestion, right-of-way prefill (including the research R5 estimate from the road's `lanes`, moved here from T057) with source note (`data-model.md Scenario.roadWidthSource`, `Scenario.zoneOverride`) and station prefill in `src/data/siteQueries.ts`
-- [x] T067 [US1] Integrate Terra Draw polygon mode with survey-peg handles, corner drag and edge-pick mode in `src/map/draw.ts`
+- [x] T067 [US1] Build plot drawing in-house on MapLibre (no Terra Draw, ADR-002 amendment): click to add corners, survey-peg handles, corner drag and edge pick in `src/map/draw.ts`
 - [x] T068 [US1] Add Photon place search (debounce 300 ms, min 3 characters, failure message) to the Plot card in `src/ui/PlaceSearch.tsx`, `src/ui/PlotCard.tsx`
 - [x] T069 [US1] Add the stage empty card, the plot-card error states and the out-of-date stripe on the Cut List and Checklist drawer in `src/ui/EmptyStage.tsx`, `src/ui/PlotCard.tsx`, `src/ui/CutList.tsx`
 - [x] T070 [US1] E2E: V3 (search Silom, draw an L, area + zone + frontage, envelope follows the L), crossing edges and 2-corner cases in `tests/e2e/draw.spec.ts`

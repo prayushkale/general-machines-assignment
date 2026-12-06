@@ -27,7 +27,7 @@ export type { EnvelopeMesh } from "./geometry/envelopeMesh.ts";
 export { plotArea } from "./geometry/polygon.ts";
 export { distToRoads, suggestFrontage } from "./geometry/frontage.ts";
 export { estimateRoadWidth } from "./scenario/roadWidth.ts";
-export { MAX_CORNERS } from "./scenario/validate.ts";
+export { MAX_CORNERS, issue } from "./scenario/validate.ts";
 export { heightAt } from "./geometry/skyPlane.ts";
 export type { Plane } from "./geometry/skyPlane.ts";
 export { toLngLat, toLocal } from "./geometry/projection.ts";

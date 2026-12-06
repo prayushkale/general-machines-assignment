@@ -10,7 +10,7 @@ written into the link so it can be shared.
 ## Decision
 
 - React 19.3 for UI; **zustand 5.1 vanilla store** (`createStore` from `zustand/vanilla`) so
-  non-React code (MapLibre events, Terra Draw, Three layer) uses `getState/setState/subscribe`,
+  non-React code (MapLibre events and drawing, Three layer) uses `getState/setState/subscribe`,
   and React binds via `useStore` (+ `useShallow` for tuple selectors).
 - The store holds **inputs only** (Scenario + UI state). `Evaluation` is derived: a scheduler
   subscribes, coalesces changes with `requestAnimationFrame`, calls `evaluate()` once, memoised on
@@ -18,7 +18,7 @@ written into the link so it can be shared.
 - URL sync: Scenario ⇄ `#s=<base64url JSON>` validated by a Valibot schema
   (`contracts/scenario-link.md`); written with `history.replaceState` (throttled 500 ms).
 - Results first: `main.tsx` evaluates the default preset synchronously and renders the results
-  panels; `import("./map")` loads MapLibre/Three/Terra Draw afterwards (SC-007).
+  panels; `import("./map")` loads MapLibre/Three (and the in-house drawing) afterwards (SC-007).
 - Each panel sits in its own React error boundary (map vs results vs inputs).
 - Web Worker only if compute p95 > 50 ms (Stage 2 kill #5).
 

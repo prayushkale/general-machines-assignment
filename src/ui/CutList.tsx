@@ -88,12 +88,16 @@ export function CutList({
   if (!lastValid && evaluation?.status === "invalid") {
     // Invalid before any valid result: nothing to keep on screen, so show only the problem.
     // A good shape that only lacks its road width asks for the road (Stage 8 defect D1).
-    const plotProblem = evaluation.issues.some((i) => i.code.startsWith("PLOT_"));
+    const has = (prefix: string) => evaluation.issues.some((i) => i.code.startsWith(prefix));
+    // Results held only while the zone map is read (Stage 9 A4) are a wait, not a fix.
+    const heading = has("PLOT_")
+      ? "Fix the plot to see its limits"
+      : has("ROAD_WIDTH_") || has("FRONTAGE_")
+        ? "Set the road width to see its limits"
+        : "Reading the zone to see its limits…";
     return (
       <div className={styles["staleBanner"]} role="alert">
-        <strong>
-          {plotProblem ? "Fix the plot to see its limits" : "Set the road width to see its limits"}
-        </strong>
+        <strong>{heading}</strong>
         <IssueList issues={evaluation.issues} />
       </div>
     );

@@ -8,8 +8,13 @@ export type IssueCode =
   | "PLOT_TOO_MANY_CORNERS"
   | "PLOT_ZERO_AREA"
   | "PLOT_SELF_INTERSECTS"
+  | "PLOT_REPEATED_CORNER"
+  | "PLOT_OUT_OF_RANGE"
   | "FRONTAGE_EDGE_INVALID"
-  | "ROAD_WIDTH_MISSING";
+  | "ROAD_WIDTH_MISSING"
+  // Set by the UI shell, never by evaluate(): results wait for these.
+  | "ROAD_WIDTH_UNCONFIRMED"
+  | "ZONE_READING";
 
 export interface InputIssue {
   code: IssueCode;
@@ -19,20 +24,40 @@ export interface InputIssue {
 /** data-model.md Scenario.plot: 3–100 corners (CHK024). */
 export const MAX_CORNERS = 100;
 const MIN_AREA_M2 = 1e-6;
+/** Corners closer than this are the same spot. */
+const SAME_SPOT_M = 1e-6;
+/** 10,000 km from the plot's centre: far past any real plot, and well inside the range clipper2
+ * can scale without throwing (it throws near 1e10 m). */
+export const MAX_COORD_M = 1e7;
 
 const ISSUE_TEXT: Record<IssueCode, string> = {
   PLOT_TOO_FEW_CORNERS: "Add at least 3 corners",
   PLOT_TOO_MANY_CORNERS: `Use at most ${String(MAX_CORNERS)} corners`,
   PLOT_ZERO_AREA: "The plot has no area; move a corner",
   PLOT_SELF_INTERSECTS: "Plot edges cross; drag a corner to fix",
+  PLOT_REPEATED_CORNER: "Two corners are on the same spot; drag one apart",
+  PLOT_OUT_OF_RANGE: "The plot is far too large to compute; draw it again",
   FRONTAGE_EDGE_INVALID: "Pick the edge that faces the road",
   ROAD_WIDTH_MISSING: "Enter the road's right-of-way width",
+  ROAD_WIDTH_UNCONFIRMED: "Confirm the estimated road width",
+  ZONE_READING: "Reading the zone map for this plot",
 };
 
 export const issue = (code: IssueCode): InputIssue => ({ code, message: ISSUE_TEXT[code] });
 
 function isFinitePoint(p: Vec2): boolean {
   return Number.isFinite(p[0]) && Number.isFinite(p[1]);
+}
+
+function inRange(p: Vec2): boolean {
+  return Math.abs(p[0]) <= MAX_COORD_M && Math.abs(p[1]) <= MAX_COORD_M;
+}
+
+/** Two corners on one spot: a zero-length edge, which a crossing check would misreport. */
+function hasRepeatedCorner(points: readonly Vec2[]): boolean {
+  return points.some((a, i) =>
+    points.slice(i + 1).some((b) => Math.hypot(b[0] - a[0], b[1] - a[1]) < SAME_SPOT_M),
+  );
 }
 
 /** Every corner on one line (or all on one spot): the outline encloses nothing. */
@@ -53,7 +78,10 @@ function isFlat(points: readonly Vec2[]): boolean {
 export function plotIssues(points: readonly Vec2[]): InputIssue[] {
   if (points.length < 3) return [issue("PLOT_TOO_FEW_CORNERS")];
   if (points.length > MAX_CORNERS) return [issue("PLOT_TOO_MANY_CORNERS")];
-  if (!points.every(isFinitePoint) || isFlat(points)) return [issue("PLOT_ZERO_AREA")];
+  if (!points.every(isFinitePoint)) return [issue("PLOT_ZERO_AREA")];
+  if (!points.every(inRange)) return [issue("PLOT_OUT_OF_RANGE")];
+  if (isFlat(points)) return [issue("PLOT_ZERO_AREA")];
+  if (hasRepeatedCorner(points)) return [issue("PLOT_REPEATED_CORNER")];
   // A crossing plot's signed area is meaningless (a bow-tie's halves cancel), so only the
   // crossing is reported: "drag a corner to fix" is the one thing to do.
   if (!isSimple(points)) return [issue("PLOT_SELF_INTERSECTS")];

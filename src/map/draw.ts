@@ -83,13 +83,18 @@ export interface DrawControl {
 
 const SOURCE = "draw";
 const LIMIT = "#c0182a"; // --limit
+const INK = "#14181b"; // --ink
 const PEG_CLASS = "survey-peg";
 
-function peg(index: number): HTMLButtonElement {
+/** A corner's survey peg. Only corner 1 while drawing does anything from the keyboard (it closes
+ * the plot), so only it is a tab stop; the rest are mouse handles. */
+export function peg(index: number, mode: "drawing" | "editing"): HTMLButtonElement {
   const el = document.createElement("button");
   el.type = "button";
   el.className = PEG_CLASS;
-  el.setAttribute("aria-label", `Corner ${String(index + 1)}`);
+  const closes = mode === "drawing" && index === 0;
+  el.setAttribute("aria-label", `Corner ${String(index + 1)}${closes ? ", close the plot" : ""}`);
+  el.tabIndex = closes ? 0 : -1;
   return el;
 }
 
@@ -99,7 +104,13 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
 
   const source = () => map.getSource<GeoJSONSource>(SOURCE);
   const push = () => {
-    void source()?.setData(drawFeatures(view));
+    // setData returns a promise in MapLibre 6; a rejection (e.g. the worker gone mid-teardown)
+    // must not surface as an unhandled rejection.
+    source()
+      ?.setData(drawFeatures(view))
+      .catch((error: unknown) => {
+        console.error("[draw] could not update the drawing", error);
+      });
   };
 
   const syncMarkers = () => {
@@ -108,7 +119,7 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
     if (view.mode === "idle") return;
     const editing = view.mode === "editing";
     view.corners.forEach((c, i) => {
-      const el = peg(i);
+      const el = peg(i, editing ? "editing" : "drawing");
       const m = new Marker({ element: el, draggable: editing }).setLngLat([c[0], c[1]]).addTo(map);
       if (editing) {
         m.on("drag", () => {
@@ -141,9 +152,12 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
   const hover = (on: boolean) => () => {
     map.getCanvas().style.cursor = on ? "pointer" : view.mode === "drawing" ? "crosshair" : "";
   };
+  // Named, so destroy() removes exactly these.
+  const onEdgeEnter = hover(true);
+  const onEdgeLeave = hover(false);
   map.on("click", onClick);
-  map.on("mouseenter", "draw-edge-hit", hover(true));
-  map.on("mouseleave", "draw-edge-hit", hover(false));
+  map.on("mouseenter", "draw-edge-hit", onEdgeEnter);
+  map.on("mouseleave", "draw-edge-hit", onEdgeLeave);
 
   return {
     set(next) {
@@ -199,6 +213,19 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
           beforeId,
         );
       }
+      if (!map.getLayer("draw-frontage")) {
+        // DESIGN §10: the road edge is a 4 px ink dash along that edge.
+        map.addLayer(
+          {
+            id: "draw-frontage",
+            type: "line",
+            source: SOURCE,
+            filter: ["all", ["==", ["get", "kind"], "edge"], ["get", "frontage"]],
+            paint: { "line-color": INK, "line-width": 4, "line-dasharray": [2, 1] },
+          },
+          beforeId,
+        );
+      }
       if (!map.getLayer("draw-edge-hit")) {
         // Wide and transparent: an easy target for picking the road edge.
         map.addLayer(
@@ -215,6 +242,8 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
     },
     destroy() {
       map.off("click", onClick);
+      map.off("mouseenter", "draw-edge-hit", onEdgeEnter);
+      map.off("mouseleave", "draw-edge-hit", onEdgeLeave);
       for (const m of markers) m.remove();
       markers = [];
     },

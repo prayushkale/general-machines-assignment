@@ -1,15 +1,19 @@
 // App state: the Scenario plus the latest evaluation (data-model.md §5). zustand vanilla
 // store, so the map layer (Story 2) can subscribe without React.
 import { createStore, type StoreApi } from "zustand/vanilla";
-import { resolveZone, type RoadWidthPrefill } from "../data/siteQueries.ts";
+import { resolveZone, type ResolvedZone, type RoadWidthPrefill } from "../data/siteQueries.ts";
 import {
   DEFAULT_ASSUMPTIONS,
+  MAX_CORNERS,
   type LngLat,
   RULESETS,
   evaluate,
+  issue,
   toLocal,
+  validatePlot,
   type BuildingType,
   type Evaluation,
+  type InputIssue,
   type Scenario,
   type TypologyId,
   type ZoneCode,
@@ -46,7 +50,7 @@ export type DrawState =
  * kept: after a corner drag only the zone and station are re-read. */
 export interface SiteAnswers {
   /** The plot these answers are for; ignored if the plot has changed since. */
-  plot?: readonly LngLat[];
+  plot: readonly LngLat[];
   zone?: ZoneDetection;
   nearStation?: boolean;
   /** −1: no road nearby, keep the current edge. */
@@ -101,8 +105,32 @@ export interface AppState {
 
 export type AppStore = StoreApi<AppState>;
 
-const ROAD_MIN_M = 1;
-const ROAD_MAX_M = 200;
+export const ROAD_MIN_M = 1;
+export const ROAD_MAX_M = 200;
+/** A click this close to the last corner (a double-click) adds no corner. */
+const SAME_CORNER_M = 0.5;
+const NEW_EDGE_NOTE = "Set the width for this road";
+
+/** What stops a drawing from being confirmed (spec Edge Cases: fewer than 3 corners, or zero
+ * area). Crossing edges do not: the user drags a corner to fix them after confirming (AC4). */
+export function drawingIssues(corners: readonly LngLat[]): InputIssue[] {
+  if (corners.length < 3) return [issue("PLOT_TOO_FEW_CORNERS")];
+  return validatePlot(corners).filter((i) => i.code !== "PLOT_SELF_INTERSECTS");
+}
+
+/** The zone rules used for a detection and the user's override, and how they are labelled. The
+ * one place both the evaluation and the Plot card's notice come from. */
+export function resolvedZoneOf(detection: ZoneDetection, override: ZoneCode | null): ResolvedZone {
+  return resolveZone(
+    detection.status === "known"
+      ? { code: detection.code }
+      : detection.status === "outside"
+        ? null
+        : // Still reading, or the zone map failed: a พ.5 what-if, not "outside Bangkok".
+          { code: "" },
+    override,
+  );
+}
 
 function presetById(id: string): Preset {
   const preset = PRESETS.find((p) => p.id === id);
@@ -129,16 +157,8 @@ export function evaluateScenario(
   s: Scenario,
   detection: ZoneDetection = { status: "unavailable" },
 ): Evaluation {
-  const zone = resolveZone(
-    detection.status === "known"
-      ? { code: detection.code }
-      : detection.status === "outside"
-        ? null
-        : // Still reading, or the zone map failed: a พ.5 what-if, not "outside Bangkok".
-          { code: "" },
-    s.zoneOverride,
-  );
-  return evaluate({
+  const zone = resolvedZoneOf(detection, s.zoneOverride);
+  const result = evaluate({
     plotLocal: toLocal(s.plot).local,
     frontageEdge: s.frontageEdge,
     // An estimate drives the height and floor-area caps, so results wait until it is confirmed.
@@ -150,15 +170,28 @@ export function evaluateScenario(
     buildingType: s.buildingType,
     assumptions: { ...DEFAULT_ASSUMPTIONS, ...s.assumptions },
   });
+  const issues =
+    result.status === "invalid"
+      ? result.issues.map((i) =>
+          i.code === "ROAD_WIDTH_MISSING" && s.roadWidthSource === "estimate"
+            ? issue("ROAD_WIDTH_UNCONFIRMED")
+            : i,
+        )
+      : [];
+  // Results wait for the zone map like they wait for a width: the rules depend on it.
+  if (detection.status === "reading" && s.zoneOverride === null) issues.push(issue("ZONE_READING"));
+  return issues.length > 0 ? { status: "invalid", issues } : result;
 }
 
 /** Everything a preset sets besides the scenario. */
-function presetPlace(p: Preset) {
+function presetPlace(
+  p: Preset,
+): Pick<AppState, "presetId" | "scenario" | "zone" | "draw" | "roadName" | "roadNote"> {
   return {
     presetId: p.id,
     scenario: scenarioFromPreset(p),
-    zone: { status: "known", code: p.zone } as ZoneDetection,
-    draw: { mode: "idle" } as DrawState,
+    zone: { status: "known", code: p.zone },
+    draw: { mode: "idle" },
     roadName: p.roadName,
     roadNote: p.roadWidthNote,
   };
@@ -174,6 +207,8 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
   let drawnCount = 0;
   /** The place before "Draw a plot", restored by Cancel. */
   let beforeDraw: AppState | null = null;
+  /** The user set the station flag on this drawn plot: re-reads after a drag keep it (A3). */
+  let stationSetByUser = false;
 
   const store = createStore<AppState>()((set, get) => {
     const update = (patch: Partial<Scenario>) => {
@@ -219,6 +254,7 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
         });
       },
       setNearStation: (near) => {
+        stationSetByUser = true;
         update({ nearStation: near });
       },
       setBuildingType: (type) => {
@@ -236,8 +272,13 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
       },
       addCorner: (corner) => {
         const { draw } = get();
-        if (draw.mode === "drawing")
-          set({ draw: { mode: "drawing", corners: [...draw.corners, corner] } });
+        if (draw.mode !== "drawing" || draw.corners.length >= MAX_CORNERS) return;
+        const last = draw.corners.at(-1);
+        if (last) {
+          const [a, b] = toLocal([last, corner]).local as [[number, number], [number, number]];
+          if (Math.hypot(b[0] - a[0], b[1] - a[1]) < SAME_CORNER_M) return;
+        }
+        set({ draw: { mode: "drawing", corners: [...draw.corners, corner] } });
       },
       undoCorner: () => {
         const { draw } = get();
@@ -246,14 +287,16 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
       },
       cancelDrawing: () => {
         if (get().draw.mode !== "drawing") return;
-        if (beforeDraw) set(beforeDraw);
+        // The camera stays where the user is: an old search target would fly it away.
+        if (beforeDraw) set({ ...beforeDraw, viewTarget: get().viewTarget });
         else set({ draw: { mode: "idle" } });
         beforeDraw = null;
       },
       confirmDrawing: () => {
         const { draw } = get();
-        if (draw.mode !== "drawing" || draw.corners.length < 3) return;
+        if (draw.mode !== "drawing" || drawingIssues(draw.corners).length > 0) return;
         beforeDraw = null;
+        stationSetByUser = false;
         drawnCount += 1;
         set((st) => ({
           draw: { mode: "editing" },
@@ -265,7 +308,7 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
             plot: draw.corners,
             frontageEdge: 0,
             roadWidthM: null,
-            roadWidthSource: "user",
+            roadWidthSource: "unset",
             zoneOverride: null,
             nearStation: false,
           },
@@ -279,9 +322,9 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
       },
       applySiteAnswers: (a) => {
         const st = get();
-        if (st.presetId !== null || (a.plot && a.plot !== st.scenario.plot)) return;
+        if (st.presetId !== null || a.plot !== st.scenario.plot) return;
         const patch: Partial<Scenario> = {};
-        if (a.nearStation !== undefined) patch.nearStation = a.nearStation;
+        if (a.nearStation !== undefined && !stationSetByUser) patch.nearStation = a.nearStation;
         if (a.frontageEdge !== undefined && a.frontageEdge >= 0)
           patch.frontageEdge = a.frontageEdge;
         if (a.prefill) {
@@ -296,8 +339,13 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
         update(patch);
       },
       setFrontageEdge: (edge) => {
-        const n = get().scenario.plot.length;
-        if (Number.isInteger(edge) && edge >= 0 && edge < n) update({ frontageEdge: edge });
+        const { scenario, presetId } = get();
+        const n = scenario.plot.length;
+        if (!Number.isInteger(edge) || edge < 0 || edge >= n || edge === scenario.frontageEdge)
+          return;
+        // A drawn plot's road name and estimate came from the old edge's road (B5).
+        if (presetId === null) set({ roadName: null, roadNote: NEW_EDGE_NOTE });
+        update({ frontageEdge: edge });
       },
       setZoneOverride: (code) => {
         update({ zoneOverride: code });

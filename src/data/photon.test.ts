@@ -69,4 +69,27 @@ describe("searchPlaces", () => {
     ).rejects.toThrow(/429/);
     await expect(searchPlaces("Silom", { fetchFn: ok({ nope: true }) })).rejects.toThrow();
   });
+
+  /** A fetch that never answers; it rejects only when its signal aborts, like the real one. */
+  const hanging = vi.fn<typeof fetch>(
+    (_input, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(init.signal?.reason as Error);
+        });
+      }),
+  );
+
+  it("gives up after its timeout, so a hung search becomes 'Search unavailable' (Stage 9 C2)", async () => {
+    await expect(searchPlaces("Silom", { fetchFn: hanging, timeoutMs: 20 })).rejects.toMatchObject({
+      name: "TimeoutError",
+    });
+  });
+
+  it("the caller's abort still cancels it", async () => {
+    const ctl = new AbortController();
+    const pending = searchPlaces("Silom", { fetchFn: hanging, signal: ctl.signal });
+    ctl.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  });
 });

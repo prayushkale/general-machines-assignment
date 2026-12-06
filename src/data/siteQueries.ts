@@ -82,14 +82,18 @@ export interface ResolvedZone {
 }
 
 const WHAT_IF_ZONE: ZoneCode = "พ.5";
-const hasRules = (code: string): code is ZoneCode => Object.hasOwn(RULESETS, code);
+export const hasRules = (code: string): code is ZoneCode => Object.hasOwn(RULESETS, code);
 
-/** Override, else the detected zone if its rules are loaded, else a พ.5 what-if. */
+/** Override, else the detected zone if its rules are loaded, else a พ.5 what-if. An override is
+ * still a what-if unless it matches a detected zone with loaded rules (FR-054). */
 export function resolveZone(
   detected: { code: string } | null,
   override: ZoneCode | null,
 ): ResolvedZone {
-  if (override) return { code: override, whatIf: false, outside: false };
+  if (override) {
+    const own = detected !== null && detected.code === override;
+    return { code: override, whatIf: !own, outside: detected === null };
+  }
   if (!detected) return { code: WHAT_IF_ZONE, whatIf: true, outside: true };
   if (hasRules(detected.code)) return { code: detected.code, whatIf: false, outside: false };
   return { code: WHAT_IF_ZONE, whatIf: true, outside: false };
@@ -151,12 +155,25 @@ export interface RoadWidthPrefill {
   note: string;
 }
 
+/** Why there is no road to prefill from. */
+export type NoRoadReason = "none-near" | "no-site-data" | "failed";
+
+const NO_ROAD_NOTE: Record<NoRoadReason, string> = {
+  "none-near": "No mapped road near the plot; pick the road edge and enter the width",
+  "no-site-data": "Road data unavailable; pick the road edge and enter the width",
+  failed: "Couldn't read the road here; pick the edge and enter the width",
+};
+
 /** R5: a lane count gives an estimate the user must confirm; otherwise the field is empty. */
-export function prefillRoadWidth(road: RoadProps | null): RoadWidthPrefill {
-  if (road?.lanes === undefined) {
+export function prefillRoadWidth(
+  road: RoadProps | null,
+  why: NoRoadReason = "none-near",
+): RoadWidthPrefill {
+  if (road === null) return { roadWidthM: null, source: "unset", note: NO_ROAD_NOTE[why] };
+  if (road.lanes === undefined) {
     return {
       roadWidthM: null,
-      source: "user",
+      source: "unset",
       note: "No width in the map data; enter the right-of-way",
     };
   }

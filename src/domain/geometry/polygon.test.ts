@@ -113,3 +113,15 @@ describe("plotArea", () => {
     expect([a.rai, a.ngan, a.wah]).toEqual([4, 0, 0]);
   });
 });
+
+describe("toRaiNganWah (1 rai = 1,600 m², 1 ngan = 400 m², 1 wah = 4 m², whole wah)", () => {
+  it.each([
+    [1598, { rai: 1, ngan: 0, wah: 0 }],
+    [1601.9, { rai: 1, ngan: 0, wah: 0 }],
+    [399.9, { rai: 0, ngan: 1, wah: 0 }],
+    [2, { rai: 0, ngan: 0, wah: 1 }],
+    [0, { rai: 0, ngan: 0, wah: 0 }],
+  ])("%d m² → %o", (m2, expected) => {
+    expect(toRaiNganWah(m2)).toEqual(expected);
+  });
+});

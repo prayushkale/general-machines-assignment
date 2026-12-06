@@ -33,7 +33,7 @@ test.describe("cited rules for the benchmark plot", () => {
   }) => {
     const narrower = page.getByRole("button", { name: "Narrower road" });
     for (let i = 0; i < 18; i++) await narrower.click();
-    await expect(page.getByRole("region", { name: "Plot" })).toContainText("12 m");
+    await expect(page.getByRole("spinbutton", { name: "Road width (m)" })).toHaveValue("12");
     const cap = page
       .getByRole("list", { name: "The cuts" })
       .getByRole("button", { name: /Floor-area cap/ });
