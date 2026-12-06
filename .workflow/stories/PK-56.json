@@ -2,8 +2,8 @@
   "ticket": "PK-56",
   "title": "Bug: hotel on a 12 m road gives 42 rooms",
   "branch": "feat/pk-56-hotel-12m-rooms",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [
     "PK-55"
@@ -30,6 +30,11 @@
     {
       "at": "2026-12-06T21:43:03",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-06T21:43:55",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-06T21:43:55"
 }
