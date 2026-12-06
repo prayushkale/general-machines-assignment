@@ -1,5 +1,6 @@
 // The single domain entry point (contracts/domain-api.md). Pure: same input, same output;
-// user input never throws. Designs and the envelope are added in Stories 2–3.
+// user input never throws. Designs are added in Story 3.
+import { computeEnvelope, type Envelope } from "./geometry/envelope.ts";
 import { ensureCcw, isSimple, signedArea, toRaiNganWah } from "./geometry/polygon.ts";
 import { toLocal } from "./geometry/projection.ts";
 import { computeLimits, type LimitRow } from "./rules/limits.ts";
@@ -33,7 +34,7 @@ export interface InputIssue {
   message: string;
 }
 
-export type NoticeCode = "ZONE_WHATIF" | "ONE_ROAD_ONLY" | "FAR_BONUS_OFF";
+export type NoticeCode = "ZONE_WHATIF" | "ONE_ROAD_ONLY" | "FAR_BONUS_OFF" | "NO_BUILDABLE_AREA";
 
 export interface PlotMetrics {
   areaM2: number;
@@ -52,6 +53,8 @@ export type Evaluation =
       plot: PlotMetrics;
       zone: ZoneRules;
       limits: LimitRow[];
+      /** The allowed space for the class the limits allow (high when MR 33 ข้อ 2 passes). */
+      envelope: Envelope;
       notices: NoticeCode[];
     };
 
@@ -121,7 +124,16 @@ export function evaluate(input: EvaluationInput): Evaluation {
     buildingType: input.buildingType,
   });
 
+  const highAllowed = limits.find((r) => r.key === "building-class")?.pass === true;
+  const envelope = computeEnvelope({
+    ccw: points,
+    frontageEdge: edge,
+    roadWidthM,
+    class: highAllowed ? "high" : "low",
+  });
+
   const notices: NoticeCode[] = ["FAR_BONUS_OFF", "ONE_ROAD_ONLY"];
   if (input.zoneIsWhatIf) notices.unshift("ZONE_WHATIF");
-  return { status: "ok", plot, zone, limits, notices };
+  if (envelope.insetPolygon.length === 0) notices.unshift("NO_BUILDABLE_AREA");
+  return { status: "ok", plot, zone, limits, envelope, notices };
 }

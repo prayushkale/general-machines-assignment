@@ -52,9 +52,9 @@ const MIN_ROAD_OVER_CAP_M = 18;
 const ROAD_CAP_M2 = 30_000;
 const MIN_FRONTAGE_M = 12;
 /** MR 33 ข้อ 4. */
-const SETBACK_HIGH_M = 6;
+export const SETBACK_HIGH_M = 6;
 /** BMA ข้อ 54: openings to neighbours, buildings over 9 m (research R4). */
-const SETBACK_SIDE_LOW_M = 3;
+export const SETBACK_SIDE_LOW_M = 3;
 /** MR 33 ข้อ 6 / BMA ข้อ 52: open land as a share of the plot. */
 const LAND_OPEN_RESIDENTIAL = 0.3;
 const LAND_OPEN_OTHER = 0.1;

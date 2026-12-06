@@ -139,7 +139,7 @@ Also found (for US5 gazette crops and citations): per-district 2556 plan maps at
 ### 4.3 Performance budget (amended per §7; kill criteria in §7.3)
 - **Results first:** the default preset's rules and designs are pure maths and render before the 3D bundle, the site file or any third-party host loads (SC-007).
 - **Live updates:** recompute once per animation frame (no debounce) during corner drags; budget compute ≤ 50 ms + one frame ≤ 33 ms (SC-005). Hide in-plot buildings with MapLibre **feature-state** (stable ids via the GeoJSON source's `promoteId`, verified in MapLibre docs). Never recreate the map on input change (keeps camera, US3 scenario 6).
-- **Rendering:** neighbours opaque, only the envelope translucent; Three draws < 50 meshes; rebuild only changed meshes. Custom-layer args provide both `modelViewProjectionMatrix` and `defaultProjectionData.mainMatrix` (globe); we use Mercator, so the former applies (verified in `draw_custom.ts`).
+- **Rendering:** neighbours opaque, only the envelope translucent; Three draws < 50 meshes; rebuild only changed meshes. Custom-layer args provide both `modelViewProjectionMatrix` and `defaultProjectionData.mainMatrix`. *(Corrected in PK-38: Mercator [0, 1] coordinates need `defaultProjectionData.mainMatrix`, as in MapLibre's custom-layer and Three.js examples; `modelViewProjectionMatrix` is in pixel world units and drew nothing.)*
 - **Data:** snapshot **all** of zoning layer 8 city-wide (loaded after first result); site file kill line 2.5 MB compressed → split to ~600 m around presets + lazy rest.
 - **Measured on:** Apple M4 integrated GPU only unless an Intel/AMD laptop is borrowed; the submission states this.
 

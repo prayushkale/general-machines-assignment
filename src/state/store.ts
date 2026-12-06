@@ -26,6 +26,8 @@ export interface AppState {
   setRoadWidth: (metres: number | null) => void;
   setNearStation: (near: boolean) => void;
   setBuildingType: (type: BuildingType) => void;
+  /** "Show what the law removes" (DESIGN §2); display only, part of the shared link. */
+  setShowRemoved: (show: boolean) => void;
 }
 
 export type AppStore = StoreApi<AppState>;
@@ -100,6 +102,9 @@ export function createAppStore(requestFrame: RequestFrame = browserFrame): AppSt
       },
       setBuildingType: (type) => {
         update({ buildingType: type });
+      },
+      setShowRemoved: (show) => {
+        set((st) => ({ scenario: { ...st.scenario, showRemoved: show } }));
       },
     };
   });

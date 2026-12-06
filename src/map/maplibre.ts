@@ -1,0 +1,139 @@
+// MapLibre stage (ADR-001, T033): OpenFreeMap basemap with a plain-haze fallback, Plan|3D camera,
+// recentre, DPR ≤ 2 and context-lost handling. Loaded lazily after the first result (AC7).
+import "maplibre-gl/dist/maplibre-gl.css";
+import {
+  LngLatBounds,
+  Map as MapLibreMap,
+  setWorkerUrl,
+  type StyleSpecification,
+} from "maplibre-gl";
+// MapLibre parses tiles in a Web Worker shipped as its own file; Vite bundles it and gives its URL.
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import type { LngLat } from "../domain/index.ts";
+import { createThreeLayer, type EnvelopeScene, type Projector } from "./threeLayer.ts";
+
+/** OpenFreeMap (no key; TECH_RESEARCH §3.5). */
+export const BASEMAP_URL = "https://tiles.openfreemap.org/styles/positron";
+/** No basemap answer in this time → plain haze ground; plot and envelope still draw. */
+const BASEMAP_TIMEOUT_MS = 8_000;
+
+const HAZE_STYLE: StyleSpecification = {
+  version: 8,
+  sources: {},
+  layers: [{ id: "haze", type: "background", paint: { "background-color": "#e6eae8" } }],
+};
+
+export type ViewMode = "plan" | "3d";
+
+const CAMERA: Record<ViewMode, { pitch: number; bearing: number }> = {
+  plan: { pitch: 0, bearing: 0 },
+  "3d": { pitch: 60, bearing: -20 },
+};
+
+export interface StageMap {
+  update(scene: EnvelopeScene, plotLngLat: readonly LngLat[]): void;
+  setView(mode: ViewMode): void;
+  recentre(): void;
+  onFrame(listener: (project: Projector) => void): () => void;
+  onRotate(listener: (bearing: number) => void): () => void;
+  destroy(): void;
+}
+
+export interface StageMapOptions {
+  container: HTMLElement;
+  initialPlot: readonly LngLat[];
+  /** The 3D context was lost: the stage shows its error message; results stay. */
+  onContextLost: () => void;
+  onBasemap: (status: "loaded" | "fallback") => void;
+}
+
+/** Room around the plot so a tall envelope and its callouts stay in view. */
+const MARGIN_M = 220;
+const M_PER_DEG_LAT = 111_320;
+
+function boundsOf(plot: readonly LngLat[]): LngLatBounds {
+  const b = new LngLatBounds();
+  for (const [lng, lat] of plot) {
+    const dLat = MARGIN_M / M_PER_DEG_LAT;
+    const dLng = dLat / Math.cos((lat * Math.PI) / 180);
+    b.extend([lng - dLng, lat - dLat]);
+    b.extend([lng + dLng, lat + dLat]);
+  }
+  return b;
+}
+
+setWorkerUrl(workerUrl);
+
+export function createStageMap(opts: StageMapOptions): StageMap {
+  let mode: ViewMode = "3d";
+  let plot = opts.initialPlot;
+  let carveKey: string | null = null;
+  const three = createThreeLayer();
+
+  const map = new MapLibreMap({
+    container: opts.container,
+    style: BASEMAP_URL,
+    bounds: boundsOf(plot),
+    fitBoundsOptions: { padding: 40 },
+    ...CAMERA["3d"],
+    maxPitch: 70,
+    pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+    attributionControl: { compact: true },
+  });
+
+  let basemapSettled = false;
+  const fallback = () => {
+    if (basemapSettled) return;
+    basemapSettled = true;
+    map.setStyle(HAZE_STYLE);
+    opts.onBasemap("fallback");
+  };
+  const timer = window.setTimeout(fallback, BASEMAP_TIMEOUT_MS);
+  map.on("error", () => {
+    if (!basemapSettled) fallback();
+  });
+  // Every style load (basemap or fallback) gets the envelope layer on top.
+  map.on("style.load", () => {
+    if (!map.getLayer(three.layer.id)) map.addLayer(three.layer);
+    if (!basemapSettled) {
+      basemapSettled = true;
+      window.clearTimeout(timer);
+      opts.onBasemap("loaded");
+    }
+  });
+  map.on("webglcontextlost", opts.onContextLost);
+
+  return {
+    update(scene, plotLngLat) {
+      plot = plotLngLat;
+      three.update(scene);
+      // A new preset or plot is a new place: frame it. What-if inputs keep the camera (US3-6).
+      if (carveKey !== null && carveKey !== scene.carveKey) {
+        map.fitBounds(boundsOf(plot), { padding: 40, ...CAMERA[mode], duration: 0 });
+      }
+      carveKey = scene.carveKey;
+    },
+    setView(next) {
+      mode = next;
+      map.easeTo({
+        ...CAMERA[next],
+        duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 400,
+      });
+    },
+    recentre() {
+      map.fitBounds(boundsOf(plot), { padding: 40, ...CAMERA[mode], duration: 400 });
+    },
+    onFrame: (listener) => three.onFrame(listener),
+    onRotate(listener) {
+      const handler = () => {
+        listener(map.getBearing());
+      };
+      map.on("rotate", handler);
+      return () => map.off("rotate", handler);
+    },
+    destroy() {
+      window.clearTimeout(timer);
+      map.remove();
+    },
+  };
+}

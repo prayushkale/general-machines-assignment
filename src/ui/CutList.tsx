@@ -11,6 +11,8 @@ interface Props {
   evaluation: Evaluation | null;
   lastValid: OkEvaluation | null;
   onOpenRule: (row: LimitRow, opener: HTMLButtonElement) => void;
+  showRemoved: boolean;
+  onToggleRemoved: (show: boolean) => void;
 }
 
 function Verdict({ row }: { row: LimitRow }) {
@@ -25,17 +27,22 @@ function Verdict({ row }: { row: LimitRow }) {
   return row.governing ? <span className={styles["tagGoverns"]}>Governs</span> : null;
 }
 
-function resultText(limits: readonly LimitRow[]): { figure: string; detail: string } | null {
+function resultText({ limits, envelope }: OkEvaluation): { figure: string; detail: string } | null {
   const cap = limits.find((r) => r.key === "floor-area");
   const height = limits.find((r) => r.key === "height-plane");
   if (!cap || typeof cap.permitted !== "number") return null;
   const under = cap.op === "<" ? "under " : "";
   const heightText = height?.op === "<" ? "under " : "up to ";
+  // The back line only adds information where the plane, not a flat cap, sets the height.
+  const back =
+    envelope.class === "high" && envelope.backLineHeightM > 0
+      ? `, ${fmtNumber(Math.floor(envelope.backLineHeightM + 1e-6))} m at the back`
+      : "";
   return {
     figure: `${under}${fmtNumber(cap.permitted)} m²`,
     detail:
       height && typeof height.permitted === "number"
-        ? `of floor allowed · ${heightText}${fmtNumber(height.permitted)} m at the street`
+        ? `of floor allowed · ${heightText}${fmtNumber(height.permitted)} m at the street${back}`
         : "of floor allowed",
   };
 }
@@ -50,7 +57,13 @@ function IssueList({ issues }: { issues: readonly InputIssue[] }) {
   );
 }
 
-export function CutList({ evaluation, lastValid, onOpenRule }: Props) {
+export function CutList({
+  evaluation,
+  lastValid,
+  onOpenRule,
+  showRemoved,
+  onToggleRemoved,
+}: Props) {
   if (!lastValid && evaluation?.status === "invalid") {
     // Invalid before any valid result: nothing to keep on screen, so show only the problem.
     return (
@@ -71,7 +84,8 @@ export function CutList({ evaluation, lastValid, onOpenRule }: Props) {
   }
 
   const stale = evaluation?.status === "invalid";
-  const result = resultText(lastValid.limits);
+  const result = resultText(lastValid);
+  const noBuildable = lastValid.notices.includes("NO_BUILDABLE_AREA");
 
   return (
     <div className={stale ? styles["stale"] : undefined}>
@@ -79,6 +93,11 @@ export function CutList({ evaluation, lastValid, onOpenRule }: Props) {
         <div className={styles["staleBanner"]} role="alert">
           <strong>Out of date: fix the plot to update</strong>
           <IssueList issues={evaluation.issues} />
+        </div>
+      )}
+      {noBuildable && !stale && (
+        <div className={styles["staleBanner"]} role="alert">
+          <strong>Setbacks leave no buildable area</strong>
         </div>
       )}
       <ol className={styles["cuts"]} aria-label="The cuts">
@@ -113,9 +132,23 @@ export function CutList({ evaluation, lastValid, onOpenRule }: Props) {
         })}
       </ol>
       {result && (
-        <div className={styles["result"]} role="status" aria-label="Result">
-          <span className={styles["resultFigure"]}>{result.figure}</span>
-          <span className={styles["resultDetail"]}>{result.detail}</span>
+        <div className={styles["result"]}>
+          <div className={styles["resultFigures"]} role="status" aria-label="Result">
+            <span className={styles["resultFigure"]}>{result.figure}</span>
+            <span className={styles["resultDetail"]}>{result.detail}</span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={showRemoved}
+            className={styles["toggle"]}
+            onClick={() => {
+              onToggleRemoved(!showRemoved);
+            }}
+          >
+            <span className={styles["toggleTrack"]} aria-hidden="true" />
+            Show what the law removes
+          </button>
         </div>
       )}
     </div>

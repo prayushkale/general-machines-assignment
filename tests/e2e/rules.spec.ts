@@ -53,7 +53,11 @@ test.describe("cited rules for the benchmark plot", () => {
       .getByRole("button", { name: /Floor-area cap/ })
       .scrollIntoViewIfNeeded();
     const railBox = await rail.boundingBox();
-    const resultBox = await page.getByRole("status", { name: "Result" }).boundingBox();
+    // The sticky Result block: the figures plus the "Show what the law removes" toggle below them.
+    const resultBox = await page
+      .getByRole("status", { name: "Result" })
+      .locator("..")
+      .boundingBox();
     const barBox = await page.getByText(/^Assumptions \(\d+\)$/).boundingBox();
     if (!railBox || !resultBox || !barBox) throw new Error("rail, Result or Assumptions missing");
     // The bar's box is the summary; its details wrapper adds only the 1 px top border.

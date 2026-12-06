@@ -104,7 +104,15 @@ describe("The Cuts (DESIGN §7.3)", () => {
   });
 
   it("shows skeleton rows while there is no result yet (Loading)", () => {
-    render(<CutList evaluation={null} lastValid={null} onOpenRule={() => undefined} />);
+    render(
+      <CutList
+        evaluation={null}
+        lastValid={null}
+        onOpenRule={() => undefined}
+        showRemoved
+        onToggleRemoved={() => undefined}
+      />,
+    );
     expect(screen.getByRole("list", { name: "The cuts" }).getAttribute("aria-busy")).toBe("true");
   });
 
@@ -117,6 +125,8 @@ describe("The Cuts (DESIGN §7.3)", () => {
         }}
         lastValid={null}
         onOpenRule={() => undefined}
+        showRemoved
+        onToggleRemoved={() => undefined}
       />,
     );
     expect(screen.getByText("The plot has no area; move a corner")).toBeTruthy();
@@ -143,7 +153,15 @@ describe("The Cuts (DESIGN §7.3)", () => {
       assumptions: DEFAULT_ASSUMPTIONS,
     });
     if (result.status !== "ok") throw new Error("expected ok");
-    render(<CutList evaluation={result} lastValid={result} onOpenRule={() => undefined} />);
+    render(
+      <CutList
+        evaluation={result}
+        lastValid={result}
+        onOpenRule={() => undefined}
+        showRemoved
+        onToggleRemoved={() => undefined}
+      />,
+    );
     expect(screen.getByRole("status", { name: "Result" }).textContent).toContain(
       "under 23 m at the street",
     );

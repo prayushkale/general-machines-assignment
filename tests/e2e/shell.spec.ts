@@ -1,12 +1,15 @@
 import { expect, test } from "@playwright/test";
+import { offlineBasemap } from "./basemap.ts";
 
-// Story 0 acceptance criterion 5: the empty app shell (DESIGN.md §6, §8 Stage "Empty").
+// Story 0 acceptance criterion 5: the app shell (DESIGN.md §6). Since Story 2 the stage opens on
+// the Ratchadamri preset in 3D; the Empty card returns with drawing (Story 6, CHK010).
 
 const DISCLAIMER =
   "Concept feasibility only, not legal or architectural advice. Confirm with the district permit office and a licensed architect.";
 
 test.describe("app shell", () => {
   test.beforeEach(async ({ page }) => {
+    await offlineBasemap(page);
     await page.goto("/");
   });
 
@@ -15,11 +18,11 @@ test.describe("app shell", () => {
     await expect(page.getByRole("banner")).toContainText("Buildable Bangkok");
   });
 
-  test("shows the rail and the stage's empty card", async ({ page }) => {
+  test("shows the rail and the stage", async ({ page }) => {
     await expect(page.getByRole("complementary", { name: "Plot and rules" })).toBeVisible();
     const stage = page.getByRole("region", { name: "Map and 3D view" });
     await expect(stage).toBeVisible();
-    await expect(stage).toContainText("Click the corners of your plot. Or start from a preset.");
+    await expect(stage.locator("[data-status]")).toHaveAttribute("data-status", "ready");
   });
 
   test("always shows the FR-053 disclaimer", async ({ page }) => {
