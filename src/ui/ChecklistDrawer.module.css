@@ -1,0 +1,194 @@
+/* Checklist drawer (DESIGN §7.6): grouped verdict rows and the floor stack. */
+/* DESIGN §4: body text ≥ 16 px; rule names at row size; clause chips at caption size. */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-body);
+}
+
+.table th,
+.table td {
+  padding: var(--s-2) var(--s-1);
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  border-top: 0;
+  color: var(--ink-2);
+  font-weight: var(--weight-semibold);
+}
+
+.rule {
+  display: grid;
+  gap: var(--s-1);
+  font-weight: normal;
+}
+
+.label {
+  font-size: var(--text-row);
+  font-weight: var(--weight-semibold);
+}
+
+.note {
+  color: var(--ink-2);
+}
+
+.readings {
+  margin: 0;
+  padding-left: var(--s-4);
+  color: var(--settle-text-on-tint);
+}
+
+.clauses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-2);
+  font-size: var(--text-caption);
+}
+
+/* WCAG 2.5.8: standalone links get at least a 24 px tap target. */
+.clauses a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+.num {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.verdict {
+  display: inline-block;
+  padding: 0 var(--s-1);
+  border-radius: var(--r-1);
+  white-space: nowrap;
+  font-weight: var(--weight-semibold);
+}
+
+.verdict[data-verdict="pass"] {
+  background: var(--pass-tint);
+  color: var(--pass);
+}
+
+.verdict[data-verdict="fail"] {
+  background: var(--limit-tint);
+  color: var(--limit-text-on-tint);
+}
+
+.verdict[data-verdict="to-settle"] {
+  background: var(--settle-tint);
+  color: var(--settle-text-on-tint);
+}
+
+.verdict[data-verdict="checked-later"] {
+  background: var(--later-tint);
+  color: var(--later);
+}
+
+/* DESIGN §3 glyphs: ✓ and ✕ in a filled square, ○ as a dashed circle. */
+.glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15em;
+  height: 1.15em;
+  border-radius: 2px;
+  line-height: 1;
+}
+
+.verdict[data-verdict="pass"] .glyph {
+  background: var(--pass);
+  color: var(--on-ink);
+}
+
+.verdict[data-verdict="fail"] .glyph {
+  background: var(--limit);
+  color: var(--on-ink);
+}
+
+.verdict[data-verdict="checked-later"] .glyph {
+  width: 0.9em;
+  height: 0.9em;
+  border: 1.5px dashed currentColor;
+  border-radius: 50%;
+  color: transparent;
+}
+
+.gap {
+  display: block;
+  margin-top: var(--s-1);
+  color: var(--limit-text-on-tint);
+}
+
+.gapTag {
+  justify-self: start;
+  padding: 0 var(--s-1);
+  border: 1px dashed var(--later);
+  border-radius: var(--r-1);
+  color: var(--later);
+}
+
+.failNote {
+  margin: var(--s-3) 0 0;
+  padding: var(--s-2) var(--s-3);
+  border-left: 3px solid var(--limit);
+  background: var(--limit-tint);
+  color: var(--limit-text-on-tint);
+}
+
+.total th,
+.total td {
+  border-top: 2px solid var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+/* The floor rows are rounded one by one, so they may not add up to the exact total. */
+.stackNote {
+  margin: var(--s-2) 0 0;
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+}
+
+/* Column names inside the cells: only on phones, where the header row is out of view. */
+.cellLabel {
+  display: none;
+}
+
+/* Phones: each checklist row is a card. The rule takes the full width; permitted and proposed
+   sit side by side with their own labels; the verdict and gap run underneath. */
+@media (width < 768px) {
+  .checks thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .checks tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--s-3);
+    padding: var(--s-2) 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .checks th,
+  .checks td {
+    padding: var(--s-1) 0;
+    border-top: 0;
+  }
+
+  .checks .rule,
+  .checks td:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .cellLabel {
+    display: block;
+    color: var(--ink-2);
+  }
+}

@@ -438,7 +438,8 @@
   top: 0;
   right: 0;
   bottom: 0;
-  width: min(var(--drawer-w), 100vw);
+  /* 100% of the scrim, not 100vw: vw counts a classic scrollbar's width and overflows by it. */
+  width: min(var(--drawer-w), 100%);
   overflow-y: auto;
   padding: var(--s-5);
   background: var(--surface-raised);

@@ -62,7 +62,8 @@ export type UseKind = "hotel" | "retail" | "office";
 /** Use-in-zone road test (FR-015); applied by the design generator in Story 3. */
 export interface UseTest {
   use: UseKind;
-  threshold: { rooms?: number; gfaM2?: number };
+  /** A use is measured in rooms or in floor area, never both, never neither. */
+  threshold: { rooms: number } | { gfaM2: number };
   minRoadM: number;
   stationExempt: true;
   citation: Citation;

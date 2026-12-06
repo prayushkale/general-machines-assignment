@@ -40,3 +40,15 @@ local_copy: docs/research/domain/sources/pdf/building-control-act-2522-consolida
 ได้ร ับอนุม ัติจากรัฐมนตรี
  คณะกรรมการควบคุมอาคารจะต้องพิจารณาให้ความเห็นชอบหรือไม่ให้ความเห็นชอบในข้อบัญญัติท้องถินตาม (2)
 ```
+
+## Addendum (Story 4, PK-40, 2026-12-06): clauses cited by "Checked later, on drawings" rows
+
+Read from the same archived PDF (`pdf/building-control-act-2522-consolidated-asa.pdf`) with `pdftotext -f N -l N`; Thai tone marks restored (the PDF's text layer drops them). Cited in `src/domain/rules/data/citations.ts` as `bcaS8Fire`, `bcaS8Systems`, `bcaS39bis6`.
+
+| Clause | PDF page | Used for | Gist |
+|---|---|---|---|
+| มาตรา 8 para 1(4) | 4 | Fire safety; EIA (with s. 39 bis) | Ministerial Regulations may set fire and disaster safety systems; the section's purposes include fire prevention and environmental quality |
+| มาตรา 8 para 1(6) | 4 | Energy code | Ministerial Regulations may set lighting, ventilation, air-conditioning and other building environment systems |
+| มาตรา 39 ทวิ para 1(6) | 12 | Accessibility; fire; energy; EIA | Under the notification route the architect and engineer certify compliance with the Act, its regulations and "other relevant laws", and accessibility for disabled and elderly people where required |
+
+The detailed fire, accessibility and energy codes and the EIA thresholds (MoNRE notification) are **not archived**; the app lists them as "Checked later, on drawings", and the EIA as a known gap (FR-035).

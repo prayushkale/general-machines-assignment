@@ -11,6 +11,7 @@ import {
   ROAD_CAP_M2,
   useCaps,
 } from "../rules/limits.ts";
+import { buildChecklist } from "../checklist/checklist.ts";
 import { requiredParking, type ParkingRequirement } from "../rules/parking.ts";
 import type { ZoneRules } from "../rules/types.ts";
 import type { Assumptions } from "../scenario/assumptions.ts";
@@ -26,11 +27,13 @@ import {
 import { slab } from "./slab.ts";
 import { useStack, type PrimaryUse } from "./stack.ts";
 import { stepped } from "./stepped.ts";
-import type { Design, Floor, FloorUse } from "./types.ts";
+import type { Design, Floor, FloorUse, Sized } from "./types.ts";
 
 export interface SolveInput {
   plotAreaM2: number;
   roadWidthM: number;
+  /** Frontage edge length: the checklist re-reads the MR 33 ข้อ 2 frontage test. */
+  frontageLengthM: number;
   zone: ZoneRules;
   nearStation: boolean;
   buildingType: BuildingType;
@@ -58,16 +61,26 @@ const MAX_ROUNDS = 16;
 const LOW_CAP_M = HIGH_RISE_M - 1e-3;
 
 export function solveDesigns(input: SolveInput): [Design, Design, Design] {
-  const [a, b, c] = TYPOLOGIES.map((t) => bestVariant(t, input));
+  const ctx = {
+    plotAreaM2: input.plotAreaM2,
+    roadWidthM: input.roadWidthM,
+    frontageLengthM: input.frontageLengthM,
+    zone: input.zone,
+    nearStation: input.nearStation,
+  };
+  const [a, b, c] = TYPOLOGIES.map((t) => {
+    const d = bestVariant(t, input);
+    return { ...d, checklist: buildChecklist(d, ctx) };
+  });
   return [a as Design, b as Design, c as Design];
 }
 
-function bestVariant(typology: TypologyId, input: SolveInput): Design {
+function bestVariant(typology: TypologyId, input: SolveInput): Sized {
   const { high, low } = input.envelopes;
   const variants = (high ? [high, low] : [low]).map((env) => solveOne(typology, env, input));
   // Feasible first, then more floor area; ties keep the high class (listed first).
   variants.sort((x, y) => Number(y.feasible) - Number(x.feasible) || y.totalGfaM2 - x.totalGfaM2);
-  return variants[0] as Design;
+  return variants[0] as Sized;
 }
 
 /** Floor-area cap for a class: FAR, the MR 33 road cap, or under 10,000 m² for low-rise. */
@@ -92,7 +105,7 @@ interface Built {
   primary: PrimaryUse[];
 }
 
-function solveOne(typology: TypologyId, env: Envelope, input: SolveInput): Design {
+function solveOne(typology: TypologyId, env: Envelope, input: SolveInput): Sized {
   const { plotAreaM2: area, zone, buildingType: type, assumptions: a } = input;
   const cap = gfaCap(env.class, input);
   const base = { typology, class: env.class, envelope: env, gfaCapM2: cap };
@@ -285,7 +298,7 @@ const PRIMARY_LABEL: Record<PrimaryUse, string> = {
 
 type DesignBase = Pick<Design, "typology" | "class" | "envelope" | "gfaCapM2">;
 
-function finish(base: DesignBase, input: SolveInput, b: Built): Design {
+function finish(base: DesignBase, input: SolveInput, b: Built): Sized {
   const { plotAreaM2: area, zone, buildingType: type } = input;
   const floors = b.floors;
   const above = floors.filter((f) => f.level >= 0);
@@ -347,7 +360,7 @@ function finish(base: DesignBase, input: SolveInput, b: Built): Design {
   };
 }
 
-function emptyDesign(base: DesignBase, input: SolveInput, failReason: string): Design {
+function emptyDesign(base: DesignBase, input: SolveInput, failReason: string): Sized {
   const req = openSpaceRequired(input.zone, input.buildingType, input.plotAreaM2, 0);
   return {
     ...base,

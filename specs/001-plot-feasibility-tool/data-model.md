@@ -103,9 +103,18 @@ Invariant: `insetPolygon` ⊆ plot; `streetLineHeightM = 2 × (setback + W)` for
 | `checklist` | `ChecklistItem[]` |
 | `feasible` | `false` → listed with `failReason` (FR-036) |
 
-### ChecklistItem (FR-034)
-`{ ruleId, permitted, proposed, verdict: "pass" | "fail" | "to-settle" | "checked-later", gap?: string, readings?: [string, string] }`
-Invariant: `verdict === "pass"` only if the rule was evaluated numerically (Constitution II).
+### ChecklistItem (FR-034; built in `src/domain/checklist/checklist.ts`, Story 4)
+```text
+{ key: ChecklistKey, label, verdict: Verdict,
+  op?: "≤" | "≥" | "<", permitted?, proposed?, unit?,   // pass and fail rows
+  gap?: string,                                         // fail rows: "needs road ≥ 18 m, have 12 m"
+  readings?: [string, string],                          // to-settle rows
+  note?, knownGap?: true, citations: [Citation, ...Citation[]] }
+```
+- `Verdict` = `"fail" | "to-settle" | "pass" | "checked-later"`, from `VERDICT_ORDER` (the drawer order).
+- Rows are keyed by `ChecklistKey`, not `RuleId`: parking, the three ข้อ 22 use tests, the checked-later rows, the EIA and `fits` are not limit rules.
+- Invariants: `verdict === "pass"` only if `proposed op permitted` holds (Constitution II, G10). Every row cites at least one archived clause (G9). `feasible === false` ⇔ at least one Fail row.
+- `fits` is the one Fail without numbers. It is added when the solver rejects a design and no measured row fails, and its `gap` is the design's `failReason`.
 
 ### Evaluation (the single domain output)
 ```text

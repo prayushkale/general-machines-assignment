@@ -57,10 +57,10 @@ export interface LimitInput {
 export const HIGH_RISE_M = 23;
 export const EXTRA_LARGE_M2 = 10_000;
 /** MR 33 ข้อ 2: road and frontage thresholds. */
-const MIN_ROAD_M = 10;
+export const MIN_ROAD_M = 10;
 export const MIN_ROAD_OVER_CAP_M = 18;
 export const ROAD_CAP_M2 = 30_000;
-const MIN_FRONTAGE_M = 12;
+export const MIN_FRONTAGE_M = 12;
 /** MR 33 ข้อ 4. */
 export const SETBACK_HIGH_M = 6;
 /** BMA ข้อ 54: openings to neighbours, buildings over 9 m (research R4). */
@@ -69,8 +69,8 @@ export const SETBACK_SIDE_LOW_M = 3;
 const LAND_OPEN_RESIDENTIAL = 0.3;
 const LAND_OPEN_OTHER = 0.1;
 /** Plan ข้อ 57: the FAR bonus is capped at +20 %. MR 33 ข้อ 5: FAR ≤ 10:1. */
-const FAR_BONUS_MAX = 0.2;
-const MR33_FAR = 10;
+export const FAR_BONUS_MAX = 0.2;
+export const MR33_FAR = 10;
 
 const fmt = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 1 });
 /** Round a required minimum up to whole m², ignoring float noise (0.03 × 64,000 → 1,920). */
@@ -131,8 +131,9 @@ export function useCaps(
   for (const t of zone.useTests) {
     if (roadWidthM >= t.minRoadM) continue;
     caps[t.use] = {
-      ...(t.threshold.rooms === undefined ? {} : { maxRooms: t.threshold.rooms }),
-      ...(t.threshold.gfaM2 === undefined ? {} : { maxGfaM2: t.threshold.gfaM2 }),
+      ...("rooms" in t.threshold
+        ? { maxRooms: t.threshold.rooms }
+        : { maxGfaM2: t.threshold.gfaM2 }),
       minRoadM: t.minRoadM,
       citation: t.citation,
     };

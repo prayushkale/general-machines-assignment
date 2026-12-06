@@ -1,0 +1,35 @@
+/* Dock verdict bar (DESIGN §7.5): segmented 4-colour bar + counts. */
+.verdictBar {
+  display: grid;
+  gap: 2px;
+}
+
+.segments {
+  display: flex;
+  gap: 1px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.segment[data-verdict="pass"] {
+  background: var(--pass);
+}
+
+.segment[data-verdict="fail"] {
+  background: var(--limit);
+}
+
+.segment[data-verdict="to-settle"] {
+  background: var(--settle);
+}
+
+.segment[data-verdict="checked-later"] {
+  background: var(--later);
+}
+
+.counts {
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}

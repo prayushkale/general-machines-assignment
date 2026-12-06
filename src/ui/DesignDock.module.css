@@ -36,6 +36,35 @@
   gap: var(--s-2);
 }
 
+/* A card and its Checklist button (a button cannot hold another button). */
+.slot {
+  display: grid;
+  gap: var(--s-1);
+  min-width: 0;
+}
+
+.checklistButton {
+  justify-self: start;
+  min-height: var(--hit-min);
+  padding: 0 var(--s-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  background: var(--surface-raised);
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-caption);
+  cursor: pointer;
+}
+
+.checklistButton:hover {
+  background: var(--surface);
+}
+
+.checklistButton:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .card {
   display: flex;
   gap: var(--s-2);

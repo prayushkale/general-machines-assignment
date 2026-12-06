@@ -180,6 +180,7 @@ export function evaluate(input: EvaluationInput): Evaluation {
   const designs = solveDesigns({
     plotAreaM2: areaM2,
     roadWidthM,
+    frontageLengthM: plot.frontageLengthM,
     zone,
     nearStation: input.nearStation,
     buildingType: input.buildingType,
