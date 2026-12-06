@@ -2,7 +2,7 @@
   "ticket": "PK-58",
   "title": "Session persistence and Start over",
   "branch": "feat/pk-58-session-persistence",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5174,
   "depends_on": [
@@ -23,6 +23,10 @@
     {
       "at": "2026-12-06T21:54:51",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-06T22:07:18",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
