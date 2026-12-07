@@ -2,8 +2,8 @@
   "ticket": "PK-103",
   "title": "Street-level walk: 3\u00d7 faster movement (with Shift sprint) and click-and-drag mouse look (yaw & pitch)",
   "branch": "feat/pk-103-walk-speed-mouse-look",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5174,
   "depends_on": [],
   "touches": [
@@ -33,6 +33,11 @@
     {
       "at": "2026-12-07T14:28:20",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T14:32:25",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T14:32:25"
 }
