@@ -2,8 +2,8 @@
   "ticket": "PK-106",
   "title": "Manual Empty-Lots Review & Curation Flow (?review-lots=1, triage, export & repo apply script)",
   "branch": "feat/pk-106-empty-lots-review-flow",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5174,
   "depends_on": [
     "PK-102",
@@ -39,6 +39,11 @@
     {
       "at": "2026-12-07T16:26:08",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T16:27:44",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T16:27:44"
 }
