@@ -2,8 +2,8 @@
   "ticket": "PK-53",
   "title": "Map credits collapse after 5 s on phones",
   "branch": "feat/pk-53-credits-autocollapse",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5174,
   "depends_on": [
     "PK-77"
@@ -33,6 +33,11 @@
     {
       "at": "2026-12-07T08:17:33",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T08:18:45",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T08:18:45"
 }
