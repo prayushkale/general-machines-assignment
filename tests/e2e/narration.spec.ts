@@ -83,6 +83,8 @@ test.describe("narration (PK-68, PK-91)", () => {
   }) => {
     await open(page);
     await expect(mute(page)).toHaveAttribute("aria-pressed", "true");
+    // AC6: still the one Mute button for narration and sound effects.
+    await expect(page.getByRole("button", { name: /mute|sound/i })).toHaveCount(1);
     await expect(captions(page)).toHaveAttribute("aria-live", "polite");
     await tryExample(page);
     await expect(captions(page)).toContainText("Plot chosen:");

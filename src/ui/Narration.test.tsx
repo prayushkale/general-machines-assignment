@@ -95,11 +95,9 @@ describe("Captions clearance", () => {
 });
 
 describe("MuteButton", () => {
-  // Spec 003 S17 AC1 / AC3 / AC6: one button, pressed (muted) on a first visit.
+  // Spec 003 S17 AC1 / AC3: pressed (muted) on a first visit.
   it("starts pressed with no saved choice, toggles and remembers it", () => {
     const narrator = setup();
-    const buttons = screen.getAllByRole("button");
-    expect(buttons).toHaveLength(1);
     const button = screen.getByRole("button", { name: "Mute narration" });
     expect(button.getAttribute("aria-pressed")).toBe("true");
     expect(narrator.get().muted).toBe(true);

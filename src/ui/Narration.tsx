@@ -102,7 +102,7 @@ export function MuteButton({ narrator }: { narrator: Narrator }) {
       aria-pressed={muted}
       title={
         muted
-          ? "Narration and sounds are muted: turn them back on"
+          ? "Narration and sounds are off: click to turn them on"
           : "Mute the spoken narration and sound effects"
       }
       onClick={() => {

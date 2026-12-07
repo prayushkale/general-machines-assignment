@@ -90,6 +90,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe("narrator: muted by default (spec 003 S17)", () => {
@@ -138,6 +139,8 @@ describe("narrator: muted by default (spec 003 S17)", () => {
     expect(narrator.get().muted).toBe(true);
     narrator.setMuted(false);
     expect(narrator.get().muted).toBe(false);
+    // The choice could not be saved: it lasts for this visit, and says so.
+    expect(warn).toHaveBeenCalled();
     gesture();
     narrator.say(PLOT);
     expect((synth as ReturnType<typeof fakeSynth>).spoken).toHaveLength(1);
