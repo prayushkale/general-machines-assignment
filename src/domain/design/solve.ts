@@ -1,7 +1,7 @@
 // The design solver (FR-030, FR-031a, FR-016; research R7, R8). For each typology it tries the
 // high class (when MR 33 allows) and the low class, keeps the variant with more legal floor area,
 // and lists a typology that cannot fit as failing with its reason (FR-036).
-import { intersect, totalArea, union } from "../geometry/clip.ts";
+import { intersect, subtract, totalArea, union } from "../geometry/clip.ts";
 import type { Envelope, EnvelopeClass } from "../geometry/envelope.ts";
 import {
   EXTRA_LARGE_M2,
@@ -21,6 +21,7 @@ import {
   growToArea,
   SHORT_BY_M2,
   shrinkToArea,
+  sliceToArea,
   type Massing,
   type MassingContext,
   type Rings,
@@ -256,8 +257,43 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
     let podiumLevels = 0;
     const useArea: Record<PrimaryUse, number> = { retail: 0, office: 0, residential: 0, hotel: 0 };
     let z = 0;
+    /** Levels above ground so far: a split level holds two floors (PK-90). */
+    let above0 = 0;
     /** A trimmed parking floor: the next use floor must stand on it (PK-75). */
     let carrier: Rings | undefined;
+    const push = (use: FloorUse, footprint: Rings, areaM2: number, top: number) => {
+      floors.push({ level: above0, use, footprint, areaM2, baseM: z, topM: top });
+      budget -= areaM2;
+    };
+
+    /**
+     * The last parking floor when even trimmed it holds more spaces than are left (PK-90): the
+     * floor above takes the whole plate (Slab, Stepped). Parking keeps the back of the plate, just
+     * large enough for its spaces, and the front goes to `use` (the next one up), as large as its
+     * cap and the budget allow; the next floor stands on both. False when the front would be
+     * smaller than a floor worth drawing: the floor then stays whole.
+     */
+    const split = (plate: Rings, use: PrimaryUse, top: number): boolean => {
+      const parking = sliceToArea(plate, env.plane, remaining * m2 + SHORT_BY_M2 + 1e-6);
+      const parkingM2 = totalArea(parking);
+      const n = Math.floor(parkingM2 / m2);
+      const allowed = Math.min(budget - parkingM2, useMax[use] - useArea[use]);
+      const whole =
+        totalArea(plate) - parkingM2 <= allowed
+          ? plate
+          : sliceToArea(plate, env.plane, parkingM2 + allowed);
+      const front = subtract(whole, parking);
+      const frontM2 = totalArea(front);
+      if (n < remaining || frontM2 < MIN_PLATE_M2) return false;
+      push("parking", parking, parkingM2, top);
+      push(use, front, frontM2, top);
+      useArea[use] += frontM2;
+      podiumSpaces += n;
+      remaining -= n;
+      podiumLevels++;
+      carrier = whole;
+      return true;
+    };
 
     const addFloor = (use: FloorUse, role: Role, limitM2 = Infinity): boolean => {
       if (floors.length >= MAX_FLOORS) return false;
@@ -275,7 +311,7 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
         // The last parking floor only as large as its spaces need, like the last basement level
         // (PK-75), but still under the whole floor above it: that floor grows outward inside the
         // plate until it holds the spaces, so nothing above overhangs. A floor above that takes
-        // the whole plate (the slab) leaves it whole. When that is over the floor-area budget,
+        // the whole plate (Slab, Stepped) leaves it whole, so it is split instead (PK-90). When that is over the floor-area budget,
         // the floor above can only be what is left of the budget, so grow from that instead.
         if (Math.floor(plateArea / m2) > remaining) {
           const need = (remaining + 1) * m2 - 1e-6;
@@ -287,6 +323,15 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
           plate = trimmed;
           plateArea = totalArea(plate);
           carrier = plate;
+          if (
+            next !== undefined &&
+            Math.floor(plateArea / m2) > remaining &&
+            split(plate, next, top)
+          ) {
+            above0++;
+            z = top;
+            return true;
+          }
         }
         const n = Math.floor(plateArea / m2);
         if (n === 0 || plateArea > budget) return false;
@@ -304,15 +349,8 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
         useArea[use] += plateArea;
         carrier = undefined;
       }
-      floors.push({
-        level: floors.length - levels,
-        use,
-        footprint: plate,
-        areaM2: plateArea,
-        baseM: z,
-        topM: top,
-      });
-      budget -= plateArea;
+      push(use, plate, plateArea, top);
+      above0++;
       z = top;
       return true;
     };
@@ -401,7 +439,7 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
  * Inside the bracket the slack grows almost linearly with the count, so each round tries where it
  * crosses zero, which usually ends the search in two or three builds instead of eight to ten
  * (contract G11, PK-77). A use floor gained or lost steps the requirement (and a podium parking
- * floor under a larger floor above stays whole), so the slack jumps; a round that does not halve
+ * floor that cannot be split stays whole, PK-90), so the slack jumps; a round that does not halve
  * the bracket is followed by a plain halving one.
  */
 export function settleParking<B>(
@@ -507,7 +545,7 @@ function finish(base: DesignBase, input: SolveInput, b: Built, settled: boolean)
     totalGfaM2,
     farUsed: totalGfaM2 / area,
     heightM,
-    floorsAbove: above.length,
+    floorsAbove: new Set(above.map((f) => f.level)).size,
     basementLevels: b.levels,
     ...(b.useArea.residential > 0 ? { units: b.units } : {}),
     ...(b.useArea.hotel > 0 ? { rooms: b.rooms } : {}),

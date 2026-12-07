@@ -275,7 +275,7 @@ export function ChecklistDrawer({ design, designs, place = "plot", stale, onClos
             </thead>
             <tbody>
               {floors.map((f) => (
-                <tr key={f.level}>
+                <tr key={`${String(f.level)}-${f.use}`}>
                   <th scope="row">{levelName(f.level)}</th>
                   <td>{USE_NAME[f.use]}</td>
                   <td className={styles["num"]}>{m2(f.areaM2)}</td>

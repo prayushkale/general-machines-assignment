@@ -276,13 +276,15 @@ describe("Story 3 acceptance examples", () => {
       for (const road of [6, 8, 12, 20, 30]) {
         for (const type of TYPES) {
           for (const d of solved(input(plot, edge, road, type)).designs) {
-            const above = d.floors.filter((f) => f.level >= 0);
-            above.forEach((f, i) => {
-              const next = above[i + 1];
-              if (f.use !== "parking" || next === undefined) return;
+            // A split level is parking and a use side by side (PK-90): compare whole levels.
+            const level = (l: number) =>
+              d.floors.filter((f) => f.level === l).flatMap((f) => f.footprint);
+            for (const f of d.floors) {
+              const next = level(f.level + 1);
+              if (f.use !== "parking" || f.level < 0 || next.length === 0) continue;
               const where = `${name} ${String(road)} m ${type} ${d.typology} level ${String(f.level)}`;
-              expect(outside(next.footprint, f.footprint), where).toBeLessThan(TOL_M2);
-            });
+              expect(outside(next, level(f.level)), where).toBeLessThan(TOL_M2);
+            }
           }
         }
       }

@@ -1,9 +1,10 @@
 // shrinkToArea (research R7): a uniform inward offset whose area is just under the target. These
 // pin its behaviour while its search changes for speed (contract G11).
 import { describe, expect, it } from "vitest";
-import { subtract, totalArea } from "../geometry/clip.ts";
+import { intersect, subtract, totalArea } from "../geometry/clip.ts";
 import type { Vec2 } from "../types.ts";
-import { growToArea, shrinkToArea } from "./plates.ts";
+import { halfPlaneAbove, heightAt, type Plane } from "../geometry/skyPlane.ts";
+import { growToArea, shrinkToArea, sliceToArea } from "./plates.ts";
 
 const square = (s: number, x0 = 0): Vec2[] => [
   [x0, 0],
@@ -141,5 +142,34 @@ describe("growToArea (PK-75)", () => {
     const out = growToArea([], podium, 2_000);
     expect(totalArea(out)).toBeGreaterThan(2_000 - TOLERANCE_M2);
     expect(totalArea(out)).toBeLessThanOrEqual(2_000);
+  });
+});
+
+describe("sliceToArea (PK-90)", () => {
+  // Street along y = 0: the plane rises with y, so the back of the plot is its high-y side.
+  const plane: Plane = { a: 0, b: 2, c: 60 };
+
+  it.each([
+    ["40 m square", [square(40)]],
+    ["L shape", [L_SHAPE]],
+    ["100-gon", [GON_100]],
+  ] as const)("%s: area in [target − 0.25, target], cut parallel to the street", (_, rings) => {
+    const full = totalArea(rings);
+    for (const target of [31, full / 3, full / 2, full - 40]) {
+      const cut = sliceToArea(rings as unknown as Vec2[][], plane, target);
+      const area = totalArea(cut);
+      expect(area).toBeLessThanOrEqual(target);
+      expect(area).toBeGreaterThanOrEqual(target - 0.25);
+      // The back of the plate: none of the rest lies behind the cut line.
+      const line = Math.min(...cut.flat().map((v) => heightAt(plane, v)));
+      const rest = subtract(rings, cut);
+      expect(totalArea(intersect(rest, [halfPlaneAbove(plane, line + 1e-6)]))).toBeLessThan(1e-6);
+    }
+  });
+
+  it("returns the plate when it is not larger than the target, and nothing for 0", () => {
+    const rings = [square(10)];
+    expect(sliceToArea(rings, plane, 100)).toBe(rings);
+    expect(sliceToArea(rings, plane, 0)).toEqual([]);
   });
 });

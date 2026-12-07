@@ -41,10 +41,10 @@
 |---|---|---|
 | Hotel gross area per key | about 60–65 m² ("4 to 5 star") | about 53 m² (40 m² net ÷ 0.75 efficiency) |
 | Hotel floor-to-floor | about 3.6 m | 3.2 m (retail 4.5 m, parking 3.0 m) |
-| A | full-width block: 21 storeys, 79 m, 438 rooms | 20 m-deep slab: 41 floors, 132.6 m, 825 rooms (901 before PK-83: the extra parking takes floor area from rooms) |
+| A | full-width block: 21 storeys, 79 m, 438 rooms | 20 m-deep slab: 41 floors, 132.6 m, 847 rooms (901 before PK-83: the extra parking takes floor area from rooms; 825 before PK-90 split the last parking floor with hotel rooms) |
 | B | slim tower with a pool deck: 31 storeys, 114 m, 474 rooms | podium and tower: 26 floors, 85.4 m, 730 rooms (since PK-75's trimmed parking) |
-| C | stepped terraces: 13 storeys, 51 m, 437 rooms | stepped terraces: 13 floors, 43.8 m, 690 rooms |
-| Parking required / provided | A and C: 465 / 497; B: 388 / 449 | A: 534 / 572; B: 535 / 535; C: 534 / 606. Since PK-83 the 1 per 120 m² minimum counts the parking floors (64,000 m² ÷ 120 = 534); before it, A was 423 / 440 and C 531 / 606 |
+| C | stepped terraces: 13 storeys, 51 m, 437 rooms | stepped terraces: 13 floors, 43.8 m, 730 rooms (690 before PK-90 split the last parking floor with hotel rooms) |
+| Parking required / provided | A and C: 465 / 497; B: 388 / 449 | A: 534 / 534; B: 535 / 535; C: 535 / 535. Since PK-83 the 1 per 120 m² minimum counts the parking floors (64,000 m² ÷ 120 = 534); before it, A was 423 / 440 and C 531 / 606. Since PK-90 the last podium parking floor holds only the spaces still needed and the rest of it is hotel; before it, A was 534 / 572 and C 534 / 606 |
 | Open space | A and C: 36 % of the plot; B: 49 % | A: 79 %; B and C: 30 % |
 
 The user chose to keep these assumptions. They are not tickets.
