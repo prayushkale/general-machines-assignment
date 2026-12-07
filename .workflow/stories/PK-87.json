@@ -1,0 +1,43 @@
+{
+  "ticket": "PK-87",
+  "title": "Bug: FAR bonus card must cite Plan 2556 \u0e02\u0e49\u0e2d 57 for the +20 % cap",
+  "branch": "feat/pk-87-far-bonus-citation",
+  "stage": "merged",
+  "status": "done",
+  "port": 5174,
+  "depends_on": [],
+  "touches": [
+    "src/domain/rules/limits.ts",
+    "src/domain/rules/data/citations.ts",
+    "src/domain/rules/sources.test.ts",
+    "src/ui/CutList.tsx",
+    "src/ui/CutList.test.tsx",
+    "src/domain/rules/data/pa5.ts"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T09:40:20",
+  "history": [
+    {
+      "at": "2026-12-07T09:40:20",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T09:42:08",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T09:43:09",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T09:44:16",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T09:45:34",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T09:45:34"
+}

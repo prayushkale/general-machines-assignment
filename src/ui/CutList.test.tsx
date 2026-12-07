@@ -1,4 +1,5 @@
-// The Cuts' Result line and notices for an envelope with no buildable area (DESIGN §8, AC5).
+// The Cuts' Result line and notices for an envelope with no buildable area (DESIGN §8, AC5),
+// and the FAR bonus card's citation (PK-87).
 import { readFileSync } from "node:fs";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -73,6 +74,22 @@ describe("Result line with buildable area", () => {
     expect(result.textContent).toContain("of floor allowed");
     expect(result.textContent).toContain("at the street");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("FAR bonus card citation (PK-87)", () => {
+  it("names Plan 2556 ข้อ 57, the clause with the +20 % cap, not ข้อ 51", () => {
+    const square: Vec2[] = [
+      [-40, -40],
+      [40, -40],
+      [40, 40],
+      [-40, 40],
+    ];
+    renderCuts(evaluated(square));
+    const card = screen.getByRole("button", { name: /^FAR bonus/ });
+    expect(card.textContent).toContain("+20 %");
+    expect(card.textContent).toContain("Plan 2556 ข้อ 57");
+    expect(card.textContent).not.toContain("ข้อ 51");
   });
 });
 
