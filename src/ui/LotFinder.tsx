@@ -1,10 +1,11 @@
 // PK-64 (spec 002 §S10): "Find an empty lot". The button (Plot card and the empty stage card)
 // opens a card on the stage showing one OSM "possibly vacant" lot at a time, nearest first from
 // the map centre, with Previous / Next and "Use this lot as my plot". Every lot carries the
-// label "Possibly vacant (OpenStreetMap), not checked on site" (AC4).
+// label "Possibly vacant (OpenStreetMap), not checked on site" (AC4), or, once the file was
+// reviewed by hand (PK-106), "Checked on satellite/Street View (<date>); confirm on site".
 import { useEffect, useRef } from "react";
 import { useStore } from "zustand";
-import { LOT_LABEL, lotCorners, lotKindLabel, lotProblem } from "../data/vacantLots.ts";
+import { lotCorners, lotKindLabel, lotLabel, lotProblem } from "../data/vacantLots.ts";
 import { plotArea } from "../domain/index.ts";
 import { START_CENTER, type AppStore } from "../state/store.ts";
 import { fmtNumber } from "./format.ts";
@@ -43,6 +44,8 @@ export function LotFinderCard({ store, finder }: { store: AppStore; finder: LotF
   const index = useStore(finder, (s) => s.index);
   // Re-read whenever the position or the data changes.
   const lot = useStore(finder, selectedLot);
+  // PK-106 AC5: lots reviewed by hand say when; straight from OSM they say they are unchecked.
+  const verifiedAt = useStore(finder, (s) => s.lots?.verifiedAt);
   const { next, previous, close } = finder.getState();
   const card = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -144,7 +147,7 @@ export function LotFinderCard({ store, finder }: { store: AppStore; finder: LotF
             See it on OpenStreetMap ↗
           </a>
         </p>
-        <p className={styles["label"]}>{LOT_LABEL}</p>
+        <p className={styles["label"]}>{lotLabel(verifiedAt)}</p>
         {problem && <p className={styles["problem"]}>{problem}</p>}
         <div className={styles["actions"]}>
           <button

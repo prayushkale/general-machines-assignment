@@ -15,6 +15,7 @@ import type { VacantLotCollection } from "./schemas.ts";
 import {
   LOT_LABEL,
   lotCentre,
+  lotLabel,
   lotCorners,
   lotKindLabel,
   nearestFirst,
@@ -39,6 +40,18 @@ const rect = (x0: number, y0: number, x1: number, y1: number): Vec2[] => [
 const fc = (features: VacantLot[]): VacantLotCollection => ({
   type: "FeatureCollection",
   features,
+});
+
+describe("lotLabel (PK-106 AC5)", () => {
+  it("is the OSM label until the lots carry a review date", () => {
+    expect(lotLabel(undefined)).toBe(LOT_LABEL);
+  });
+
+  it("names the review date once the lots were checked on satellite / Street View", () => {
+    expect(lotLabel("2026-12-08T09:30:00.000Z")).toBe(
+      "Checked on satellite/Street View (8 Dec 2026); confirm on site",
+    );
+  });
 });
 
 describe("LOT_LABEL (AC4)", () => {
