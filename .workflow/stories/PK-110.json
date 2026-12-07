@@ -2,8 +2,8 @@
   "ticket": "PK-110",
   "title": "Apply the reviewed empty lots (25 Free of 66)",
   "branch": "chore/pk-110-apply-reviewed-lots",
-  "stage": "07-implement-story",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [],
   "touches": [],
@@ -14,6 +14,11 @@
     {
       "at": "2026-12-07T17:03:50",
       "event": "start"
+    },
+    {
+      "at": "2026-12-07T17:10:53",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T17:10:53"
 }
