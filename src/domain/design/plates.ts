@@ -13,6 +13,17 @@ export function above(rings: readonly (readonly Vec2[])[], plane: Plane, h: numb
   return intersect(rings, [halfPlaneAbove(plane, h)]);
 }
 
+/**
+ * The part of `rings` where the plane allows at most `h` (toward the street). Cuts against the
+ * exact half-plane rather than subtracting `above(rings, plane, h)` so Clipper rounding on slanted
+ * edges never turns the back half into an interior hole (PK-95 review C1).
+ */
+export function below(rings: readonly (readonly Vec2[])[], plane: Plane, h: number): Rings {
+  if (h === -Infinity) return [];
+  if (h === Infinity) return rings.map((r) => [...r]);
+  return subtract(rings, [halfPlaneAbove(plane, h)]);
+}
+
 /** The part of `rings` where the plane height lies in [lo, hi]. */
 export function band(
   rings: readonly (readonly Vec2[])[],
@@ -20,7 +31,7 @@ export function band(
   lo: number,
   hi: number,
 ): Rings {
-  return subtract(above(rings, plane, lo), [halfPlaneAbove(plane, hi)]);
+  return below(above(rings, plane, lo), plane, hi);
 }
 
 /** Lowest plane height over a footprint: the plane is linear, so it is at a vertex. */
@@ -225,21 +236,31 @@ export function growToArea(core: Rings, container: Rings, maxM2: number): Rings 
   return lo.rings;
 }
 
+export interface PlateSlice {
+  /** The back half (farthest from the street), area in [maxM2 − SHORT_BY_M2, maxM2] when possible. */
+  back: Rings;
+  /** The front half (toward the street), cut by the exact same half-plane so it never has a hole. */
+  front: Rings;
+  /** The cut height `h`: `back = above(rings, plane, h)`, `front = below(rings, plane, h)`. */
+  h: number;
+}
+
 /**
- * The part of `rings` farthest from the street (where the plane allows most) with area in
- * [maxM2 − 0.25, maxM2], cut by a line parallel to the frontage (PK-90): a split floor's parking
- * at the back, so the rest of the plate, at the front, has no hole. `rings` when not larger than
- * `maxM2`. The plane is linear, so each cut is a half-plane and the area falls steadily as the
- * cut moves back: regula falsi (Illinois) between the plate's lowest and highest plane heights.
+ * Split `rings` by a line parallel to the frontage so the back part (farthest from the street,
+ * where the plane allows most) has area in [maxM2 − 0.25, maxM2] (PK-90, PK-95). Both halves are
+ * cut against the same infinite half-plane so slanted plot edges never produce an interior hole.
+ * The plane is linear, so the area falls steadily as the cut moves back: regula falsi (Illinois)
+ * between the plate's lowest and highest plane heights.
  */
-export function sliceToArea(rings: Rings, plane: Plane, maxM2: number): Rings {
+export function slicePlate(rings: Rings, plane: Plane, maxM2: number): PlateSlice {
   const full = totalArea(rings);
-  if (full <= maxM2) return rings;
-  if (maxM2 <= 0) return [];
+  if (full <= maxM2) return { back: rings, front: [], h: -Infinity };
+  if (maxM2 <= 0) return { back: [], front: rings, h: Infinity };
   const aim = maxM2 - AIM_UNDER_M2;
   let [lo, hi] = planeRange(rings, plane);
   let [fLo, fHi] = [full - aim, -aim];
   let best: Rings = [];
+  let bestH = Infinity;
   let side = 0;
   for (let step = 0; step < MAX_STEPS; step++) {
     let h = (lo * fHi - hi * fLo) / (fHi - fLo);
@@ -253,12 +274,22 @@ export function sliceToArea(rings: Rings, plane: Plane, maxM2: number): Rings {
       continue;
     }
     best = cut;
+    bestH = h;
     if (maxM2 - area <= SHORT_BY_M2) break;
     [hi, fHi] = [h, area - aim];
     if (side === -1) fLo /= 2;
     side = -1;
   }
-  return best;
+  if (best.length === 0) return { back: [], front: rings, h: Infinity };
+  return { back: best, front: below(rings, plane, bestH), h: bestH };
+}
+
+/**
+ * The part of `rings` farthest from the street (where the plane allows most) with area in
+ * [maxM2 − 0.25, maxM2], cut by a line parallel to the frontage (PK-90).
+ */
+export function sliceToArea(rings: Rings, plane: Plane, maxM2: number): Rings {
+  return slicePlate(rings, plane, maxM2).back;
 }
 
 /** podium = street-level floors (retail podium, parking); tower = the primary use above. */

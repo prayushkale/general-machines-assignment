@@ -59,8 +59,28 @@ const PRESETS: readonly Preset[] = [
   },
 ];
 const ROADS = [12, 20, 30] as const;
+const ALL_ROADS = [8, 10, 11, 12, 20, 30] as const;
 const TOL_M2 = 0.01;
 const M2_PER_SPACE = DEFAULT_ASSUMPTIONS.parkingM2PerSpace;
+
+const TRIANGLE: Vec2[] = [
+  [0, 0],
+  [90, 0],
+  [45, 80],
+];
+const PENTAGON: Vec2[] = [
+  [0, 0],
+  [75, 0],
+  [82, 45],
+  [60, 85],
+  [-5, 70],
+];
+const square = (side: number): Vec2[] => [
+  [0, 0],
+  [side, 0],
+  [side, side],
+  [0, side],
+];
 
 /** Mixed: floor area for the building's uses (m², rounded down) before PK-95, per preset, road
  * and typology. */
@@ -94,7 +114,13 @@ const USES_BEFORE: Record<string, number> = {
   "L-shaped 30 stepped": 28_145,
 };
 
-function solved(plot: Vec2[], edge: number, road: number, buildingType: BuildingType) {
+function solved(
+  plot: Vec2[],
+  edge: number,
+  road: number,
+  buildingType: BuildingType,
+  assumptions = DEFAULT_ASSUMPTIONS,
+) {
   const i: EvaluationInput = {
     plotLocal: plot,
     frontageEdge: edge,
@@ -103,11 +129,33 @@ function solved(plot: Vec2[], edge: number, road: number, buildingType: Building
     zoneIsWhatIf: false,
     nearStation: false,
     buildingType,
-    assumptions: DEFAULT_ASSUMPTIONS,
+    assumptions,
   };
   const r = evaluate(i);
   if (r.status !== "ok") throw new Error(`expected ok: ${JSON.stringify(r.issues)}`);
   return r.designs;
+}
+
+/** Check stacking invariants on a design: no overhang, disjoint split halves, within GFA cap. */
+function expectCleanStack(d: Design, label: string) {
+  expect(d.totalGfaM2, `${label} GFA cap`).toBeLessThanOrEqual(d.gfaCapM2 + 1e-6);
+  const levels = byLevel(d);
+  for (const [level, fs] of levels) {
+    if (fs.length > 1) {
+      for (let i = 0; i < fs.length; i++) {
+        for (let j = i + 1; j < fs.length; j++) {
+          const a = fs[i] as Floor;
+          const b = fs[j] as Floor;
+          expect(
+            totalArea(intersect(a.footprint, b.footprint)),
+            `${label} level ${String(level)} split overlap`,
+          ).toBeLessThan(TOL_M2);
+        }
+      }
+    }
+    if (level < 0) continue;
+    expect(overhangM2(d, level), `${label} level ${String(level)}`).toBeLessThan(TOL_M2);
+  }
 }
 
 const usesM2 = (d: Design) => d.totalGfaM2 - d.parking.areaM2;
@@ -135,20 +183,16 @@ function overhangM2(d: Design, level: number): number {
 describe("PK-95: nothing overhangs", () => {
   it.each(TYPES)("every level above ground stands on the whole level below it (%s)", (type) => {
     for (const p of PRESETS) {
-      for (const road of ROADS) {
+      for (const road of ALL_ROADS) {
         for (const d of solved(p.plot, p.edge, road, type)) {
-          for (const level of byLevel(d).keys()) {
-            if (level < 0) continue;
-            const where = `${p.name} ${String(road)} m ${d.typology} level ${String(level)}`;
-            expect(overhangM2(d, level), where).toBeLessThan(TOL_M2);
-          }
+          expectCleanStack(d, `${p.name} ${String(road)} m ${d.typology}`);
         }
       }
     }
   });
 
   it("Ratchadamri, Mixed, 12 m road, Slab: the floor above the last shop floor stands on it", () => {
-    // Before: level 3 was 134 m² of retail under a 1,339 m² parking floor (1,205 m² hanging).
+    // Before: level 2 (UI floor 3) was 841 m² of retail under a 1,339 m² parking floor (497 m² hanging).
     const slab = solved(RATCHADAMRI.plot, RATCHADAMRI.edge, 12, "mixed")[0];
     expect(slab.typology).toBe("slab");
     const levels = byLevel(slab);
@@ -157,6 +201,128 @@ describe("PK-95: nothing overhangs", () => {
     );
     expect(levels.get(lastRetail + 1)).toBeDefined();
     expect(overhangM2(slab, lastRetail)).toBeLessThan(TOL_M2);
+  });
+
+  it("non-orthogonal plots never invert a split hole or double-count floor area (C1)", () => {
+    const cases: {
+      name: string;
+      plot: Vec2[];
+      road: number;
+      type: BuildingType;
+      assumptions?: typeof DEFAULT_ASSUMPTIONS;
+    }[] = [
+      {
+        name: "triangle 12 m mixed 80/10/10",
+        plot: TRIANGLE,
+        road: 12,
+        type: "mixed",
+        assumptions: {
+          ...DEFAULT_ASSUMPTIONS,
+          mixedSplit: { retail: 80, office: 10, residential: 10 },
+        },
+      },
+      {
+        name: "triangle 6 m mixed 1/49/50",
+        plot: TRIANGLE,
+        road: 6,
+        type: "mixed",
+        assumptions: {
+          ...DEFAULT_ASSUMPTIONS,
+          mixedSplit: { retail: 1, office: 49, residential: 50 },
+        },
+      },
+      { name: "pentagon 20 m office-retail", plot: PENTAGON, road: 20, type: "office-retail" },
+      { name: "pentagon 30 m office-retail", plot: PENTAGON, road: 30, type: "office-retail" },
+    ];
+    for (const c of cases) {
+      for (const d of solved(c.plot, 0, c.road, c.type, c.assumptions ?? DEFAULT_ASSUMPTIONS)) {
+        expectCleanStack(d, `${c.name} ${d.typology}`);
+        // No checklist use-cap failure on a feasible design from double-counted split rings.
+        if (d.feasible) {
+          const capFails = d.checklist.filter(
+            (row) =>
+              (row.key === "floor-area" || row.key.startsWith("use-")) && row.verdict === "fail",
+          );
+          expect(capFails, `${c.name} ${d.typology} cap fails`).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it("large plots, single-use splits, deep podiums and custom f2f never overhang (C2, C3, I1)", () => {
+    const cases: {
+      name: string;
+      plot: Vec2[];
+      edge: number;
+      road: number;
+      type: BuildingType;
+      assumptions: typeof DEFAULT_ASSUMPTIONS;
+    }[] = [
+      {
+        name: "100x100 8 m mixed default",
+        plot: square(100),
+        edge: 0,
+        road: 8,
+        type: "mixed",
+        assumptions: DEFAULT_ASSUMPTIONS,
+      },
+      {
+        name: "150x150 10 m mixed default",
+        plot: square(150),
+        edge: 0,
+        road: 10,
+        type: "mixed",
+        assumptions: DEFAULT_ASSUMPTIONS,
+      },
+      {
+        name: "Ratchadamri 12 m mixed 100/0/0",
+        plot: RATCHADAMRI.plot,
+        edge: RATCHADAMRI.edge,
+        road: 12,
+        type: "mixed",
+        assumptions: {
+          ...DEFAULT_ASSUMPTIONS,
+          mixedSplit: { retail: 100, office: 0, residential: 0 },
+        },
+      },
+      {
+        name: "Ratchadamri 10 m mixed 0/50/50",
+        plot: RATCHADAMRI.plot,
+        edge: RATCHADAMRI.edge,
+        road: 10,
+        type: "mixed",
+        assumptions: {
+          ...DEFAULT_ASSUMPTIONS,
+          mixedSplit: { retail: 0, office: 50, residential: 50 },
+        },
+      },
+      {
+        name: "Ratchadamri 12 m retail-leisure 3-floor podium",
+        plot: RATCHADAMRI.plot,
+        edge: RATCHADAMRI.edge,
+        road: 12,
+        type: "retail-leisure",
+        assumptions: { ...DEFAULT_ASSUMPTIONS, podiumFloors: 3 },
+      },
+      {
+        name: "60x60 10 m mixed 20/5/75 custom f2f",
+        plot: square(60),
+        edge: 0,
+        road: 10,
+        type: "mixed",
+        assumptions: {
+          ...DEFAULT_ASSUMPTIONS,
+          basementLevels: 0,
+          mixedSplit: { retail: 20, office: 5, residential: 75 },
+          f2f: { ...DEFAULT_ASSUMPTIONS.f2f, office: 8, residential: 2.5 },
+        },
+      },
+    ];
+    for (const c of cases) {
+      for (const d of solved(c.plot, c.edge, c.road, c.type, c.assumptions)) {
+        expectCleanStack(d, `${c.name} ${d.typology}`);
+      }
+    }
   });
 
   it("Mixed: floor area for the building's uses goes up or stays the same", () => {

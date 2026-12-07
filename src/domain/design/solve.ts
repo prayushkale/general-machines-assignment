@@ -1,7 +1,7 @@
 // The design solver (FR-030, FR-031a, FR-016; research R7, R8). For each typology it tries the
 // high class (when MR 33 allows) and the low class, keeps the variant with more legal floor area,
 // and lists a typology that cannot fit as failing with its reason (FR-036).
-import { intersect, subtract, totalArea, union } from "../geometry/clip.ts";
+import { intersect, totalArea, union } from "../geometry/clip.ts";
 import type { Envelope, EnvelopeClass } from "../geometry/envelope.ts";
 import {
   EXTRA_LARGE_M2,
@@ -18,9 +18,11 @@ import type { Assumptions } from "../scenario/assumptions.ts";
 import type { ConcreteBuildingType, TypologyId } from "../scenario/scenario.ts";
 import { podiumTower } from "./podiumTower.ts";
 import {
+  below,
   growToArea,
   SHORT_BY_M2,
   shrinkToArea,
+  slicePlate,
   sliceToArea,
   type Massing,
   type MassingContext,
@@ -259,12 +261,16 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
     let z = 0;
     /** Levels above ground so far: a split level holds two floors (PK-90). */
     let above0 = 0;
-    /** A trimmed parking floor: the next use floor must stand on it (PK-75). */
+    /** Footprints shrink monotonically once any floor is trimmed or shrunk: every later above-ground
+     * floor (parking and uses alike) stays inside `carrier` so nothing above overhangs (PK-75, PK-95). */
     let carrier: Rings | undefined;
     const push = (use: FloorUse, footprint: Rings, areaM2: number, top: number) => {
       floors.push({ level: above0, use, footprint, areaM2, baseM: z, topM: top });
       budget -= areaM2;
     };
+    /** First tower use that still has remaining share (or the topmost use, which has Infinity). */
+    const nextTowerUse = (): PrimaryUse | undefined =>
+      plan.tower.find((t) => useArea[t.use] < t.targetM2 - 1e-6)?.use;
 
     /**
      * The last parking floor when even trimmed it holds more spaces than are left (PK-90): mostly
@@ -275,18 +281,23 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
      * smaller than a floor worth drawing: the floor then stays whole.
      */
     const split = (plate: Rings, use: PrimaryUse, top: number): boolean => {
-      const parking = sliceToArea(plate, env.plane, remaining * m2 + SHORT_BY_M2 + 1e-6);
+      const {
+        back: parking,
+        front: fullFront,
+        h,
+      } = slicePlate(plate, env.plane, remaining * m2 + SHORT_BY_M2 + 1e-6);
       const parkingM2 = totalArea(parking);
       const n = Math.floor(parkingM2 / m2);
       if (n < remaining) return false;
       const allowed = Math.min(budget - parkingM2, useMax[use] - useArea[use]);
+      if (allowed < MIN_PLATE_M2) return false;
       const whole =
         totalArea(plate) - parkingM2 <= allowed
           ? plate
           : sliceToArea(plate, env.plane, parkingM2 + allowed);
-      const front = subtract(whole, parking);
+      const front = whole === plate ? fullFront : below(whole, env.plane, h);
       const frontM2 = totalArea(front);
-      if (frontM2 < MIN_PLATE_M2) return false;
+      if (frontM2 < MIN_PLATE_M2 || frontM2 > allowed) return false;
       push("parking", parking, parkingM2, top);
       push(use, front, frontM2, top);
       useArea[use] += frontM2;
@@ -301,24 +312,34 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
      * The last shop floor of a podium that stops short of the plate, as the Mixed retail share
      * does (PK-95). Shrunk on its own it would leave the floor above (parking or the first use)
      * hanging out over it. The shops keep the front of the plate, `retailM2` at most, and the
-     * back goes to the first use above the podium, at the same level; the next floor stands on
-     * both. False when there is no other use, that use cannot take the whole back (its cap, the
-     * budget), or either part is smaller than a floor worth drawing.
+     * back goes to the first use above the podium, at the same level; when that use's cap or the
+     * floor-area budget cannot take the whole back, `whole` is trimmed to what fits (setting
+     * `carrier`) so the floor above stands on both. False when there is no other use or either
+     * part is smaller than a floor worth drawing.
      */
     const splitPodium = (plate: Rings, retailM2: number, top: number): boolean => {
-      const next = plan.tower[0]?.use;
+      const next = nextTowerUse();
       if (next === undefined || next === "retail") return false;
-      const back = sliceToArea(plate, env.plane, totalArea(plate) - retailM2 + SHORT_BY_M2);
-      const front = subtract(plate, back);
+      const nextAllowed = Math.min(budget - retailM2, useMax[next] - useArea[next]);
+      if (nextAllowed < MIN_PLATE_M2) return false;
+      const plateArea = totalArea(plate);
+      const whole =
+        plateArea - retailM2 + SHORT_BY_M2 <= nextAllowed
+          ? plate
+          : sliceToArea(plate, env.plane, retailM2 + nextAllowed - SHORT_BY_M2);
+      const wholeArea = totalArea(whole);
+      if (wholeArea - retailM2 < MIN_PLATE_M2) return false;
+      const { back, front } = slicePlate(whole, env.plane, wholeArea - retailM2 + SHORT_BY_M2);
       const backM2 = totalArea(back);
       const frontM2 = totalArea(front);
       if (backM2 < MIN_PLATE_M2 || frontM2 < MIN_PLATE_M2) return false;
+      if (frontM2 > Math.min(budget, useMax.retail - useArea.retail)) return false;
       if (backM2 > Math.min(budget - frontM2, useMax[next] - useArea[next])) return false;
       push("retail", front, frontM2, top);
       useArea.retail += frontM2;
       push(next, back, backM2, top);
       useArea[next] += backM2;
-      carrier = undefined;
+      if (whole !== plate) carrier = whole;
       return true;
     };
 
@@ -326,7 +347,7 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
       if (floors.length >= MAX_FLOORS) return false;
       const top = z + a.f2f[use];
       let plate = massing.plate(role, top);
-      if (carrier && use !== "parking") {
+      if (carrier) {
         // Clipped only when it pokes out, so a plate that already fits keeps its identity (and
         // shrinkToArea's cache for it).
         const inside = intersect(plate, carrier);
@@ -334,6 +355,7 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
       }
       let plateArea = totalArea(plate);
       if (plateArea < MIN_PLATE_M2) return false;
+      let tightened = false;
       if (use === "parking") {
         // The last parking floor only as large as its spaces need, like the last basement level
         // (PK-75), but still under the whole floor above it: that floor grows outward inside the
@@ -343,14 +365,14 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
         // the trimmed floor whole, with spaces to spare: it is then split (PK-90, `split`).
         if (Math.floor(plateArea / m2) > remaining) {
           const need = (remaining + 1) * m2 - 1e-6;
-          const next = plan.tower[0]?.use;
+          const next = nextTowerUse();
           const above = next === undefined ? [] : massing.plate("tower", top + a.f2f[next]);
           let trimmed = growToArea(above, plate, need);
           if (totalArea(trimmed) > budget)
             trimmed = growToArea(shrinkToArea(above, budget - need), plate, need);
           plate = trimmed;
           plateArea = totalArea(plate);
-          carrier = plate;
+          tightened = true;
           if (
             next !== undefined &&
             Math.floor(plateArea / m2) > remaining &&
@@ -384,10 +406,11 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
           plate = shrinkToArea(plate, allowed);
           plateArea = totalArea(plate);
           if (plateArea < MIN_PLATE_M2) return false;
+          tightened = true;
         }
         useArea[use] += plateArea;
-        carrier = undefined;
       }
+      if (tightened) carrier = plate;
       push(use, plate, plateArea, top);
       above0++;
       z = top;
