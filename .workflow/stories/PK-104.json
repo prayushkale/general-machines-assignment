@@ -2,7 +2,7 @@
   "ticket": "PK-104",
   "title": "Cut-row hover leader line and 3D envelope face highlight (DESIGN.md \u00a72)",
   "branch": "feat/pk-104-cut-hover-leader-line",
-  "stage": "07-implement-story",
+  "stage": "08-verify-and-browser",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [
@@ -24,6 +24,10 @@
     {
       "at": "2026-12-07T15:39:14",
       "event": "start"
+    },
+    {
+      "at": "2026-12-07T15:45:35",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
     }
   ]
 }
