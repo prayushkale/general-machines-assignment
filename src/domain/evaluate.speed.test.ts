@@ -7,6 +7,10 @@
 //   laptop measures about 22–50 ms; the GitHub runner about 2.5 × that, 51–108 ms on PR #9, so
 //   2 × failed there); it still catches a real slowdown (the old solver took 225–754 ms here). The 50 ms figure for
 //   100 corners is measured and reported by `pnpm bench`, not gated.
+// PK-77: the PK-55/PK-56 podium rules pushed office-retail and hotel-retail to 153–164 ms on the
+// runner (70–76 ms here). The parking search now interpolates instead of bisecting, and
+// shrinkToArea models area against offset, so both take 38–42 ms here (−45 %), back under the
+// limit with margin. The limit itself is unchanged.
 import { describe, expect, it } from "vitest";
 import { evaluate, type EvaluationInput } from "./evaluate.ts";
 import { RULESETS } from "./index.ts";

@@ -56,6 +56,8 @@ const MAX_STEPS = 40;
 interface Sample {
   d: number;
   area: number;
+  /** d(area)/d(offset): minus the perimeter. */
+  slope: number;
   rings: Rings;
 }
 
@@ -76,11 +78,55 @@ function perimeter(rings: Rings): number {
   return sum;
 }
 
+/** Model-guided steps per search before the plain Newton / secant / midpoint steps take over. */
+const MODEL_STEPS = 2;
+
 /**
- * Uniform inward offset with area in [maxM2 − 0.25, maxM2] (research R7). Area falls with the
- * offset at about the perimeter's rate, so Newton steps from the nearest offset still too large
- * converge in a few clipper calls; a secant or midpoint step inside the bracket takes over when
- * a step leaves it (concave corners, parts that vanish).
+ * Where the area should reach `aim`, from a model of area against offset distance (NaN when
+ * there is none). The area of an inward miter offset is quadratic in the distance until an edge
+ * vanishes, and its slope is minus the perimeter, so: between `lo` and `hi`, the cubic through
+ * both areas and both slopes; past `lo` alone, the quadratic with `lo`'s slope and the curvature
+ * from the nearest shallower sample.
+ */
+function modelled(samples: readonly Sample[], lo: Sample, hi: Sample | undefined, aim: number) {
+  if (hi) {
+    const h = hi.d - lo.d;
+    const at = (t: number) => {
+      const [t2, t3] = [t * t, t * t * t];
+      return (
+        (2 * t3 - 3 * t2 + 1) * lo.area +
+        (t3 - 2 * t2 + t) * h * lo.slope +
+        (-2 * t3 + 3 * t2) * hi.area +
+        (t3 - t2) * h * hi.slope
+      );
+    };
+    // lo is over the aim and hi under it, so the cubic crosses it in between.
+    let [a, b] = [0, 1];
+    for (let i = 0; i < 50; i++) {
+      const m = (a + b) / 2;
+      if (at(m) > aim) a = m;
+      else b = m;
+    }
+    return lo.d + ((a + b) / 2) * h;
+  }
+  let prev: Sample | undefined;
+  for (const s of samples) if (s.d < lo.d && (!prev || s.d > prev.d)) prev = s;
+  if (!prev) return NaN;
+  const k = (lo.slope - prev.slope) / (2 * (lo.d - prev.d));
+  const c = lo.area - aim;
+  if (!(k > 1e-12)) return lo.d - c / lo.slope;
+  const disc = lo.slope * lo.slope - 4 * k * c;
+  return disc < 0 ? NaN : lo.d + (-lo.slope - Math.sqrt(disc)) / (2 * k);
+}
+
+/**
+ * Uniform inward offset with area in [maxM2 − 0.25, maxM2] (research R7). Each call keeps its
+ * offsets per rings object, and the parking search shrinks the same rings to many targets: the
+ * first steps solve a model fitted to the known offsets around the target and usually land inside
+ * the window in one clipper call (contract G11). Otherwise area falls with the offset at about
+ * the perimeter's rate, so Newton steps from the nearest offset still too large converge in a few
+ * calls; a secant or midpoint step inside the bracket takes over when a step leaves it (concave
+ * corners, parts that vanish).
  */
 export function shrinkToArea(rings: Rings, maxM2: number): Rings {
   const full = totalArea(rings);
@@ -88,13 +134,13 @@ export function shrinkToArea(rings: Rings, maxM2: number): Rings {
   if (maxM2 <= 0) return [];
   let known = sampled.get(rings);
   if (!known) {
-    known = [{ d: 0, area: full, rings }];
+    known = [{ d: 0, area: full, slope: -perimeter(rings), rings }];
     sampled.set(rings, known);
   }
   const samples = known;
   const take = (d: number): Sample => {
     const out = offset(rings, d);
-    const s = { d, area: totalArea(out), rings: out };
+    const s = { d, area: totalArea(out), slope: -perimeter(out), rings: out };
     samples.push(s);
     return s;
   };
@@ -110,9 +156,13 @@ export function shrinkToArea(rings: Rings, maxM2: number): Rings {
   const aim = maxM2 - AIM_UNDER_M2;
   for (let step = 0; step < MAX_STEPS; step++) {
     if (hi && maxM2 - hi.area <= SHORT_BY_M2) return hi.rings;
-    const p = perimeter(lo.rings);
-    let d = p > 0 ? lo.d + (lo.area - aim) / p : NaN;
-    if (hi && !(d > lo.d && d < hi.d)) {
+    const inBracket = (x: number) => x > lo.d && (!hi || x < hi.d);
+    let d = step < MODEL_STEPS ? modelled(samples, lo, hi, aim) : NaN;
+    if (!inBracket(d)) {
+      const p = -lo.slope;
+      d = p > 0 ? lo.d + (lo.area - aim) / p : NaN;
+    }
+    if (hi && !inBracket(d)) {
       d = lo.d + ((hi.d - lo.d) * (lo.area - aim)) / (lo.area - hi.area);
       // A secant that hugs one end converges slowly: bisect then.
       const t = (d - lo.d) / (hi.d - lo.d);

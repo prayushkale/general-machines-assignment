@@ -36,3 +36,4 @@
 2026-12-07 | 10-commit-pr-merge PK-72 | PK-72 autopilot: story port 5173 was already taken by the main checkout's own vite dev server; used 5182 for Stage 8. story.sh start should allocate a port no other dev server is using.
 2026-12-07 | 10-commit-pr-merge PK-73 | PK-73 autopilot: story port 5173 (and 5183) already held by other dev servers; the story file's port is not checked for availability, so screenshots could silently come from another checkout's server
 2026-12-07 | 10-commit-pr-merge PK-73 | CI has not run on any PR since PK-59 (gh pr checks: no checks reported), so the pre-existing e2e failure (PK-76/PK-82) went unnoticed across 4 merges
+2026-12-07 | 10-commit-pr-merge PK-77 | PK-77 autopilot: story file gave port 5173, but the main checkout's own dev server already listened on 5173, so the story's dev server failed with strictPort; used 5181. story.sh start should pick a port not already in use.
