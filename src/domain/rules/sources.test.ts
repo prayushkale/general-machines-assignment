@@ -20,10 +20,18 @@ function checkCitation(c: Citation): void {
   expect(c.english.trim()).not.toBe("");
 }
 
-describe("SOURCES registry mirrors docs/research/domain/SOURCES.md 03–07", () => {
-  it("has the five primary-law documents", () => {
+describe("SOURCES registry mirrors docs/research/domain/SOURCES.md 03–07 and 10", () => {
+  it("has the seven primary-law documents", () => {
     expect(Object.keys(SOURCES).sort()).toEqual(
-      ["bca-2522", "bkk-plan-2556", "bma-2544", "mr33", "mr55"].sort(),
+      [
+        "bca-2522",
+        "bkk-plan-2556",
+        "bma-2544",
+        "mr33",
+        "mr55",
+        "monre-eia-2566",
+        "monre-eia-2568",
+      ].sort(),
     );
   });
 

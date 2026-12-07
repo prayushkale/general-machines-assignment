@@ -1,4 +1,4 @@
-// Source registry: mirrors docs/research/domain/SOURCES.md rows 03–07.
+// Source registry: mirrors docs/research/domain/SOURCES.md rows 03–07 and 10 (the EIA notification).
 // sha256 values match the archived files; sources.test.ts re-checks them (G9).
 import type { SourceDoc, SourceId } from "./types.ts";
 
@@ -59,6 +59,29 @@ export const SOURCES: Readonly<Record<SourceId, SourceDoc>> = {
     file: "building-control-act-2522-consolidated-asa.pdf",
     archiveSha256: "38282dd04585926cddea453068dd9a0ff5c97fbd823deefec8130c4120f90946",
     pages: 28,
+  }),
+  // PK-84: the EIA trigger (docs/research/domain/eia-trigger.md).
+  "monre-eia-2566": doc({
+    id: "monre-eia-2566",
+    short: "EIA 2566",
+    title:
+      "MoNRE notification on projects that need an environmental impact assessment report B.E. 2566",
+    issuer: "Ministry of Natural Resources and Environment, Royal Gazette vol. 141 special pt. 4 ง",
+    url: "https://ratchakitcha.soc.go.th/documents/15925.pdf",
+    file: "monre-eia-notification-2566-gazette.pdf",
+    archiveSha256: "f2deaa2c74a5231e9dec4820d042a484abbb97d49ffcf8e9ae81017f22798585",
+    pages: 33,
+  }),
+  "monre-eia-2568": doc({
+    id: "monre-eia-2568",
+    short: "EIA 2568",
+    title: "MoNRE notification on EIA projects (No. 2) B.E. 2568, amending rows 20 and 27",
+    issuer:
+      "Ministry of Natural Resources and Environment, Royal Gazette vol. 142 special pt. 260 ง",
+    url: "https://download.asa.or.th/03media/04law/eqa/ma68(02)-10.pdf",
+    file: "monre-eia-amendment-2-2568-gazette.pdf",
+    archiveSha256: "1210bce18db75e27e2d32e0ab8925f0b8fb7b743ff9287bf02d97ff721ef7b8d",
+    pages: 4,
   }),
 };
 

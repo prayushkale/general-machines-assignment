@@ -8,6 +8,8 @@ import { tryExample } from "./example.ts";
 // Mixed use on its 8 m road, where the Slab is short of parking (decided 2026-12-06).
 
 const dock = (page: Page) => page.getByRole("region", { name: "Designs" });
+const stage = (page: Page) => page.getByRole("region", { name: "Map and 3D view" });
+const plotCard = (page: Page) => page.getByRole("region", { name: "Plot" });
 const GROUPS = /^(Fail|To settle|Pass|On drawings) \(\d+\)$/;
 
 test.describe("a checklist for every design", () => {
@@ -33,7 +35,8 @@ test.describe("a checklist for every design", () => {
       const drawer = page.getByRole("dialog", { name: `Checklist: ${name}` });
       await expect(drawer).toBeVisible();
 
-      // Groups in order, fails first; fire, accessibility and energy on drawings; EIA a known gap.
+      // Groups in order, fails first; fire, accessibility and energy on drawings; the hotel's EIA
+      // (318–370 rooms on a 12 m road) is a required report (PK-84).
       const groups = await drawer.getByRole("heading", { level: 3 }).allTextContents();
       const order = groups.filter((g) => GROUPS.test(g)).map((g) => g.replace(/ \(\d+\)$/, ""));
       expect(order).toEqual(
@@ -42,8 +45,9 @@ test.describe("a checklist for every design", () => {
       expect(order).toContain("On drawings");
       await expect(drawer.getByRole("row", { name: /^Fire safety/ })).toContainText("On drawings");
       await expect(drawer.getByRole("row", { name: /^Environmental impact/ })).toContainText(
-        "Known gap",
+        "Report required",
       );
+      await expect(drawer.getByText("Known gap")).toHaveCount(0);
       await expect(drawer.getByRole("row", { name: /^Road width/ })).toContainText("Pass");
 
       const total = drawer.getByRole("table", { name: "Floor stack" }).getByRole("row").last();
@@ -53,6 +57,24 @@ test.describe("a checklist for every design", () => {
       await expect(drawer).toBeHidden();
       await expect(opener).toBeFocused();
     }
+  });
+
+  // PK-84: MoNRE EIA notification 2566 Annex 4 row 30, hotels of 80 rooms or 4,000 m² or more.
+  test("Ratchadamri hotel, hundreds of rooms: the EIA row says Report required and cites row 30", async ({
+    page,
+  }) => {
+    await dock(page).getByRole("button", { name: "Checklist for C Stepped terraces" }).click();
+    const drawer = page.getByRole("dialog", { name: "Checklist: C Stepped terraces" });
+    const eia = drawer
+      .getByRole("table", { name: "To settle" })
+      .getByRole("row", { name: /^Environmental impact/ });
+    await expect(eia).toContainText("Report required");
+    await expect(eia).toContainText("< 80 rooms");
+    await expect(eia).toContainText(/\d[\d,]* rooms/);
+    await expect(eia.getByRole("link", { name: /EIA 2566 Annex 4 row 30/ })).toHaveAttribute(
+      "href",
+      "/sources/monre-eia-notification-2566-gazette.pdf#page=24",
+    );
   });
 
   test("the example on an 8 m road: B fails, and its checklist leads with the Fail row", async ({
@@ -121,5 +143,78 @@ test.describe("a checklist for every design", () => {
     expect(text).toContain("FAR means the total floor area");
     expect(text).toMatch(/\r\nA Slab,Road width[^,]*,Pass,≥,\d/);
     expect(rowsPerDesign.every((n) => n > 0)).toBe(true);
+  });
+
+  // PK-84: a small hotel. A 20 px square at zoom 17 (about 24 m a side) on an 8 m road: every
+  // design is under 80 rooms and under 4,000 m², so the EIA row says Not required, a Pass.
+  test("a small hotel (under 80 rooms and 4,000 m²): the EIA row says Not required", async ({
+    page,
+  }) => {
+    await page.route("https://photon.komoot.io/**", (route) =>
+      route.fulfill({
+        json: {
+          type: "FeatureCollection",
+          features: [
+            {
+              type: "Feature",
+              geometry: { type: "Point", coordinates: [100.534, 13.729] },
+              properties: { name: "Silom", city: "Bangkok", country: "Thailand" },
+            },
+          ],
+        },
+      }),
+    );
+    const card = plotCard(page);
+    await card.getByRole("combobox", { name: "Search a place" }).fill("Silom");
+    await card.getByRole("option", { name: /Silom/ }).click();
+    await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-camera-idle", "true");
+
+    await card.getByRole("button", { name: "Draw a plot" }).click();
+    const box = await stage(page).locator(".maplibregl-canvas").boundingBox();
+    if (!box) throw new Error("no map canvas");
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    for (const [dx, dy] of [
+      [-10, -10],
+      [10, -10],
+      [10, 10],
+      [-10, 10],
+    ] as const) {
+      await page.mouse.click(cx + dx, cy + dy);
+    }
+    await expect(card.getByText("4 corners")).toBeVisible();
+    await card.getByRole("button", { name: "Confirm plot" }).click();
+    await expect(card.getByText("Reading zone…")).toBeHidden();
+    await card.getByRole("spinbutton", { name: "Road width (m)" }).fill("8");
+    await card
+      .getByRole("group", { name: "Building type" })
+      .getByRole("radio", { name: "Hotel with retail below" })
+      .check();
+
+    // A design with no hotel floors (the plot is too small for its tower) has no hotel row: its
+    // EIA reads "Not triggered by size". Every design is a Pass; those with rooms say Not required.
+    let hotels = 0;
+    for (const name of ["A Slab", "B Podium + tower", "C Stepped terraces"]) {
+      await dock(page)
+        .getByRole("button", { name: `Checklist for ${name}` })
+        .click();
+      const drawer = page.getByRole("dialog", { name: `Checklist: ${name}` });
+      const eia = drawer
+        .getByRole("table", { name: "Pass" })
+        .getByRole("row", { name: /^Environmental impact/ });
+      await expect(eia).toBeVisible();
+      const stack = drawer.getByRole("table", { name: "Floor stack" });
+      if ((await stack.getByRole("cell", { name: "Hotel", exact: true }).count()) > 0) {
+        hotels++;
+        await expect(eia).toContainText("Not required");
+        await expect(eia).toContainText("< 80 rooms");
+        await expect(eia).toContainText(/under 4,000 m²/);
+      } else {
+        await expect(eia).toContainText("Not triggered by size");
+      }
+      await page.keyboard.press("Escape");
+      await expect(drawer).toBeHidden();
+    }
+    expect(hotels).toBeGreaterThan(0);
   });
 });

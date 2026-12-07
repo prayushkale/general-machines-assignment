@@ -1,7 +1,7 @@
 // T050 (Story 4): the checklist for every design. Contract G9 (every item cites a clause that
 // resolves in SOURCES) and G10 (no item is Pass unless it was evaluated numerically), plus the
 // Story 4 acceptance criteria (one verdict per applicable rule, gap text, both readings,
-// checked-later rows, EIA as a known gap, Fail → To settle → Pass → On drawings order).
+// checked-later rows, Fail → To settle → Pass → On drawings order), and the EIA trigger (PK-84).
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { evaluate, type EvaluationInput } from "../evaluate.ts";
@@ -13,7 +13,6 @@ import { DEFAULT_ASSUMPTIONS } from "../scenario/assumptions.ts";
 import type { BuildingType } from "../scenario/scenario.ts";
 import type { Design } from "../design/types.ts";
 import type { LngLat } from "../types.ts";
-import { CITES } from "../rules/data/citations.ts";
 import {
   buildChecklist,
   VERDICT_ORDER,
@@ -136,7 +135,8 @@ describe("every design carries a checklist (FR-034)", () => {
           expect(ok, where).toBe(item.verdict === "pass");
         }
         if (item.verdict === "fail") expect(item.gap, where).toMatch(/^needs .+, have .+$/);
-        if (item.verdict === "to-settle") {
+        // To settle: two readings of the law, or a required report (the EIA, PK-84).
+        if (item.verdict === "to-settle" && item.outcome === undefined) {
           expect(item.readings, where).toHaveLength(2);
           item.readings?.forEach((r) => {
             expect(r.trim()).not.toBe("");
@@ -258,16 +258,12 @@ describe("Story 4 acceptance examples", () => {
     }
   });
 
-  it("AC6: fire, accessibility and energy are Checked later; the EIA is a known gap, never Pass", () => {
+  it("AC6: fire, accessibility and energy are Checked later; no row is a known gap (PK-84)", () => {
     for (const d of run("ratchadamri", 30, "hotel-retail").designs) {
       for (const key of ["fire", "accessibility", "energy"] as const) {
         expect(byKey(d, key)?.verdict, key).toBe("checked-later");
-        expect(byKey(d, key)?.knownGap).toBeUndefined();
       }
-      const eia = byKey(d, "eia");
-      expect(eia?.verdict).toBe("checked-later");
-      expect(eia?.knownGap).toBe(true);
-      expect(eia?.note).toMatch(/known gap/i);
+      expect(d.checklist.filter((i) => "knownGap" in i)).toEqual([]);
     }
   });
 
@@ -282,11 +278,6 @@ describe("Story 4 acceptance examples", () => {
     expect(row?.verdict).toBe("pass");
     expect(row?.note).not.toMatch(/capped/i);
     expect(row?.note).toMatch(/station/i);
-  });
-
-  it("AC6: the EIA row cites only the Building Control Act's 'other laws' certification", () => {
-    const eia = byKey(run("ratchadamri", 30, "condo").designs[0], "eia");
-    expect(eia?.citations.map((c) => c.clause)).toEqual([CITES.bcaS39bis6.clause]);
   });
 
   it("AC2: an empty design (no floors) passes nothing it did not measure", () => {
@@ -312,6 +303,7 @@ describe("Story 4 acceptance examples", () => {
       const keys = d.checklist.map((i) => i.key);
       expect(keys.some((k) => k.startsWith("use-"))).toBe(false);
       expect(keys).not.toContain("parking");
+      expect(keys).not.toContain("eia");
       const fits = byKey(d, "fits");
       expect(fits?.verdict).toBe("fail");
       expect(fits?.gap).toBe(d.failReason);
@@ -345,7 +337,9 @@ describe("a design that fails always shows a Fail (no all-green failing card)", 
       }
     }
     expect(sawFits).toBe(true);
-  });
+    // Sweeps every preset × road × type; ~4 s alone since the parking changes, so 5 s flakes under
+    // parallel load. The slowdown itself is tracked in PK-45 / PK-93.
+  }, 30_000);
 
   it("the podium case from the review: Ratchadamri, 6 m road, office-retail", () => {
     const podium = run("ratchadamri", 6, "office-retail").designs[1];
@@ -460,7 +454,7 @@ describe("drawer order and verdict bar counts", () => {
     for (const d of designs) {
       const c = verdictCounts(d.checklist);
       expect(c.pass + c.fail + c["to-settle"] + c["checked-later"]).toBe(d.checklist.length);
-      expect(c["checked-later"]).toBeGreaterThanOrEqual(4);
+      expect(c["checked-later"]).toBeGreaterThanOrEqual(3);
       expect(c["to-settle"]).toBeGreaterThanOrEqual(1);
     }
     expect(verdictCounts(designs[1].checklist).fail).toBeGreaterThanOrEqual(1);
@@ -685,5 +679,248 @@ describe("parking row breakdown (PK-89)", () => {
     expect(row?.note).toBe(
       "The stricter reading applies: the parking count does not settle. Readings used: the whole retail floor counts at 1 space per 20 m², and hotel spaces follow ข้อ 84(2).",
     );
+  });
+});
+
+// PK-84: the EIA trigger, MoNRE notification 2566 Annex 4 rows 30 (hotel) and 31 (residential),
+// and row 27 as replaced by amendment No. 2 of 2568 (high-rise or extra-large retail and office).
+describe("EIA row: says when a report is required (PK-84)", () => {
+  const eiaOf = (d: Design) => {
+    const row = byKey(d, "eia");
+    if (!row) throw new Error(`${d.typology}: no EIA row`);
+    return row;
+  };
+  const clauses = (i: ChecklistItem) => i.citations.map((c) => `${c.source} ${c.clause}`);
+  const floor = (use: Design["floors"][number]["use"], areaM2: number, level: number) => ({
+    level,
+    use,
+    footprint: [],
+    areaM2,
+    baseM: level * 3.5,
+    topM: (level + 1) * 3.5,
+  });
+  /** A built design with its floors, total floor area and height replaced. */
+  function shaped(
+    base: Design,
+    floors: Design["floors"],
+    heightM: number,
+    counts: { rooms?: number; units?: number },
+  ): Design {
+    const d: Design = {
+      ...base,
+      floors,
+      totalGfaM2: floors.reduce((s, f) => s + f.areaM2, 0),
+      heightM,
+      ...counts,
+    };
+    return { ...d, checklist: buildChecklist(d, ctxOf("ratchadamri")) };
+  }
+  const hotelBase = () => run("ratchadamri", 30, "hotel-retail").designs[0];
+
+  it("Ratchadamri hotel (hundreds of rooms): Report required, rooms against 80, row 30", () => {
+    const designs = run("ratchadamri", 30, "hotel-retail").designs;
+    for (const d of designs) expect(d.rooms ?? 0).toBeGreaterThanOrEqual(80);
+    for (const d of designs) {
+      const eia = eiaOf(d);
+      expect(eia.verdict).toBe("to-settle");
+      expect(eia.outcome).toBe("Report required");
+      expect("knownGap" in eia).toBe(false);
+      expect([eia.op, eia.permitted, eia.proposed, eia.unit]).toEqual(["<", 80, d.rooms, "rooms"]);
+      expect(clauses(eia)).toContain("monre-eia-2566 Annex 4 row 30");
+      expect(eia.note).toMatch(/at least 80 rooms/);
+      expect(eia.note).toMatch(/building permit/);
+      // Floor areas read as whole m²: 64,000 m², never 63,999.9 m² (float noise).
+      expect(eia.note).toContain(
+        `${Math.round(d.totalGfaM2).toLocaleString("en-US")} m², at least`,
+      );
+    }
+  });
+
+  it("a small hotel (under 80 rooms, under 4,000 m²): Not required, a Pass that holds", () => {
+    const d = shaped(
+      hotelBase(),
+      [floor("retail", 600, 0), floor("hotel", 1200, 1), floor("hotel", 1200, 2)],
+      10.5,
+      { rooms: 50 },
+    );
+    const eia = eiaOf(d);
+    expect(eia.verdict).toBe("pass");
+    expect(eia.outcome).toBe("Not required");
+    expect([eia.op, eia.permitted, eia.proposed, eia.unit]).toEqual(["<", 80, 50, "rooms"]);
+    expect(eia.note).toMatch(/50 rooms/);
+    expect(eia.note).toMatch(/3,000 m²/);
+    expect(clauses(eia)).toContain("monre-eia-2566 Annex 4 row 30");
+  });
+
+  it("a hotel under 80 rooms but over 4,000 m² (parking counted): Report required on area", () => {
+    const d = shaped(
+      hotelBase(),
+      [floor("parking", 1500, -1), floor("hotel", 1500, 0), floor("hotel", 1500, 1)],
+      7,
+      { rooms: 60 },
+    );
+    const eia = eiaOf(d);
+    expect(eia.verdict).toBe("to-settle");
+    expect(eia.outcome).toBe("Report required");
+    expect([eia.op, eia.permitted, eia.proposed, eia.unit]).toEqual(["<", 4000, 4500, "m²"]);
+    expect(eia.note).toMatch(/parking included/);
+  });
+
+  it("Ratchadamri condo: Report required on units, row 31", () => {
+    for (const d of run("ratchadamri", 30, "condo").designs) {
+      const eia = eiaOf(d);
+      expect(eia.outcome).toBe("Report required");
+      expect([eia.op, eia.permitted, eia.proposed, eia.unit]).toEqual(["<", 80, d.units, "units"]);
+      expect(clauses(eia)).toContain("monre-eia-2566 Annex 4 row 31");
+    }
+  });
+
+  it("a small residential building: Not required", () => {
+    const d = shaped(
+      run("ratchadamri", 30, "condo").designs[0],
+      [floor("residential", 1000, 0), floor("residential", 1000, 1)],
+      7,
+      { units: 30 },
+    );
+    const eia = eiaOf(d);
+    expect(eia.verdict).toBe("pass");
+    expect(eia.outcome).toBe("Not required");
+    expect([eia.op, eia.permitted, eia.proposed, eia.unit]).toEqual(["<", 80, 30, "units"]);
+  });
+
+  it("Ratchadamri office + retail tower: row 27 (2568) applies, Report required on height", () => {
+    for (const d of run("ratchadamri", 30, "office-retail").designs) {
+      const eia = eiaOf(d);
+      expect(eia.verdict).toBe("to-settle");
+      expect(eia.outcome).toBe("Report required");
+      expect([eia.op, eia.permitted, eia.proposed, eia.unit]).toEqual(["<", 23, d.heightM, "m"]);
+      expect(clauses(eia)).toContain("monre-eia-2568 Annex 4 row 27");
+      expect(eia.note).toMatch(/office/i);
+    }
+  });
+
+  it("an area just under a limit never reads as the limit (3,999.6 m² is not '4,000 m², under')", () => {
+    const d = shaped(hotelBase(), [floor("hotel", 1999.8, 0), floor("hotel", 1999.8, 1)], 7, {
+      rooms: 30,
+    });
+    const eia = eiaOf(d);
+    expect(eia.outcome).toBe("Not required");
+    expect(eia.note).toContain("3,999 m², under 4,000 m²");
+  });
+
+  it("a low-rise office under 10,000 m²: Not triggered by size", () => {
+    const d = shaped(
+      run("ratchadamri", 30, "office-retail").designs[0],
+      [floor("retail", 2000, 0), floor("office", 2000, 1), floor("office", 2000, 2)],
+      10.5,
+      {},
+    );
+    const eia = eiaOf(d);
+    expect(eia.verdict).toBe("pass");
+    expect(eia.outcome).toBe("Not triggered by size");
+    expect([eia.op, eia.permitted, eia.proposed, eia.unit]).toEqual(["<", 23, 10.5, "m"]);
+    expect(clauses(eia)).toContain("monre-eia-2568 Annex 4 row 27");
+  });
+
+  it("a hotel tower with a small retail podium: row 27 does not add (retail under 10,000 m²)", () => {
+    const d = shaped(
+      hotelBase(),
+      [floor("retail", 2000, 0), ...[1, 2, 3, 4, 5, 6, 7].map((l) => floor("hotel", 1000, l))],
+      28,
+      { rooms: 50 },
+    );
+    const eia = eiaOf(d);
+    // 9,000 m² in all: over 4,000 m², so row 30 requires the report; row 27 is not cited.
+    expect(eia.outcome).toBe("Report required");
+    expect(clauses(eia)).not.toContain("monre-eia-2568 Annex 4 row 27");
+  });
+
+  it("a high-rise hotel whose retail and office reach 10,000 m²: row 27.4 is cited too", () => {
+    const d = shaped(
+      hotelBase(),
+      [floor("retail", 6000, 0), floor("office", 4000, 1), floor("hotel", 1000, 2)],
+      30,
+      { rooms: 20 },
+    );
+    const eia = eiaOf(d);
+    expect(eia.outcome).toBe("Report required");
+    expect(clauses(eia)).toContain("monre-eia-2568 Annex 4 row 27");
+    expect(eia.note).toMatch(/10,000 m²/);
+  });
+
+  it("exactly at each limit the report is required (80 rooms, 80 units, 4,000 m², 23 m, 10,000 m²)", () => {
+    const at80 = shaped(hotelBase(), [floor("hotel", 1000, 0), floor("hotel", 1000, 1)], 7, {
+      rooms: 80,
+    });
+    expect([eiaOf(at80).outcome, eiaOf(at80).proposed, eiaOf(at80).unit]).toEqual([
+      "Report required",
+      80,
+      "rooms",
+    ]);
+    const units80 = shaped(
+      run("ratchadamri", 30, "condo").designs[0],
+      [floor("residential", 1000, 0)],
+      3.5,
+      { units: 80 },
+    );
+    expect(eiaOf(units80).outcome).toBe("Report required");
+    const area4000 = shaped(hotelBase(), [floor("hotel", 2000, 0), floor("hotel", 2000, 1)], 7, {
+      rooms: 79,
+    });
+    expect([eiaOf(area4000).outcome, eiaOf(area4000).proposed, eiaOf(area4000).unit]).toEqual([
+      "Report required",
+      4000,
+      "m²",
+    ]);
+    const office = run("ratchadamri", 30, "office-retail").designs[0];
+    const at23 = shaped(office, [floor("office", 2000, 0)], 23, {});
+    expect([eiaOf(at23).outcome, eiaOf(at23).proposed]).toEqual(["Report required", 23]);
+    const mixed10k = shaped(
+      hotelBase(),
+      [floor("retail", 5000, 0), floor("office", 5000, 1), floor("hotel", 500, 2)],
+      10.5,
+      { rooms: 10 },
+    );
+    expect(eiaOf(mixed10k).outcome).toBe("Report required");
+    expect(clauses(eiaOf(mixed10k))).toContain("monre-eia-2568 Annex 4 row 27");
+  });
+
+  it("a building with both hotel and residential floors lists both rows and the parking note", () => {
+    const d = shaped(
+      hotelBase(),
+      [floor("parking", 2000, -1), floor("hotel", 1000, 0), floor("residential", 1500, 1)],
+      7,
+      { rooms: 100, units: 20 },
+    );
+    const eia = eiaOf(d);
+    expect(eia.outcome).toBe("Report required");
+    expect([eia.proposed, eia.unit]).toEqual([100, "rooms"]);
+    expect(clauses(eia)).toEqual(
+      expect.arrayContaining(["monre-eia-2566 Annex 4 row 30", "monre-eia-2566 Annex 4 row 31"]),
+    );
+    expect(eia.note).toMatch(/Residential, row 31: 4,500 m², at least 4,000 m²/);
+    expect(eia.note).toMatch(/parking included/);
+  });
+
+  it("a parking-only design has no EIA row (no use any row covers)", () => {
+    const d = shaped(hotelBase(), [floor("parking", 5400, -1), floor("parking", 5400, 0)], 27, {});
+    expect(d.checklist.some((i) => i.key === "eia")).toBe(false);
+  });
+
+  it("every design of every preset has one EIA row with an outcome", () => {
+    for (const { id, road, buildingType } of CASES) {
+      const r = run(id, road, buildingType);
+      for (const d of r.designs) {
+        if (d.floors.length === 0) continue;
+        const rows = d.checklist.filter((i) => i.key === "eia");
+        expect(rows, `${id} ${buildingType} ${d.typology}`).toHaveLength(1);
+        expect(["Report required", "Not required", "Not triggered by size"]).toContain(
+          rows[0]?.outcome,
+        );
+        expect(rows[0]?.verdict).toBe(
+          rows[0]?.outcome === "Report required" ? "to-settle" : "pass",
+        );
+      }
+    }
   });
 });

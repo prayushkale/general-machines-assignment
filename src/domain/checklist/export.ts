@@ -61,11 +61,11 @@ function numPair(permitted: number, proposed: number, down: boolean): [string, s
 
 function notes(i: ChecklistItem): string {
   return [
+    i.outcome,
     i.gap,
     ...(i.readings?.map((r, k) => `Reading ${String(k + 1)}: ${r}`) ?? []),
     ...(i.breakdown ?? []),
     i.note,
-    i.knownGap ? "Known gap: source not archived" : undefined,
   ]
     .filter((s): s is string => Boolean(s))
     .join("\n");

@@ -47,8 +47,8 @@ Read from the same archived PDF (`pdf/building-control-act-2522-consolidated-asa
 
 | Clause | PDF page | Used for | Gist |
 |---|---|---|---|
-| มาตรา 8 para 1(4) | 4 | Fire safety; EIA (with s. 39 bis) | Ministerial Regulations may set fire and disaster safety systems; the section's purposes include fire prevention and environmental quality |
+| มาตรา 8 para 1(4) | 4 | Fire safety | Ministerial Regulations may set fire and disaster safety systems; the section's purposes include fire prevention and environmental quality |
 | มาตรา 8 para 1(6) | 4 | Energy code | Ministerial Regulations may set lighting, ventilation, air-conditioning and other building environment systems |
-| มาตรา 39 ทวิ para 1(6) | 12 | Accessibility; fire; energy; EIA | Under the notification route the architect and engineer certify compliance with the Act, its regulations and "other relevant laws", and accessibility for disabled and elderly people where required |
+| มาตรา 39 ทวิ para 1(6) | 12 | Accessibility; fire; energy | Under the notification route the architect and engineer certify compliance with the Act, its regulations and "other relevant laws", and accessibility for disabled and elderly people where required |
 
-The detailed fire, accessibility and energy codes and the EIA thresholds (MoNRE notification) are **not archived**; the app lists them as "Checked later, on drawings", and the EIA as a known gap (FR-035).
+The detailed fire, accessibility and energy codes are **not archived**; the app lists them as "Checked later, on drawings". The EIA thresholds were archived in PK-84 (MoNRE notification 2566 + amendment No. 2 of 2568, [eia-trigger.md](../eia-trigger.md)); the EIA row now says "Report required" or "Not required" and is no longer a known gap.

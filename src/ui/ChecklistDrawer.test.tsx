@@ -13,6 +13,7 @@ import {
 } from "../domain/index.ts";
 import type { OkEvaluation } from "../state/store.ts";
 import { CLAUSES, clauseIdFor } from "../data/sources/clauses.ts";
+import { buildChecklist } from "../domain/checklist/checklist.ts";
 import { ChecklistDrawer } from "./ChecklistDrawer.tsx";
 import { DesignDock } from "./DesignDock.tsx";
 import { VerdictBar } from "./VerdictBar.tsx";
@@ -136,14 +137,59 @@ describe("ChecklistDrawer: default state", () => {
     expect(row.textContent).toContain(parking?.note ?? "missing note");
   });
 
-  it("AC6: fire, accessibility and energy read On drawings; the EIA is tagged as a known gap", () => {
+  it("AC6: fire, accessibility and energy read On drawings; no row is tagged a known gap", () => {
     render(<ChecklistDrawer design={slab} stale={false} onClose={vi.fn()} />);
     for (const name of [/^Fire safety/, /^Accessibility/, /^Energy code/]) {
       expect(screen.getByRole("row", { name }).textContent).toContain("On drawings");
     }
+    expect(screen.queryByText("Known gap")).toBeNull();
+  });
+
+  it("PK-84: the EIA row says Report required, with the 80-room threshold and the clause", () => {
+    render(<ChecklistDrawer design={slab} stale={false} onClose={vi.fn()} />);
     const eia = screen.getByRole("row", { name: /^Environmental impact/ });
-    expect(eia.textContent).toContain("Known gap");
-    expect(eia.textContent).not.toContain("Pass");
+    const rooms = slab.rooms ?? NaN;
+    expect(rooms).toBeGreaterThanOrEqual(80);
+    expect(eia.textContent).toContain("Report required");
+    expect(eia.textContent).not.toContain("To settle");
+    expect(eia.textContent).toContain("< 80 rooms");
+    expect(eia.textContent).toContain(`${rooms.toLocaleString("en-US")} rooms`);
+    expect(within(eia).getByRole("link", { name: /EIA 2566 Annex 4 row 30/ })).toBeTruthy();
+    // It sits in the To settle group: the bar's counts and the groups agree.
+    const group = screen.getByRole("table", { name: "To settle" });
+    expect(within(group).getByRole("row", { name: /^Environmental impact/ })).toBeTruthy();
+  });
+
+  it("PK-84: a small hotel's EIA row says Not required, in the Pass group", () => {
+    const hotelFloors = slab.floors.filter((f) => f.use === "hotel").slice(0, 2);
+    const sized = {
+      ...slab,
+      rooms: 40,
+      heightM: 7,
+      floors: hotelFloors.map((f) => ({ ...f, areaM2: 1200 })),
+      totalGfaM2: 2400,
+    };
+    const ctx = {
+      plotAreaM2: 6400,
+      roadWidthM: 30,
+      frontageLengthM: 80,
+      zone: RULESETS["พ.5"],
+      nearStation: false,
+    };
+    render(
+      <ChecklistDrawer
+        design={{ ...sized, checklist: buildChecklist(sized, ctx) }}
+        stale={false}
+        onClose={vi.fn()}
+      />,
+    );
+    const eia = within(screen.getByRole("table", { name: "Pass" })).getByRole("row", {
+      name: /^Environmental impact/,
+    });
+    expect(eia.textContent).toContain("Not required");
+    expect(eia.textContent).toContain("< 80 rooms");
+    expect(eia.textContent).toContain("40 rooms");
+    expect(eia.textContent).not.toMatch(/✓\s*Pass/);
   });
 
   it("G9: every row links its clauses to the source page", () => {

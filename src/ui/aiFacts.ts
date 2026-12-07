@@ -34,6 +34,7 @@ function checkRow(i: ChecklistItem) {
   return {
     rule: i.label,
     verdict: i.verdict,
+    ...(i.outcome ? { outcome: i.outcome } : {}),
     ...(i.op && i.permitted !== undefined ? { test: `${i.op} ${String(r2(i.permitted))}` } : {}),
     ...(i.proposed !== undefined ? { proposed: roundProposed(i, i.proposed) } : {}),
     ...(i.unit ? { unit: i.unit } : {}),

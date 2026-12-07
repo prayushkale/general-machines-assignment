@@ -13,15 +13,23 @@ import {
 } from "./clauses.ts";
 
 describe("Sources clauses JSON (PK-72 AC1)", () => {
-  it("holds the ~30–40 cited clauses, each with a unique id", () => {
+  // ~30–40 at PK-72; PK-84 added the four EIA clauses.
+  it("holds the ~30–45 cited clauses, each with a unique id", () => {
     expect(CLAUSES.length).toBeGreaterThanOrEqual(30);
-    expect(CLAUSES.length).toBeLessThanOrEqual(40);
+    expect(CLAUSES.length).toBeLessThanOrEqual(45);
     expect(new Set(CLAUSES.map((c) => c.id)).size).toBe(CLAUSES.length);
   });
 
   it("covers Plan 2556, MR 33, MR 55 and BMA 2544", () => {
     const sources = new Set(CLAUSES.map((c) => c.source));
-    for (const s of ["bkk-plan-2556", "mr33", "mr55", "bma-2544"] as const) {
+    for (const s of [
+      "bkk-plan-2556",
+      "mr33",
+      "mr55",
+      "bma-2544",
+      "monre-eia-2566",
+      "monre-eia-2568",
+    ] as const) {
       expect(sources.has(s)).toBe(true);
     }
   });

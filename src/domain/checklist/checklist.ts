@@ -3,9 +3,9 @@
 // - pass / fail: a numeric comparison of the design against the limit (G10); a fail says the gap.
 //   One Fail is not numeric: "fits", added when the solver rejects a design and no measured row
 //   fails, so a failing design never shows an all-green checklist (it carries the solver's reason);
-// - to-settle: the law reads two ways; both readings are shown and the stricter one applied;
-// - checked-later: not measurable on a concept massing (fire, accessibility, energy code), plus
-//   the EIA, listed as a known gap because its trigger source is not archived (FR-035).
+// - to-settle: the law reads two ways; both readings are shown and the stricter one applied. Also
+//   "Report required" (PK-84): the EIA must be approved before the permit, an open item;
+// - checked-later: not measurable on a concept massing (fire, accessibility, energy code).
 // Every row cites at least one clause that resolves in SOURCES (G9).
 import type { FloorUse, Sized } from "../design/types.ts";
 import { subtract, totalArea } from "../geometry/clip.ts";
@@ -14,6 +14,7 @@ import { CITES } from "../rules/data/citations.ts";
 import { RULES } from "../rules/data/pa5.ts";
 import { LARGE_M2_PER_SPACE, OFFICE_M2_PER_SPACE, RETAIL_M2_PER_SPACE } from "../rules/parking.ts";
 import {
+  EXTRA_LARGE_M2,
   FAR_BONUS_MAX,
   HIGH_RISE_M,
   MIN_FRONTAGE_M,
@@ -50,6 +51,8 @@ export type ChecklistKey =
 
 type Op = "≤" | "≥" | "<";
 
+export type EiaOutcome = "Report required" | "Not required" | "Not triggered by size";
+
 export interface ChecklistItem {
   key: ChecklistKey;
   label: string;
@@ -66,8 +69,8 @@ export interface ChecklistItem {
   /** How the numbers were reached, one line each (the parking row, PK-89). */
   breakdown?: readonly string[];
   note?: string;
-  /** The rule's source is not archived, so the tool cannot check it at all (FR-035). */
-  knownGap?: true;
+  /** Shown in place of the verdict word: "Report required" / "Not required" (the EIA, PK-84). */
+  outcome?: EiaOutcome;
   citations: readonly [Citation, ...Citation[]];
 }
 
@@ -315,6 +318,169 @@ function fmtUnder(n: number, limit: number): string {
   return fmt(n, 6);
 }
 
+/** MoNRE EIA notification 2566 Annex 4 rows 30 and 31: 80 rooms or units, 4,000 m². */
+const EIA_COUNT = 80;
+const EIA_AREA_M2 = 4000;
+
+/** One size limit of one Annex 4 row: under it (`<`) needs no report, at or over it does. */
+type EiaUnit = "rooms" | "units" | "m²" | "m";
+
+interface EiaTest {
+  triggered: boolean;
+  permitted: number;
+  proposed: number;
+  unit: EiaUnit;
+  /** "825 rooms, at least 80" or "50 rooms, under 80". */
+  text: string;
+}
+
+function eiaTest(limit: number, value: number, unit: EiaUnit): EiaTest {
+  const triggered = value >= limit - EPS;
+  // Heights to 0.1 m; areas and counts whole, rounded down under a limit so they never read as it.
+  const n =
+    unit === "m"
+      ? triggered
+        ? fmt(value)
+        : fmtUnder(value, limit)
+      : fmt(triggered ? Math.round(value) : Math.floor(value), 0);
+  const v = `${n} ${unit}`;
+  const text = triggered
+    ? `${v}, at least ${fmt(limit)} ${unit}`
+    : `${v}, under ${fmt(limit)} ${unit}`;
+  return { triggered, permitted: limit, proposed: value, unit, text };
+}
+
+/** An Annex 4 row that may apply to this design, with its size tests. */
+interface EiaRow {
+  name: string;
+  citation: Citation;
+  /** Count or height first, then floor area. */
+  tests: readonly [EiaTest, EiaTest];
+  /** Rows 30 and 31: the area test reads the whole building's floor area, parking included. */
+  housing: boolean;
+}
+
+/** Rows 30 (hotel) and 31 (residential): the count, then the floor area. The notification's
+ * "usable floor area" is read as the whole building's floor area, parking included (stricter). */
+function housingRow(
+  d: Sized,
+  name: string,
+  count: number | undefined,
+  unit: "rooms" | "units",
+  citation: Citation,
+): EiaRow {
+  if (count === undefined)
+    throw new Error(`checklist: a design with ${unit} floors has no ${unit} count`);
+  return {
+    name,
+    citation,
+    tests: [eiaTest(EIA_COUNT, count, unit), eiaTest(EIA_AREA_M2, d.totalGfaM2, "m²")],
+    housing: true,
+  };
+}
+
+/**
+ * Row 27 as replaced in 2568 (27.2–27.4): a high-rise (≥ 23 m) or extra-large (≥ 10,000 m²)
+ * building used for retail or office, for the whole building (parking aside) or over a combined
+ * 10,000 m². Undefined when the design's retail and office meet neither use test.
+ */
+function commercialRow(d: Sized): EiaRow | undefined {
+  const retail = useArea(d, "retail");
+  const office = useArea(d, "office");
+  if (retail + office <= 0) return undefined;
+  const whole = d.floors.every(
+    (f) => f.use === "retail" || f.use === "office" || f.use === "parking",
+  );
+  if (!whole && retail + office < EXTRA_LARGE_M2 - EPS) return undefined;
+  const uses = [retail > 0 ? "retail" : "", office > 0 ? "office" : ""]
+    .filter(Boolean)
+    .join(" and ");
+  const name = whole
+    ? `A ${uses} building, row 27`
+    : `${fmt(retail + office, 0)} m² of ${uses} (row 27 counts 10,000 m² or more)`;
+  return {
+    name,
+    citation: CITES.eiaHighRise,
+    tests: [eiaTest(HIGH_RISE_M, d.heightM, "m"), eiaTest(EXTRA_LARGE_M2, d.totalGfaM2, "m²")],
+    housing: false,
+  };
+}
+
+const EIA_LABEL = "Environmental impact assessment (EIA)";
+const EIA_STAGE =
+  "The report must be approved before the building permit (or filed with the notification when building by notification).";
+const EIA_RIVER =
+  "A high-rise next to the Chao Phraya, the sea or a national park needs one too (row 27.1); this tool does not check the plot's surroundings.";
+
+/** "Hotel, row 30: 825 rooms, at least 80 rooms; 64,000 m², at least 4,000 m²." */
+const rowSentence = (r: EiaRow, tests: readonly EiaTest[]) =>
+  `${r.name}: ${tests.map((t) => t.text).join("; ")}.`;
+
+/**
+ * The EIA row (PK-84, MoNRE notification 2566 Annex 4 as amended in 2568). "Report required" is
+ * To settle (an approval still to get before the permit); "Not required" (hotel, residential) and
+ * "Not triggered by size" (office, retail) are a Pass whose shown test holds. The shown test is
+ * the first that triggers, else the first one. No row for a design with no hotel, residential,
+ * retail or office floor (no floors at all, or parking only).
+ */
+function eiaRow(d: Sized): ChecklistItem | undefined {
+  const has = (u: FloorUse) => d.floors.some((f) => f.use === u);
+  const housing = [
+    ...(has("hotel") ? [housingRow(d, "Hotel, row 30", d.rooms, "rooms", CITES.eiaHotel)] : []),
+    ...(has("residential")
+      ? [housingRow(d, "Residential, row 31", d.units, "units", CITES.eiaResidential)]
+      : []),
+  ];
+  const commercial = commercialRow(d);
+  const rows = commercial ? [...housing, commercial] : housing;
+  const [firstRow] = rows;
+  if (!firstRow) return undefined;
+  const base = { key: "eia" as const, label: EIA_LABEL, op: "<" as const };
+
+  const hits = rows.flatMap((r) => {
+    const tests = r.tests.filter((t) => t.triggered);
+    const [shown] = tests;
+    return shown ? [{ row: r, tests, shown }] : [];
+  });
+  const [first] = hits;
+  if (first) {
+    const { shown } = first;
+    const housingArea = hits.some((h) => h.row.housing && h.tests.some((t) => t.unit === "m²"));
+    const parkingNote = housingArea ? " Floor area of the whole building, parking included." : "";
+    return {
+      ...base,
+      verdict: "to-settle",
+      outcome: "Report required",
+      permitted: shown.permitted,
+      proposed: shown.proposed,
+      unit: shown.unit,
+      note: `${hits.map((h) => rowSentence(h.row, h.tests)).join(" ")}${parkingNote} ${EIA_STAGE}`,
+      citations: cites(
+        [CITES.eiaCl3],
+        hits.map((h) => h.row.citation),
+      ),
+    };
+  }
+
+  // Nothing triggers, so every test holds. Office and retail alone: say why row 27 does not apply.
+  const shown = firstRow.tests[0];
+  const high = d.heightM >= HIGH_RISE_M - EPS || d.totalGfaM2 >= EXTRA_LARGE_M2 - EPS;
+  const why =
+    housing.length > 0
+      ? rows.map((r) => rowSentence(r, r.tests)).join(" ")
+      : `No hotel or residential row applies, and the office and retail row (27) needs 23 m or 10,000 m²: ${firstRow.tests.map((t) => t.text).join("; ")}.`;
+  return {
+    ...base,
+    verdict: "pass",
+    outcome: housing.length > 0 ? "Not required" : "Not triggered by size",
+    permitted: shown.permitted,
+    proposed: shown.proposed,
+    unit: shown.unit,
+    note: high ? `${why} ${EIA_RIVER}` : why,
+    citations: cites(rows.map((r) => r.citation)),
+  };
+}
+
 export function buildChecklist(d: Sized, ctx: ChecklistContext): ChecklistItem[] {
   const { zone } = ctx;
   const high = d.class === "high";
@@ -511,15 +677,10 @@ export function buildChecklist(d: Sized, ctx: ChecklistContext): ChecklistItem[]
       note: "Lighting, ventilation and air-conditioning rules are checked on the permit drawings.",
       citations: cites([CITES.bcaS8Systems, CITES.bcaS39bis6]),
     },
-    {
-      key: "eia",
-      label: "Environmental impact assessment (EIA)",
-      verdict: "checked-later",
-      knownGap: true,
-      note: "Known gap: the EIA trigger thresholds are not archived, so this tool cannot say whether a report is required.",
-      citations: cites([CITES.bcaS39bis6]),
-    },
   );
+
+  const eia = eiaRow(d);
+  if (eia) items.push(eia);
 
   // The solver rejected the design for a reason no measured row shows ("No room is left for
   // offices above the podium", "No floor fits"): say so, so the checklist never reads all green.
