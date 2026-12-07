@@ -2,8 +2,8 @@
   "ticket": "PK-101",
   "title": "Default to \"Recommend one\" (building type and highest-floor-area feasible design card)",
   "branch": "feat/pk-101-default-recommend-one",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": "5180",
   "depends_on": [],
   "touches": [
@@ -33,6 +33,11 @@
     {
       "at": "2026-12-07T14:37:19",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T14:42:43",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T14:42:43"
 }
