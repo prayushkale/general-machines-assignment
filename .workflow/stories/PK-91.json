@@ -1,0 +1,29 @@
+{
+  "ticket": "PK-91",
+  "title": "Narration and sound effects start muted; unmuting is remembered",
+  "branch": "feat/pk-91-muted-by-default",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5176,
+  "depends_on": [
+    "PK-68",
+    "PK-69"
+  ],
+  "touches": [
+    "src/audio/**",
+    "src/ui/Narration*",
+    "src/ui/App.tsx",
+    "src/ui/App.test.tsx",
+    "tests/e2e/narration.spec.ts",
+    "tests/e2e/muted.spec.ts"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T09:29:21",
+  "history": [
+    {
+      "at": "2026-12-07T09:29:21",
+      "event": "start"
+    }
+  ]
+}
