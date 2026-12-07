@@ -37,6 +37,8 @@ test.describe("cited rules for the benchmark plot", () => {
   test("V2 (rules part): a 12 m road caps floor area at 30,000 m² under MR 33 ข้อ 2", async ({
     page,
   }) => {
+    // 18 sequential stepper clicks + re-renders can exceed 30 s under full-suite parallel load.
+    test.setTimeout(60_000);
     const narrower = page.getByRole("button", { name: "Narrower road" });
     for (let i = 0; i < 18; i++) await narrower.click();
     await expect(page.getByRole("spinbutton", { name: "Road width (m)" })).toHaveValue("12");

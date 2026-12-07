@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./styles/global.css";
 import { EXAMPLE_PRESET_ID } from "./state/presets.ts";
 import { browserFrame } from "./state/scheduler.ts";
-import { browserStorage, startSession } from "./state/session.ts";
+import { SESSION_KEY, browserStorage, startSession } from "./state/session.ts";
 import { LINK_UNREADABLE, consumeStaleHash, readLink, shareUrl, syncUrl } from "./state/urlSync.ts";
 import { App } from "./ui/App.tsx";
 
@@ -18,15 +18,24 @@ function browserSessionStorage(): Storage | null {
   }
 }
 
+const storage = browserStorage();
+const hasSavedSession = (() => {
+  try {
+    return storage?.getItem(SESSION_KEY) !== null && storage !== null;
+  } catch {
+    return false;
+  }
+})();
+
 // A share link (PK-44) replaces the saved session; a damaged one loads the Ratchadamri example
 // with a notice. Otherwise the last session (plot, settings, view) is restored (PK-58).
-// If the hash was an un-flushed fragment from this tab before a reload, prefer the flushed
-// localStorage session instead of rolling back the user's last edit.
-const link = consumeStaleHash(window.location.hash, browserSessionStorage())
-  ? { status: "none" as const }
-  : readLink(window.location.hash);
+// If the hash was an un-flushed fragment from this tab before a reload AND a saved session exists
+// in localStorage, prefer the flushed localStorage session instead of rolling back the last edit.
+const isStaleHash = consumeStaleHash(window.location.hash, browserSessionStorage());
+const link =
+  isStaleHash && hasSavedSession ? { status: "none" as const } : readLink(window.location.hash);
 const { store, startOver, restoreFailed } = startSession(
-  browserStorage(),
+  storage,
   browserFrame,
   link.status === "ok"
     ? { saved: link.session }

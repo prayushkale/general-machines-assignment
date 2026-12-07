@@ -19,6 +19,7 @@ import styles from "./App.module.css";
 import { askAi, aiEnabled, type Ask } from "./askApi.ts";
 import { AskDrawer } from "./AskDrawer.tsx";
 import { describeAi, type Describe } from "./describeApi.ts";
+import { AssumptionsDrawer } from "./AssumptionsDrawer.tsx";
 import { AssumptionsLine } from "./AssumptionsLine.tsx";
 import { ChecklistDrawer } from "./ChecklistDrawer.tsx";
 import { CutList } from "./CutList.tsx";
@@ -135,6 +136,7 @@ export function App({
   const setSelectedDesign = useStore(store, (s) => s.setSelectedDesign);
   const [openRow, setOpenRow] = useState<LimitRow | null>(null);
   const [openChecklist, setOpenChecklist] = useState<TypologyId | null>(null);
+  const [editingAssumptions, setEditingAssumptions] = useState(false);
   const [asking, setAsking] = useState(false);
   /** Sources drawer (PK-72): null = closed; `focus` = the clause it opened at, if any. */
   const [sources, setSources] = useState<{ focus: string | null } | null>(null);
@@ -170,6 +172,7 @@ export function App({
   const closeDrawer = useCallback(() => {
     setOpenRow(null);
     setOpenChecklist(null);
+    setEditingAssumptions(false);
     setAsking(false);
     setSources(null);
     opener.current?.focus();
@@ -180,20 +183,37 @@ export function App({
     railToggle.current?.focus();
   }, []);
 
-  // Close the tablet rail sheet when drawing begins so the map is unobstructed.
+  // Close the tablet rail sheet when drawing begins so the map is unobstructed, and hand keyboard
+  // focus to the map canvas (or toggle button) instead of dropping it to document.body.
   const prevDrawMode = useRef(drawMode);
   useEffect(() => {
     const started = drawMode === "drawing" && prevDrawMode.current !== "drawing";
     prevDrawMode.current = drawMode;
-    if (started) setRailOpen(false);
-  }, [drawMode]);
+    if (!started || !railOpen) return;
+    setRailOpen(false);
+    const canvas = stageSection.current?.querySelector<HTMLElement>(".maplibregl-canvas");
+    (canvas ?? railToggle.current)?.focus();
+  }, [drawMode, railOpen]);
 
-  // Esc closes the tablet rail sheet when no modal right drawer is open on top of it.
-  const anyDrawerOpen = Boolean(openRow || checklistDesign || asking || sources);
+  // Also close the tablet rail sheet when "Find an empty lot" opens its stage card, so the sheet
+  // never covers the Empty lots card (Stage 9 review).
+  useEffect(() => {
+    let wasOpen = finder.getState().open;
+    return finder.subscribe((next) => {
+      if (next.open && !wasOpen) setRailOpen(false);
+      wasOpen = next.open;
+    });
+  }, [finder]);
+
+  // Esc closes the tablet rail sheet when no modal right drawer is open on top of it, and no
+  // inner control (PlaceSearch, StartOver) already handled Escape.
+  const anyDrawerOpen = Boolean(
+    openRow || checklistDesign || editingAssumptions || asking || sources,
+  );
   useEffect(() => {
     if (!railOpen || anyDrawerOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeRail();
+      if (e.key === "Escape" && !e.defaultPrevented) closeRail();
     };
     document.addEventListener("keydown", onKeyDown);
     return () => {
@@ -287,7 +307,13 @@ export function App({
             showRemoved={showRemoved}
             onToggleRemoved={setShowRemoved}
           />
-          <AssumptionsLine store={store} />
+          <AssumptionsLine
+            store={store}
+            onEdit={(button) => {
+              opener.current = button;
+              setEditingAssumptions(true);
+            }}
+          />
         </ErrorBoundary>
       </aside>
 
@@ -356,6 +382,12 @@ export function App({
       {sources && (
         <ErrorBoundary panel="Sources drawer">
           <SourcesDrawer focusId={sources.focus} onClose={closeDrawer} />
+        </ErrorBoundary>
+      )}
+
+      {editingAssumptions && (
+        <ErrorBoundary panel="Assumptions drawer">
+          <AssumptionsDrawer store={store} onClose={closeDrawer} />
         </ErrorBoundary>
       )}
 

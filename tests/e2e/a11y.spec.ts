@@ -293,6 +293,20 @@ test.describe("T085: Responsive breakpoints (DESIGN §6)", () => {
     await expect(rail).toHaveAttribute("data-sheet-open", "true");
     await expect(result(page)).toContainText("64,000 m²");
 
+    // Opening AssumptionsDrawer from the tablet rail sheet must render full-viewport on the right
+    // (not clipped inside the 360 px rail sheet), and Esc must close only the drawer.
+    await rail.getByText(/^Assumptions \(/).click();
+    const editBtn = rail.getByRole("button", { name: "Edit assumptions" });
+    await editBtn.click();
+    const dialog = page.getByRole("dialog", { name: "Edit assumptions" });
+    await expect(dialog).toBeVisible();
+    const dialogBox = await dialog.boundingBox();
+    expect(dialogBox?.x ?? 0).toBeGreaterThan(250);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(rail).toHaveAttribute("data-sheet-open", "true");
+    await expect(editBtn).toBeFocused();
+
     await page.keyboard.press("Escape");
     await expect(rail).toHaveAttribute("data-sheet-open", "false");
     await expect(toggle).toBeFocused();

@@ -28,7 +28,7 @@ test.describe("a checklist for every design", () => {
 
     for (const name of ["A Slab", "B Podium + tower", "C Stepped terraces"]) {
       const card = dock(page).getByRole("button", { name: new RegExp(`^${name[0] ?? ""} `) });
-      await expect(card.getByRole("img", { name: /pass, \d+ fail/ })).toBeVisible();
+      await expect(card.locator("..").getByRole("img", { name: /pass, \d+ fail/ })).toBeVisible();
 
       const opener = dock(page).getByRole("button", { name: `Checklist for ${name}` });
       await opener.click();
@@ -88,7 +88,9 @@ test.describe("a checklist for every design", () => {
     const podium = dock(page).getByRole("button", { name: /^B / });
     await expect(podium).toContainText("✕ Fails");
     // A failing card leads with its fails (DESIGN §7.5).
-    await expect(podium.getByRole("img", { name: /^[1-9]\d* fail, \d+ pass/ })).toBeVisible();
+    await expect(
+      podium.locator("..").getByRole("img", { name: /^[1-9]\d* fail, \d+ pass/ }),
+    ).toBeVisible();
 
     await dock(page).getByRole("button", { name: "Checklist for B Podium + tower" }).click();
     const drawer = page.getByRole("dialog", { name: "Checklist: B Podium + tower" });

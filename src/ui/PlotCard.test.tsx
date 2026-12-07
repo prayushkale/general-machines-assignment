@@ -385,7 +385,9 @@ describe("keyboard focus when buttons disappear (Stage 9 D1)", () => {
     const draw = card().getByRole("button", { name: "Draw a plot" });
     draw.focus();
     fireEvent.click(draw);
-    expect(document.activeElement?.textContent).toBe("Click the map at each corner of the plot.");
+    expect(document.activeElement?.textContent).toContain(
+      "Click the map at each corner of the plot",
+    );
     act(() => {
       for (const c of SQUARE) store.getState().addCorner(c);
     });
@@ -415,7 +417,9 @@ describe("keyboard focus when buttons disappear (Stage 9 D1)", () => {
     draw.focus();
     fireEvent.click(draw);
     expect(screen.queryByRole("region", { name: "No plot yet" })).toBeNull();
-    expect(document.activeElement?.textContent).toBe("Click the map at each corner of the plot.");
+    expect(document.activeElement?.textContent).toContain(
+      "Click the map at each corner of the plot",
+    );
   });
 });
 

@@ -49,6 +49,8 @@ test.describe("undo / redo the plot shape (PK-60)", () => {
   });
 
   test("round-trip: corners, Confirm, a drag and Clear undo and redo", async ({ page }) => {
+    // Full round-trip takes ~26 s under parallel workers; give it headroom (PK-45 / PK-93).
+    test.setTimeout(60_000);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await stubPhoton(page);

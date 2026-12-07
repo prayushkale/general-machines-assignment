@@ -190,6 +190,12 @@
       transform var(--dur-panel) var(--ease-drawer),
       visibility 0s;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rail {
+      transition: none;
+    }
+  }
 }
 
 /* Below 768 px (DESIGN.md §6): single column; the 3D view keeps 52svh and the dock follows it as a list. */

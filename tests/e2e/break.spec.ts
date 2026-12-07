@@ -73,16 +73,25 @@ test.describe("V8 break suite (SC-008)", () => {
     expect(pageErrors, "no uncaught page errors").toEqual([]);
   });
 
-  test("2 corners: Confirm is disabled and states why", async ({ page }) => {
+  test("2 corners or zero area (collinear corners): Confirm is disabled and states why", async ({
+    page,
+  }) => {
     await page.goto("/");
     await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-status", "ready");
     await plotCard(page).getByRole("button", { name: "Draw a plot" }).click();
     const box = await stage(page).locator(".maplibregl-canvas").boundingBox();
     if (!box) throw new Error("no map canvas");
-    await page.mouse.click(box.x + box.width / 2 - 40, box.y + box.height / 2);
-    await page.mouse.click(box.x + box.width / 2 + 40, box.y + box.height / 2);
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    await page.mouse.click(cx - 50, cy);
+    await page.mouse.click(cx, cy);
     await expect(plotCard(page).getByRole("button", { name: "Confirm plot" })).toBeDisabled();
     await expect(plotCard(page)).toContainText("Add at least 3 corners");
+
+    // 3rd corner collinear on the same horizontal line → zero area (spec Edge Cases).
+    await page.mouse.click(cx + 50, cy);
+    await expect(plotCard(page).getByRole("button", { name: "Confirm plot" })).toBeDisabled();
+    await expect(plotCard(page)).toContainText("The plot has no area; move a corner");
   });
 
   test("crossing edges: shows fix message and keeps last valid result marked out of date", async ({
@@ -185,6 +194,8 @@ test.describe("V8 break suite (SC-008)", () => {
     await expect(result(page)).toContainText("under 23 m");
 
     // 80 m × 80 m plot on a 12 m road → 30,000 m² cap (MR 33 ข้อ 2).
+    // Leave the page first so the new `#s=` boots cold instead of racing hashchange → reload.
+    await page.goto("about:blank");
     await page.goto(
       makeLink({
         plot: rectAt(100.5408, 13.7453, 80, 80),
@@ -215,6 +226,7 @@ test.describe("V8 break suite (SC-008)", () => {
     await expect(result(page)).toContainText("m²");
     await expect(dock(page).locator("[data-typology]")).toHaveCount(3);
 
+    await page.goto("about:blank");
     await page.goto(
       makeLink({
         plot: rectAt(100.5408, 13.7453, 60, 60),
@@ -275,6 +287,7 @@ test.describe("V8 break suite (SC-008)", () => {
     // 1. Browser without WebGL2
     const ctx = await browser.newContext();
     const noGl = await ctx.newPage();
+    noGl.on("pageerror", (err) => pageErrors.push(err.message));
     await offlineBasemap(noGl);
     await noGl.addInitScript(() => {
       const proto = HTMLCanvasElement.prototype;
@@ -345,6 +358,8 @@ test.describe("V8 break suite (SC-008)", () => {
       "#s=eyJ2Ijo5OTksInBsb3QiOiI8c2NyaXB0PmFsZXJ0KDEpPC9zY3JpcHQ-In0",
     ];
     for (const hash of badHashes) {
+      // Cold navigation per hash so every bad link goes through main.tsx boot cleanly.
+      await page.goto("about:blank");
       await page.goto(`/${hash}`);
       await expect(page.getByRole("alert")).toContainText(
         "This link could not be read. Showing the Ratchadamri example instead.",
