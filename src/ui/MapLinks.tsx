@@ -164,7 +164,7 @@ export function MapPreviewCard({ apiKey, tab, onTab, onClose, ...place }: CardPr
             <path
               d={
                 expanded
-                  ? "M7 9H3m4 0v4M9 7h4M9 7V3"
+                  ? "M3 13l4-4m0 0H4m3 0v3M13 3L9 7m0 0h3M9 7V4"
                   : "M3 13l4-4M3 13h4m-4 0V9M13 3L9 7m4-4H9m4 0v4"
               }
               fill="none"

@@ -103,3 +103,6 @@
 2026-12-07 | 10-commit-pr-merge PK-100 | PK-100 stage 9: four review reports plus applying ~20 approved fixes in one session reached 49% context (target 35%); stage 09 could hand the approved fix list to a fork/subagent
 2026-12-07 | 10-commit-pr-merge | ready.sh did not hold back overlapping stories: PK-102 and PK-103 both touch src/map/maplibre.ts, and PK-100's src/ui/** glob covers PK-103's src/ui/WalkPad.tsx and PK-102's src/ui/Stage.tsx; all four were opened together (2026-12-07 /parallel 4)
 2026-12-07 | 10-commit-pr-merge | /next on main: state.json current_stage is 10-commit-pr-merge (no active_ticket) during the Story Loop, but /next's coordinator rule only matches 07-implement-story, so the main checkout is not recognised as coordinator
+2026-12-07 | 10-commit-pr-merge PK-105 | autopilot-story: the TICKET argument arrived with the whole runner Python script (autopilot.sh's wrapper) appended after 'PK-105'; had to infer the ticket from the first line
+2026-12-07 | 10-commit-pr-merge PK-105 | pnpm format:check fails on the git-ignored .impeccable/hook.cache.json the design hook writes; add it to .prettierignore
+2026-12-07 | 10-commit-pr-merge PK-105 | Context7 has no Google Maps Embed API library; needed two web-fetch subagents for the embed params and pricing
