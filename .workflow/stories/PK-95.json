@@ -2,8 +2,8 @@
   "ticket": "PK-95",
   "title": "Mixed: the last retail podium floor must not leave the floor above overhanging",
   "branch": "feat/pk-95-retail-podium-overhang",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5174,
   "depends_on": [],
   "touches": [
@@ -31,6 +31,11 @@
     {
       "at": "2026-12-07T11:25:09",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T11:29:31",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T11:29:31"
 }
