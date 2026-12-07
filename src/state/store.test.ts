@@ -291,6 +291,8 @@ describe("preset validation (fail loudly, never show wrong limits)", () => {
     roadWidthNote: "",
     buildingType: "condo",
     zone: "พ.5",
+    nearStation: false,
+    stationNote: "",
   };
 
   it("accepts a well-formed preset", () => {
@@ -304,6 +306,9 @@ describe("preset validation (fail loudly, never show wrong limits)", () => {
     ["a frontage edge past the last corner", { frontageEdge: 3 }],
     ["a road width of 0", { roadWidthM: 0 }],
     ["a missing label", { label: undefined }],
+    ["a missing station answer (PK-85)", { nearStation: undefined }],
+    ["a text station answer (PK-85)", { nearStation: "true" }],
+    ["a missing station note (PK-85)", { stationNote: undefined }],
   ])("rejects %s, naming the preset", (_label, patch) => {
     expect(() => parsePresets([{ ...good, ...patch }])).toThrow(/preset "p1"/);
   });

@@ -208,7 +208,9 @@ export function restoredState(s: SavedSession): RestoredState {
       roadWidthM: s.roadWidthM,
       roadWidthSource: s.roadWidthSource,
       zoneOverride: s.zoneOverride,
-      nearStation: s.nearStation,
+      // The example's own answer unless the user changed it: sessions and links saved before
+      // PK-85 hold the old hard-coded No.
+      nearStation: preset && !s.stationByUser ? preset.nearStation : s.nearStation,
       buildingType: s.buildingType,
       assumptions: s.assumptions,
       selectedDesign: s.selectedDesign,

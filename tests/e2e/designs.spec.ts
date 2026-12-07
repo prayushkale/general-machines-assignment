@@ -143,6 +143,23 @@ test.describe("three concept designs", () => {
     expect(await scrollWidth()).toBeLessThanOrEqual(375);
   });
 
+  test("PK-85: the example says a rail station is within 500 m, so a 10 m road keeps the hotel", async ({
+    page,
+  }) => {
+    const station = page.getByRole("group", { name: "Rail station within 500 m" });
+    await expect(station.getByRole("radio", { name: "Yes" })).toBeChecked();
+    await expect(station.getByRole("radio", { name: "No" })).not.toBeChecked();
+    const width = page.getByRole("spinbutton", { name: "Road width (m)" });
+    await width.fill("10");
+    await expect(width).toHaveValue("10");
+    // BTS Chit Lom exempts the 80-room test (Plan 2556 ข้อ 22 para 2); MR 33 still caps the road.
+    await expect(dock(page).getByRole("button", { name: /^(A|B|C) / })).toHaveCount(3);
+    await expect(dock(page)).not.toContainText("over 80 hotel rooms");
+    // Answering No brings the cap back: the station answer is what lifted it.
+    await station.getByRole("radio", { name: "No" }).check();
+    await expect(dock(page)).toContainText("over 80 hotel rooms needs a 12 m road");
+  });
+
   test("AC6: a failing design stays listed with its reason (the example on an 8 m road)", async ({
     page,
   }) => {

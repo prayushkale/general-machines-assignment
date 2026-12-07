@@ -361,3 +361,31 @@ describe("booting from a share link (PK-44)", () => {
     stop();
   });
 });
+
+describe("the example's station answer (PK-85)", () => {
+  const savedExample = (nearStation: boolean, stationByUser: boolean) => {
+    const store = createAppStore(now);
+    store.getState().setPreset("ratchadamri");
+    const saved = roundTrip(store);
+    if (!saved) throw new Error("the session did not parse");
+    return { ...saved, nearStation, stationByUser };
+  };
+
+  it("a session saved before the fix (No, not set by the user) restores Yes", () => {
+    expect(restore(savedExample(false, false)).scenario.nearStation).toBe(true);
+  });
+
+  it("a No the user picked on the example is kept", () => {
+    const after = restore(savedExample(false, true));
+    expect(after.scenario.nearStation).toBe(false);
+    expect(after.stationByUser).toBe(true);
+  });
+
+  it("loading the example after answering a drawn plot's station question resets who answered", () => {
+    const store = customised();
+    expect(store.getState().stationByUser).toBe(true);
+    store.getState().setPreset("ratchadamri");
+    expect(store.getState().stationByUser).toBe(false);
+    expect(store.getState().scenario.nearStation).toBe(true);
+  });
+});

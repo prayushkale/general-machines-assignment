@@ -13,6 +13,8 @@
     "roadWidthM": 30,
     "roadWidthNote": "Right-of-way 30 m, as used in the Silicon Bricks benchmark. Correct it if you know the registered width.",
     "buildingType": "hotel-retail",
-    "zone": "พ.5"
+    "zone": "พ.5",
+    "nearStation": true,
+    "stationNote": "Whole plot inside the 500 m buffer of BTS Chit Lom (สถานีชิดลม) in public/data/stations-500m.geojson (BMA plan layer, measured from the platform edge per Plan 2556 ข้อ 37)."
   }
 ]

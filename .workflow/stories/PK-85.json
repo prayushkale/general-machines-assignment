@@ -1,0 +1,47 @@
+{
+  "ticket": "PK-85",
+  "title": "Bug: Ratchadamri example must say a rail station is within 500 m (BTS Chit Lom)",
+  "branch": "feat/pk-85-example-near-station",
+  "stage": "merged",
+  "status": "done",
+  "port": 5175,
+  "depends_on": [],
+  "touches": [
+    "src/data/presets.json",
+    "src/data/presets.test.ts",
+    "src/ui/PlotCard.tsx",
+    "src/ui/PlotCard.test.tsx",
+    "src/ui/usePlotAnswers.ts",
+    "src/ui/usePlotAnswers.test.tsx",
+    "src/state/store.ts",
+    "src/ui/narrationCues.test.ts",
+    "tests/e2e/example.ts",
+    "tests/e2e/designs.spec.ts"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T10:08:30",
+  "history": [
+    {
+      "at": "2026-12-07T10:08:30",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T10:12:07",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T10:14:27",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T10:18:13",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T10:19:43",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T10:19:43"
+}
