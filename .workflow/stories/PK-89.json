@@ -2,7 +2,7 @@
   "ticket": "PK-89",
   "title": "Parking row: per-use breakdown and the readings the app chose",
   "branch": "feat/pk-89-parking-breakdown",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5176,
   "depends_on": [
@@ -29,6 +29,10 @@
     {
       "at": "2026-12-07T10:13:24",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T10:15:32",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
