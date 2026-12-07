@@ -1,7 +1,8 @@
 // Session persistence (PK-58, spec 002 S4): the plot, its settings and the view are saved to
 // localStorage (debounced, versioned key) and restored on the next load. A saved session is
 // checked with valibot and then against the domain's own rules; anything that fails, an old
-// version included, is ignored and the app starts empty. No share link (ADR-004 stays future).
+// version included, is ignored and the app starts empty. The share link (PK-44, urlSync.ts)
+// carries the same saved shape and is checked by the same `checkSession`.
 import * as v from "valibot";
 import {
   DEFAULT_ASSUMPTIONS,
@@ -159,15 +160,21 @@ export function parseSession(raw: string | null): SavedSession | null {
     console.warn(`${LOG} ignored: not JSON`);
     return null;
   }
+  return checkSession(json);
+}
+
+/** Parsed JSON as a session, or null when it fails the schema or the domain's own checks.
+ * `log` names the source in the warning (a saved session, a share link). */
+export function checkSession(json: unknown, log = LOG): SavedSession | null {
   // A dropped session is logged, so a schema that drifts from `snapshot` is noticed.
   const result = v.safeParse(SessionSchema, json);
   if (!result.success) {
     const paths = result.issues.map((i) => v.getDotPath(i) ?? "(root)");
-    console.warn(`${LOG} ignored: does not match v1 at`, paths.join(", "));
+    console.warn(`${log} ignored: does not match v1 at`, paths.join(", "));
     return null;
   }
   if (!consistent(result.output)) {
-    console.warn(`${LOG} ignored: inconsistent plot, preset or assumptions`);
+    console.warn(`${log} ignored: inconsistent plot, preset or assumptions`);
     return null;
   }
   return result.output;
@@ -221,6 +228,8 @@ export function loadSession(storage: Storage): SavedSession | null {
 export interface SessionSaver {
   /** Writes a pending change now. */
   flush: () => void;
+  /** Writes the current session now, changed or not. */
+  saveNow: () => void;
   /** Drops a pending change and removes the saved session. */
   clear: () => void;
   /** Stops saving (tests, unmount). */
@@ -232,10 +241,10 @@ export interface SessionSaver {
 export function persistSession(store: AppStore, storage: Storage): SessionSaver {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let written = JSON.stringify(snapshot(store.getState()));
-  const write = () => {
+  const write = (force = false) => {
     timer = null;
     const next = JSON.stringify(snapshot(store.getState()));
-    if (next === written) return;
+    if (next === written && !force) return;
     written = next;
     try {
       storage.setItem(SESSION_KEY, next);
@@ -251,11 +260,17 @@ export function persistSession(store: AppStore, storage: Storage): SessionSaver 
   };
   const unsubscribe = store.subscribe(() => {
     if (timer !== null) clearTimeout(timer);
-    timer = setTimeout(write, SAVE_DELAY_MS);
+    timer = setTimeout(() => {
+      write();
+    }, SAVE_DELAY_MS);
   });
   window.addEventListener("pagehide", flush);
   return {
     flush,
+    saveNow: () => {
+      if (timer !== null) clearTimeout(timer);
+      write(true);
+    },
     clear: () => {
       if (timer !== null) clearTimeout(timer);
       timer = null;
@@ -284,26 +299,49 @@ export function browserStorage(): Storage | null {
   }
 }
 
-/** The app's store, restored from `storage` and saved back to it, plus "Start over". With no
- * storage the app works as before, without persistence. */
+/** What to boot on instead of the saved session: a share link's scenario, or a preset (the
+ * example a damaged link falls back to). */
+export type SessionBoot = { saved: SavedSession } | { presetId: string };
+
+const bootStore = (frame: RequestFrame, boot: SessionBoot) =>
+  "saved" in boot
+    ? createAppStore(frame, null, restoredState(boot.saved))
+    : createAppStore(frame, boot.presetId);
+
+/** The app's store, restored from `storage` (or booted on `boot`, which then replaces the saved
+ * session) and saved back to it, plus "Start over". With no storage the app works as before,
+ * without persistence. `restoreFailed`: the restore threw and the app started empty. */
 export function startSession(
   storage: Storage | null,
   requestFrame: RequestFrame = browserFrame,
-): { store: AppStore; startOver: () => void; stop: () => void } {
+  boot: SessionBoot | null = null,
+): { store: AppStore; startOver: () => void; stop: () => void; restoreFailed: boolean } {
   if (!storage) {
-    const store = createAppStore(requestFrame);
+    let store: AppStore;
+    let restoreFailed = false;
+    try {
+      store = boot ? bootStore(requestFrame, boot) : createAppStore(requestFrame);
+    } catch (error) {
+      console.error(`${LOG} could not restore; starting empty`, error);
+      store = createAppStore(requestFrame);
+      restoreFailed = true;
+    }
     return {
       store,
       startOver: () => {
         store.getState().startOver();
       },
       stop: () => undefined,
+      restoreFailed,
     };
   }
-  const saved = loadSession(storage);
+  const saved = boot ? null : loadSession(storage);
   let store: AppStore;
+  let restoreFailed = false;
   try {
-    store = createAppStore(requestFrame, null, saved ? restoredState(saved) : null);
+    store = boot
+      ? bootStore(requestFrame, boot)
+      : createAppStore(requestFrame, null, saved ? restoredState(saved) : null);
   } catch (error) {
     // Valid data the engine still fails on: drop it, or every page load would fail the same way.
     console.error(`${LOG} could not restore; starting empty`, error);
@@ -313,8 +351,11 @@ export function startSession(
       console.error(`${LOG} could not clear`, removeError);
     }
     store = createAppStore(requestFrame);
+    restoreFailed = true;
   }
   const saver = persistSession(store, storage);
+  // A link replaces the session now, so a later visit without the link opens it too.
+  if (boot && !restoreFailed) saver.saveNow();
   return {
     store,
     startOver: () => {
@@ -322,5 +363,6 @@ export function startSession(
       saver.clear();
     },
     stop: saver.stop,
+    restoreFailed,
   };
 }

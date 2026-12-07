@@ -1,0 +1,118 @@
+/* "Copy link" (PK-44, DESIGN §7.1): a secondary button beside Start over, same shape. */
+.button {
+  min-height: 36px;
+  min-width: 6.5em;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    border-color var(--dur-ui) var(--ease-out);
+}
+
+.button:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.button:disabled {
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+
+.button[data-result="copied"] {
+  border-color: var(--pass);
+  color: var(--pass);
+}
+
+.button[data-result="failed"] {
+  border-color: var(--limit);
+  color: var(--limit);
+}
+
+/* Screen readers hear the result; it is already on the button for everyone else. */
+.live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* DESIGN §6 #22 toast: bottom-left of the stage, 400 ms ease in. */
+.toast {
+  position: fixed;
+  bottom: var(--s-5);
+  left: calc(var(--rail-w) + var(--s-4));
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  max-width: min(440px, calc(100vw - 2 * var(--s-4)));
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--limit);
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  line-height: var(--lh-body);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: toastIn 400ms ease;
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.dismiss {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 var(--s-2);
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.dismiss:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .button,
+  .dismiss {
+    min-height: 44px;
+  }
+}
+
+/* The rail stacks under the stage on narrow screens: the toast sits at the bottom edge. */
+@media (width < 1024px) {
+  .toast {
+    left: var(--s-4);
+  }
+}

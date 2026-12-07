@@ -332,3 +332,30 @@ describe("site data blocked (Stage 9)", () => {
     errors.mockRestore();
   });
 });
+
+describe("booting from a share link (PK-44)", () => {
+  it("a link's scenario replaces the saved session and is saved in its place", () => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(snapshot(customised().getState())));
+    const shared = snapshot(createAppStore(now, "ratchadamri").getState());
+    const { store, stop, restoreFailed } = startSession(localStorage, now, { saved: shared });
+    expect(restoreFailed).toBe(false);
+    expect(snapshot(store.getState())).toEqual(shared);
+    expect(loadSession(localStorage)).toEqual(shared);
+    stop();
+  });
+
+  it("a preset boot (damaged link) loads that preset over the saved session", () => {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(snapshot(customised().getState())));
+    const { store, stop } = startSession(localStorage, now, { presetId: "ratchadamri" });
+    expect(store.getState().presetId).toBe("ratchadamri");
+    expect(store.getState().evaluation?.status).toBe("ok");
+    stop();
+  });
+
+  it("without storage a link still boots", () => {
+    const shared = snapshot(createAppStore(now, "ratchadamri").getState());
+    const { store, stop } = startSession(null, now, { saved: shared });
+    expect(snapshot(store.getState())).toEqual(shared);
+    stop();
+  });
+});
