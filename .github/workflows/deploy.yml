@@ -1,23 +1,18 @@
-name: Deploy to Cloudflare (manual approval)
+name: Deploy to Cloudflare
 
-# SAFETY: this workflow NEVER runs on push or pull request.
-# Production changes only when a human:
-#   1. clicks "Run workflow" in the Actions tab and types DEPLOY, AND
-#   2. approves the "production" GitHub Environment gate (required reviewers).
+# Every push (merge) to main builds and deploys buildable-bangkok to Cloudflare Workers.
+# User decision 2026-12-07 (PK-107): this explicitly overrides the manual-deploy gate in
+# CLAUDE.md §6 for pushes to main. Typecheck, lint and tests are NOT run here; they run locally
+# before merge (CI in ci.yml stays disabled). "Run workflow" in the Actions tab redeploys main.
 #
-# One-time GitHub setup:
-#   Settings -> Environments -> New environment "production"
-#     -> Required reviewers: add yourself
-#     -> Deployment branches: "Selected branches" -> main
-#     -> Environment secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+# Secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID live in the "production" GitHub
+# Environment (deployment branches: main only); VITE_ESRI_KEY is a repository secret.
+# ANTHROPIC_API_KEY is a Cloudflare Worker secret and persists across `wrangler deploy`.
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      confirm_deploy:
-        description: "Type DEPLOY to confirm a production deploy to Cloudflare"
-        required: true
-        default: ""
 
 permissions:
   contents: read
@@ -28,22 +23,14 @@ concurrency:
 
 jobs:
   deploy:
-    name: Verify and deploy main
+    name: Build and deploy main
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
       name: production
+      url: https://buildable-bangkok.prayushkale.workers.dev
     steps:
-      - name: Check explicit confirmation
-        env:
-          CONFIRM: ${{ inputs.confirm_deploy }}
-        run: |
-          if [[ "$CONFIRM" != "DEPLOY" ]]; then
-            echo "::error::Deploy cancelled: the confirmation input was not DEPLOY."
-            exit 1
-          fi
-
       - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v6
@@ -56,18 +43,14 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Verify (same gates as CI, minus e2e)
+      - name: Build
         env:
           # PK-65 / ADR-007: the public, referrer-locked Esri key, baked into the build. Unset →
           # the Satellite toggle is simply hidden.
           VITE_ESRI_KEY: ${{ secrets.VITE_ESRI_KEY }}
-        run: |
-          pnpm typecheck
-          pnpm lint
-          pnpm test
-          pnpm build
+        run: pnpm exec vite build
 
-      - name: Deploy static assets with Wrangler
+      - name: Deploy with Wrangler
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
