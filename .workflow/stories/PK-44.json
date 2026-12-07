@@ -2,7 +2,7 @@
   "ticket": "PK-44",
   "title": "Share an exact scenario (Copy link)",
   "branch": "feat/pk-44-share-link",
-  "stage": "07-implement-story",
+  "stage": "08-verify-and-browser",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [],
@@ -27,6 +27,10 @@
     {
       "at": "2026-12-07T08:49:53",
       "event": "start"
+    },
+    {
+      "at": "2026-12-07T08:59:59",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
     }
   ]
 }
