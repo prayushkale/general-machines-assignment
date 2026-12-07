@@ -1,4 +1,5 @@
-// The Cuts' Result line and notices for an envelope with no buildable area (DESIGN §8, AC5).
+// The Cuts' Result line and notices for an envelope with no buildable area (DESIGN §8, AC5),
+// and the FAR bonus card's citation (PK-87).
 import { readFileSync } from "node:fs";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
