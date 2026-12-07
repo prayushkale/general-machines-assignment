@@ -2,7 +2,7 @@
   "ticket": "PK-49",
   "title": "Out-of-date Cut List keeps WCAG AA contrast",
   "branch": "feat/pk-49-cutlist-stale-contrast",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5175,
   "depends_on": [],
@@ -23,6 +23,10 @@
     {
       "at": "2026-12-07T08:44:38",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T08:46:00",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
