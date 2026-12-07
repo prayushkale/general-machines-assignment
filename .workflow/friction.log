@@ -90,3 +90,4 @@
 2026-12-07 | 10-commit-pr-merge PK-102 | PK-102: playwright reused another worktree's vite preview on :4173 (reuseExistingServer), so e2e silently ran against a different build; must set E2E_PORT per Story Session (CLAUDE.md §8 doesn't say so)
 2026-12-07 | 10-commit-pr-merge PK-102 | PK-102: 'eslint .' takes >20 min under parallel-session load (load avg ~25); merge check stalls
 2026-12-07 | 10-commit-pr-merge PK-102 | PK-102 correction: the >20 min lint was NOT machine load: String(map.getPaintProperty(...)) made typescript-eslint no-base-to-string walk MapLibre's huge paint-value union. Fix: type as unknown + narrow. Lesson: a lint >1 min means bisect per file (perl -e 'alarm N; exec @ARGV' eslint <file>)
+2026-12-07 | 10-commit-pr-merge PK-102 | PK-102 Stage 8: pnpm format:check fails on .impeccable/hook.cache.json, a git-ignored local tool cache (.git/info/exclude) that Prettier still scans; add it to .prettierignore so the format gate is clean
