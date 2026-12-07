@@ -2,8 +2,8 @@
   "ticket": "PK-51",
   "title": "Plot editing extras: mid-edge corners, snapping, remove a corner",
   "branch": "feat/pk-51-edit-extras",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [
     "PK-44"
@@ -36,6 +36,11 @@
     {
       "at": "2026-12-07T09:59:04",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T10:00:20",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T10:00:20"
 }
