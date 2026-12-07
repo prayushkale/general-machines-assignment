@@ -1,0 +1,42 @@
+{
+  "ticket": "PK-81",
+  "title": "Short landscape phone: 'No plot yet' card fits the stage",
+  "branch": "feat/pk-81-landscape-empty-card",
+  "stage": "merged",
+  "status": "done",
+  "port": 5176,
+  "depends_on": [],
+  "touches": [
+    "src/ui/EmptyStage.tsx",
+    "src/ui/EmptyStage.test.tsx",
+    "src/ui/Stage.module.css",
+    "src/ui/DesignDock.module.css",
+    "tests/e2e/landscape.spec.ts"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T08:41:44",
+  "history": [
+    {
+      "at": "2026-12-07T08:41:44",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T08:46:18",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T08:48:00",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T08:55:14",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T08:57:08",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T08:57:08"
+}
