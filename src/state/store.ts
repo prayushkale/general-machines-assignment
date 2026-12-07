@@ -26,6 +26,7 @@ import { EMPTY_HISTORY, record, redo, undo, type History } from "./history.ts";
 import { closedCorners } from "./parallelogram.ts";
 import { PRESETS, type Preset } from "./presets.ts";
 import { browserFrame, createFrameScheduler, type RequestFrame } from "./scheduler.ts";
+import { browserEvaluator, type Evaluator } from "../workers/evaluator.ts";
 
 export type OkEvaluation = Extract<Evaluation, { status: "ok" }>;
 
@@ -100,8 +101,8 @@ export interface AppState {
   lastValid: OkEvaluation | null;
   /** The input that produced `lastValid`; null exactly when `lastValid` is. */
   lastValidInput: ValidInput | null;
-  /** "Recommend one" is evaluating the five types, one per frame (G11); the previous result
-   * stays on screen meanwhile. */
+  /** "Recommend one" is evaluating the five types, one per frame (G11), or, off the main thread,
+   * any evaluation is still on its way (PK-93); the previous result stays on screen meanwhile. */
   comparing: boolean;
   /** Plan or 3D: drawing, clearing and a searched place switch to Plan, the example to 3D. */
   view: ViewMode;
@@ -373,19 +374,32 @@ function evaluateAll(s: Scenario, zone: ZoneDetection): Evaluation {
   return withRecommendation(results);
 }
 
+/** Evaluates on the calling thread, `done` before it returns: tests, and where there are no
+ * workers. */
+const ON_MAIN_THREAD: Evaluator = {
+  offThread: false,
+  evaluate: (job, done) => {
+    done(evaluateScenario(job.scenario, job.zone, job.type));
+  },
+};
+
 /** The app starts with no plot (PK-57); `startPresetId` boots on a preset instead, and
- * `restored` on a saved session (PK-58). */
+ * `restored` on a saved session (PK-58). In the browser `evaluator` runs the engine in a Web
+ * Worker (PK-93): boot then shows the plot at once and its result when the worker answers. */
 export function createAppStore(
   requestFrame: RequestFrame = browserFrame,
   startPresetId: string | null = null,
   restored: RestoredState | null = null,
+  evaluator: Evaluator = browserEvaluator() ?? ON_MAIN_THREAD,
 ): AppStore {
   const first = startPresetId === null ? null : presetById(startPresetId);
   const place: Omit<RestoredState, "drawing"> =
     (restored && placeOf(restored)) ??
     (first ? { ...EMPTY_PLACE, ...presetPlace(first), view: "3d" } : EMPTY_PLACE);
+  const hasPlot = place.scenario.plot.length > 0;
+  /** Off the main thread the boot result comes later, like any other (scheduled below). */
   const evaluation =
-    place.scenario.plot.length > 0 ? evaluateAll(place.scenario, place.zone) : null;
+    hasPlot && !evaluator.offThread ? evaluateAll(place.scenario, place.zone) : null;
   /** Counts drawn plots, so each new one gets its own place key (the carve re-runs). */
   let drawnCount =
     restored && restored.presetId === null && restored.scenario.plot.length > 0 ? 1 : 0;
@@ -511,7 +525,7 @@ export function createAppStore(
               roadName: place.roadName ?? "Road",
             }
           : null,
-      comparing: false,
+      comparing: hasPlot && evaluator.offThread,
       canUndo: false,
       canRedo: false,
       setPreset: (id) => {
@@ -805,23 +819,47 @@ export function createAppStore(
     );
   };
 
-  /** "Recommend one": one type per frame, so a 100-corner plot never blocks a frame for long. */
+  /** The comparison started by an off-thread boot (none: 0 is never a run of its own). */
+  let bootRun = 0;
+  /**
+   * The engine failed off the main thread (logged by the evaluator): keep the last result. When
+   * it fails on the restored place's own first evaluation, start empty instead, as a restore that
+   * throws does on the main thread (PK-58): the bad place is then not saved again.
+   */
+  const failed = (mine: number) => {
+    if (mine === bootRun) {
+      console.error("[store] the restored plot could not be evaluated; starting empty");
+      store.getState().startOver();
+    } else store.setState({ comparing: false });
+  };
+
+  /** "Recommend one": one type per frame, so a 100-corner plot never blocks a frame for long
+   * (and, off the main thread, one worker job per type). */
   const compare = (from: AppState, mine: number, results: OkEvaluation[]) => {
     const type = RECOMMENDABLE[results.length];
     if (mine !== run || !type) return;
-    const result = evaluateScenario(from.scenario, from.zone, type);
-    if (result.status === "invalid") {
-      show(result, from);
-      return;
-    }
-    results.push(result);
-    if (results.length === RECOMMENDABLE.length) {
-      show(withRecommendation(results), from);
-      return;
-    }
-    if (results.length === 1) store.setState({ comparing: true });
-    requestFrame(() => {
-      compare(from, mine, results);
+    // Off the main thread the first type takes a while too: say so from the start.
+    if (results.length === 0 && evaluator.offThread) store.setState({ comparing: true });
+    evaluator.evaluate({ scenario: from.scenario, zone: from.zone, type }, (result) => {
+      // An answer for an input that has since changed: the newer comparison shows its own.
+      if (mine !== run) return;
+      if (result === null) {
+        failed(mine);
+        return;
+      }
+      if (result.status === "invalid") {
+        show(result, from);
+        return;
+      }
+      results.push(result);
+      if (results.length === RECOMMENDABLE.length) {
+        show(withRecommendation(results), from);
+        return;
+      }
+      if (results.length === 1) store.setState({ comparing: true });
+      requestFrame(() => {
+        compare(from, mine, results);
+      });
     });
   };
 
@@ -830,9 +868,30 @@ export function createAppStore(
     // No plot yet (first load, cleared, or still being drawn): nothing to evaluate. Settings
     // changed meanwhile are kept for the next plot, without plot errors (PK-57 Stage 9).
     if (current.scenario.plot.length === 0) return;
-    if (current.scenario.buildingType === "recommend") compare(current, run, []);
-    else show(evaluateScenario(current.scenario, current.zone), current);
+    const mine = run;
+    if (current.scenario.buildingType === "recommend") compare(current, mine, []);
+    else {
+      const job = {
+        scenario: current.scenario,
+        zone: current.zone,
+        type: current.scenario.buildingType,
+      };
+      // Off the main thread the answer takes a while: mark it pending, so a drawing started
+      // meanwhile restarts it on Cancel (the Plot card only shows this for "Recommend one").
+      if (evaluator.offThread) store.setState({ comparing: true });
+      evaluator.evaluate(job, (result) => {
+        if (mine !== run) return;
+        if (result === null) failed(mine);
+        else show(result, current);
+      });
+    }
   }, requestFrame);
+
+  // Off the main thread nothing was evaluated at boot: start now.
+  if (hasPlot && evaluator.offThread) {
+    schedule();
+    bootRun = run;
+  }
 
   // A drawing in progress when the session was saved: drawn again over the restored place, so
   // Cancel goes back to it as before the refresh.

@@ -34,6 +34,7 @@ export default defineConfig({
             "src/state/**/*.test.ts",
             "src/map/**/*.test.ts",
             "src/audio/**/*.test.ts",
+            "src/workers/**/*.test.ts",
           ],
         },
       },
