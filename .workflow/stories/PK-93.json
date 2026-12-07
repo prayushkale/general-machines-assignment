@@ -2,7 +2,7 @@
   "ticket": "PK-93",
   "title": "Perf: a 100-corner jagged plot must not freeze the tab",
   "branch": "feat/pk-93-jagged-plot-perf",
-  "stage": "09-review-and-security",
+  "stage": "10-commit-pr-merge",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [],
@@ -30,6 +30,10 @@
     {
       "at": "2026-12-07T10:24:30",
       "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T10:35:39",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
     }
   ]
 }
