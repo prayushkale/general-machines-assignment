@@ -119,13 +119,13 @@ describe("FAR bonus row cites the +20 % cap first (PK-87)", () => {
 // PK-86: the Road and frontage card quotes the MR 33 ข้อ 2 paragraph that applies. Over
 // 30,000 m² of floor area that is para 2 (road ≥ 18 m); otherwise para 1 (road ≥ 10 m).
 describe("Road and frontage row follows the floor-area cap (PK-86)", () => {
-  const roadRow = (roadWidthM: number) => {
+  const roadRow = (roadWidthM: number, half = 40) => {
     const result = evaluate({
       plotLocal: [
-        [-40, -40],
-        [40, -40],
-        [40, 40],
-        [-40, 40],
+        [-half, -half],
+        [half, -half],
+        [half, half],
+        [-half, half],
       ],
       frontageEdge: 0,
       roadWidthM,
@@ -156,5 +156,13 @@ describe("Road and frontage row follows the floor-area cap (PK-86)", () => {
     expect(row.permitted).toBe("Road ≥ 10 m, frontage ≥ 12 m");
     expect(row.citations[0]).toMatchObject({ source: "mr33", clause: "ข้อ 2 para 1" });
     expect(row.pass).toBe(true);
+  });
+
+  it("a 30 m road on a small plot (cap 16,000 m²) still needs only ≥ 10 m, para 1", () => {
+    // The cap decides, not the road: a wide road alone does not bring in the 18 m rule.
+    const { cap, row } = roadRow(30, 20);
+    expect(cap).toBe(16_000);
+    expect(row.permitted).toBe("Road ≥ 10 m, frontage ≥ 12 m");
+    expect(row.citations[0]).toMatchObject({ source: "mr33", clause: "ข้อ 2 para 1" });
   });
 });
