@@ -118,7 +118,6 @@ function Row({ item }: { item: ChecklistItem }) {
     <tr role="row">
       <th scope="row" role="rowheader" className={styles["rule"]}>
         <span className={styles["label"]}>{item.label}</span>
-        {item.knownGap && <span className={styles["gapTag"]}>Known gap</span>}
         {item.readings && (
           <ol className={styles["readings"]}>
             {item.readings.map((r) => (
@@ -160,7 +159,7 @@ function Row({ item }: { item: ChecklistItem }) {
           <span className={styles["glyph"]} aria-hidden="true">
             {VERDICT_GLYPH[item.verdict]}
           </span>{" "}
-          {VERDICT_WORD[item.verdict]}
+          {item.outcome ?? VERDICT_WORD[item.verdict]}
         </span>
         {item.gap && <span className={styles["gap"]}>{item.gap}</span>}
       </td>

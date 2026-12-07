@@ -340,5 +340,41 @@
     "thai": "(6) หนังสือรับรองของบุคคลตาม (1) และ (2) ซึ่งรับรองว่าตนเป็นผู้รับผิดชอบงานออกแบบอาคาร หรือเป็นผู้รับผิดชอบงานออกแบบและคำนวณอาคาร แล้วแต่กรณี พร้อมทั้งรับรองว่าการออกแบบอาคาร และการออกแบบและคำนวณอาคารดังกล่าว ถูกต้องตามบทบัญญัติแห่งพระราชบัญญัตินี้ กฎกระทรวงและข้อบัญญัติท้องถิ่นที่ออกตามพระราชบัญญัตินี้ และกฎหมายอื่นที่เกี่ยวข้อง ทั้งนี้ สำหรับอาคารที่ต้องจัดให้มีสิ่งอำนวยความสะดวกสำหรับผู้พิการ ผู้ทุพพลภาพ คนชรา หรือผู้สูงอายุ ตามที่กฎหมายกำหนด ให้รับรองการเข้าถึงและใช้ประโยชน์ได้จากอาคารและสิ่งอำนวยความสะดวกนั้นด้วย",
     "english": "When building by notification, the architect and engineer certify that the design complies with this Act, its Ministerial Regulations and local ordinances, and other relevant laws; where the law requires facilities for disabled, infirm or elderly people, they also certify that the building and those facilities can be reached and used.",
     "sourceUrl": "https://download.asa.or.th/03media/04law/cba/cba22-upd60.pdf#page=12"
+  },
+  {
+    "id": "eiaCl3",
+    "source": "monre-eia-2566",
+    "clause": "ข้อ 3",
+    "page": 3,
+    "thai": "ข้อ 3 ให้โครงการ กิจการ หรือการดำเนินการใดของรัฐหรือที่รัฐจะอนุญาต ตามขนาดที่กำหนดไว้ในเอกสารท้ายประกาศ 3 และ 4 เป็นโครงการ กิจการ หรือการดำเนินการซึ่งผู้ดำเนินการหรือผู้ขออนุญาตต้องจัดทำรายงานผลกระทบสิ่งแวดล้อมเบื้องต้น หรือรายงานการประเมินผลกระทบสิ่งแวดล้อม แล้วแต่กรณี",
+    "english": "A project the state will permit, at a size set in Annex 3 or 4, needs a preliminary environmental report (Annex 3) or a full environmental impact assessment report (Annex 4) from its developer or applicant.",
+    "sourceUrl": "https://ratchakitcha.soc.go.th/documents/15925.pdf#page=3"
+  },
+  {
+    "id": "eiaHotel",
+    "source": "monre-eia-2566",
+    "clause": "Annex 4 row 30",
+    "page": 24,
+    "thai": "30 โรงแรมหรือสถานที่พักตากอากาศตามกฎหมายว่าด้วยโรงแรม ที่มีจำนวนห้องพักตั้งแต่ 80 ห้องขึ้นไป หรือมีพื้นที่ใช้สอยตั้งแต่ 4,000 ตารางเมตรขึ้นไป ในขั้นขออนุญาตก่อสร้าง หรือหากใช้วิธีการแจ้งต่อเจ้าพนักงานท้องถิ่นตามกฎหมายว่าด้วยการควบคุมอาคาร โดยไม่ยื่นขอรับใบอนุญาต ให้เสนอในขั้นการแจ้งต่อเจ้าพนักงานท้องถิ่น แล้วแต่กรณี",
+    "english": "A hotel or resort under the Hotel Act with 80 rooms or more, or 4,000 m² of usable floor area or more, needs an EIA report, filed with the building-permit application (or with the notification, when building by notification).",
+    "sourceUrl": "https://ratchakitcha.soc.go.th/documents/15925.pdf#page=24"
+  },
+  {
+    "id": "eiaResidential",
+    "source": "monre-eia-2566",
+    "clause": "Annex 4 row 31",
+    "page": 24,
+    "thai": "31 อาคารอยู่อาศัยรวมตามกฎหมายว่าด้วยการควบคุมอาคาร ที่มีจำนวนห้องชุดหรือห้องพักตั้งแต่ 80 ห้องขึ้นไป หรือมีพื้นที่ใช้สอยตั้งแต่ 4,000 ตารางเมตรขึ้นไป ในขั้นขออนุญาตก่อสร้าง หรือหากใช้วิธีการแจ้งต่อเจ้าพนักงานท้องถิ่นตามกฎหมายว่าด้วยการควบคุมอาคาร โดยไม่ยื่นขอรับใบอนุญาต ให้เสนอในขั้นการแจ้งต่อเจ้าพนักงานท้องถิ่น แล้วแต่กรณี",
+    "english": "A residential building (Building Control Act) with 80 units or rooms or more, or 4,000 m² of usable floor area or more, needs an EIA report, filed with the building-permit application (or with the notification).",
+    "sourceUrl": "https://ratchakitcha.soc.go.th/documents/15925.pdf#page=24"
+  },
+  {
+    "id": "eiaHighRise",
+    "source": "monre-eia-2568",
+    "clause": "Annex 4 row 27",
+    "page": 3,
+    "thai": "27 อาคารสูงหรืออาคารขนาดใหญ่พิเศษตามกฎหมายว่าด้วยการควบคุมอาคาร ซึ่งมีลักษณะที่ตั้งหรือการใช้ประโยชน์ในอาคารอย่างหนึ่งอย่างใดทั้งอาคารหรือที่มีพื้นที่รวมกันตั้งแต่ 10,000 ตารางเมตรขึ้นไป ดังนี้ 27.1 อาคารที่ตั้งอยู่ติดแม่น้ำตามเอกสารท้ายประกาศ 2 ฝั่งทะเล ทะเลสาบสงขลา หรือชายหาด หรือที่ตั้งอยู่ติดหรืออยู่ในอุทยานแห่งชาติหรืออุทยานประวัติศาสตร์ 27.2 อาคารพาณิชย์ ที่ใช้ประโยชน์ในการประกอบธุรกิจอย่างหนึ่งอย่างใดเพื่อ (1) ค้าปลีกหรือค้าส่งซึ่งสินค้าอุปโภคบริโภคที่ใช้ในชีวิตประจำวัน หรือเสื้อผ้าเครื่องนุ่งห่ม แต่ไม่หมายความรวมถึงตลาดตามกฎหมายว่าด้วยการสาธารณสุข (2) ค้าวัสดุหรืออุปกรณ์ที่ใช้ในการก่อสร้าง เครื่องใช้ไฟฟ้า หรือเครื่องเรือน (3) ห้างสรรพสินค้า หรือศูนย์การค้า 27.3 อาคารที่ใช้เป็นสำนักงานหรือที่ทำการของเอกชน 27.4 อาคารที่ใช้เพื่อประโยชน์ในกิจการหลายประเภทในอาคารหลังเดียวกัน โดยมีลักษณะการใช้ประโยชน์ในอาคารตามที่กำหนดไว้ในลำดับที่ 27.2 และ 27.3 ที่มีความสูงตั้งแต่ 23 เมตรขึ้นไป หรือมีพื้นที่รวมกันทุกชั้นหรือชั้นหนึ่งชั้นใดในหลังเดียวกัน ตั้งแต่ 10,000 ตารางเมตรขึ้นไป",
+    "english": "A high-rise (23 m or taller) or extra-large building (10,000 m² or more on all floors, or on any one floor) needs an EIA report when, for the whole building or over a combined 10,000 m² or more, it is: 27.1 next to a listed river, the sea, Songkhla lake, a beach or a national or historical park; 27.2 a commercial building for retail or wholesale of daily goods or clothes, building materials, electrical goods or furniture, or a department store or shopping centre; 27.3 a private office; or 27.4 a mix of the 27.2 and 27.3 uses in one building.",
+    "sourceUrl": "https://download.asa.or.th/03media/04law/eqa/ma68(02)-10.pdf#page=3"
   }
 ]

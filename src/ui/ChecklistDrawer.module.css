@@ -129,14 +129,6 @@
   color: var(--limit-text-on-tint);
 }
 
-.gapTag {
-  justify-self: start;
-  padding: 0 var(--s-1);
-  border: 1px dashed var(--later);
-  border-radius: var(--r-1);
-  color: var(--later);
-}
-
 .failNote {
   margin: var(--s-3) 0 0;
   padding: var(--s-2) var(--s-3);

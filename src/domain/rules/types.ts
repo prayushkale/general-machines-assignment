@@ -1,6 +1,7 @@
 // Rule data types (data-model.md §2). Rules are cited data, not code (Constitution I).
 
-export type SourceId = "bkk-plan-2556" | "mr33" | "mr55" | "bma-2544" | "bca-2522";
+export type SourceId =
+  "bkk-plan-2556" | "mr33" | "mr55" | "bma-2544" | "bca-2522" | "monre-eia-2566" | "monre-eia-2568";
 
 export interface SourceDoc {
   id: SourceId;

@@ -76,4 +76,4 @@ Ratchadamri Rd, **6,400 m²**, zone **พ.5**, road **30 m**, hotel/commercial u
 
 ## 7. Out of scope (stated, not ignored)
 
-EIA reports, shadow studies, fire and egress detail, airport and Rattanakosin height zones, planned road-widening reserves, the two-road / corner height rules (MR 55 ข้อ 45–46, maybe later), and the 80 m-road height exception (BMA ข้อ 49 para 2).
+The EIA report itself (the tool only says whether one is required: MoNRE notification 2566 Annex 4 rows 27, 30 and 31, see `eia-trigger.md`, PK-84), shadow studies, fire and egress detail, airport and Rattanakosin height zones, planned road-widening reserves, the two-road / corner height rules (MR 55 ข้อ 45–46, maybe later), and the 80 m-road height exception (BMA ข้อ 49 para 2).

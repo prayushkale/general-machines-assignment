@@ -11,6 +11,7 @@
 | 05 | **Ministerial Regulation 55 (B.E. 2543)**, general building rules, consolidated | Ministry of Interior | Cross-check for road setback (ข้อ 41), height plane (ข้อ 44), two-road / corner (ข้อ 45–46), open space (ข้อ 33) | [download.asa.or.th/…/mr43-55-upd68.pdf](https://download.asa.or.th/03media/04law/cba/mr/mr43-55-upd68.pdf) | [sources/05](sources/05-mr55-general-building.md) |
 | 06 | **Bangkok Building Control Ordinance B.E. 2544** | BMA + Bangkok Metropolitan Council | Height plane **ข้อ 49**, road setbacks ข้อ 50, open space ข้อ 52, openings ข้อ 54–55, **parking ข้อ 84**, definitions (เขตทาง, พื้นที่อาคาร, อาคารขนาดใหญ่) | [download.asa.or.th/…/bb44-03.pdf](https://download.asa.or.th/03media/04law/cba/bb/bb44-03.pdf) · mirror [bsa.or.th](https://www.bsa.or.th/%E0%B8%81%E0%B8%8E%E0%B8%AB%E0%B8%A1%E0%B8%B2%E0%B8%A2/%E0%B8%82%E0%B9%89%E0%B8%AD%E0%B8%9A%E0%B8%B1%E0%B8%8D%E0%B8%8D%E0%B8%B1%E0%B8%95%E0%B8%B4%E0%B8%81%E0%B8%A3%E0%B8%B8%E0%B8%87%E0%B9%80%E0%B8%97%E0%B8%9E%E0%B8%A1%E0%B8%AB%E0%B8%B2%E0%B8%99%E0%B8%84%E0%B8%A3-%E0%B9%80%E0%B8%A3%E0%B8%B7%E0%B9%88%E0%B8%AD%E0%B8%87%E0%B8%84%E0%B8%A7%E0%B8%9A%E0%B8%84%E0%B8%B8%E0%B8%A1%E0%B8%AD%E0%B8%B2%E0%B8%84%E0%B8%B2%E0%B8%A3-%E0%B8%9E%E0%B8%A8-2544.html) | [sources/06](sources/06-bma-building-control-ordinance-2544.md) |
 | 07 | **Building Control Act B.E. 2522**, ss. 9–10, consolidated | Parliament | Which wins when an MR and the Bangkok ordinance both cover a point. Our policy: **apply all, take the strictest** | [download.asa.or.th/…/cba22-upd60.pdf](https://download.asa.or.th/03media/04law/cba/cba22-upd60.pdf) | [sources/07](sources/07-building-control-act-2522-s9-s10.md) |
+| 10 | **MoNRE notification on projects needing an EIA report, B.E. 2566** (Royal Gazette vol. 141 special pt. 4 ง, 5 Jan 2567) **+ amendment No. 2, B.E. 2568** (vol. 142 special pt. 260 ง, 31 Jul 2568, in force 1 Aug 2568) | Ministry of Natural Resources and Environment | EIA trigger (PK-84): ข้อ 3; Annex 4 **row 30** hotel ≥ 80 rooms or ≥ 4,000 m², **row 31** residential ≥ 80 units or ≥ 4,000 m², **row 27** (as replaced 2568) high-rise / extra-large retail or office, whole building or ≥ 10,000 m² | [ratchakitcha.soc.go.th/documents/15925.pdf](https://ratchakitcha.soc.go.th/documents/15925.pdf) · [download.asa.or.th/…/ma68(02)-10.pdf](https://download.asa.or.th/03media/04law/eqa/ma68(02)-10.pdf) | [eia-trigger.md](eia-trigger.md) |
 
 ## Secondary / context
 
@@ -40,7 +41,6 @@
 ## Not yet verified (leads, not facts)
 
 - The legal basis for the 2556 plan still applying after its 5-year term (ข้อ 1). See file 08.
-- EIA thresholds for condos (MoNRE notification). Brief doesn't require it; flag only.
 - Special height-control areas (airport approach, Rattanakosin and similar royal-decree zones). Out of scope for our chosen sites; would need checking for any other site.
 - Planned road-widening reserves in the plan's transport map (2556 ข้อ 44–45). These can override a plot edge.
 - Zone boundaries (the plan's land-use map) and real road right-of-way widths. **These are data sources for Stage 2**, not rules.
