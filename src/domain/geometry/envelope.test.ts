@@ -14,7 +14,7 @@ import {
 } from "../../../tests/fixtures/plots.ts";
 import { starPlot } from "../../../tests/fixtures/randomPlots.ts";
 import type { Vec2 } from "../types.ts";
-import { subtract, totalArea } from "./clip.ts";
+import { PRECISION, subtract, totalArea } from "./clip.ts";
 import { computeEnvelope, type Envelope } from "./envelope.ts";
 import { buildEnvelopeMesh, type EnvelopeMesh } from "./envelopeMesh.ts";
 import { ensureCcw, signedArea } from "./polygon.ts";
@@ -144,6 +144,37 @@ describe("envelope mesh (earcut roof + vertical walls)", () => {
   });
 });
 
+/**
+ * Area noise from Clipper rounding every corner to its 10^-PRECISION m grid: each rounded
+ * boundary moves at most half a grid diagonal (≈ 0.71 grid units), so comparing two rounded
+ * insets of one plot can differ by a strip about 2 grid units wide along the plot's perimeter.
+ * Measured over 2M random cases (PK-74): at most 0.4 of this bound.
+ */
+function clipperAreaTolerance(plot: readonly Vec2[]): number {
+  const perimeter = plot.reduce((sum, [ax, ay], i) => {
+    const [bx, by] = plot[(i + 1) % plot.length] as Vec2;
+    return sum + Math.hypot(bx - ax, by - ay);
+  }, 0);
+  return 2 * perimeter * 10 ** -PRECISION;
+}
+
+/**
+ * PK-74 counterexample (seed 942239845): edge 0's setback grows by 4.5e-7 m, under Clipper's
+ * 1e-6 m grid, and the rounded inset comes out 5.6e-6 m² larger. Rounding noise, not a
+ * geometry bug: the old fixed 1e-6 m² tolerance was tighter than the grid allows.
+ */
+const PK74_SUB_PRECISION_EXTRA: [Vec2[], number[], number[]] = [
+  [
+    [8.178597973810787, 12.574201174737826],
+    [-6.081404691037079, 13.7119115],
+    [-14.982406148450053, -0.7262960848621008],
+    [2.3623355674906183, -14.812811031892927],
+    [15, -3.67394039744206e-15],
+  ],
+  [0.15835037968565321, 0, 0, 0, 0, 0, 0, 0, 0],
+  [4.525317489206815e-7, 0, 0, 0, 0, 0, 0, 0, 0],
+];
+
 describe("envelope invariants (property, ≥ 20 random plots)", () => {
   it("stays inside the plot, never below 0 m and never above the cap", () => {
     fc.assert(
@@ -217,11 +248,12 @@ describe("envelope invariants (property, ≥ 20 random plots)", () => {
           const large = small.map((o, i) => o + (extra[i] as number));
           const before = insetPerEdge(plot, small);
           const after = insetPerEdge(plot, large);
-          expect(totalArea(after)).toBeLessThanOrEqual(totalArea(before) + 1e-6);
-          expect(totalArea(subtract(after, before))).toBeCloseTo(0, 3);
+          const tolerance = clipperAreaTolerance(plot);
+          expect(totalArea(after)).toBeLessThanOrEqual(totalArea(before) + tolerance);
+          expect(totalArea(subtract(after, before))).toBeLessThanOrEqual(tolerance);
         },
       ),
-      { numRuns: 30 },
+      { numRuns: 30, examples: [PK74_SUB_PRECISION_EXTRA] },
     );
   });
 });

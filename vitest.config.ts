@@ -20,6 +20,8 @@ export default defineConfig({
           environment: "node",
           include: ["src/domain/**/*.test.ts"],
           exclude: [...configDefaults.exclude, "src/domain/**/*.speed.test.ts"],
+          // Replay a property failure: FC_SEED=<seed from the report> pnpm test (PK-74).
+          setupFiles: ["src/domain/fastCheck.setup.ts"],
         },
       },
       {
