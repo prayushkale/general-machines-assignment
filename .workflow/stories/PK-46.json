@@ -2,7 +2,7 @@
   "ticket": "PK-46",
   "title": "Gazette evidence crops for the 29 rule citations (cited sentence boxed)",
   "branch": "feat/pk-46-evidence-crops",
-  "stage": "07-implement-story",
+  "stage": "08-verify-and-browser",
   "status": "in_progress",
   "port": 5175,
   "depends_on": [],
@@ -25,6 +25,10 @@
     {
       "at": "2026-12-07T08:51:22",
       "event": "start"
+    },
+    {
+      "at": "2026-12-07T09:00:59",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
     }
   ]
 }
