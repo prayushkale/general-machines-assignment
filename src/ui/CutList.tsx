@@ -1,6 +1,7 @@
 // Rail: The Cuts (DESIGN §7.3). Cut rows, test rows, To settle rows, then the Result line.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { citationLabel, type Evaluation, type InputIssue, type LimitRow } from "../domain/index.ts";
+import { isHighlightKey, type HighlightKey } from "../map/highlight.ts";
 import type { OkEvaluation } from "../state/store.ts";
 import { fmtLimit, fmtNumber } from "./format.ts";
 import styles from "./Rail.module.css";
@@ -10,6 +11,12 @@ const GLYPH: Record<LimitRow["kind"], string> = { cut: "✂", test: "⊘", settl
 const SKELETON_ROWS = 8;
 const GHOST_ROWS = 5;
 
+/** A row under the pointer or focus; `key` null for a row with no envelope face. */
+interface Target {
+  key: HighlightKey | null;
+  row: HTMLButtonElement;
+}
+
 interface Props {
   evaluation: Evaluation | null;
   lastValid: OkEvaluation | null;
@@ -18,6 +25,9 @@ interface Props {
   onOpenRule: (row: LimitRow, opener: HTMLButtonElement) => void;
   showRemoved: boolean;
   onToggleRemoved: (show: boolean) => void;
+  /** PK-104: a geometric cut row hovered or focused (its key and element), or null when it is
+   *  left, or the row has no envelope face (tests, To settle). */
+  onHoverCut?: (key: HighlightKey | null, row: HTMLButtonElement | null) => void;
 }
 
 function Verdict({ row }: { row: LimitRow }) {
@@ -103,8 +113,22 @@ export function CutList({
   onOpenRule,
   showRemoved,
   onToggleRemoved,
+  onHoverCut,
 }: Props) {
   const flash = useChangedRows(lastValid);
+  // Pointer and keyboard focus are tracked apart, so leaving a hovered row hands the leader
+  // back to the focused one. The pointer wins while it is on a row (even one with no face).
+  const pointer = useRef<Target | null>(null);
+  const focus = useRef<Target | null>(null);
+  const emit = () => {
+    const on = pointer.current ?? focus.current;
+    if (on?.key) onHoverCut?.(on.key, on.row);
+    else onHoverCut?.(null, null);
+  };
+  const target = (key: string, row: HTMLButtonElement): Target => ({
+    key: isHighlightKey(key) ? key : null,
+    row,
+  });
   if (noPlot) {
     // DESIGN §8 Cut List Empty (Stage 8 defect D4): a prompt over ghost rows, not a skeleton.
     return (
@@ -172,7 +196,24 @@ export function CutList({
               <button
                 type="button"
                 className={styles["row"]}
+                data-cut={row.key}
                 data-flash={flash.changed.has(row.key) ? flash.tick : undefined}
+                onMouseEnter={(e) => {
+                  pointer.current = target(row.key, e.currentTarget);
+                  emit();
+                }}
+                onMouseLeave={() => {
+                  pointer.current = null;
+                  emit();
+                }}
+                onFocus={(e) => {
+                  focus.current = target(row.key, e.currentTarget);
+                  emit();
+                }}
+                onBlur={() => {
+                  focus.current = null;
+                  emit();
+                }}
                 onClick={(e) => {
                   onOpenRule(row, e.currentTarget);
                 }}

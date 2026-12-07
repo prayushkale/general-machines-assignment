@@ -106,3 +106,5 @@
 2026-12-07 | 10-commit-pr-merge PK-105 | autopilot-story: the TICKET argument arrived with the whole runner Python script (autopilot.sh's wrapper) appended after 'PK-105'; had to infer the ticket from the first line
 2026-12-07 | 10-commit-pr-merge PK-105 | pnpm format:check fails on the git-ignored .impeccable/hook.cache.json the design hook writes; add it to .prettierignore
 2026-12-07 | 10-commit-pr-merge PK-105 | Context7 has no Google Maps Embed API library; needed two web-fetch subagents for the embed params and pricing
+2026-12-07 | 10-commit-pr-merge PK-104 | PK-104 autopilot: story port 5173 was already taken by another dev server (pid on [::1]:5173); used 5204 for the Stage 8 preview
+2026-12-07 | 10-commit-pr-merge PK-104 | PK-104: src/ui/Envelope.test.tsx 'shows a loading chip until the basemap and the city arrive' flakes ~1 in 4 full-suite runs (update not yet called when Recentre appears); passes 12/12 in isolation

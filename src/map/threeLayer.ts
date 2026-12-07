@@ -34,6 +34,7 @@ import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeome
 import type { Design, Envelope, LngLat, Vec2 } from "../domain/index.ts";
 import { createBuildClock, DROP_M, type BuildFrame, type BuildState } from "./cinematic.ts";
 import { ghostGeometry, plotFill } from "./ghost.ts";
+import { highlightGeometry, type HighlightKey } from "./highlight.ts";
 import { floorMeshes } from "./massing.ts";
 
 const LIMIT = 0xc0182a; // --limit
@@ -46,6 +47,8 @@ const STRING_DRAW = 0.6; // share of the string time spent running the string; t
 const PLOT_PX = 2;
 const ROAD_PX = 4;
 const EDGE_PX = 1.5;
+/** PK-104: the governed faces of a hovered cut, in --limit red (DESIGN §2). */
+const HIGHLIGHT_OPACITY = 0.38;
 
 export interface EnvelopeScene {
   origin: LngLat;
@@ -75,6 +78,10 @@ export interface ThreeLayer {
   skip(): boolean;
   /** The build's progress while it plays, then "ready" once it has landed. */
   onBuild(listener: (state: BuildState) => void): () => void;
+  /** PK-104: light the faces a hovered cut governs (null: none). */
+  setHighlight(key: HighlightKey | null): void;
+  /** The lit faces' centroid in local metres, for the leader line; null when nothing is lit. */
+  highlightAnchor(): [number, number, number] | null;
 }
 
 const easeCut = (t: number) => 1 - Math.pow(1 - t, 3); // close to --ease-cut's soft stop
@@ -166,6 +173,10 @@ export function createThreeLayer(): ThreeLayer {
   let plotCentre: [number, number] = [0, 0];
   let plotSegments = 0;
   let carveTop = 0;
+  let carveDone = true;
+  let highlightKey: HighlightKey | null = null;
+  let highlightMesh: Mesh | null = null;
+  let highlightAt: [number, number, number] | null = null;
   const lastMvp = new Matrix4();
   const listeners = new Set<(project: Projector) => void>();
   const buildListeners = new Set<(state: BuildState) => void>();
@@ -176,6 +187,7 @@ export function createThreeLayer(): ThreeLayer {
   function rebuild(next: EnvelopeScene): void {
     disposeTree(root);
     root.clear();
+    highlightMesh = null;
     const { envelope, plot } = next;
 
     const merc = MercatorCoordinate.fromLngLat({ lng: next.origin[0], lat: next.origin[1] }, 0);
@@ -263,8 +275,39 @@ export function createThreeLayer(): ThreeLayer {
     }
 
     carveTop = ghostH;
+    buildHighlight();
     // A what-if tweak mid-build keeps the build going on the new geometry.
     applyFrame(clock.frame(floors.length));
+  }
+
+  /** (Re)builds the lit faces for the current scene; freed with the root on every rebuild. */
+  function buildHighlight(): void {
+    if (highlightMesh) {
+      root.remove(highlightMesh);
+      disposeTree(highlightMesh);
+    }
+    highlightMesh = null;
+    highlightAt = null;
+    if (!current || !highlightKey) return;
+    const h = highlightGeometry(current.plot, current.envelope, highlightKey);
+    if (!h) return;
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(h.positions, 3));
+    highlightMesh = new Mesh(
+      g,
+      new MeshBasicMaterial({
+        color: LIMIT,
+        transparent: true,
+        opacity: HIGHLIGHT_OPACITY,
+        side: DoubleSide,
+        depthWrite: false,
+      }),
+    );
+    // Drawn over the white envelope (same depth), and hidden until the carve settles.
+    highlightMesh.renderOrder = 1;
+    highlightMesh.visible = carveDone;
+    highlightAt = h.centroid;
+    root.add(highlightMesh);
   }
 
   function applyFrame(f: BuildFrame): void {
@@ -315,6 +358,9 @@ export function createThreeLayer(): ThreeLayer {
 
   /** t = 0: everything at the top of the block of air; t = 1: the final envelope. */
   function setCarve(t: number): void {
+    // The edge lines and lit faces were built from the final shape; show them once it settles.
+    carveDone = t >= 1;
+    if (highlightMesh) highlightMesh.visible = carveDone;
     if (!envelopeMesh || !finalZ) return;
     const attr = envelopeMesh.geometry.getAttribute("position") as BufferAttribute;
     const e = easeCut(t);
@@ -323,8 +369,7 @@ export function createThreeLayer(): ThreeLayer {
       attr.setZ(i, z === 0 ? 0 : carveTop + (z - carveTop) * e);
     }
     attr.needsUpdate = true;
-    // The edge lines were built from the final shape; show them once the carve settles.
-    for (const child of envelopeMesh.children) child.visible = t >= 1;
+    for (const child of envelopeMesh.children) child.visible = carveDone;
   }
 
   const project: Projector = ([x, y, z]) => {
@@ -385,6 +430,15 @@ export function createThreeLayer(): ThreeLayer {
 
   return {
     layer,
+    setHighlight(key) {
+      if (key === highlightKey) return;
+      highlightKey = key;
+      buildHighlight();
+      map?.triggerRepaint();
+    },
+    highlightAnchor() {
+      return highlightMesh?.visible ? highlightAt : null;
+    },
     update(next) {
       const isNew = current?.carveKey !== next.carveKey;
       current = next;
@@ -414,6 +468,10 @@ export function createThreeLayer(): ThreeLayer {
       root.clear();
       current = null;
       envelopeMesh = null;
+      // The hovered cut (if any) stays chosen: the next scene lights it again.
+      highlightMesh = null;
+      highlightAt = null;
+      carveDone = true;
       massing = null;
       floors = [];
       finalZ = null;

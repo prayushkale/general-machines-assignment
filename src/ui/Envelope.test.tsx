@@ -133,6 +133,8 @@ function fakeStageMap(update = vi.fn()): StageMap {
     replayBuild: vi.fn(),
     onBuild: () => off,
     onFrame: () => off,
+    setHighlight: vi.fn(),
+    highlightAnchor: () => null,
     onRotate: () => off,
     onZoom: () => off,
     onCameraIdle: () => off,

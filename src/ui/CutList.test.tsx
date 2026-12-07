@@ -1,7 +1,7 @@
 // The Cuts' Result line and notices for an envelope with no buildable area (DESIGN §8, AC5),
 // and the FAR bonus card's citation (PK-87).
 import { readFileSync } from "node:fs";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_ASSUMPTIONS, RULESETS, evaluate, type Vec2 } from "../domain/index.ts";
 import type { OkEvaluation } from "../state/store.ts";
@@ -222,5 +222,77 @@ describe("polite live region on Result line (T084, CHK031)", () => {
     const status = screen.getByRole("status", { name: "Result" });
     expect(status.getAttribute("aria-live")).toBe("polite");
     expect(status.getAttribute("aria-atomic")).toBe("true");
+  });
+});
+
+describe("PK-104 hover / focus on a cut row", () => {
+  const r = evaluated([
+    [0, 0],
+    [80, 0],
+    [80, 80],
+    [0, 80],
+  ]);
+
+  function renderHover() {
+    const onHoverCut = vi.fn();
+    render(
+      <CutList
+        evaluation={r}
+        lastValid={r}
+        noPlot={false}
+        onOpenRule={vi.fn()}
+        showRemoved
+        onToggleRemoved={vi.fn()}
+        onHoverCut={onHoverCut}
+      />,
+    );
+    const rowFor = (key: string) => {
+      const el = document.querySelector<HTMLButtonElement>(`[data-cut="${key}"]`);
+      if (!el) throw new Error(`no row ${key}`);
+      return el;
+    };
+    return { onHoverCut, rowFor };
+  }
+
+  it("AC1: hovering a geometric row emits its key and the row", () => {
+    const { onHoverCut, rowFor } = renderHover();
+    for (const key of ["setback", "height-plane", "floor-area", "open-space"]) {
+      const row = rowFor(key);
+      fireEvent.mouseEnter(row);
+      expect(onHoverCut).toHaveBeenLastCalledWith(key, row);
+      fireEvent.mouseLeave(row);
+      expect(onHoverCut).toHaveBeenLastCalledWith(null, null);
+    }
+  });
+
+  it("AC1: keyboard focus emits the key; blur clears it", () => {
+    const { onHoverCut, rowFor } = renderHover();
+    const row = rowFor("height-plane");
+    fireEvent.focus(row);
+    expect(onHoverCut).toHaveBeenLastCalledWith("height-plane", row);
+    fireEvent.blur(row);
+    expect(onHoverCut).toHaveBeenLastCalledWith(null, null);
+  });
+
+  it("leaving a hovered row hands back to the keyboard-focused row", () => {
+    const { onHoverCut, rowFor } = renderHover();
+    const focused = rowFor("setback");
+    fireEvent.focus(focused);
+    const hovered = rowFor("height-plane");
+    fireEvent.mouseEnter(hovered);
+    expect(onHoverCut).toHaveBeenLastCalledWith("height-plane", hovered);
+    fireEvent.mouseLeave(hovered);
+    expect(onHoverCut).toHaveBeenLastCalledWith("setback", focused);
+    // Hovering a row with no face still wins over focus while the pointer is on it (AC4).
+    fireEvent.mouseEnter(rowFor("building-class"));
+    expect(onHoverCut).toHaveBeenLastCalledWith(null, null);
+  });
+
+  it("AC4: non-geometric rows emit no cut (no leader)", () => {
+    const { onHoverCut, rowFor } = renderHover();
+    for (const key of ["road-frontage", "building-class"]) {
+      fireEvent.mouseEnter(rowFor(key));
+      expect(onHoverCut).toHaveBeenLastCalledWith(null, null);
+    }
   });
 });
