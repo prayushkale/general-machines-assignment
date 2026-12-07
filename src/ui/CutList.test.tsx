@@ -76,6 +76,22 @@ describe("Result line with buildable area", () => {
   });
 });
 
+describe("FAR bonus card citation (PK-87)", () => {
+  it("names Plan 2556 ข้อ 57, the clause with the +20 % cap, not ข้อ 51", () => {
+    const square: Vec2[] = [
+      [-40, -40],
+      [40, -40],
+      [40, 40],
+      [-40, 40],
+    ];
+    renderCuts(evaluated(square));
+    const card = screen.getByRole("button", { name: /^FAR bonus/ });
+    expect(card.textContent).toContain("+20 %");
+    expect(card.textContent).toContain("Plan 2556 ข้อ 57");
+    expect(card.textContent).not.toContain("ข้อ 51");
+  });
+});
+
 describe("states before any result (DESIGN §8 Cut List row)", () => {
   const props = { onOpenRule: vi.fn(), showRemoved: true, onToggleRemoved: vi.fn() };
 

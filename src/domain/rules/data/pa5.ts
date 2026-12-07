@@ -81,7 +81,7 @@ export const RULES: Readonly<Record<RuleId, Rule>> = {
     label: "FAR bonus",
     meaning:
       "The plan lets some projects (for example ones with public open space) build up to 20 % more floor area, but MR 33's 10:1 cap may forbid it, so the tool leaves it off.",
-    citations: [CITES.farBonus, CITES.farBonusPublic, CITES.farBonusCap, CITES.mr33Far],
+    citations: [CITES.farBonusCap, CITES.farBonus, CITES.farBonusPublic, CITES.mr33Far],
     status: "to-settle",
   },
   "strictest-wins": {

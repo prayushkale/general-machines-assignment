@@ -88,3 +88,30 @@ describe("G9: every LimitRow citation resolves", () => {
     }
   });
 });
+
+// PK-87: the +20 % cap the FAR bonus card quotes is Plan 2556 ข้อ 57 (p. 79); ข้อ 51 only lists
+// the kinds of bonus, so it may follow but must not lead.
+describe("FAR bonus row cites the +20 % cap first (PK-87)", () => {
+  it("cites Plan 2556 ข้อ 57, page 79, first and ข้อ 51 second", () => {
+    const result = evaluate({
+      plotLocal: [
+        [-40, -40],
+        [40, -40],
+        [40, 40],
+        [-40, 40],
+      ],
+      frontageEdge: 0,
+      roadWidthM: 30,
+      zone: RULESETS["พ.5"],
+      zoneIsWhatIf: false,
+      nearStation: false,
+      buildingType: "hotel-retail",
+      assumptions: DEFAULT_ASSUMPTIONS,
+    });
+    if (result.status !== "ok") throw new Error("expected ok");
+    const row = result.limits.find((r) => r.key === "far-bonus");
+    const [first, second] = row?.citations ?? [];
+    expect(first).toMatchObject({ source: "bkk-plan-2556", clause: "ข้อ 57", page: 79 });
+    expect(second).toMatchObject({ source: "bkk-plan-2556", clause: "ข้อ 51" });
+  });
+});
