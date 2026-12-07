@@ -2,7 +2,7 @@
   "ticket": "PK-84",
   "title": "EIA check: say when a report is required",
   "branch": "feat/pk-84-eia-trigger",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5174,
   "depends_on": [],
@@ -20,7 +20,7 @@
     "tests/e2e/checklist.spec.ts"
   ],
   "ui": true,
-  "attempts": 0,
+  "attempts": 1,
   "started": "2026-12-07T09:55:11",
   "history": [
     {
@@ -30,6 +30,10 @@
     {
       "at": "2026-12-07T10:10:31",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T10:14:16",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
