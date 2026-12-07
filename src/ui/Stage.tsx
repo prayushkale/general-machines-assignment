@@ -31,7 +31,7 @@ import { useDockLift } from "./useDockLift.ts";
 import { useShown } from "./useShown.ts";
 import { StreetLevelButton, WalkPad } from "./WalkPad.tsx";
 import { SiteChip } from "./SiteStatus.tsx";
-import { StageOverlays } from "./StageOverlays.tsx";
+import { StageOverlays, type HoveredCut } from "./StageOverlays.tsx";
 import { ZoneIntro } from "./ZoneIntro.tsx";
 import type { SiteView } from "./useSite.ts";
 
@@ -106,6 +106,7 @@ export function Stage({
   search,
   plotPanel,
   onStatus,
+  hoveredCut = null,
 }: {
   store: AppStore;
   site: SiteView;
@@ -117,6 +118,8 @@ export function Stage({
   plotPanel?: ReactNode;
   /** Tells App whether the 3D view works, so the Plot card can fall back into the rail. */
   onStatus?: ((status: StageStatus) => void) | undefined;
+  /** PK-104: the hovered geometric cut row (App clears it while a drawer is open). */
+  hoveredCut?: HoveredCut | null;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLDivElement>(null);
@@ -521,6 +524,7 @@ export function Stage({
           }}
           chip={chip}
           baseToggle={baseToggle}
+          hoveredCut={hoveredCut}
           onReplay={() => {
             // The map heads for 3D first, so the store's switch does not restart the camera.
             stageMap.replayBuild();

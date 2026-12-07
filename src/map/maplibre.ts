@@ -47,6 +47,7 @@ import {
   type BaseLayer,
 } from "./satellite.ts";
 import { createThreeLayer, type EnvelopeScene, type Projector } from "./threeLayer.ts";
+import type { HighlightKey } from "./highlight.ts";
 import {
   lookWalk,
   stepWalk,
@@ -130,6 +131,10 @@ export interface StageMap {
   /** The build's progress while it plays, then "ready" once it lands (AC4). */
   onBuild(listener: (state: BuildState) => void): () => void;
   onFrame(listener: (project: Projector) => void): () => void;
+  /** PK-104: light the envelope faces a hovered cut row governs (null: none). */
+  setHighlight(key: HighlightKey | null): void;
+  /** The lit faces' centroid in local metres (the leader line's far end), or null. */
+  highlightAnchor(): [number, number, number] | null;
   onRotate(listener: (bearing: number) => void): () => void;
   /** The OSM "possibly vacant" lots (PK-64), or null for none. */
   setLots(lots: VacantLotCollection | null): void;
@@ -866,6 +871,12 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       // A new listener (e.g. overlays remounted after a context restore) needs one frame to lay out.
       map.triggerRepaint();
       return off;
+    },
+    setHighlight(key) {
+      three.setHighlight(key);
+    },
+    highlightAnchor() {
+      return three.highlightAnchor();
     },
     onRotate(listener) {
       const handler = () => {

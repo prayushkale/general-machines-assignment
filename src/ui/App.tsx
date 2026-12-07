@@ -38,6 +38,8 @@ import { SourcesButton, SourcesDrawer, SourcesLink } from "./SourcesDrawer.tsx";
 import { SiteCounter } from "./SiteStatus.tsx";
 import { LinkNotice, ShareLink } from "./ShareLink.tsx";
 import { Stage, hasWebGL2, type StageStatus } from "./Stage.tsx";
+import type { HoveredCut } from "./StageOverlays.tsx";
+import type { HighlightKey } from "../map/highlight.ts";
 import { StartOver } from "./StartOver.tsx";
 import { useShown } from "./useShown.ts";
 import { usePlotAnswers } from "./usePlotAnswers.ts";
@@ -288,6 +290,13 @@ export function App({
     };
   }, [railOpen, anyDrawerOpen, closeRail]);
 
+  // PK-104: the geometric cut row under the pointer or focus. A drawer on top (or no plot)
+  // clears the leader line and highlight without forgetting the row.
+  const [hoveredCut, setHoveredCut] = useState<HoveredCut | null>(null);
+  const hoverCut = useCallback((key: HighlightKey | null, row: HTMLButtonElement | null) => {
+    setHoveredCut(key && row ? { key, row } : null);
+  }, []);
+
   return (
     <div className={styles["app"]} data-rail={railShown ? "shown" : "hidden"}>
       <header className={styles["topbar"]}>
@@ -386,6 +395,7 @@ export function App({
             }}
             showRemoved={showRemoved}
             onToggleRemoved={setShowRemoved}
+            onHoverCut={hoverCut}
           />
           <AssumptionsLine
             store={store}
@@ -410,6 +420,7 @@ export function App({
             finder={finder}
             search={search}
             onStatus={setStageStatus}
+            hoveredCut={anyDrawerOpen || noPlot ? null : hoveredCut}
             plotPanel={
               floating &&
               !blank &&

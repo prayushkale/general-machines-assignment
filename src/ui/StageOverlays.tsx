@@ -3,8 +3,10 @@
 // and the Google Maps / Street View links (PK-65). All sit on raised chips. Labels follow the 3D view by projecting their anchors every frame and moving
 // the chip through a ref (no React re-render).
 // chipLayout keeps them inside the stage, off the controls and off each other.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { heightAt, type Design, type Vec2 } from "../domain/index.ts";
+import type { HighlightKey } from "../map/highlight.ts";
 import type { StageMap, ViewMode } from "../map/maplibre.ts";
 import type { NeighboursMode, OkEvaluation } from "../state/store.ts";
 import { layoutChips, type ChipRequest, type Rect } from "./chipLayout.ts";
@@ -84,6 +86,121 @@ function anchors(
   return list;
 }
 
+/** PK-104: the geometric cut row under the pointer or keyboard focus, and its element. */
+export interface HoveredCut {
+  key: HighlightKey;
+  row: HTMLElement;
+}
+
+/** The leader's draw-in (DESIGN §2, §9); instant with reduced motion (AC5). */
+const LEADER_DRAW_MS = 180;
+const DOT_R = 2.5;
+const round = (n: number) => String(Math.round(n * 10) / 10);
+
+/**
+ * PK-104 (DESIGN §2): lights the faces the hovered cut governs and draws a 1 px --limit leader
+ * line, with a dot at each end, from the row's right edge to the faces' centroid projected to
+ * the screen. It spans the rail and the stage, so it is a fixed full-window SVG in a portal,
+ * moved every map frame through refs (no React re-render) and never catching the pointer.
+ */
+export function Leader({
+  stageMap,
+  hovered,
+  origin,
+}: {
+  stageMap: StageMap;
+  hovered: HoveredCut | null;
+  /** The element the projector's coordinates are relative to (the stage's label area). */
+  origin?: RefObject<HTMLElement | null>;
+}) {
+  const key = hovered?.key ?? null;
+  const svg = useRef<SVGSVGElement>(null);
+  const line = useRef<SVGLineElement>(null);
+  const from = useRef<SVGCircleElement>(null);
+  const to = useRef<SVGCircleElement>(null);
+
+  useEffect(() => {
+    stageMap.setHighlight(key);
+  }, [stageMap, key]);
+  // Unmounted (plot cleared, stage gone): nothing stays lit.
+  useEffect(
+    () => () => {
+      stageMap.setHighlight(null);
+    },
+    [stageMap],
+  );
+
+  useEffect(() => {
+    if (!hovered) return;
+    const el = line.current;
+    const reduced =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (el && !reduced && typeof el.animate === "function") {
+      el.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+        duration: LEADER_DRAW_MS,
+        easing: "cubic-bezier(0.2, 0, 0, 1)",
+      });
+    }
+    return stageMap.onFrame((project) => {
+      const box = svg.current;
+      if (!box) return;
+      const at = stageMap.highlightAnchor();
+      const end = at ? project(at) : null;
+      const r = hovered.row.getBoundingClientRect();
+      if (!end || r.width === 0 || !hovered.row.isConnected) {
+        box.style.visibility = "hidden";
+        return;
+      }
+      const o = origin?.current?.getBoundingClientRect();
+      const [x1, y1] = [r.right, r.top + r.height / 2];
+      const [x2, y2] = [(o?.left ?? 0) + end.x, (o?.top ?? 0) + end.y];
+      line.current?.setAttribute("x1", round(x1));
+      line.current?.setAttribute("y1", round(y1));
+      line.current?.setAttribute("x2", round(x2));
+      line.current?.setAttribute("y2", round(y2));
+      from.current?.setAttribute("cx", round(x1));
+      from.current?.setAttribute("cy", round(y1));
+      to.current?.setAttribute("cx", round(x2));
+      to.current?.setAttribute("cy", round(y2));
+      box.style.visibility = "visible";
+    });
+  }, [stageMap, hovered, origin]);
+
+  if (!hovered) return null;
+  return createPortal(
+    <svg
+      ref={svg}
+      data-leader={hovered.key}
+      aria-hidden="true"
+      style={{
+        position: "fixed",
+        inset: 0,
+        width: "100%",
+        height: "100%",
+        pointerEvents: "none",
+        visibility: "hidden",
+        overflow: "visible",
+        // Over the rail sheet (7, 8), under the rail's own tooltips (10) and drawers.
+        zIndex: 9,
+      }}
+    >
+      <line
+        ref={line}
+        stroke="var(--limit)"
+        strokeWidth="1"
+        pathLength={1}
+        strokeDasharray="1"
+        strokeDashoffset="0"
+        shapeRendering="geometricPrecision"
+      />
+      <circle ref={from} r={DOT_R} fill="var(--limit)" />
+      <circle ref={to} r={DOT_R} fill="var(--limit)" />
+    </svg>,
+    document.body,
+  );
+}
+
 interface Props {
   stageMap: StageMap;
   evaluation: OkEvaluation;
@@ -107,6 +224,8 @@ interface Props {
   streetLevel?: ReactNode;
   /** "Replay build" (PK-67): plays the cinematic build again. */
   onReplay?: () => void;
+  /** PK-104: the hovered geometric cut row, for the face highlight and leader line. */
+  hoveredCut?: HoveredCut | null;
 }
 
 export function StageOverlays({
@@ -125,6 +244,7 @@ export function StageOverlays({
   links,
   streetLevel,
   onReplay,
+  hoveredCut = null,
 }: Props) {
   const list = useMemo(
     () => anchors(evaluation, roadName, roadWidthM, design),
@@ -193,6 +313,7 @@ export function StageOverlays({
 
   return (
     <>
+      <Leader stageMap={stageMap} hovered={hoveredCut} origin={labels} />
       <div className={styles["labels"]} ref={labels}>
         {list.map(({ id, text }) => (
           <span

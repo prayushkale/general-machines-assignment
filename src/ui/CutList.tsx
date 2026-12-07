@@ -1,6 +1,7 @@
 // Rail: The Cuts (DESIGN §7.3). Cut rows, test rows, To settle rows, then the Result line.
 import { useState } from "react";
 import { citationLabel, type Evaluation, type InputIssue, type LimitRow } from "../domain/index.ts";
+import { isHighlightKey, type HighlightKey } from "../map/highlight.ts";
 import type { OkEvaluation } from "../state/store.ts";
 import { fmtLimit, fmtNumber } from "./format.ts";
 import styles from "./Rail.module.css";
@@ -18,6 +19,9 @@ interface Props {
   onOpenRule: (row: LimitRow, opener: HTMLButtonElement) => void;
   showRemoved: boolean;
   onToggleRemoved: (show: boolean) => void;
+  /** PK-104: a geometric cut row hovered or focused (its key and element), or null when it is
+   *  left, or the row has no envelope face (tests, To settle). */
+  onHoverCut?: (key: HighlightKey | null, row: HTMLButtonElement | null) => void;
 }
 
 function Verdict({ row }: { row: LimitRow }) {
@@ -103,8 +107,16 @@ export function CutList({
   onOpenRule,
   showRemoved,
   onToggleRemoved,
+  onHoverCut,
 }: Props) {
   const flash = useChangedRows(lastValid);
+  const enter = (key: string, row: HTMLButtonElement) => {
+    if (isHighlightKey(key)) onHoverCut?.(key, row);
+    else onHoverCut?.(null, null);
+  };
+  const leave = () => {
+    onHoverCut?.(null, null);
+  };
   if (noPlot) {
     // DESIGN §8 Cut List Empty (Stage 8 defect D4): a prompt over ghost rows, not a skeleton.
     return (
@@ -172,7 +184,16 @@ export function CutList({
               <button
                 type="button"
                 className={styles["row"]}
+                data-cut={row.key}
                 data-flash={flash.changed.has(row.key) ? flash.tick : undefined}
+                onMouseEnter={(e) => {
+                  enter(row.key, e.currentTarget);
+                }}
+                onMouseLeave={leave}
+                onFocus={(e) => {
+                  enter(row.key, e.currentTarget);
+                }}
+                onBlur={leave}
                 onClick={(e) => {
                   onOpenRule(row, e.currentTarget);
                 }}

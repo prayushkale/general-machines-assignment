@@ -55,6 +55,8 @@ function fakeStageMap(): StageMap {
       return () => (spies.build = null);
     },
     onFrame: () => off,
+    setHighlight: vi.fn(),
+    highlightAnchor: () => null,
     onRotate: () => off,
     onZoom: () => off,
     onCameraIdle: () => off,
