@@ -29,7 +29,14 @@ import {
   type NeighboursMode,
   type SiteLayerData,
 } from "./siteLayers.ts";
-import { lotClickOpens, syncVacantLots, VACANT_FILL_LAYER } from "./vacantLayers.ts";
+import {
+  lotClickOpens,
+  readVacantLotsLook,
+  setVacantLotsLook,
+  syncVacantLots,
+  VACANT_FILL_LAYER,
+  type VacantLotsLook,
+} from "./vacantLayers.ts";
 import {
   isSatelliteError,
   readBaseLayer,
@@ -231,6 +238,16 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       look = "error";
     }
     opts.container.dataset["neighboursLook"] = look;
+    // The extrusions' opacity as drawn (PK-102: Solid 1, Ghost 0.5), for the same tests.
+    let opacity = "";
+    try {
+      if (styleReady && map.getLayer("site-buildings")) {
+        opacity = String(map.getPaintProperty("site-buildings", "fill-extrusion-opacity"));
+      }
+    } catch (error) {
+      console.error(error);
+    }
+    opts.container.dataset["neighboursOpacity"] = opacity;
     // The zone intro's place in the layer stack (PK-63), for the same tests.
     let intro: string;
     try {
@@ -270,16 +287,34 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     }
     writeLook();
   };
+  // The lots' look (PK-102): amber over the imagery actually shown, hidden while drawing.
+  const lotsLook = (): VacantLotsLook => ({
+    imagery: readBaseLayer(map) === "satellite",
+    drawing: drawMode === "drawing",
+  });
+  // Read back from the lot layers, so the E2E tests check what is drawn.
+  const writeLotsLook = () => {
+    let look: string;
+    try {
+      look = styleReady ? readVacantLotsLook(map) : "none";
+    } catch (error) {
+      console.error(error);
+      look = "error";
+    }
+    opts.container.dataset["lotsLook"] = look;
+  };
   // Satellite imagery (PK-65) sits under the city and the zone intro, over the basemap's own
   // layers. Added on every style load, before the city, so the city always lands above it.
   const drawSatellite = () => {
     try {
       syncSatellite(map, opts.satelliteKey, baseLayer, ZONE_INTRO_BOTTOM_LAYER);
       setCityOverImagery(map, readBaseLayer(map) === "satellite");
+      setVacantLotsLook(map, lotsLook());
     } catch (error) {
       console.error(error);
     }
     opts.container.dataset["baseLayer"] = styleReady ? readBaseLayer(map) : "map";
+    writeLotsLook();
   };
   // The city is context: a failure drawing it is logged and must not stop the basemap or the
   // envelope (it runs inside MapLibre's "style.load" handler below).
@@ -357,10 +392,11 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   // zone intro's fills, which have faded out by the time the lots show (PK-64).
   const drawLots = () => {
     try {
-      syncVacantLots(map, lots, selectedLot, ZONE_OUTLINE_LAYER);
+      syncVacantLots(map, lots, selectedLot, ZONE_OUTLINE_LAYER, lotsLook());
     } catch (error) {
       console.error(error);
     }
+    writeLotsLook();
     opts.container.dataset["lots"] = String(lots?.features.length ?? 0);
     opts.container.dataset["selectedLot"] = selectedLot === null ? "" : String(selectedLot);
   };
@@ -710,7 +746,17 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       carveKey = "";
     },
     setDraw(view) {
+      const wasDrawing = drawMode === "drawing";
       drawMode = view.mode;
+      // PK-102 AC2: the lots step aside while a plot is drawn, and come back after.
+      if (styleReady && wasDrawing !== (drawMode === "drawing")) {
+        try {
+          setVacantLotsLook(map, lotsLook());
+        } catch (error) {
+          console.error(error);
+        }
+        writeLotsLook();
+      }
       drawCorners = view.corners;
       draw.set(view);
     },

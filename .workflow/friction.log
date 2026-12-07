@@ -87,3 +87,5 @@
 2026-12-07 | 10-commit-pr-merge PK-101 | PK-101 was given port 5173, the same port the main checkout's own dev server listens on; story preview moved to 5180. story.sh should not hand out 5173 (main's default) to stories.
 2026-12-07 | 10-commit-pr-merge PK-101 | Chrome DevTools MCP profile locked by another parallel Story Session's browser; PK-101 browser audit fell back to headless Playwright. Parallel sessions need --isolated DevTools profiles.
 2026-12-07 | 10-commit-pr-merge PK-101 | story.sh set port 5180 stores the port as a JSON string ("5180") instead of a number; set should keep numeric fields numeric
+2026-12-07 | 10-commit-pr-merge PK-102 | PK-102: playwright reused another worktree's vite preview on :4173 (reuseExistingServer), so e2e silently ran against a different build; must set E2E_PORT per Story Session (CLAUDE.md §8 doesn't say so)
+2026-12-07 | 10-commit-pr-merge PK-102 | PK-102: 'eslint .' takes >20 min under parallel-session load (load avg ~25); merge check stalls

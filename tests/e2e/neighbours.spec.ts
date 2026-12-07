@@ -39,8 +39,11 @@ test("AC2 + AC3: Neighbours Solid / Ghost / Off in 3D, kept after a refresh", as
     "true",
   );
 
+  // PK-102 AC3: Solid is fully opaque, Ghost the see-through 50 % (read from the map's layer).
+  await expect(mapEl(page)).toHaveAttribute("data-neighbours-opacity", "1");
   await neighbours(page).getByRole("button", { name: "Ghost" }).click();
   await expect(mapEl(page)).toHaveAttribute("data-neighbours-look", "ghost");
+  await expect(mapEl(page)).toHaveAttribute("data-neighbours-opacity", "0.5");
   await neighbours(page).getByRole("button", { name: "Off" }).click();
   await expect(mapEl(page)).toHaveAttribute("data-neighbours-look", "off");
   await neighbours(page).getByRole("button", { name: "Ghost" }).click();

@@ -1,0 +1,55 @@
+import { expect, test, type Page } from "@playwright/test";
+import { offlineBasemap } from "./basemap.ts";
+
+// PK-102 (spec 004 §S3 AC1 + AC2): the OSM "possibly vacant" lots stand out over satellite
+// imagery (bright amber, solid border) and step aside while a plot is being drawn. The map
+// element's `data-lots-look` is read back from the lot layers, so this checks what is drawn.
+
+const stage = (page: Page) => page.getByRole("region", { name: "Map and 3D view" });
+const mapEl = (page: Page) => page.locator(".maplibregl-map");
+const plotCard = (page: Page) => page.getByRole("region", { name: "Plot" });
+/** A 1×1 grey PNG for every Esri imagery tile (the build has a dummy key). */
+const TILE = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAAggCBd81ytgAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test.beforeEach(async ({ page }) => {
+  await offlineBasemap(page);
+  await page.route("https://ibasemaps-api.arcgis.com/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/png", body: TILE }),
+  );
+});
+
+async function showLots(page: Page) {
+  await page.goto("/");
+  await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-status", "ready");
+  await stage(page)
+    .getByRole("region", { name: "No plot yet" })
+    .getByRole("button", { name: "Find an empty lot" })
+    .click();
+  await expect(mapEl(page)).toHaveAttribute("data-lots", /^[1-9]\d*$/);
+  await expect(mapEl(page)).toHaveAttribute("data-lots-look", "map");
+}
+
+test("AC1: over Satellite the lots turn high-contrast amber; Map brings the ochre back", async ({
+  page,
+}) => {
+  await showLots(page);
+  await stage(page).getByRole("button", { name: "Satellite", exact: true }).click();
+  await expect(mapEl(page)).toHaveAttribute("data-base-layer", "satellite");
+  await expect(mapEl(page)).toHaveAttribute("data-lots-look", "imagery");
+  await stage(page).getByRole("button", { name: "Map", exact: true }).click();
+  await expect(mapEl(page)).toHaveAttribute("data-lots-look", "map");
+});
+
+test("AC2: the lots hide while drawing and come back on Cancel", async ({ page }) => {
+  await showLots(page);
+  await stage(page).getByRole("button", { name: "Satellite", exact: true }).click();
+  await expect(mapEl(page)).toHaveAttribute("data-lots-look", "imagery");
+  await plotCard(page).getByRole("button", { name: "Draw a plot" }).click();
+  await expect(mapEl(page)).toHaveAttribute("data-lots-look", "hidden");
+  await plotCard(page).getByRole("button", { name: "Cancel" }).click();
+  // Back as they were before drawing: still over the imagery.
+  await expect(mapEl(page)).toHaveAttribute("data-lots-look", "imagery");
+});

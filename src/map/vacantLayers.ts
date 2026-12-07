@@ -1,6 +1,7 @@
 // PK-64 (spec 002 §S10 AC2): the OSM "possibly vacant" lots on the map. Shown only once zoomed in
 // (they fade in as the zone intro fades out, PK-63), hatched-looking in monsoon ochre (DESIGN §3
 // `--settle`: "not settled yet", the tone for unconfirmed data), with the chosen lot outlined.
+// PK-102 (spec 004 §S3): bright amber over satellite imagery, and hidden while a plot is drawn.
 import type { ExpressionSpecification, GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import type { VacantLotCollection } from "../data/schemas.ts";
 import { ZONE_INTRO_FULL_ZOOM, ZONE_INTRO_GONE_ZOOM } from "./zoneIntro.ts";
@@ -14,6 +15,14 @@ export const VACANT_MIN_ZOOM = ZONE_INTRO_FULL_ZOOM;
 
 const SETTLE = "#8a5300"; // --settle
 const INK = "#14181b"; // --ink
+/** Over satellite imagery the ochre disappears into the photo: a bright amber stands out. */
+const AMBER = "#f59e0b";
+
+/** What decides how the lots are drawn: imagery under them, and whether a plot is being drawn. */
+export interface VacantLotsLook {
+  imagery: boolean;
+  drawing: boolean;
+}
 
 const EMPTY: VacantLotCollection = { type: "FeatureCollection", features: [] };
 
@@ -43,6 +52,7 @@ export function syncVacantLots(
   lots: VacantLotCollection | null,
   selectedId: number | null,
   beforeId: string | undefined,
+  look: VacantLotsLook,
 ): void {
   const data = lots ?? EMPTY;
   const source = map.getSource<GeoJSONSource>(SOURCE);
@@ -92,6 +102,44 @@ export function syncVacantLots(
     );
   }
   map.setFilter(VACANT_SELECTED_LAYER, selectedFilter(selectedId));
+  setVacantLotsLook(map, look);
+}
+
+const LOT_LAYERS = [VACANT_FILL_LAYER, VACANT_LINE_LAYER, VACANT_SELECTED_LAYER] as const;
+
+/**
+ * Hide the lots while drawing (they would compete with the corners being placed), else style
+ * them for the base layer: bright amber with a solid border over imagery, dashed ochre on the
+ * map. No lots on the map yet: nothing to do.
+ */
+export function setVacantLotsLook(map: MapLibreMap, look: VacantLotsLook): void {
+  if (!map.getLayer(VACANT_FILL_LAYER)) return;
+  for (const id of LOT_LAYERS) {
+    map.setLayoutProperty(id, "visibility", look.drawing ? "none" : "visible");
+  }
+  const color = look.imagery ? AMBER : SETTLE;
+  map.setPaintProperty(VACANT_FILL_LAYER, "fill-color", color);
+  map.setPaintProperty(VACANT_FILL_LAYER, "fill-opacity", fadeIn(look.imagery ? 0.55 : 0.22));
+  map.setPaintProperty(VACANT_LINE_LAYER, "line-color", color);
+  map.setPaintProperty(VACANT_LINE_LAYER, "line-opacity", fadeIn(look.imagery ? 1 : 0.9));
+  map.setPaintProperty(VACANT_LINE_LAYER, "line-width", look.imagery ? 2.5 : 1.5);
+  // undefined unsets the dashes: a solid line (MapLibre's default).
+  map.setPaintProperty(VACANT_LINE_LAYER, "line-dasharray", look.imagery ? undefined : [2, 1.5]);
+}
+
+/** How the lots are drawn now, read back from the layers (for tests and devtools): "none"
+ * before they are added, "mixed" when the layers match no look. */
+export function readVacantLotsLook(
+  map: MapLibreMap,
+): "hidden" | "imagery" | "map" | "none" | "mixed" {
+  if (!map.getLayer(VACANT_FILL_LAYER)) return "none";
+  const on = LOT_LAYERS.map((id) => map.getLayoutProperty(id, "visibility") !== "none");
+  if (on.every((v) => !v)) return "hidden";
+  if (!on.every(Boolean)) return "mixed";
+  const color: unknown = map.getPaintProperty(VACANT_FILL_LAYER, "fill-color");
+  if (color === AMBER) return "imagery";
+  if (color === SETTLE) return "map";
+  return "mixed";
 }
 
 type Pos = readonly [number, number];
