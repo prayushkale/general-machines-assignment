@@ -257,7 +257,7 @@ it("PK-62: a restored Neighbours setting reaches the map when it is created", as
   await vi.waitFor(() => {
     expect(spies.setNeighbours).toHaveBeenLastCalledWith("off");
   });
-  // Never the default first: the restored setting is the only one the map is given.
+  // The map is told only the restored setting (no Solid call first).
   expect(spies.setNeighbours.mock.calls).toEqual([["off"]]);
 });
 
