@@ -1,4 +1,5 @@
 // The Cuts' Result line and notices for an envelope with no buildable area (DESIGN §8, AC5).
+import { readFileSync } from "node:fs";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_ASSUMPTIONS, RULESETS, evaluate, type Vec2 } from "../domain/index.ts";
@@ -170,5 +171,23 @@ describe("changed-cut flash (DESIGN §9: 160 ms, 'This rule just changed the ans
     expect(first).toBeTruthy();
     expect(second).toBeTruthy();
     expect(second).not.toBe(first);
+  });
+});
+
+// PK-49: the out-of-date Cut List keeps WCAG AA contrast. DESIGN §8 asks only for the stripe band;
+// fading the rows to 60 % put --ink-2 text at about 2.9:1. jsdom does not apply CSS modules, so
+// this reads the stylesheet itself; tests/e2e/cutlist-stale.spec.ts checks the rendered opacity.
+describe("out-of-date Cut List (PK-49)", () => {
+  it("does not fade any part of the stale Cut List", () => {
+    const css = readFileSync("src/ui/Rail.module.css", "utf8");
+    expect(css).toContain(".staleBanner"); // the stripe band stays
+    // Every rule naming a stale class (the band included, so `.staleBanner ~ .cuts` is caught).
+    const staleRules = [...css.matchAll(/([^{}]*\.stale[^{}]*)\{([^}]*)\}/g)];
+    expect(staleRules.length).toBeGreaterThan(0);
+    for (const [, selector = "", body] of staleRules) {
+      const rule = `rule "${selector.trim()}"`;
+      expect(body, rule).not.toMatch(/\bopacity\s*:/);
+      expect(body, rule).not.toMatch(/\bfilter\s*:/);
+    }
   });
 });

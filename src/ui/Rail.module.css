@@ -361,14 +361,8 @@
   }
 }
 
-/* DESIGN §8 Cut List Error "Out of date": 6 px diagonal ink-3 stripe band. */
-/* The Result line is sticky over the scrolling rail: fade its contents, not its background
-   (Stage 8 defect D2), or the rows scrolling under it show through. */
-.stale .cuts,
-.stale .result > * {
-  opacity: 0.6;
-}
-
+/* DESIGN §8 Cut List Error "Out of date": 6 px diagonal ink-3 stripe band. The band alone marks
+   the kept result; the rows are not faded, so their text keeps WCAG AA contrast (PK-49). */
 .staleBanner {
   margin-bottom: var(--s-2);
   padding: var(--s-2) var(--s-3);

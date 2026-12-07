@@ -1,0 +1,41 @@
+{
+  "ticket": "PK-49",
+  "title": "Out-of-date Cut List keeps WCAG AA contrast",
+  "branch": "feat/pk-49-cutlist-stale-contrast",
+  "stage": "merged",
+  "status": "done",
+  "port": 5175,
+  "depends_on": [],
+  "touches": [
+    "src/ui/Rail.module.css",
+    "src/ui/CutList.tsx",
+    "src/ui/CutList.test.tsx",
+    "tests/e2e/cutlist-stale.spec.ts"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T08:41:36",
+  "history": [
+    {
+      "at": "2026-12-07T08:41:36",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T08:44:38",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T08:46:00",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T08:47:42",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T08:50:24",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T08:50:24"
+}

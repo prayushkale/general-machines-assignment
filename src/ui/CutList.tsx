@@ -152,7 +152,7 @@ export function CutList({
   return (
     // `cutList` makes this wrapper box-less, so the sticky Result line below is bounded by the
     // whole rail and sits on the Assumptions bar from the first paint (Stage 8 defect D3).
-    <div className={[styles["cutList"], stale ? styles["stale"] : ""].join(" ").trim()}>
+    <div className={styles["cutList"]}>
       {stale && (
         <div className={styles["staleBanner"]} role="alert">
           <strong>Out of date: fix the plot to update</strong>
