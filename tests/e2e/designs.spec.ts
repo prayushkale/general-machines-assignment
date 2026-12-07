@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { offlineBasemap } from "./basemap.ts";
-import { EXAMPLE_RESULT_MS, emptyCard, emptyCardSettled, tryExample } from "./example.ts";
+import { emptyCard, emptyCardSettled, tryExample } from "./example.ts";
 
 // Story 3 (PK-39): quickstart V1 (three designs + figures), AC7 (select a design → 3D) and AC6
 // (a failing card stays visible, with its reason, on the small preset).
