@@ -252,10 +252,15 @@ export function evaluateScenario(
 /** Everything a preset sets besides the scenario. */
 function presetPlace(
   p: Preset,
-): Pick<AppState, "presetId" | "scenario" | "zone" | "draw" | "roadName" | "roadNote"> {
+): Pick<
+  AppState,
+  "presetId" | "scenario" | "zone" | "draw" | "roadName" | "roadNote" | "stationByUser"
+> {
   return {
     presetId: p.id,
     scenario: scenarioFromPreset(p),
+    // The preset's station answer is the data's, not one the user gave (PK-85).
+    stationByUser: false,
     zone: { status: "known", code: p.zone },
     draw: { mode: "idle" },
     roadName: p.roadName,

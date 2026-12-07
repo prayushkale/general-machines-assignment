@@ -307,6 +307,8 @@ describe("preset validation (fail loudly, never show wrong limits)", () => {
     ["a road width of 0", { roadWidthM: 0 }],
     ["a missing label", { label: undefined }],
     ["a missing station answer (PK-85)", { nearStation: undefined }],
+    ["a text station answer (PK-85)", { nearStation: "true" }],
+    ["a missing station note (PK-85)", { stationNote: undefined }],
   ])("rejects %s, naming the preset", (_label, patch) => {
     expect(() => parsePresets([{ ...good, ...patch }])).toThrow(/preset "p1"/);
   });

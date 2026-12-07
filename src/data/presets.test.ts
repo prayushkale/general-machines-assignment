@@ -24,7 +24,7 @@ const ratchadamri = () => {
   return p;
 };
 
-/** The single station whose buffer alone covers the plot. */
+/** Stations whose buffer alone covers the whole plot. */
 function coveringStations(plot: Parameters<typeof stationCoversPlot>[1]): string[] {
   return stations.features
     .filter((f) => stationCoversPlot({ ...stations, features: [f] }, plot))

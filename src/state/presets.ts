@@ -13,7 +13,7 @@ export interface Preset {
   buildingType: BuildingType;
   zone: ZoneCode;
   /** Whole plot inside a 500 m station buffer: the answer drawn plots get from the station data
-   * (FR-008). presets.test.ts checks it against that data (PK-85). */
+   * (FR-008). src/data/presets.test.ts checks it against that data (PK-85). */
   nearStation: boolean;
   /** Which station, for people reading presets.json. */
   stationNote: string;
