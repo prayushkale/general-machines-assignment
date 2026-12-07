@@ -2,7 +2,7 @@
   "ticket": "PK-87",
   "title": "Bug: FAR bonus card must cite Plan 2556 \u0e02\u0e49\u0e2d 57 for the +20 % cap",
   "branch": "feat/pk-87-far-bonus-citation",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5174,
   "depends_on": [],
@@ -25,6 +25,10 @@
     {
       "at": "2026-12-07T09:42:08",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T09:43:09",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
