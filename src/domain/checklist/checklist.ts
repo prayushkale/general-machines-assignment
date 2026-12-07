@@ -381,7 +381,21 @@ export function buildChecklist(d: Sized, ctx: ChecklistContext): ChecklistItem[]
     }),
   );
 
-  if (d.floors.length > 0) {
+  const unsettled = d.parking.unsettled;
+  if (d.floors.length > 0 && unsettled) {
+    // No fixed point (PK-83): the two readings of "พื้นที่อาคาร" in ข้อ 84(16), both shown.
+    items.push({
+      key: "parking",
+      label: "Parking",
+      verdict: "to-settle",
+      readings: [
+        `BMA ข้อ 5(62): parking floors count as floor area: needs ${fmt(d.parking.required)} spaces, ${fmt(d.parking.provided)} placed, and each space added needs more.`,
+        `Parking floors left out of the floor area: needs ${fmt(unsettled.withoutParkingFloors)} spaces.`,
+      ],
+      note: "The stricter reading applies: the parking count does not settle.",
+      citations: parkingCites(d),
+    });
+  } else if (d.floors.length > 0) {
     items.push(
       measured({
         key: "parking",

@@ -58,7 +58,8 @@ const MIN_PLATE_M2 = 30;
 /** Safety stop; the plane and the floor-area cap end every stack long before this. */
 const MAX_FLOORS = 200;
 /** Search rounds for the parking count (research R8): at least every other round halves the
- * bracket, so 32 rounds cover 2^16 spaces, far beyond any plot. */
+ * bracket, so 32 rounds cover 2^16 spaces, far beyond any plot. The climb to an upper bound has
+ * as many again; running out of those reports the count as not settling (PK-83). */
 const MAX_ROUNDS = 32;
 /** Low class: every floor top stays under 23 m (MR 33 ข้อ 1). */
 const LOW_CAP_M = HIGH_RISE_M - 1e-3;
@@ -330,13 +331,14 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
 
     const units = Math.floor((useArea.residential * a.efficiency) / a.condoUnitM2);
     const rooms = Math.floor((useArea.hotel * a.efficiency) / a.hotelRoomM2);
-    const nonParking = useArea.retail + useArea.office + useArea.residential + useArea.hotel;
+    // ข้อ 84(16) reads "พื้นที่อาคาร", every floor people use (ข้อ 5(62)): parking floors count,
+    // as they do for the FAR cap (PK-83).
     const parking = requiredParking({
       residentialUnits: units,
       hotelRooms: rooms,
       retailM2: useArea.retail,
       officeM2: useArea.office,
-      totalFloorAreaM2: nonParking,
+      totalFloorAreaM2: floors.reduce((s, f) => s + f.areaM2, 0),
       heightM: z,
     });
     // Mixed: its retail share is one of the building's own uses, not just a podium under it.
@@ -374,22 +376,58 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
     return usesOf(second) >= usesOf(first) - 1 ? second : first;
   };
 
-  // Parking ↔ floor area fixed point (R8). More parking leaves less floor area for uses, so the
-  // requirement only falls as the space count rises: search for the smallest count that works.
-  // A build that could not place every requested space still works if what it placed suffices.
-  // The slack (spaces placed minus spaces required) grows almost linearly with the count, so each
-  // round tries where it crosses zero, which usually ends the search in two or three builds
-  // instead of eight to ten (contract G11, PK-77). A use floor gained or lost steps the requirement
-  // (and a podium parking floor under a larger floor above stays whole), so the slack jumps; a
-  // round that does not halve the bracket is followed by a plain halving one.
-  const slack = (b: Built) => b.basementSpaces + b.podiumSpaces - b.parking.required;
-  const works = (b: Built) => slack(b) >= 0;
+  const { best, settled } = settleParking(
+    build,
+    (b) => b.basementSpaces + b.podiumSpaces,
+    (b) => b.parking.required,
+    (b) => b.shortfall,
+  );
+  return finish(base, input, best, settled);
+}
+
+/**
+ * Parking ↔ floor area fixed point (R8): the smallest space count whose build places at least
+ * the spaces it requires. `placed` and `required` count a build's spaces; `short` says it ran out
+ * of room before placing every requested space.
+ *
+ * More parking leaves less floor area for uses, so the per-use requirement falls as the count
+ * rises; but parking floors are floor area too, so the large-building minimum (1 per 120 m²) can
+ * rise with them (PK-83). The upper bound therefore starts at the requirement with no parking
+ * and climbs to each build's own requirement until one works or runs out of room. `settled` is false when
+ * the count is still chasing its own floor area as it stops: the last climb raised the
+ * requirement again and then ran out of room, or MAX_ROUNDS of climbing never caught up. A
+ * plain shortfall (the plot cannot hold a requirement that has stopped rising) stays settled.
+ *
+ * Inside the bracket the slack grows almost linearly with the count, so each round tries where it
+ * crosses zero, which usually ends the search in two or three builds instead of eight to ten
+ * (contract G11, PK-77). A use floor gained or lost steps the requirement (and a podium parking
+ * floor under a larger floor above stays whole), so the slack jumps; a round that does not halve
+ * the bracket is followed by a plain halving one.
+ */
+export function settleParking<B>(
+  build: (spaces: number) => B,
+  placed: (b: B) => number,
+  required: (b: B) => number,
+  short: (b: B) => boolean,
+): { best: B; settled: boolean } {
+  const slack = (b: B) => placed(b) - required(b);
+  const works = (b: B) => slack(b) >= 0;
   const none = build(0);
-  if (works(none)) return finish(base, input, none);
+  if (works(none)) return { best: none, settled: true };
   let [lo, under] = [0, none];
-  let hi = none.parking.required;
+  // A build that is not short placed at least the count it was asked for (a whole podium parking
+  // floor can place more), so it requires more than that count. Climbing straight to its own
+  // requirement skips only counts that rebuild the same failing floors (review: PK-83 C1).
+  let hi = required(none);
   let best = build(hi);
-  if (!works(best)) return finish(base, input, best);
+  for (let round = 0; !works(best) && !short(best); round++) {
+    if (round >= MAX_ROUNDS) return { best, settled: false };
+    [lo, under] = [hi, best];
+    hi = Math.max(hi + 1, required(best));
+    best = build(hi);
+  }
+  // Out of room: still chasing if a climb ran and its last step raised the requirement again.
+  if (!works(best)) return { best, settled: !(lo > 0 && required(best) > required(under)) };
   let interpolate = true;
   for (let round = 0; round < MAX_ROUNDS && hi - lo > 1; round++) {
     const width = hi - lo;
@@ -402,7 +440,7 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
     else [lo, under] = [mid, b];
     interpolate = !interpolate || hi - lo <= width / 2;
   }
-  return finish(base, input, best);
+  return { best, settled: true };
 }
 
 const PRIMARY_LABEL: Record<PrimaryUse, string> = {
@@ -414,7 +452,7 @@ const PRIMARY_LABEL: Record<PrimaryUse, string> = {
 
 type DesignBase = Pick<Design, "typology" | "class" | "envelope" | "gfaCapM2">;
 
-function finish(base: DesignBase, input: SolveInput, b: Built): Sized {
+function finish(base: DesignBase, input: SolveInput, b: Built, settled: boolean): Sized {
   const { plotAreaM2: area, zone, buildingType: type } = input;
   const floors = b.floors;
   const above = floors.filter((f) => f.level >= 0);
@@ -426,6 +464,23 @@ function finish(base: DesignBase, input: SolveInput, b: Built): Sized {
   const provided = b.basementSpaces + b.podiumSpaces;
   const usesArea = b.useArea.retail + b.useArea.office + b.useArea.residential + b.useArea.hotel;
   const parkingArea = totalGfaM2 - usesArea;
+  const heightM = above.reduce((h, f) => Math.max(h, f.topM), 0);
+  // No fixed point (PK-83): the other reading leaves the parking floors out of the floor area.
+  // To settle only when that reading is met; when both fail it is a plain shortfall.
+  const withoutParkingFloors = settled
+    ? undefined
+    : requiredParking({
+        residentialUnits: b.units,
+        hotelRooms: b.rooms,
+        retailM2: b.useArea.retail,
+        officeM2: b.useArea.office,
+        totalFloorAreaM2: usesArea,
+        heightM,
+      }).required;
+  const unsettled =
+    withoutParkingFloors !== undefined && provided >= withoutParkingFloors
+      ? { withoutParkingFloors }
+      : undefined;
 
   let failReason: string | undefined;
   if (above.length === 0) failReason = "No floor fits inside the allowed space.";
@@ -433,6 +488,8 @@ function finish(base: DesignBase, input: SolveInput, b: Built): Sized {
     failReason = "Parking fills the allowed space; no room is left for the building's uses.";
   else if (b.primary.every((u) => b.useArea[u] === 0))
     failReason = `No room is left for ${PRIMARY_LABEL[b.primary[0] ?? "retail"]} above the podium and parking.`;
+  else if (unsettled)
+    failReason = `Parking does not settle: each space added adds floor area that needs more (${String(b.parking.required)} needed, ${String(provided)} placed).`;
   else if (provided < b.parking.required)
     failReason = `Needs ${String(b.parking.required)} parking spaces, but only ${String(provided)} fit.`;
   else if (b.useArea.residential > 0 && b.units === 0)
@@ -449,7 +506,7 @@ function finish(base: DesignBase, input: SolveInput, b: Built): Sized {
     floors,
     totalGfaM2,
     farUsed: totalGfaM2 / area,
-    heightM: above.reduce((h, f) => Math.max(h, f.topM), 0),
+    heightM,
     floorsAbove: above.length,
     basementLevels: b.levels,
     ...(b.useArea.residential > 0 ? { units: b.units } : {}),
@@ -463,6 +520,7 @@ function finish(base: DesignBase, input: SolveInput, b: Built): Sized {
       levels: b.levels,
       podiumLevels: b.podiumLevels,
       governs: b.parking.governs,
+      ...(unsettled ? { unsettled } : {}),
     },
     openSpace: {
       m2: openM2,

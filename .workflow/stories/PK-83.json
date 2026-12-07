@@ -1,0 +1,43 @@
+{
+  "ticket": "PK-83",
+  "title": "Bug: 1 space per 120 m\u00b2 parking minimum must count the parking floors",
+  "branch": "feat/pk-83-parking-gfa",
+  "stage": "merged",
+  "status": "done",
+  "port": 5175,
+  "depends_on": [],
+  "touches": [
+    "src/domain/rules/parking.ts",
+    "src/domain/rules/parking.test.ts",
+    "src/domain/design/**",
+    "src/domain/evaluate.test.ts",
+    "src/domain/evaluate.mixed.test.ts",
+    "src/domain/recommend.test.ts"
+  ],
+  "ui": false,
+  "attempts": 0,
+  "started": "2026-12-07T09:27:57",
+  "history": [
+    {
+      "at": "2026-12-07T09:27:57",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T09:35:13",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T09:37:05",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T09:45:40",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T09:46:46",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T09:46:46"
+}
