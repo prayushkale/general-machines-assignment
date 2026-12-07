@@ -281,4 +281,59 @@ describe("PK-98: Mixed office floor share and low-rise condo preservation", () =
       }
     }
   });
+
+  it("does not dump a whole unsplit floor when remaining share lands in [30, 30.25) m² (review I1)", () => {
+    const plot: Vec2[] = [
+      [0, 0],
+      [93.594, 0],
+      [93.594, 80],
+      [0, 80],
+    ];
+    const a: Assumptions = {
+      ...DEFAULT_ASSUMPTIONS,
+      mixedSplit: { retail: 0, office: 40, residential: 60 },
+    };
+    const slab = solved(plot, 0, 12, a)[0];
+    expect(slab.typology).toBe("slab");
+    // Before I1 fix: office jumped from 7,981 m² (40.0 %) to 9,541 m² (47.8 %).
+    expect(areaOf(slab, "office") / usesM2(slab)).toBeLessThan(0.41);
+    expectCleanStack(slab, "I1 boundary 93.594x80 slab");
+  });
+
+  it("height lookahead also triggers when a ข้อ 22 office road cap makes the last office floor partial (review I2)", () => {
+    const plot: Vec2[] = [
+      [0, 0],
+      [100, 0],
+      [100, 40],
+      [0, 40],
+    ];
+    const a: Assumptions = {
+      ...DEFAULT_ASSUMPTIONS,
+      mixedSplit: { retail: 10, office: 70, residential: 20 },
+    };
+    const slab = solved(plot, 0, 11, a)[0];
+    expect(slab.typology).toBe("slab");
+    expect(slab.feasible).toBe(true);
+    // Office hits the 10,000 m² road cap (< 70 % target): skipping the partial 4.0 m office floor
+    // fits an extra 3.2 m condo floor under the 50 m height plane (18,400 m² vs ~16,800 m²).
+    expect(usesM2(slab)).toBeGreaterThan(18_000);
+    expect(areaOf(slab, "residential")).toBeGreaterThan(6_500);
+    expectCleanStack(slab, "I2 office-cap height lookahead");
+  });
+
+  it("inverted f2f (office shorter than residential) does not revert to a FAR-sized podium or overshoot office (review I3)", () => {
+    const a: Assumptions = {
+      ...DEFAULT_ASSUMPTIONS,
+      f2f: { ...DEFAULT_ASSUMPTIONS.f2f, office: 2.5, residential: 5.0 },
+    };
+    const slab = solved(RATCHADAMRI.plot, RATCHADAMRI.edge, 20, a)[0];
+    expect(slab.typology).toBe("slab");
+    const uses = usesM2(slab);
+    const office = areaOf(slab, "office");
+    const lastOff = slab.floors.filter((f) => f.use === "office").at(-1) as Floor;
+    // Before I3 fix: retail reverted to 37.7 % and office overshot by +1,606 m² (> full 1,339 m² plate).
+    expect(areaOf(slab, "retail") / uses).toBeLessThan(0.25);
+    expect(office - 0.4 * uses).toBeLessThan(lastOff.areaM2);
+    expectCleanStack(slab, "I3 inverted f2f Ratchadamri 20 m slab");
+  });
 });
