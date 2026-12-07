@@ -12,8 +12,8 @@
     "modal_gpu_tier": "",
     "notes": "Confirmed Stage 2: browser-only. MapLibre 6 + Three.js; all geometry procedural in browser; no Modal / Agent 37 / fal.ai / forma."
   },
-  "current_stage": "07-implement-story",
-  "phase_mode": "code_locked_to_ticket",
+  "current_stage": "14-release",
+  "phase_mode": "release",
   "active_ticket": "",
   "active_story_title": "",
   "linear_project": "https://linear.app/pk-projects/project/general-machines-assignment-313105404957",
