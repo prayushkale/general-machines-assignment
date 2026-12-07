@@ -6,16 +6,21 @@ import { autoCollapseCredits, CREDITS_COLLAPSE_MS, CREDITS_NARROW_MAX_PX } from 
 
 const SHOW = "maplibregl-compact-show";
 
-/** The control as MapLibre builds it: a <details> with an ⓘ <summary> button. */
-function credits(open: boolean): { el: HTMLElement; button: HTMLElement } {
+/** The control as MapLibre builds it: a <details> with an ⓘ <summary> button and the text. */
+function credits(open: boolean): { el: HTMLElement; button: HTMLElement; link: HTMLElement } {
   const el = document.createElement("details");
   el.className = "maplibregl-ctrl maplibregl-ctrl-attrib";
   const button = document.createElement("summary");
   button.className = "maplibregl-ctrl-attrib-button";
-  el.append(button);
+  const inner = document.createElement("div");
+  inner.className = "maplibregl-ctrl-attrib-inner";
+  const link = document.createElement("a");
+  link.textContent = "© OpenStreetMap contributors";
+  inner.append(link);
+  el.append(button, inner);
   if (open) openLikeMapLibre(el);
   document.body.append(el);
-  return { el, button };
+  return { el, button, link };
 }
 
 /** What MapLibre's _updateCompact does once the credits have text. */
@@ -108,6 +113,16 @@ describe("map credits fold away after five seconds on a phone (PK-53)", () => {
     await flush();
     vi.advanceTimersByTime(CREDITS_COLLAPSE_MS * 3);
     expect(el.classList.contains(SHOW)).toBe(true);
+  });
+
+  it("still folds after a tap on the credits text or a link (only ⓘ hands them to the user)", () => {
+    // Review finding: on a phone the open credits are a big target, easy to tap by mistake.
+    const { el, link } = credits(true);
+    autoCollapseCredits(el, widthNow);
+    link.click();
+    el.click();
+    vi.advanceTimersByTime(CREDITS_COLLAPSE_MS);
+    expect(el.classList.contains(SHOW)).toBe(false);
   });
 
   it("starts only one timer: a later reopen is left to the user", async () => {

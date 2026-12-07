@@ -17,18 +17,16 @@ const SHOW = "maplibregl-compact-show";
  * `maplibregl-compact-show`, as MapLibre's first-drag collapse does, so ⓘ shows them again. A tap
  * on ⓘ before then hands the credits to the user and cancels the fold. Returns a dispose function.
  */
-export function autoCollapseCredits(
-  credits: Element | null,
-  mapWidth: () => number,
-  ms: number = CREDITS_COLLAPSE_MS,
-): () => void {
+export function autoCollapseCredits(credits: Element | null, mapWidth: () => number): () => void {
   if (!credits) return () => undefined;
+  // Only the ⓘ button: a tap on the open text or a link must not keep the credits open.
+  const button = credits.querySelector(".maplibregl-ctrl-attrib-button");
   let timer: number | undefined;
 
   const stop = () => {
     observer.disconnect();
     window.clearTimeout(timer);
-    credits.removeEventListener("click", stop);
+    button?.removeEventListener("click", stop);
   };
   const fold = () => {
     stop();
@@ -37,13 +35,12 @@ export function autoCollapseCredits(
   const start = () => {
     if (timer !== undefined || !credits.classList.contains(SHOW)) return;
     observer.disconnect();
-    timer = window.setTimeout(fold, ms);
+    timer = window.setTimeout(fold, CREDITS_COLLAPSE_MS);
   };
 
   const observer = new MutationObserver(start);
   observer.observe(credits, { attributeFilter: ["class"] });
-  // The ⓘ button is the control's <summary>, so any click inside it is the user's own toggle.
-  credits.addEventListener("click", stop);
+  button?.addEventListener("click", stop);
   start();
   return stop;
 }

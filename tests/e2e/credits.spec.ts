@@ -98,6 +98,9 @@ test.describe("map credits on a phone (375 px)", () => {
     await page.mouse.move(x + 60, y + 20, { steps: 6 });
     await page.mouse.up();
     await expect(credits(page)).not.toHaveClass(OPEN, { timeout: 1_000 });
+    // The drag folded them, not the five-second timer.
+    const { opened = NaN, folded = NaN } = await creditTimes(page);
+    expect(folded - opened).toBeLessThan(4_900);
   });
 });
 
