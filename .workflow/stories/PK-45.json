@@ -2,7 +2,7 @@
   "ticket": "PK-45",
   "title": "Break suite, accessibility and performance (release gate)",
   "branch": "feat/pk-45-break-a11y-perf",
-  "stage": "09-review-and-security",
+  "stage": "10-commit-pr-merge",
   "status": "in_progress",
   "port": 5176,
   "depends_on": [],
@@ -31,6 +31,10 @@
     {
       "at": "2026-12-07T11:53:06",
       "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T11:53:10",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
     }
   ]
 }
