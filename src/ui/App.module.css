@@ -141,4 +141,12 @@
     place-items: normal;
     padding: 0;
   }
+
+  /* PK-76: the rail sits under the stage here, and the design list between them grows when a
+     plot loads. Scroll anchoring would pick the rail as the anchor and scroll the page down after
+     it, off the 3D view the user just asked for. Keep the page still instead. (Tested: on `html`
+     it does not stop the jump in Chromium; it has to be on the rail.) */
+  .rail {
+    overflow-anchor: none;
+  }
 }

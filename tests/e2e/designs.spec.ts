@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { offlineBasemap } from "./basemap.ts";
-import { tryExample } from "./example.ts";
+import { emptyCard, emptyCardSettled, tryExample } from "./example.ts";
 
 // Story 3 (PK-39): quickstart V1 (three designs + figures), AC7 (select a design → 3D) and AC6
 // (a failing card stays visible, with its reason, on the small preset).
@@ -79,6 +79,27 @@ test.describe("three concept designs", () => {
     await expect(stage(page).getByRole("group", { name: "View" })).toBeInViewport();
     const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(scrollWidth).toBeLessThanOrEqual(375);
+  });
+
+  // PK-76: below 768 px the rail sits under the stage. Loading the example grows the design list
+  // between them by ~460 px; the browser's scroll anchoring then followed the rail down
+  // (scrollY 279 → 741), taking the 3D view and Plan|3D off screen.
+  test("375 px: loading the example keeps a scrolled page where it was", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.addInitScript(() => {
+      localStorage.clear();
+    });
+    await page.goto("/");
+    await emptyCardSettled(page);
+    const scrollY = () => page.evaluate(() => window.scrollY);
+    await page.evaluate(() => {
+      window.scrollTo(0, 200);
+    });
+    await expect.poll(scrollY).toBe(200);
+    await emptyCard(page).getByRole("button", { name: "Try the Ratchadamri example" }).click();
+    await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-status", "ready");
+    await expect(dock(page).getByRole("button", { name: /^(A|B|C) / })).toHaveCount(3);
+    expect(await scrollY()).toBe(200);
   });
 
   // PK-82: the top bar (Sources, Mute, Start over) once made the page 399 px wide at 375 px.
