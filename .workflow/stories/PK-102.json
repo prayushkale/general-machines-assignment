@@ -2,7 +2,7 @@
   "ticket": "PK-102",
   "title": "Map & 3D visibility fixes: opaque Satellite lots, hide lots on Draw, Neighbours Solid 100% / Ghost 50%",
   "branch": "feat/pk-102-map-visibility-fixes",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5175,
   "depends_on": [],
@@ -26,6 +26,10 @@
     {
       "at": "2026-12-07T14:36:26",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T14:49:03",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
