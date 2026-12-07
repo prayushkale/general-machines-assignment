@@ -166,6 +166,11 @@ button {
   background: var(--on-ink);
 }
 
+/* Its edge is too short on screen (zoomed out): it would cover the pegs. Zoom in to use it. */
+.survey-peg--hidden {
+  visibility: hidden;
+}
+
 .survey-peg:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 1px;

@@ -132,16 +132,14 @@ export function peg(
   const closes = mode === "drawing" && index === 0;
   el.className = closes ? `${PEG_CLASS} ${PEG_CLASS}--first` : PEG_CLASS;
   const action = count === 3 ? ", complete the parallelogram" : ", close the plot";
-  const name = `Corner ${String(index + 1)}`;
-  if (mode === "editing") {
-    // PK-51 AC5: every corner is a tab stop while editing; three corners are the minimum.
-    const remove = count > 3 ? "; Delete removes it" : "";
-    el.setAttribute("aria-label", `${name}. Arrow keys move it${remove}.`);
-    el.tabIndex = 0;
-    return el;
-  }
-  el.setAttribute("aria-label", `${name}${closes ? action : ""}`);
+  el.setAttribute("aria-label", `Corner ${String(index + 1)}${closes ? action : ""}`);
   el.tabIndex = closes ? 0 : -1;
+  if (mode === "editing") {
+    // PK-51 AC5: every corner is a tab stop while editing. The how-to is its description (and
+    // hover tip); three corners are the minimum, so then none can be removed.
+    el.tabIndex = 0;
+    el.title = `Drag or use arrow keys to move${count > 3 ? "; right-click or Delete removes" : ""}`;
+  }
   return el;
 }
 
@@ -186,6 +184,9 @@ export function snapIndex(
   return best;
 }
 
+/** A handle on an edge shorter than this on screen hides: it would sit on the edge's two pegs. */
+const MIN_HANDLE_EDGE_PX = 48;
+
 /** Arrow keys nudge a focused corner this many screen pixels (Shift: NUDGE_FAR_PX). */
 const NUDGE_PX = 2;
 const NUDGE_FAR_PX = 10;
@@ -213,7 +214,7 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
   let view: DrawView = { mode: "idle", corners: [], invalid: false, frontageEdge: 0 };
   /** The corner pegs, and in editing the mid-edge handles (PK-51), in corner / edge order. */
   let pegs: Marker[] = [];
-  let mids: Marker[] = [];
+  let mids: { m: Marker; el: HTMLButtonElement }[] = [];
   let gesture: Gesture | null = null;
   /** The corner count changed mid-gesture: the markers are rebuilt when it ends. */
   let rebuildLater = false;
@@ -282,7 +283,19 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
       at(pegs[i], c);
     });
     midpoints(view.corners).forEach((c, e) => {
-      at(mids[e], c);
+      at(mids[e]?.m, c);
+    });
+    fitHandles();
+  };
+  /** Hides the handles of edges too short on screen; run as the map moves (a zoom). */
+  const fitHandles = () => {
+    if (mids.length !== view.corners.length) return;
+    const screen = view.corners.map(px);
+    mids.forEach(({ m, el }, e) => {
+      const a = screen[e] as Px;
+      const b = screen[(e + 1) % screen.length] as Px;
+      const short = Math.hypot(b[0] - a[0], b[1] - a[1]) < MIN_HANDLE_EDGE_PX;
+      el.classList.toggle(`${PEG_CLASS}--hidden`, short && m !== gesture?.marker);
     });
   };
 
@@ -359,7 +372,7 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
       focusAfter = edge + 1;
       handlers.onInsertCorner(edge, at);
     });
-    return m;
+    return { m, el };
   };
 
   const syncMarkers = () => {
@@ -369,7 +382,7 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
       gesture = null;
       handlers.onDragEnd();
     }
-    for (const m of [...pegs, ...mids]) m.remove();
+    for (const m of [...pegs, ...mids.map((h) => h.m)]) m.remove();
     pegs = [];
     mids = [];
     const focus = focusAfter;
@@ -379,6 +392,7 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
     // Handles first, so a corner's peg sits on top where the two overlap.
     if (editing && view.corners.length < MAX_CORNERS) {
       mids = midpoints(view.corners).map((c, e) => midMarker(e, c));
+      fitHandles();
     }
     view.corners.forEach((c, i) => {
       const el = peg(i, editing ? "editing" : "drawing", view.corners.length);
@@ -419,6 +433,7 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
   const onEdgeEnter = hover(true);
   const onEdgeLeave = hover(false);
   map.on("click", onClick);
+  map.on("move", fitHandles);
   map.on("mouseenter", "draw-edge-hit", onEdgeEnter);
   map.on("mouseleave", "draw-edge-hit", onEdgeLeave);
 
@@ -552,9 +567,10 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
     },
     destroy() {
       map.off("click", onClick);
+      map.off("move", fitHandles);
       map.off("mouseenter", "draw-edge-hit", onEdgeEnter);
       map.off("mouseleave", "draw-edge-hit", onEdgeLeave);
-      for (const m of [...pegs, ...mids]) m.remove();
+      for (const m of [...pegs, ...mids.map((h) => h.m)]) m.remove();
       pegs = [];
       mids = [];
     },

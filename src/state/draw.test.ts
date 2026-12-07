@@ -413,7 +413,13 @@ describe("inserting and removing corners (PK-51)", () => {
     const store = drawn();
     const mid = at(25, 0);
     store.getState().insertCorner(1, mid);
-    expect(store.getState().scenario.plot).toEqual([SQUARE[0], SQUARE[1], mid, SQUARE[2], SQUARE[3]]);
+    expect(store.getState().scenario.plot).toEqual([
+      SQUARE[0],
+      SQUARE[1],
+      mid,
+      SQUARE[2],
+      SQUARE[3],
+    ]);
   });
 
   it("the inserted corner drags like the others (AC1)", () => {

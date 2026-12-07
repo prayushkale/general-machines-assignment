@@ -44,10 +44,11 @@ const { createDrawControl } = await import("./draw.ts");
 
 afterEach(() => {
   document.body.replaceChildren();
+  SCALE = 1e5;
 });
 
-/** 1 px = 1e-5° on this fake map, so the 0.001° square is 100 px a side. */
-const SCALE = 1e5;
+/** 1 px = 1e-5° on this fake map, so the 0.001° square is 100 px a side (a zoom changes it). */
+let SCALE = 1e5;
 const C: LngLat[] = [
   [100.54, 13.74],
   [100.541, 13.74],
@@ -91,7 +92,10 @@ function setup(corners: readonly LngLat[] = C, mode: "editing" | "drawing" = "ed
       point: { x, y },
     });
   };
-  return { control, handlers, view, click };
+  const fire = (event: string) => {
+    mapListeners.get(event)?.({});
+  };
+  return { control, handlers, view, click, fire };
 }
 
 const live = () => made.filter((m) => !m.removed);
@@ -117,11 +121,21 @@ describe("mid-edge handles (AC1)", () => {
     expect(mids()[1]?.lngLat[1]).toBeCloseTo(13.7405, 9);
   });
 
+  it("a handle on an edge under 48 px on screen hides (it would cover the pegs) until zoomed in", () => {
+    SCALE = 0.4e5; // the square is 40 px a side
+    const { fire } = setup();
+    const hidden = () => mids().filter((m) => m.element.classList.contains("survey-peg--hidden"));
+    expect(hidden()).toHaveLength(4);
+    SCALE = 1e5;
+    fire("move");
+    expect(hidden()).toHaveLength(0);
+  });
+
   it(`no handles at ${String(MAX_CORNERS)} corners, or while drawing`, () => {
-    const many = Array.from(
-      { length: MAX_CORNERS },
-      (_, i): LngLat => [100.54 + Math.cos(i / 16) / 1e3, 13.74 + Math.sin(i / 16) / 1e3],
-    );
+    const many = Array.from({ length: MAX_CORNERS }, (_, i): LngLat => [
+      100.54 + Math.cos(i / 16) / 1e3,
+      13.74 + Math.sin(i / 16) / 1e3,
+    ]);
     setup(many);
     expect(mids()).toHaveLength(0);
     setup(C, "drawing");

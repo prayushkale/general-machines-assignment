@@ -9,6 +9,11 @@ import { tryExample } from "./example.ts";
 const stage = (page: Page) => page.getByRole("region", { name: "Map and 3D view" });
 const stageState = (page: Page) => stage(page).locator("[data-status]");
 const plotCard = (page: Page) => page.getByRole("region", { name: "Plot" });
+const history = (page: Page) => plotCard(page).getByRole("group", { name: "Plot shape history" });
+/** The corner pegs (PK-51's mid-edge handles are named "Add a corner…"). */
+const pegs = (page: Page) => stage(page).getByRole("button", { name: /^Corner \d+$/ });
+const corner = (page: Page, n: number) =>
+  stage(page).getByRole("button", { name: `Corner ${String(n)}`, exact: true });
 /** Silom Road near Sala Daeng: inside the committed snapshot's extent. */
 const SILOM = [100.534, 13.729] as const;
 
@@ -270,5 +275,161 @@ test.describe("draw your own plot", () => {
     ).toBeVisible();
     await empty.getByRole("button", { name: "Try the Ratchadamri example" }).click();
     await expect(stage(page).getByText("72 m at the street-side line")).toBeVisible();
+  });
+
+  test.describe("PK-51: editing extras", () => {
+    /** The L drawn, its road settled, its build landed and the camera still: pegs to grab. */
+    async function editableL(page: Page) {
+      // Drawing, the site reads, the build and a zoom come before any editing.
+      test.slow();
+      await stubPhoton(page);
+      await page.goto("/");
+      await tryExample(page);
+      await expect(stageState(page)).toHaveAttribute("data-status", "ready");
+      await searchSilom(page);
+      await drawL(page);
+      await settleRoad(page);
+      await expect(stageState(page)).toHaveAttribute("data-build", "ready");
+      await expect(stageState(page)).toHaveAttribute("data-camera-idle", "true");
+      await expect(pegs(page)).toHaveCount(6);
+      // The first result zooms the camera out to the whole build: zoom back in on the plot, so
+      // its edges are long enough on screen for their mid-edge handles to show.
+      const handles = stage(page).getByRole("button", { name: /^Add a corner between corners/ });
+      for (let i = 0; i < 12 && (await handles.count()) < 6; i += 1) {
+        const inner = await centre(page, "Corner 3");
+        await page.mouse.move(inner.x, inner.y);
+        await page.mouse.wheel(0, -250);
+        await expect(stageState(page)).toHaveAttribute("data-camera-idle", "true");
+      }
+      await expect(handles).toHaveCount(6);
+      // The wheel zoom eases on after the last tick: wait until the pegs stop moving.
+      let last = "";
+      await expect
+        .poll(async () => {
+          const now = JSON.stringify(await corner(page, 3).boundingBox());
+          const still = now === last;
+          last = now;
+          return still;
+        })
+        .toBe(true);
+    }
+    async function centre(page: Page, name: string | RegExp) {
+      const box = await stage(page).getByRole("button", { name, exact: true }).boundingBox();
+      if (!box) throw new Error(`no ${String(name)}`);
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    }
+    async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(to.x, to.y, { steps: 8 });
+      await page.mouse.up();
+    }
+
+    test("AC1/AC3/AC5: add a corner mid-edge, remove corners; mouse and keyboard, one undo step each", async ({
+      page,
+    }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await editableL(page);
+      const handles = stage(page).getByRole("button", { name: /^Add a corner between corners/ });
+      await expect(handles).toHaveCount(6);
+      const area = plotCard(page).getByText(/^[\d,]+ m²$/);
+      const before = await area.textContent();
+
+      // Drag the middle of edge 1→2 out: a 7th corner, dragged like the others (AC1).
+      // Outward: away from the inner corner, half as far again.
+      const mid = await centre(page, "Add a corner between corners 1 and 2");
+      const inner = await centre(page, "Corner 3");
+      await drag(page, mid, {
+        x: mid.x + (mid.x - inner.x) / 2,
+        y: mid.y + (mid.y - inner.y) / 2,
+      });
+      await expect(pegs(page)).toHaveCount(7);
+      await expect(area).not.toHaveText(before ?? "");
+      // One undo step (PK-60): the insert and its drag.
+      await history(page).getByRole("button", { name: "Undo" }).click();
+      await expect(pegs(page)).toHaveCount(6);
+      await expect(area).toHaveText(before ?? "");
+      await history(page).getByRole("button", { name: "Redo" }).click();
+      await expect(pegs(page)).toHaveCount(7);
+
+      // Right-click removes a corner (AC3), one undo step.
+      await corner(page, 2).click({ button: "right" });
+      await expect(pegs(page)).toHaveCount(6);
+      await expect(area).toHaveText(before ?? "");
+
+      // Keyboard (AC5): Enter on a handle adds a corner and focuses it; arrows move it; Delete
+      // removes it.
+      await stage(page)
+        .getByRole("button", { name: "Add a corner between corners 4 and 5" })
+        .focus();
+      await page.keyboard.press("Enter");
+      await expect(pegs(page)).toHaveCount(7);
+      await expect(corner(page, 5)).toBeFocused();
+      for (let i = 0; i < 4; i += 1) await page.keyboard.press("Shift+ArrowRight");
+      await expect(area).not.toHaveText(before ?? "");
+      await expect(corner(page, 5)).toBeFocused();
+      await page.keyboard.press("Delete");
+      await expect(pegs(page)).toHaveCount(6);
+      await expect(area).toHaveText(before ?? "");
+      // Never below 3 corners.
+      for (const n of [6, 5, 4, 3]) {
+        await corner(page, n).focus();
+        await page.keyboard.press("Delete");
+      }
+      await expect(pegs(page)).toHaveCount(3);
+      await corner(page, 1).click({ button: "right" });
+      await expect(pegs(page)).toHaveCount(3);
+      expect(errors).toEqual([]);
+    });
+
+    test("AC2/AC4: a corner dropped within 8 px of another snaps and merges; a crossing insert keeps the result, out of date", async ({
+      page,
+    }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await editableL(page);
+
+      // Corner 4 moved onto corner 5 from the keyboard (exact screen pixels: a mouse drag's peg
+      // trails the pointer under load): across with Shift+arrows (10 px), then held ArrowDown
+      // (2 px a repeat). Within 8 px it snaps onto corner 5; on release the two merge.
+      const four = await centre(page, "Corner 4");
+      const five = await centre(page, "Corner 5");
+      await corner(page, 4).focus();
+      const across = Math.round((five.x - four.x) / 10);
+      for (let i = 0; i < Math.abs(across); i += 1) {
+        await page.keyboard.press(across < 0 ? "Shift+ArrowLeft" : "Shift+ArrowRight");
+      }
+      const down = Math.round((five.y - four.y) / 2);
+      for (let i = 0; i < down; i += 1) await page.keyboard.down("ArrowDown");
+      await page.keyboard.up("ArrowDown");
+      await expect(pegs(page)).toHaveCount(5);
+      await expect(plotCard(page).getByRole("status", { name: "Plot shape" })).not.toContainText(
+        "Two corners are on the same spot",
+      );
+      await expect(stageState(page)).toHaveAttribute("data-plot-corners", "5");
+      // The merge and its drag are one undo step.
+      await history(page).getByRole("button", { name: "Undo" }).click();
+      await expect(pegs(page)).toHaveCount(6);
+      await history(page).getByRole("button", { name: "Redo" }).click();
+      await expect(pegs(page)).toHaveCount(5);
+
+      // A corner dragged out of the west edge far past the east side: edges cross (AC4).
+      await expect(page.getByRole("status", { name: "Result" })).toBeVisible();
+      // Past the inner corner by the west edge's own length out to it: well beyond the east side.
+      const west = await centre(page, "Add a corner between corners 5 and 1");
+      const inner = await centre(page, "Corner 3");
+      await drag(page, west, {
+        x: inner.x + 2 * (inner.x - west.x),
+        y: inner.y + 2 * (inner.y - west.y),
+      });
+      await expect(pegs(page)).toHaveCount(6);
+      await expect(plotCard(page).getByRole("status", { name: "Plot shape" })).toContainText(
+        "Plot edges cross; drag a corner to fix",
+      );
+      await expect(page.getByText("Out of date: fix the plot to update").first()).toBeVisible();
+      await expect(page.getByRole("status", { name: "Result" })).toBeVisible();
+      expect(errors).toEqual([]);
+    });
   });
 });

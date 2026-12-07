@@ -149,7 +149,7 @@ describe("createDrawControl (Stage 9)", () => {
   it("destroy removes every map listener it added, hover included", () => {
     const { map, asMap } = fakeMap();
     createDrawControl(asMap, handlers).destroy();
-    expect(map.on).toHaveBeenCalledTimes(3);
+    expect(map.on).toHaveBeenCalledTimes(4);
     for (const args of map.on.mock.calls) expect(map.off).toHaveBeenCalledWith(...args);
   });
 
@@ -188,10 +188,11 @@ describe("survey pegs (Stage 9 nit)", () => {
 
   it("while editing, pegs are tab stops that say how to move and remove them (PK-51 AC5)", () => {
     const p = peg(2, "editing", 5);
-    expect(p.getAttribute("aria-label")).toBe("Corner 3. Arrow keys move it; Delete removes it.");
+    expect(p.getAttribute("aria-label")).toBe("Corner 3");
+    expect(p.title).toBe("Drag or use arrow keys to move; right-click or Delete removes");
     expect(p.tabIndex).toBe(0);
     // Three corners: none can go.
-    expect(peg(2, "editing", 3).getAttribute("aria-label")).toBe("Corner 3. Arrow keys move it.");
+    expect(peg(2, "editing", 3).title).toBe("Drag or use arrow keys to move");
   });
 });
 
