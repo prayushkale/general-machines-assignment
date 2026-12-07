@@ -9,6 +9,39 @@ import { tryExample } from "./example.ts";
 const stage = (page: Page) => page.getByRole("region", { name: "Map and 3D view" });
 const stageState = (page: Page) => stage(page).locator("[data-status]");
 const FAILED = "The surrounding city could not load; plot and results still work.";
+const OUT_OF_RANGE =
+  "The surrounding city data does not reach this plot; plot and results still work.";
+
+function plotLink(plot: [number, number][], center: [number, number]): string {
+  const session = {
+    v: 1,
+    presetId: null,
+    plot,
+    drawing: null,
+    frontageEdge: 0,
+    roadWidthM: 18,
+    roadWidthSource: "user",
+    zoneOverride: null,
+    nearStation: true,
+    stationByUser: true,
+    buildingType: "hotel-retail",
+    assumptions: {},
+    selectedDesign: "podium-tower",
+    showRemoved: true,
+    zone: { status: "known", code: "พ.5" },
+    roadName: "Sathorn Rd",
+    roadNote: "Entered by user",
+    view: "3d",
+    neighbours: "solid",
+    camera: { center, zoom: 16, bearing: 0, pitch: 52 },
+  };
+  const b64 = Buffer.from(JSON.stringify(session), "utf8")
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+  return `/#s=${b64}`;
+}
 
 test.describe("surrounding city", () => {
   test.beforeEach(async ({ page }) => {
@@ -97,5 +130,71 @@ test.describe("surrounding city", () => {
     await tryExample(page);
     await expect(stage(page).getByText(FAILED)).toBeVisible();
     await expect(page.getByRole("status", { name: "Result" })).toBeVisible();
+  });
+
+  test("PK-50 AC2: preset plot loads only the preset slice with zero lazy tile requests", async ({
+    page,
+  }) => {
+    const tiles: string[] = [];
+    page.on("request", (req) => {
+      if (/\/data\/site-buildings-\d+-\d+\.geojson$/.test(req.url())) tiles.push(req.url());
+    });
+    await page.goto("/");
+    await tryExample(page);
+    await expect(stageState(page)).toHaveAttribute("data-site", "ok");
+    await expect(stageState(page)).toHaveAttribute("data-site-hidden", "1");
+    expect(tiles).toEqual([]);
+  });
+
+  test("PK-50 AC2 & AC3: a plot in Sathorn (4 km from Ratchadamri, inside พ.5) lazily loads its building tile(s)", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    const tiles: string[] = [];
+    page.on("request", (req) => {
+      if (/\/data\/site-buildings-\d+-\d+\.geojson$/.test(req.url())) tiles.push(req.url());
+    });
+    const sathornPlot: [number, number][] = [
+      [100.5158, 13.7176],
+      [100.5164, 13.7176],
+      [100.5164, 13.7182],
+      [100.5158, 13.7182],
+    ];
+    await page.goto(plotLink(sathornPlot, [100.5161, 13.7179]));
+    await expect(stageState(page)).toHaveAttribute("data-status", "ready");
+    await expect(stageState(page)).toHaveAttribute("data-site", "ok");
+    expect(tiles.length).toBeGreaterThan(0);
+    expect(tiles.length).toBeLessThanOrEqual(4);
+    await expect(page.getByRole("contentinfo")).toContainText(
+      /Neighbour heights: [\d,]+ from map data, [\d,]+ estimated \(3 storeys × 3\.5 m\)\./,
+    );
+    await expect(stage(page).getByText(FAILED)).toBeHidden();
+    await expect(stage(page).getByText(OUT_OF_RANGE)).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  test("PK-50 AC3: a plot outside the พ.5 data extent fetches zero tiles and shows the out-of-range notice", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    const tiles: string[] = [];
+    page.on("request", (req) => {
+      if (/\/data\/site-buildings-\d+-\d+\.geojson$/.test(req.url())) tiles.push(req.url());
+    });
+    const outsidePlot: [number, number][] = [
+      [100.4, 13.85],
+      [100.4006, 13.85],
+      [100.4006, 13.8506],
+      [100.4, 13.8506],
+    ];
+    await page.goto(plotLink(outsidePlot, [100.4003, 13.8503]));
+    await expect(stageState(page)).toHaveAttribute("data-status", "ready");
+    await expect(stageState(page)).toHaveAttribute("data-site", "unavailable");
+    await expect(stage(page).getByText(OUT_OF_RANGE)).toBeVisible();
+    await expect(page.getByRole("status", { name: "Result" })).toBeVisible();
+    expect(tiles).toEqual([]);
+    expect(errors).toEqual([]);
   });
 });
