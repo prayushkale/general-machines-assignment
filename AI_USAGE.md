@@ -153,3 +153,4 @@
 | 2026-12-07 | Stages 7–10 · PK-105 (autopilot) | Claude Opus 5.5 | n/a (autopilot run, no status-line snapshot) | n/a | n/a | n/a |
 | 2026-12-07 | Stages 7–10 · PK-104 | Claude Opus 5.5 (autopilot) | n/a | n/a | n/a | n/a |
 | 2026-12-07 | Stages 7–10 · PK-106 (autopilot) | Claude Opus 5.5 | n/a (autopilot run, no status-line snapshot) | n/a | n/a | n/a |
+| 2026-12-07 | Stage 10 → 07 (main coordinator, state reset) | Claude Opus 5.5 | 17% | 57% | 51% | $0.49 |
