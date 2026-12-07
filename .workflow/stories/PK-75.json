@@ -2,8 +2,8 @@
   "ticket": "PK-75",
   "title": "Podium parking floors trimmed to the spaces needed",
   "branch": "feat/pk-75-podium-parking-trim",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [
     "PK-74"
@@ -30,6 +30,11 @@
     {
       "at": "2026-12-07T08:32:25",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T08:48:51",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T08:48:51"
 }
