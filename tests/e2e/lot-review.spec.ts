@@ -8,6 +8,14 @@ import { stubGoogleEmbed, withoutGoogleKey } from "./googleMaps.ts";
 // triage, counts, the filter and a reload that keeps every decision (AC3); and the export of the
 // Free lots (AC4).
 
+// The lots the app ships with: the count and ids follow whatever `pnpm lots:apply` last wrote.
+const LOTS = (
+  JSON.parse(readFileSync("public/data/vacant-lots.geojson", "utf8")) as {
+    features: { properties: { id: number } }[];
+  }
+).features.map((f) => f.properties.id);
+const N = LOTS.length;
+
 const stage = (page: Page) => page.getByRole("region", { name: "Map and 3D view" });
 const mapEl = (page: Page) => page.locator(".maplibregl-map");
 const panel = (page: Page) => page.getByRole("region", { name: "Empty-lots review" });
@@ -27,7 +35,7 @@ test.beforeEach(async ({ page }) => {
 async function openReview(page: Page) {
   await page.goto("/?review-lots=1");
   await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-status", "ready");
-  await expect(panel(page)).toContainText("Lot 1 of 66");
+  await expect(panel(page)).toContainText(`Lot 1 of ${String(N)}`);
   // AC1: it stands in for the normal "No plot yet" card rather than piling on top of it.
   await expect(stage(page).getByRole("region", { name: "No plot yet" })).toHaveCount(0);
 }
@@ -71,24 +79,24 @@ test("AC3 + AC4: triage by key, survive a reload, filter, and export the Free lo
 }) => {
   await stubGoogleEmbed(page);
   await openReview(page);
-  const counts = panel(page).getByText(/^Reviewed \d+ \/ 66/);
+  const counts = panel(page).getByText(new RegExp(`^Reviewed \\d+ / ${String(N)}`));
   await page.keyboard.press("y");
   await page.keyboard.press("n");
   await page.keyboard.press("s");
   await page.keyboard.press("y");
-  await expect(counts).toHaveText("Reviewed 4 / 66 · 2 free · 1 not free · 1 skipped");
+  await expect(counts).toHaveText(`Reviewed 4 / ${String(N)} · 2 free · 1 not free · 1 skipped`);
   await page.keyboard.press("Backspace");
-  await expect(counts).toHaveText("Reviewed 3 / 66 · 1 free · 1 not free · 1 skipped");
-  await expect(panel(page)).toContainText("Lot 4 of 66");
+  await expect(counts).toHaveText(`Reviewed 3 / ${String(N)} · 1 free · 1 not free · 1 skipped`);
+  await expect(panel(page)).toContainText(`Lot 4 of ${String(N)}`);
   await page.keyboard.press("y");
 
   // Decisions are in localStorage at once, so a reload picks up where it left off.
   await page.reload();
-  await expect(counts).toHaveText("Reviewed 4 / 66 · 2 free · 1 not free · 1 skipped");
-  await expect(panel(page)).toContainText("Lot 5 of 66");
+  await expect(counts).toHaveText(`Reviewed 4 / ${String(N)} · 2 free · 1 not free · 1 skipped`);
+  await expect(panel(page)).toContainText(`Lot 5 of ${String(N)}`);
 
   await panel(page).getByRole("button", { name: "Not free", exact: true }).click();
-  await expect(panel(page)).toContainText("Lot 2 of 66");
+  await expect(panel(page)).toContainText(`Lot 2 of ${String(N)}`);
   await expect(panel(page)).toContainText("marked Not free");
 
   const download = page.waitForEvent("download");
@@ -101,6 +109,6 @@ test("AC3 + AC4: triage by key, survive a reload, filter, and export the Free lo
     verifiedAt: string;
   };
   expect(out.type).toBe("FeatureCollection");
-  expect(out.features.map((f) => f.properties.id)).toEqual([1, 4]);
+  expect(out.features.map((f) => f.properties.id)).toEqual([LOTS[0], LOTS[3]]);
   expect(Number.isNaN(Date.parse(out.verifiedAt))).toBe(false);
 });
