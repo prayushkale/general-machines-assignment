@@ -1,6 +1,6 @@
 // Street-level walk mode (PK-66, spec 002 S12): the "Street level" button and, while walking,
-// the controls: WASD / arrows walk and turn, Esc or "Exit street level" goes back, and the same
-// moves as on-screen buttons for touch (AC2).
+// the controls: WASD / arrows walk and turn, Shift goes faster, a drag on the map looks around
+// (PK-103), Esc or "Exit street level" goes back, and the same moves as on-screen buttons for touch.
 import { useCallback, useEffect, useRef } from "react";
 import { walkControlFor, type WalkControl } from "../map/walk.ts";
 import styles from "./WalkPad.module.css";
@@ -122,8 +122,10 @@ export function WalkPad({
   return (
     <div className={styles["pad"]} role="group" aria-label="Street level controls">
       <p className={styles["hint"]}>
-        <span className={styles["keys"]}>W A S D or arrows to walk · Esc to exit</span>
-        <span className={styles["touch"]}>Hold the arrows to walk</span>
+        <span className={styles["keys"]}>
+          W A S D or arrows to walk · Shift to go faster · drag to look around · Esc to exit
+        </span>
+        <span className={styles["touch"]}>Hold the arrows to walk · drag to look around</span>
       </p>
       <div className={styles["row"]}>
         <div className={styles["dpad"]}>

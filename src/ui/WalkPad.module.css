@@ -19,7 +19,9 @@
   gap: var(--s-1);
   padding: 0 var(--s-3);
   font-size: var(--text-caption);
-  white-space: nowrap;
+  /* PK-103: the longer hint (Shift, drag to look) wraps on a narrow map rather than overflow. */
+  max-width: 100%;
+  text-wrap: balance;
 }
 
 .streetButton[aria-pressed="true"] {

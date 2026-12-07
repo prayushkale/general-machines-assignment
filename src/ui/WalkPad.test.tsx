@@ -38,6 +38,22 @@ describe("WalkPad", () => {
     expect(onHold).toHaveBeenLastCalledWith("left", true);
   });
 
+  it("Shift holds sprint (PK-103 AC1)", () => {
+    const { onHold } = setup();
+    fireEvent.keyDown(window, { code: "ShiftLeft", key: "Shift", shiftKey: true });
+    expect(onHold).toHaveBeenLastCalledWith("sprint", true);
+    fireEvent.keyUp(window, { code: "ShiftLeft", key: "Shift" });
+    expect(onHold).toHaveBeenLastCalledWith("sprint", false);
+  });
+
+  it("the hints say drag to look around and Shift to go faster (PK-103 AC4)", () => {
+    setup();
+    const pad = screen.getByRole("group", { name: "Street level controls" });
+    expect(pad.textContent).toMatch(/drag to look/i);
+    expect(pad.textContent).toMatch(/Shift/);
+    expect(pad.textContent).toMatch(/Esc to exit/);
+  });
+
   it("Esc exits", () => {
     const { onExit } = setup();
     fireEvent.keyDown(window, { code: "Escape", key: "Escape" });
