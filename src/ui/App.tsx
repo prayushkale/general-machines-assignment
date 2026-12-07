@@ -118,6 +118,7 @@ export function App({
   const evaluation = useStore(store, (s) => s.evaluation);
   const noPlot = useStore(store, (s) => s.scenario.plot.length === 0);
   const lastValid = useStore(store, (s) => s.lastValid);
+  const lastValidInput = useStore(store, (s) => s.lastValidInput);
   // The Cuts describes the class the selected design was sized against, like the stage.
   const { shown } = useShown(store);
   const showRemoved = useStore(store, (s) => s.scenario.showRemoved);
@@ -255,6 +256,8 @@ export function App({
         <ErrorBoundary panel="Checklist drawer">
           <ChecklistDrawer
             design={checklistDesign}
+            designs={lastValid?.designs}
+            place={lastValidInput?.presetId ?? lastValidInput?.roadName}
             stale={evaluation?.status === "invalid"}
             onClose={closeDrawer}
           />

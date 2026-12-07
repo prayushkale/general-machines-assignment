@@ -192,3 +192,17 @@
     color: var(--ink-2);
   }
 }
+
+/* PK-48: the Download CSV button and what it holds, above the verdict bar. */
+.exportRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  margin-bottom: var(--s-3);
+}
+
+.exportNote {
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+}

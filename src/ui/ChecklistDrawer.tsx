@@ -4,13 +4,17 @@
 // with a total row equal to the reported total floor area. Out of date: the Cut List's stripe.
 import { useEffect, useRef } from "react";
 import {
+  checklistCsv,
+  checklistFileName,
   citationLabel,
   sourcePageUrl,
   VERDICT_ORDER,
   type ChecklistItem,
+  type ClauseLookup,
   type Design,
   type Floor,
 } from "../domain/index.ts";
+import { CLAUSES, clauseIdFor } from "../data/sources/clauses.ts";
 import styles from "./ChecklistDrawer.module.css";
 import { fmtNumber } from "./format.ts";
 import rail from "./Rail.module.css";
@@ -22,9 +26,51 @@ import { ThreadEdge } from "./craft/primitives.tsx";
 
 interface Props {
   design: Design;
+  /** Every design of the evaluation, for the CSV export (PK-48); defaults to this one. */
+  designs?: readonly Design[] | undefined;
+  /** Names the export file: the preset id or the road name (PK-48); defaults to "plot". */
+  place?: string | undefined;
   /** The input is invalid, so this is the last valid result (DESIGN §8). */
   stale: boolean;
   onClose: () => void;
+}
+
+const CLAUSE_BY_ID = new Map(CLAUSES.map((c) => [c.id, c]));
+
+/** The export's clause text comes from the Sources data (PK-72 clauses.json), not a new copy. */
+const sourcesText: ClauseLookup = (c) => {
+  const id = clauseIdFor(c);
+  const entry = id === null ? undefined : CLAUSE_BY_ID.get(id);
+  if (entry) return { thai: entry.thai, english: entry.english, url: entry.sourceUrl };
+  return {
+    thai: c.thai,
+    english: c.english,
+    url: new URL(sourcePageUrl(c.source, c.page), window.location.href).href,
+  };
+};
+
+/** Today as YYYY-MM-DD in the user's own time zone. */
+function today(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${String(d.getFullYear())}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** Every design's checklist as one CSV download (PK-48, US7-1). */
+function downloadCsv(designs: readonly Design[], place: string) {
+  const csv = checklistCsv(
+    designs.map((d) => {
+      const { letter, name } = TYPOLOGY_NAMES[d.typology];
+      return { name: `${letter} ${name}`, checklist: d.checklist };
+    }),
+    sourcesText,
+  );
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = checklistFileName(place, today());
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 const withUnit = (text: string, unit?: string) => (unit ? `${text} ${unit}` : text);
@@ -109,7 +155,7 @@ function Row({ item }: { item: ChecklistItem }) {
   );
 }
 
-export function ChecklistDrawer({ design, stale, onClose }: Props) {
+export function ChecklistDrawer({ design, designs, place = "plot", stale, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -151,6 +197,20 @@ export function ChecklistDrawer({ design, stale, onClose }: Props) {
         )}
         {/* DESIGN §8: the stripe alone marks it out of date; the text keeps full contrast. */}
         <div>
+          <div className={styles["exportRow"]}>
+            <button
+              type="button"
+              className={rail["closeButton"]}
+              onClick={() => {
+                downloadCsv(designs ?? [design], place);
+              }}
+            >
+              Download CSV
+            </button>
+            <span className={styles["exportNote"]}>
+              Every design&rsquo;s checklist, each clause in Thai and English
+            </span>
+          </div>
           <VerdictBar items={design.checklist} />
           {/* The reason, unless the Fits row already gives it as its gap. */}
           {!design.feasible &&
