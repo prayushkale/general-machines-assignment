@@ -1,0 +1,19 @@
+{
+  "ticket": "PK-110",
+  "title": "Apply the reviewed empty lots (25 Free of 66)",
+  "branch": "chore/pk-110-apply-reviewed-lots",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5173,
+  "depends_on": [],
+  "touches": [],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T17:03:50",
+  "history": [
+    {
+      "at": "2026-12-07T17:03:50",
+      "event": "start"
+    }
+  ]
+}
