@@ -1177,3 +1177,65 @@
     outline-color: transparent;
   }
 }
+
+/* PK-113 (spec 005): the Plot card's spacing rhythm, scoped to it so the other cards and
+   drawers that share these styles keep theirs. A label sits 8 px over its control, buttons 8 px
+   under the control they act on, captions 4 px under, fields 16 px apart and each new group
+   (the road, the building) 24 px down. Every control starts at the card's content edge. */
+.plotCard :is(input, select, .sub) + .actions {
+  margin-top: var(--s-2);
+}
+.plotCard .groupStart {
+  margin-top: var(--s-5);
+}
+/* Fieldsets and legends carry the browser's 2 px side margin and padding (D3). */
+.plotCard .fieldset {
+  min-inline-size: 0;
+  margin-inline: 0;
+}
+.plotCard .fieldset > legend {
+  padding: 0;
+}
+/* Draw and Clear (or the example) share a row at equal width; Find an empty lot runs the full
+   width under them, so the row never wraps ragged (D5). */
+.plotCard .plotActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.plotCard .plotActions > :nth-child(3) {
+  grid-column: 1 / -1;
+}
+/* The road-width unit is one more stepper item: no caption margin, so the gaps stay even (D6). */
+.plotCard .unit {
+  color: var(--ink-3);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+/* Area and Zone: each column's term and value rows are shared rows of the facts grid, so the
+   Area value and the bordered Zone chip sit on one baseline (D7). */
+.plotCard .facts {
+  grid-template-rows: auto auto;
+  row-gap: 0;
+}
+.plotCard .facts > div {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  align-items: baseline;
+}
+.plotCard .facts dd > .chip {
+  display: inline-block;
+}
+/* The recommendation reads as a status line at the content edge, at caption size like the
+   card's other notes; the Out of date stripe still marks it when stale (D4). */
+.plotCard .recommendLine {
+  padding: 0;
+  background: transparent;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--weight-medium);
+}
+.plotCard .recommendStale {
+  padding-block: var(--s-1);
+  background: repeating-linear-gradient(135deg, var(--surface-raised) 0 6px, var(--line) 6px 12px);
+}

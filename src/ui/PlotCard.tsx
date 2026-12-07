@@ -231,7 +231,12 @@ export function PlotCard({
   if (drawing) {
     const n = draw.corners.length;
     return (
-      <section key="drawing" className={styles["card"]} aria-label="Plot" data-drawing="">
+      <section
+        key="drawing"
+        className={`${styles["card"] ?? ""} ${styles["plotCard"] ?? ""}`}
+        aria-label="Plot"
+        data-drawing=""
+      >
         <div className={styles["cardHead"]} data-card-head="">
           <h2 className={styles["cardTitle"]}>Draw your plot</h2>
         </div>
@@ -288,7 +293,12 @@ export function PlotCard({
   });
 
   return (
-    <section key="idle" className={styles["card"]} aria-label="Plot">
+    // PK-113: plotCard scopes the card's spacing rhythm; other users of Rail styles keep theirs.
+    <section
+      key="idle"
+      className={`${styles["card"] ?? ""} ${styles["plotCard"] ?? ""}`}
+      aria-label="Plot"
+    >
       <div className={styles["cardHead"]} data-card-head="">
         <h2 className={styles["cardTitle"]}>Plot</h2>
         {headerAction}
@@ -313,7 +323,7 @@ export function PlotCard({
             Drag the corner pegs to adjust; click an edge to make it the road edge.
           </p>
         )}
-        <div className={styles["actions"]}>
+        <div className={`${styles["actions"] ?? ""} ${styles["plotActions"] ?? ""}`}>
           <button
             type="button"
             ref={drawButton}
@@ -424,7 +434,10 @@ export function PlotCard({
             <p className={styles["notice"]}>{LARGE_PLOT}</p>
           )}
 
-          <div className={styles["field"]} data-flash={flash("roadWidthM")}>
+          <div
+            className={`${styles["field"] ?? ""} ${styles["groupStart"] ?? ""}`}
+            data-flash={flash("roadWidthM")}
+          >
             <span className={styles["fieldLabel"]} id={roadLabelId}>
               {roadName ? `Road: ${roadName}` : "Road"}
             </span>
@@ -490,7 +503,7 @@ export function PlotCard({
                   setWidthDraft(null);
                 }}
               />
-              <span className={styles["sub"]} aria-hidden="true">
+              <span className={styles["unit"]} aria-hidden="true">
                 m
               </span>
               <button
@@ -540,7 +553,7 @@ export function PlotCard({
       )}
 
       <fieldset
-        className={`${styles["fieldset"] ?? ""} ${styles["sizePicker"] ?? ""}`}
+        className={`${styles["fieldset"] ?? ""} ${styles["sizePicker"] ?? ""} ${styles["groupStart"] ?? ""}`}
         data-flash={flash("nearStation")}
       >
         <legend className={styles["fieldLabel"]}>Rail station within 500 m</legend>
