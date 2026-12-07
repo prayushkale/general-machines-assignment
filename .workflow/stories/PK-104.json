@@ -2,7 +2,7 @@
   "ticket": "PK-104",
   "title": "Cut-row hover leader line and 3D envelope face highlight (DESIGN.md \u00a72)",
   "branch": "feat/pk-104-cut-hover-leader-line",
-  "stage": "09-review-and-security",
+  "stage": "10-commit-pr-merge",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [
@@ -32,6 +32,10 @@
     {
       "at": "2026-12-07T15:53:09",
       "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T15:57:45",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
     }
   ]
 }
