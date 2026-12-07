@@ -294,8 +294,13 @@ export function App({
   // clears the leader line and highlight without forgetting the row.
   const [hoveredCut, setHoveredCut] = useState<HoveredCut | null>(null);
   const hoverCut = useCallback((key: HighlightKey | null, row: HTMLButtonElement | null) => {
-    setHoveredCut(key && row ? { key, row } : null);
+    // The same row again (focus after hover, a click) keeps its object: no leader replay.
+    setHoveredCut((prev) =>
+      prev?.key === key && prev.row === row ? prev : key && row ? { key, row } : null,
+    );
   }, []);
+  // A cleared plot forgets the row (its button is gone), so a new plot starts unlit.
+  if (noPlot && hoveredCut) setHoveredCut(null);
 
   return (
     <div className={styles["app"]} data-rail={railShown ? "shown" : "hidden"}>

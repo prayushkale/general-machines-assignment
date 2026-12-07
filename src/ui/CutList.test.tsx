@@ -274,6 +274,20 @@ describe("PK-104 hover / focus on a cut row", () => {
     expect(onHoverCut).toHaveBeenLastCalledWith(null, null);
   });
 
+  it("leaving a hovered row hands back to the keyboard-focused row", () => {
+    const { onHoverCut, rowFor } = renderHover();
+    const focused = rowFor("setback");
+    fireEvent.focus(focused);
+    const hovered = rowFor("height-plane");
+    fireEvent.mouseEnter(hovered);
+    expect(onHoverCut).toHaveBeenLastCalledWith("height-plane", hovered);
+    fireEvent.mouseLeave(hovered);
+    expect(onHoverCut).toHaveBeenLastCalledWith("setback", focused);
+    // Hovering a row with no face still wins over focus while the pointer is on it (AC4).
+    fireEvent.mouseEnter(rowFor("building-class"));
+    expect(onHoverCut).toHaveBeenLastCalledWith(null, null);
+  });
+
   it("AC4: non-geometric rows emit no cut (no leader)", () => {
     const { onHoverCut, rowFor } = renderHover();
     for (const key of ["road-frontage", "building-class"]) {

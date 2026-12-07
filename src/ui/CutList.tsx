@@ -1,5 +1,5 @@
 // Rail: The Cuts (DESIGN §7.3). Cut rows, test rows, To settle rows, then the Result line.
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { citationLabel, type Evaluation, type InputIssue, type LimitRow } from "../domain/index.ts";
 import { isHighlightKey, type HighlightKey } from "../map/highlight.ts";
 import type { OkEvaluation } from "../state/store.ts";
@@ -10,6 +10,12 @@ import { NumberFlow } from "./craft/NumberFlow.tsx";
 const GLYPH: Record<LimitRow["kind"], string> = { cut: "✂", test: "⊘", settle: "◐" };
 const SKELETON_ROWS = 8;
 const GHOST_ROWS = 5;
+
+/** A row under the pointer or focus; `key` null for a row with no envelope face. */
+interface Target {
+  key: HighlightKey | null;
+  row: HTMLButtonElement;
+}
 
 interface Props {
   evaluation: Evaluation | null;
@@ -110,13 +116,19 @@ export function CutList({
   onHoverCut,
 }: Props) {
   const flash = useChangedRows(lastValid);
-  const enter = (key: string, row: HTMLButtonElement) => {
-    if (isHighlightKey(key)) onHoverCut?.(key, row);
+  // Pointer and keyboard focus are tracked apart, so leaving a hovered row hands the leader
+  // back to the focused one. The pointer wins while it is on a row (even one with no face).
+  const pointer = useRef<Target | null>(null);
+  const focus = useRef<Target | null>(null);
+  const emit = () => {
+    const on = pointer.current ?? focus.current;
+    if (on?.key) onHoverCut?.(on.key, on.row);
     else onHoverCut?.(null, null);
   };
-  const leave = () => {
-    onHoverCut?.(null, null);
-  };
+  const target = (key: string, row: HTMLButtonElement): Target => ({
+    key: isHighlightKey(key) ? key : null,
+    row,
+  });
   if (noPlot) {
     // DESIGN §8 Cut List Empty (Stage 8 defect D4): a prompt over ghost rows, not a skeleton.
     return (
@@ -187,13 +199,21 @@ export function CutList({
                 data-cut={row.key}
                 data-flash={flash.changed.has(row.key) ? flash.tick : undefined}
                 onMouseEnter={(e) => {
-                  enter(row.key, e.currentTarget);
+                  pointer.current = target(row.key, e.currentTarget);
+                  emit();
                 }}
-                onMouseLeave={leave}
+                onMouseLeave={() => {
+                  pointer.current = null;
+                  emit();
+                }}
                 onFocus={(e) => {
-                  enter(row.key, e.currentTarget);
+                  focus.current = target(row.key, e.currentTarget);
+                  emit();
                 }}
-                onBlur={leave}
+                onBlur={() => {
+                  focus.current = null;
+                  emit();
+                }}
                 onClick={(e) => {
                   onOpenRule(row, e.currentTarget);
                 }}
