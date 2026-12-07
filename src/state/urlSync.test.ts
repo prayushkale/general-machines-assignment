@@ -4,7 +4,7 @@ import fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ASSUMPTION_FIELDS, RULESETS, type LngLat, type ZoneCode } from "../domain/index.ts";
 import { PRESETS } from "./presets.ts";
-import { snapshot, type SavedSession } from "./session.ts";
+import { MAX_PLOT_SPAN_DEG, snapshot, type SavedSession } from "./session.ts";
 import { createAppStore } from "./store.ts";
 import {
   MAX_LINK_CHARS,
@@ -32,8 +32,13 @@ const coord = (min: number, max: number) =>
 const corner = fc.tuple(coord(-180, 180), coord(-90, 90)).map(([a, b]): LngLat => [a, b]);
 
 /** Any valid drawn scenario: random corners, road, zone, type, assumptions, design and view. */
+const plotCorner = (origin: LngLat) =>
+  fc
+    .tuple(coord(0, MAX_PLOT_SPAN_DEG * 0.99), coord(0, MAX_PLOT_SPAN_DEG * 0.99))
+    .map(([dx, dy]): LngLat => [origin[0] + dx, origin[1] + dy]);
 const drawnSession: fc.Arbitrary<SavedSession> = fc
-  .array(corner, { minLength: 3, maxLength: 100 })
+  .tuple(coord(-179, 179), coord(-89, 89))
+  .chain(([lng, lat]) => fc.array(plotCorner([lng, lat]), { minLength: 3, maxLength: 100 }))
   .chain((plot) =>
     fc.record({
       v: fc.constant(1 as const),
@@ -162,6 +167,28 @@ describe("reading a link (AC2)", () => {
   ])("%s → unreadable", (_why, hash) => {
     silence();
     expect(readLink(hash)).toEqual({ status: "unreadable" });
+  });
+
+  it("a plot far larger than any real lot is refused (it would freeze the engine at boot)", () => {
+    silence();
+    const huge = (span: number) => {
+      const s = presetSession("ratchadamri");
+      const [lng, lat] = s.plot[0] ?? [100.5, 13.7];
+      return linkHash({
+        ...s,
+        presetId: null,
+        plot: [
+          [lng, lat],
+          [lng + span, lat],
+          [lng + span, lat + span],
+          [lng, lat + span],
+        ],
+        frontageEdge: 0,
+      });
+    };
+    expect(readLink(huge(40))).toEqual({ status: "unreadable" });
+    expect(readLink(huge(MAX_PLOT_SPAN_DEG * 1.01))).toEqual({ status: "unreadable" });
+    expect(readLink(huge(0.002)).status).toBe("ok");
   });
 
   it("a payload over 16 KB is refused before it is decoded", () => {

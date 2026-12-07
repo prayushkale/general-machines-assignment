@@ -141,8 +141,24 @@ export function snapshot(s: AppState): SavedSession {
   };
 }
 
+/** The widest a plot (or the corners being drawn) may span, in degrees of longitude and of
+ * latitude: about 11 km, far beyond any real lot. A share link is anyone's input, and a
+ * continent-sized plot freezes the engine for seconds at every boot (Stage 9 security review). */
+export const MAX_PLOT_SPAN_DEG = 0.1;
+
+const withinSpan = (corners: readonly (readonly [number, number])[]): boolean => {
+  if (corners.length === 0) return true;
+  const lngs = corners.map((c) => c[0]);
+  const lats = corners.map((c) => c[1]);
+  return (
+    Math.max(...lngs) - Math.min(...lngs) <= MAX_PLOT_SPAN_DEG &&
+    Math.max(...lats) - Math.min(...lats) <= MAX_PLOT_SPAN_DEG
+  );
+};
+
 /** Checks the schema can't express: they would otherwise crash or mislead the restored app. */
 function consistent(s: SavedSession): boolean {
+  if (!withinSpan(s.plot) || !withinSpan(s.drawing ?? [])) return false;
   const n = s.plot.length;
   if (n > 0 && n < 3) return false;
   if (n > 0 ? s.frontageEdge >= n : s.frontageEdge !== 0) return false;
@@ -174,7 +190,7 @@ export function checkSession(json: unknown, log = LOG): SavedSession | null {
     return null;
   }
   if (!consistent(result.output)) {
-    console.warn(`${log} ignored: inconsistent plot, preset or assumptions`);
+    console.warn(`${log} ignored: inconsistent plot (size, corners), preset or assumptions`);
     return null;
   }
   return result.output;
