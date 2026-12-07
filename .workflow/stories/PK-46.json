@@ -1,0 +1,30 @@
+{
+  "ticket": "PK-46",
+  "title": "Gazette evidence crops for the 29 rule citations (cited sentence boxed)",
+  "branch": "feat/pk-46-evidence-crops",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5175,
+  "depends_on": [],
+  "touches": [
+    "scripts/evidence/**",
+    "public/evidence/**",
+    "src/domain/rules/types.ts",
+    "src/domain/rules/evidence.ts",
+    "src/domain/rules/evidence.test.ts",
+    "src/ui/RuleDrawer.tsx",
+    "src/ui/Evidence.tsx",
+    "src/ui/Evidence.module.css",
+    "src/ui/Evidence.test.tsx",
+    "tests/e2e/evidence.spec.ts"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T08:51:22",
+  "history": [
+    {
+      "at": "2026-12-07T08:51:22",
+      "event": "start"
+    }
+  ]
+}
