@@ -18,7 +18,7 @@ interface FakeLayer {
 }
 
 function fakeMap({ glyphs = true } = {}) {
-  const sources = new Map<string, { data: unknown }>();
+  const sources = new Map<string, { data: unknown; setDataCalls: number }>();
   const layers: FakeLayer[] = [];
   const filters = new Map<string, unknown>();
   const layout = new Map<string, unknown>();
@@ -29,11 +29,18 @@ function fakeMap({ glyphs = true } = {}) {
     getStyle: () => (glyphs ? { glyphs: "https://example.test/{fontstack}/{range}.pbf" } : {}),
     getSource: (id: string) => {
       const s = sources.get(id);
-      return s && { setData: (data: unknown) => (s.data = data) };
+      return (
+        s && {
+          setData: (data: unknown) => {
+            s.data = data;
+            s.setDataCalls += 1;
+          },
+        }
+      );
     },
     addSource: (id: string, spec: { data: unknown }) => {
       if (sources.has(id)) throw new Error(`source ${id} already exists`);
-      sources.set(id, { data: spec.data });
+      sources.set(id, { data: spec.data, setDataCalls: 0 });
     },
     removeSource: (id: string) => sources.delete(id),
     getLayer: (id: string) => layers.find((l) => l.spec.id === id),
@@ -142,14 +149,22 @@ describe("syncSiteLayers", () => {
     expect(filters.get("site-buildings")).toEqual(["!", ["in", ["id"], ["literal", [9]]]]);
   });
 
-  it("calling again updates in place; new data replaces the old on both sources", () => {
+  it("calling again updates in place; setData runs only on the source whose GeoJSON changed", () => {
     const { map, sources, layers } = fakeMap();
     syncSiteLayers(map, { data: DATA, hidden: new Set() }, OPTS);
-    const next: SiteData = { ...DATA, roads: { ...fc, features: [] } };
-    syncSiteLayers(map, { data: next, hidden: new Set() }, OPTS);
+    // Changing only roads does not re-upload buildings.
+    const nextRoads: SiteData = { ...DATA, roads: { ...fc, features: [] } };
+    syncSiteLayers(map, { data: nextRoads, hidden: new Set() }, OPTS);
     expect(layers).toHaveLength(5);
-    expect(sources.get("site-roads")?.data).toBe(next.roads);
-    expect(sources.get("site-buildings")?.data).toBe(next.buildings);
+    expect(sources.get("site-roads")?.data).toBe(nextRoads.roads);
+    expect(sources.get("site-roads")?.setDataCalls).toBe(1);
+    expect(sources.get("site-buildings")?.setDataCalls).toBe(0);
+    // Switching building tiles (PK-50) does not re-upload roads.
+    const nextBuildings: SiteData = { ...nextRoads, buildings: { ...fc, features: [] } };
+    syncSiteLayers(map, { data: nextBuildings, hidden: new Set([1]) }, OPTS);
+    expect(sources.get("site-buildings")?.data).toBe(nextBuildings.buildings);
+    expect(sources.get("site-buildings")?.setDataCalls).toBe(1);
+    expect(sources.get("site-roads")?.setDataCalls).toBe(1);
   });
 
   it("null removes every layer and source; a later call (e.g. after a style reload) re-adds them", () => {

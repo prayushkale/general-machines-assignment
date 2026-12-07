@@ -6,7 +6,7 @@
 // `pnpm snapshot -- --only vacant` (PK-64) refreshes only the OSM "possibly vacant" lots, clipped to
 // the committed พ.5 zone map, and needs no Thai VPN.
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import * as v from "valibot";
 import {
@@ -17,7 +17,15 @@ import {
   VacantLotsSchema,
   ZonesSchema,
   toArabicDigits,
+  type BuildingCollection,
 } from "../../src/data/schemas.ts";
+import {
+  BUILDING_TILE_RE,
+  MAX_STATIC_ASSET_BYTES,
+  SITE_BUDGET_GZ_BYTES,
+  pruneTileEntries,
+  splitBuildings,
+} from "./split.ts";
 import {
   BMA_BUILDING_FIELDS,
   arcgisPages,
@@ -212,13 +220,17 @@ interface Written {
   licence: string;
   featureCount: number;
   bytes: Buffer;
+  /** Present on building tiles so the manifest carries their bbox for lazy selection (PK-50). */
+  bbox?: [number, number, number, number];
 }
 
 function encode(
   path: string,
   schema: v.GenericSchema,
   data: { type: "FeatureCollection"; bbox?: BBox; features: unknown[] },
-  meta: Omit<Written, "path" | "featureCount" | "bytes">,
+  meta: Omit<Written, "path" | "featureCount" | "bytes" | "bbox"> & {
+    recordBBox?: boolean;
+  },
 ): Written {
   const r = v.safeParse(schema, data);
   if (!r.success) {
@@ -226,12 +238,46 @@ function encode(
       `${path} fails its schema: ${JSON.stringify(r.issues[0].path?.map((p) => p.key))} ${r.issues[0].message}`,
     );
   }
+  const { recordBBox, ...rest } = meta;
   return {
     path,
-    ...meta,
+    ...rest,
     featureCount: data.features.length,
     bytes: Buffer.from(JSON.stringify(data)),
+    ...(recordBBox && data.bbox
+      ? { bbox: [data.bbox[0], data.bbox[1], data.bbox[2], data.bbox[3]] }
+      : {}),
   };
+}
+
+/** Encodes `buildings` as either one file (when within 2.5 MB gz with `roadsBytes` and under
+ * Cloudflare's 25 MiB asset limit) or a preset slice + lazy-loaded tiles (Story 13 AC2). */
+function encodeBuildings(
+  buildings: BuildingCollection,
+  roadsBytes: Buffer,
+  meta: Omit<Written, "path" | "featureCount" | "bytes" | "bbox">,
+): Written[] {
+  const single = encode("site-buildings.geojson", BuildingsSchema, buildings, meta);
+  const combinedGz = gzipSync(single.bytes).length + gzipSync(roadsBytes).length;
+  if (combinedGz <= SITE_BUDGET_GZ_BYTES && single.bytes.length < MAX_STATIC_ASSET_BYTES) {
+    return [single];
+  }
+  log(
+    `Site data is ${(combinedGz / 1e6).toFixed(2)} MB gzipped (${(single.bytes.length / 1e6).toFixed(2)} MB raw); splitting buildings into preset + lazy tiles…`,
+  );
+  const { preset, tiles } = splitBuildings(buildings, presetExtent());
+  requireSome("preset buildings after split", preset.features);
+  const presetWritten = encode("site-buildings.geojson", BuildingsSchema, preset, meta);
+  const splitInitialGz = gzipSync(presetWritten.bytes).length + gzipSync(roadsBytes).length;
+  if (splitInitialGz > SITE_BUDGET_GZ_BYTES) {
+    throw new Error(
+      `Split initial site data is still ${(splitInitialGz / 1e6).toFixed(2)} MB gzipped (> 2.50 MB)`,
+    );
+  }
+  return [
+    presetWritten,
+    ...tiles.map((t) => encode(t.path, BuildingsSchema, t.data, { ...meta, recordBBox: true })),
+  ];
 }
 
 /** The OSM "possibly vacant" lots whose centre lies in พ.5 (PK-64, spec 002 §S10 AC1). */
@@ -254,12 +300,20 @@ async function vacantStep(zones: { properties: { code: string }; geometry: Geome
   });
 }
 
-/** Writes the files and the manifest; entries for files not written this run are kept. */
-function writeAll(written: Written[], fetchedAt: string) {
-  mkdirSync(OUT, { recursive: true });
-  for (const w of written) writeFileSync(new URL(w.path, OUT), w.bytes);
-  // Only a missing manifest starts a new one; a broken one stops the run, so a partial run can
-  // never drop the other files' entries (Stage 9).
+/** Writes the files and the manifest; entries for files not written this run are kept.
+ * Validates existing `manifest.json` and Cloudflare's 25 MiB per-file limit before mutating disk.
+ * When `replaceBuildingTiles` is set (any run writing `site-buildings.geojson`), stale tile
+ * files on disk and in `manifest.json` are pruned first. */
+function writeAll(written: Written[], fetchedAt: string, { replaceBuildingTiles = false } = {}) {
+  for (const w of written) {
+    if (w.bytes.length >= MAX_STATIC_ASSET_BYTES) {
+      throw new Error(
+        `${w.path} is ${(w.bytes.length / 1e6).toFixed(2)} MB raw (Cloudflare asset limit is 25 MiB)`,
+      );
+    }
+  }
+  // Only a missing manifest starts a new one; a broken one stops the run BEFORE mutating disk,
+  // so a partial run can never drop entries or leave half-written data behind (Stage 9).
   let existing: Manifest["files"] = [];
   let text: string | null = null;
   try {
@@ -269,9 +323,10 @@ function writeAll(written: Written[], fetchedAt: string) {
     log("  No manifest.json yet; writing a new one.");
   }
   if (text !== null) existing = v.parse(ManifestSchema, JSON.parse(text)).files;
+  const baseExisting = replaceBuildingTiles ? pruneTileEntries(existing) : existing;
   const manifest = {
     files: mergeManifest(
-      existing,
+      baseExisting,
       written.map((w) => ({
         path: w.path,
         bytes: w.bytes.length,
@@ -281,9 +336,18 @@ function writeAll(written: Written[], fetchedAt: string) {
         fetchedAt,
         licence: w.licence,
         featureCount: w.featureCount,
+        ...(w.bbox ? { bbox: w.bbox } : {}),
       })),
     ),
   };
+  mkdirSync(OUT, { recursive: true });
+  if (replaceBuildingTiles) {
+    const keep = new Set(written.map((w) => w.path));
+    for (const file of readdirSync(OUT)) {
+      if (BUILDING_TILE_RE.test(file) && !keep.has(file)) rmSync(new URL(file, OUT));
+    }
+  }
+  for (const w of written) writeFileSync(new URL(w.path, OUT), w.bytes);
   writeFileSync(new URL("manifest.json", OUT), `${JSON.stringify(manifest, null, 2)}\n`);
   log("\nWritten to public/data:");
   for (const w of written) {
@@ -296,8 +360,16 @@ function writeAll(written: Written[], fetchedAt: string) {
 async function main() {
   const extentArg =
     process.argv.find((a) => a.startsWith("--extent="))?.split("=")[1] ??
-    process.argv[process.argv.indexOf("--extent") + 1];
-  const extentMode = extentArg === "pa5" ? "pa5" : "presets";
+    (process.argv.includes("--extent")
+      ? process.argv[process.argv.indexOf("--extent") + 1]
+      : undefined);
+  if (process.argv.includes("--extent") && extentArg === undefined) {
+    throw new Error('Missing value for --extent (supported: "presets", "pa5")');
+  }
+  if (extentArg !== undefined && extentArg !== "pa5" && extentArg !== "presets") {
+    throw new Error(`Unknown --extent ${extentArg} (supported: "presets", "pa5")`);
+  }
+  const extentMode = extentArg ?? "presets";
   const fetchedAt = new Date().toISOString().replace(/\.\d+Z$/, "Z");
   const written: Written[] = [];
 
@@ -314,7 +386,34 @@ async function main() {
     writeAll([await vacantStep(committed.features)], fetchedAt);
     return;
   }
-  if (only !== undefined) throw new Error(`Unknown --only ${only} (only "vacant" is supported)`);
+  if (only === "split") {
+    const manifest = v.parse(
+      ManifestSchema,
+      JSON.parse(readFileSync(new URL("manifest.json", OUT), "utf8")),
+    );
+    const meta = manifest.files.find((f) => f.path === "site-buildings.geojson");
+    if (!meta) throw new Error("manifest.json has no site-buildings.geojson entry");
+    const buildingsRaw = readFileSync(new URL("site-buildings.geojson", OUT));
+    const roadsRaw = readFileSync(new URL("site-roads.geojson", OUT));
+    const combinedGz = gzipSync(buildingsRaw).length + gzipSync(roadsRaw).length;
+    if (combinedGz <= SITE_BUDGET_GZ_BYTES) {
+      log(
+        `Already within 2.50 MB gzipped (${(combinedGz / 1e6).toFixed(2)} MB); nothing to split.`,
+      );
+      return;
+    }
+    const buildings = v.parse(BuildingsSchema, JSON.parse(buildingsRaw.toString("utf8")));
+    const splitWritten = encodeBuildings(buildings, roadsRaw, {
+      source: meta.source,
+      layer: meta.layer,
+      licence: meta.licence,
+    });
+    writeAll(splitWritten, meta.fetchedAt, { replaceBuildingTiles: true });
+    return;
+  }
+  if (only !== undefined) {
+    throw new Error(`Unknown --only ${only} (supported: "vacant", "split")`);
+  }
 
   log("Zones (BMA comprehensiveplan_2556/8, city-wide)…");
   const zoneFields = ["LUP_ZONE", "LUP_SUBZON", "LUP_FAR", "LUP_OSR"];
@@ -444,22 +543,6 @@ async function main() {
     properties: { id: i + 1, h: Math.round(b.h * 10) / 10, hs: b.hs },
     geometry: roundCoords(b.geometry),
   }));
-  written.push(
-    encode(
-      "site-buildings.geojson",
-      BuildingsSchema,
-      { type: "FeatureCollection", bbox: extent, features: buildings },
-      {
-        source: buildingSource,
-        layer:
-          buildingSource === "osm"
-            ? "OSM Overpass way[building]"
-            : "CPUD_MapService/Landuse_Building/MapServer/0 + OSM Overpass way[building]",
-        licence: buildingSource === "osm" ? OSM_LICENCE : `${BMA_LICENCE}; ${OSM_LICENCE}`,
-      },
-    ),
-  );
-
   const thai = /[฀-๿]/;
   const roads = roadsRaw.map((w, i) => {
     const t = w.tags ?? {};
@@ -477,21 +560,38 @@ async function main() {
       geometry: { type: "LineString" as const, coordinates: roundCoords(wayCoords(w)) },
     };
   });
+  const roadsWritten = encode(
+    "site-roads.geojson",
+    RoadsSchema,
+    { type: "FeatureCollection", bbox: extent, features: roads },
+    {
+      source: "osm",
+      layer: "OSM Overpass way[highway]",
+      licence: OSM_LICENCE,
+    },
+  );
   written.push(
-    encode(
-      "site-roads.geojson",
-      RoadsSchema,
-      { type: "FeatureCollection", bbox: extent, features: roads },
+    ...encodeBuildings(
       {
-        source: "osm",
-        layer: "OSM Overpass way[highway]",
-        licence: OSM_LICENCE,
+        type: "FeatureCollection",
+        bbox: [extent[0], extent[1], extent[2], extent[3]],
+        features: buildings,
+      },
+      roadsWritten.bytes,
+      {
+        source: buildingSource,
+        layer:
+          buildingSource === "osm"
+            ? "OSM Overpass way[building]"
+            : "CPUD_MapService/Landuse_Building/MapServer/0 + OSM Overpass way[building]",
+        licence: buildingSource === "osm" ? OSM_LICENCE : `${BMA_LICENCE}; ${OSM_LICENCE}`,
       },
     ),
+    roadsWritten,
   );
 
   written.push(await vacantStep(zones));
-  writeAll(written, fetchedAt);
+  writeAll(written, fetchedAt, { replaceBuildingTiles: true });
 
   const counts = { bma: 0, osm: 0, estimate: 0 };
   for (const b of buildings) counts[b.properties.hs]++;

@@ -94,8 +94,11 @@ function hiddenFilter(hidden: ReadonlySet<number>): FilterSpecification {
   return ["!", ["in", ["id"], ["literal", [...hidden]]]];
 }
 
-/** The data each map's sources hold now, so new data is pushed with setData (not ignored). */
-const drawn = new WeakMap<MapLibreMap, SiteData>();
+/** The GeoJSON objects each map's sources hold now, so only a changed source gets setData. */
+const drawn = new WeakMap<
+  MapLibreMap,
+  { buildings: SiteData["buildings"]; roads: SiteData["roads"] }
+>();
 
 /**
  * Make the map show `site` (or no city when null). Safe to call again after a style reload:
@@ -121,8 +124,11 @@ export function syncSiteLayers(
     return;
   }
   if (map.getSource(BUILDINGS)) {
-    if (drawn.get(map) !== site.data) {
+    const prev = drawn.get(map);
+    if (prev?.buildings !== site.data.buildings) {
       void map.getSource<GeoJSONSource>(BUILDINGS)?.setData(site.data.buildings);
+    }
+    if (prev?.roads !== site.data.roads) {
       void map.getSource<GeoJSONSource>(ROADS)?.setData(site.data.roads);
     }
   } else {
@@ -226,7 +232,7 @@ export function syncSiteLayers(
       );
     }
   }
-  drawn.set(map, site.data);
+  drawn.set(map, { buildings: site.data.buildings, roads: site.data.roads });
   const filter = hiddenFilter(site.hidden);
   for (const id of [BUILDINGS, FOOTPRINTS, OUTLINES]) map.setFilter(id, filter);
   // After the layers exist; the extrusion's opacity change fades it in from 0 on first load.

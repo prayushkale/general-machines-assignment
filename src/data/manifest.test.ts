@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { PRESETS } from "../state/presets.ts";
+import { BUILDING_TILE_RE } from "./loaders.ts";
 
 const DATA = new URL("../../public/data/", import.meta.url);
 const raw = (name: string) => readFileSync(new URL(name, DATA));
@@ -15,6 +16,7 @@ interface Entry {
   bytes: number;
   sha256: string;
   featureCount: number;
+  bbox?: [number, number, number, number];
 }
 interface Feature {
   type: string;
@@ -38,42 +40,58 @@ const ALLOWED: Record<string, readonly string[]> = {
   "vacant-lots.geojson": ["id", "osm", "kind", "name"],
 };
 
+const allowedFor = (path: string): readonly string[] | undefined =>
+  ALLOWED[path] ?? (BUILDING_TILE_RE.test(path) ? ALLOWED["site-buildings.geojson"] : undefined);
+
+const tileEntries = manifest.files.filter((f) => BUILDING_TILE_RE.test(f.path));
+const allBuildingFiles = ["site-buildings.geojson", ...tileEntries.map((f) => f.path)];
+
 describe("manifest.json", () => {
-  it("lists every data file, and only those", () => {
+  it("lists every data file, and only allowed files or building tiles", () => {
     const onDisk = readdirSync(DATA)
       .filter((f) => f !== "manifest.json")
       .sort();
     expect(manifest.files.map((f) => f.path).sort()).toEqual(onDisk);
-    expect(onDisk.sort()).toEqual(Object.keys(ALLOWED).sort());
+    const nonTiles = onDisk.filter((f) => !BUILDING_TILE_RE.test(f));
+    expect(nonTiles).toEqual(Object.keys(ALLOWED).sort());
   });
 
   it.each(manifest.files.map((f) => [f.path, f] as const))(
-    "%s matches its sha256, byte size and feature count",
+    "%s matches its sha256, byte size, feature count and tile bbox",
     (path, entry) => {
       const bytes = raw(path);
       expect(createHash("sha256").update(bytes).digest("hex")).toBe(entry.sha256);
       expect(bytes.length).toBe(entry.bytes);
-      expect((json(path) as Collection).features.length).toBe(entry.featureCount);
+      const fc = json(path) as Collection;
+      expect(fc.features.length).toBe(entry.featureCount);
+      if (BUILDING_TILE_RE.test(path)) {
+        expect(entry.bbox).toBeDefined();
+        expect(entry.bbox).toEqual(fc.bbox);
+      }
     },
   );
 });
 
 describe("privacy", () => {
-  it.each(Object.entries(ALLOWED))("%s features carry only allowed properties", (path, keys) => {
-    const fc = json(path) as Collection;
-    const extra = new Set<string>();
-    for (const f of fc.features) {
-      for (const k of Object.keys(f))
-        if (!["type", "properties", "geometry"].includes(k)) extra.add(k);
-      for (const k of Object.keys(f.properties)) if (!keys.includes(k)) extra.add(k);
-    }
-    expect([...extra]).toEqual([]);
-  });
+  it.each(manifest.files.map((f) => [f.path, allowedFor(f.path)] as const))(
+    "%s features carry only allowed properties",
+    (path, keys) => {
+      expect(keys).toBeDefined();
+      const fc = json(path) as Collection;
+      const extra = new Set<string>();
+      for (const f of fc.features) {
+        for (const k of Object.keys(f))
+          if (!["type", "properties", "geometry"].includes(k)) extra.add(k);
+        for (const k of Object.keys(f.properties)) if (!keys?.includes(k)) extra.add(k);
+      }
+      expect([...extra]).toEqual([]);
+    },
+  );
 
   it("no raw BMA field (UPPER_CASE key, BL_*, OBJECTID) appears anywhere in any file", () => {
     // Every BMA column is an UPPER_CASE name; ours are camelCase. Road names are free text
     // ("Soi No.4 Houses"), so this looks for keys, not words.
-    for (const path of Object.keys(ALLOWED)) {
+    for (const { path } of manifest.files) {
       const text = raw(path).toString("utf8");
       expect(text).not.toMatch(/"[A-Z][A-Z0-9_]*"\s*:/);
       expect(text).not.toMatch(/BL_[A-Z]|OBJECTID/);
@@ -87,15 +105,23 @@ describe("size budget (Stage 2 kill line #1)", () => {
       gzipSync(raw("site-buildings.geojson")).length + gzipSync(raw("site-roads.geojson")).length;
     expect(gz).toBeLessThanOrEqual(2_500_000);
   });
+
+  it("every committed static file stays under Cloudflare Workers' 25 MiB asset limit", () => {
+    for (const { path } of manifest.files) {
+      expect(raw(path).length).toBeLessThan(25 * 1024 * 1024);
+    }
+  });
 });
 
 describe("height estimates (research R6, FR-041)", () => {
-  it("every committed estimate is exactly 3 storeys × 3.5 m, and every height is plausible", () => {
-    const buildings = json("site-buildings.geojson") as Collection;
-    for (const { properties: p } of buildings.features) {
-      if (p["hs"] === "estimate") expect(p["h"]).toBe(10.5);
-      expect(p["h"]).toBeGreaterThan(0);
-      expect(p["h"]).toBeLessThanOrEqual(1000);
+  it("every committed building estimate is 3 storeys × 3.5 m, and every height is plausible", () => {
+    for (const path of allBuildingFiles) {
+      const buildings = json(path) as Collection;
+      for (const { properties: p } of buildings.features) {
+        if (p["hs"] === "estimate") expect(p["h"]).toBe(10.5);
+        expect(p["h"]).toBeGreaterThan(0);
+        expect(p["h"]).toBeLessThanOrEqual(1000);
+      }
     }
   });
 });
@@ -154,4 +180,48 @@ describe("snapshot content", () => {
       }
     },
   );
+
+  it("PK-50: building tiles and roads cover the whole พ.5 zone with 500 m around it, with unique building ids", () => {
+    expect(tileEntries.length).toBeGreaterThan(0);
+    const seenPreset = new Set<number>();
+    for (const f of (json("site-buildings.geojson") as Collection).features) {
+      const id = f.properties["id"] as number;
+      expect(seenPreset.has(id)).toBe(false);
+      seenPreset.add(id);
+    }
+    const seenIds = new Set<number>();
+    let [tw, ts, te, tn] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const entry of tileEntries) {
+      const fc = json(entry.path) as Collection;
+      const [w = 0, s = 0, e = 0, nb = 0] = fc.bbox ?? [];
+      tw = Math.min(tw, w);
+      ts = Math.min(ts, s);
+      te = Math.max(te, e);
+      tn = Math.max(tn, nb);
+      for (const f of fc.features) {
+        const id = f.properties["id"] as number;
+        expect(seenIds.has(id)).toBe(false);
+        seenIds.add(id);
+      }
+    }
+    const [rw = 0, rs = 0, re = 0, rn = 0] = (json("site-roads.geojson") as Collection).bbox ?? [];
+    const [w, s, e, nb] = [Math.max(tw, rw), Math.max(ts, rs), Math.min(te, re), Math.min(tn, rn)];
+    const zones = json("zones-2556.geojson") as Collection;
+    const p5 = zones.features.filter((f) => f.properties["code"] === "พ.5");
+    expect(p5.length).toBeGreaterThan(0);
+    const M = 500 / 111_320;
+    for (const z of p5) {
+      for (const poly of polygonsOf(z.geometry)) {
+        for (const ring of poly) {
+          for (const [lng = 0, lat = 0] of ring) {
+            const mLng = M / Math.cos((lat * Math.PI) / 180);
+            expect(lng - mLng).toBeGreaterThanOrEqual(w);
+            expect(lng + mLng).toBeLessThanOrEqual(e);
+            expect(lat - M).toBeGreaterThanOrEqual(s);
+            expect(lat + M).toBeLessThanOrEqual(nb);
+          }
+        }
+      }
+    }
+  });
 });

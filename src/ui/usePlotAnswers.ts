@@ -64,9 +64,11 @@ export function usePlotAnswers(
       });
   }, [store, drawn, reading, loadPlan]);
 
-  // Roads come with the surrounding city; "unavailable" means no suggestion, not a wait.
+  // Roads come with the initial snapshot (full พ.5 extent), so zone/road prefill never waits on
+  // lazy building tiles or fails when a building tile does; "unavailable" means no suggestion.
   const roads: RoadCollection | null | undefined =
-    site.status === "loading" ? undefined : site.status === "ok" ? site.layer.data.roads : null;
+    site.roads ??
+    (site.status === "loading" ? undefined : site.status === "ok" ? site.layer.data.roads : null);
 
   useEffect(() => {
     if (!drawn || !plan || plot.length < 3) return;

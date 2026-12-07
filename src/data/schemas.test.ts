@@ -1,12 +1,14 @@
 // T056: Valibot schemas for each site-data file (contracts/site-data.md, data-model.md §4).
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import * as v from "valibot";
 import { describe, expect, it } from "vitest";
 import {
+  BUILDING_TILE_RE,
   BuildingsSchema,
   ManifestSchema,
   RoadsSchema,
   StationsSchema,
+  VacantLotsSchema,
   ZonesSchema,
   toArabicDigits,
 } from "./schemas.ts";
@@ -176,8 +178,15 @@ describe("ManifestSchema", () => {
     featureCount: 1,
   };
 
-  it("accepts a list of file entries", () => {
+  it("accepts a list of file entries, with an optional ordered bbox for tiled building files", () => {
     expect(ok(ManifestSchema, { files: [entry] })).toBe(true);
+    expect(ok(ManifestSchema, { files: [{ ...entry, bbox: BBOX }] })).toBe(true);
+    expect(ok(ManifestSchema, { files: [{ ...entry, bbox: [200, 13.7, 100.6, 13.8] }] })).toBe(
+      false,
+    );
+    expect(ok(ManifestSchema, { files: [{ ...entry, bbox: [100.6, 13.7, 100.5, 13.8] }] })).toBe(
+      false,
+    );
   });
 
   it("rejects a bad sha256 or a missing field", () => {
@@ -196,8 +205,16 @@ describe("toArabicDigits", () => {
 });
 
 describe("committed snapshot files pass their schemas", () => {
-  const read = (name: string): unknown =>
-    JSON.parse(readFileSync(new URL(`../../public/data/${name}`, import.meta.url), "utf8"));
+  const dir = new URL("../../public/data/", import.meta.url);
+  const read = (name: string): unknown => JSON.parse(readFileSync(new URL(name, dir), "utf8"));
+  const tiles = readdirSync(dir)
+    .filter((f) => BUILDING_TILE_RE.test(f))
+    .sort()
+    .map((f) => [f, BuildingsSchema] as const);
+
+  it("finds committed building tiles (PK-50)", () => {
+    expect(tiles.length).toBeGreaterThan(0);
+  });
 
   it.each([
     ["manifest.json", ManifestSchema],
@@ -205,6 +222,8 @@ describe("committed snapshot files pass their schemas", () => {
     ["site-roads.geojson", RoadsSchema],
     ["zones-2556.geojson", ZonesSchema],
     ["stations-500m.geojson", StationsSchema],
+    ["vacant-lots.geojson", VacantLotsSchema],
+    ...tiles,
   ] as const)("%s", (name, schema) => {
     const r = v.safeParse(schema, read(name));
     expect(r.issues?.[0]?.message).toBeUndefined();
