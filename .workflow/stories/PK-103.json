@@ -1,0 +1,43 @@
+{
+  "ticket": "PK-103",
+  "title": "Street-level walk: 3\u00d7 faster movement (with Shift sprint) and click-and-drag mouse look (yaw & pitch)",
+  "branch": "feat/pk-103-walk-speed-mouse-look",
+  "stage": "merged",
+  "status": "done",
+  "port": 5174,
+  "depends_on": [],
+  "touches": [
+    "src/map/walk.ts",
+    "src/map/walk.test.ts",
+    "src/map/maplibre.ts",
+    "src/ui/WalkPad.tsx",
+    "src/ui/WalkPad.module.css",
+    "tests/e2e/walk.spec.ts"
+  ],
+  "ui": true,
+  "attempts": 1,
+  "started": "2026-12-07T13:47:08",
+  "history": [
+    {
+      "at": "2026-12-07T13:47:08",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T13:55:43",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T14:14:10",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T14:28:20",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T14:32:25",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T14:32:25"
+}

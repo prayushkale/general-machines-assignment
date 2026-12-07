@@ -28,6 +28,26 @@ async function hold(page: Page, key: string, ms: number): Promise<void> {
   await page.keyboard.up(key);
 }
 
+/** Metres between two `data-walk-at` values ("lng,lat"). */
+function metresBetween(a: string, b: string): number {
+  const [lng1 = 0, lat1 = 0] = a.split(",").map(Number);
+  const [lng2 = 0, lat2 = 0] = b.split(",").map(Number);
+  const m = 111_320;
+  return Math.hypot((lng2 - lng1) * m * Math.cos((lat1 * Math.PI) / 180), (lat2 - lat1) * m);
+}
+
+/** Drag on the middle of the map by (dx, dy) pixels. */
+async function dragMap(page: Page, dx: number, dy: number): Promise<void> {
+  const box = await mapEl(page).boundingBox();
+  if (!box) throw new Error("no map");
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 3;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + dx, y + dy, { steps: 8 });
+  await page.mouse.up();
+}
+
 test.beforeEach(async ({ page }) => {
   await offlineBasemap(page);
 });
@@ -144,4 +164,112 @@ test("Street level again while easing back still returns to the first view", asy
   await expect(stageState(page)).toHaveAttribute("data-camera-idle", "true");
   await expect(mapEl(page)).toHaveAttribute("data-pitch", pitch);
   await expect(mapEl(page)).toHaveAttribute("data-zoom", zoom);
+});
+
+test("PK-103 AC3: dragging on the map looks around and up past the ground-pitch cap", async ({
+  page,
+}) => {
+  await ready(page);
+  await streetLevel(page).click();
+  await expect(mapEl(page)).toHaveAttribute("data-pitch", EYE_LEVEL);
+  await expect(mapEl(page)).toHaveAttribute("data-walk-pitch", "0.0");
+  // A finger drag looks around too: the browser must not take it as a page scroll (which
+  // cancels the pointer), and MapLibre's own touch-action goes with its drag handlers.
+  const canvasContainer = page.locator(".maplibregl-canvas-container");
+  await expect(canvasContainer).toHaveCSS("touch-action", "none");
+
+  const heading = (await mapEl(page).getAttribute("data-walk-heading")) ?? "";
+  await dragMap(page, 200, 0);
+  await expect(mapEl(page)).not.toHaveAttribute("data-walk-heading", heading);
+  // Still walking: the drag turned the walker, it did not pan the map or leave street level.
+  await expect(stageState(page)).toHaveAttribute("data-walking", "true");
+
+  await dragMap(page, 0, -400);
+  const lookUp = Number(await mapEl(page).getAttribute("data-walk-pitch"));
+  expect(lookUp).toBeGreaterThan(30);
+  expect(lookUp).toBeLessThanOrEqual(75);
+  // Looking up into the sky: the camera's pitch is past MapLibre's usual 85° cap.
+  expect(Number(await mapEl(page).getAttribute("data-pitch"))).toBeGreaterThan(100);
+
+  // Walking and turning with the keys keep the look: no snap back to level.
+  const looked = await mapEl(page).getAttribute("data-walk-pitch");
+  await hold(page, "KeyW", 300);
+  await hold(page, "ArrowLeft", 300);
+  await expect(stageState(page)).toHaveAttribute("data-camera-idle", "true");
+  await expect(mapEl(page)).toHaveAttribute("data-walk-pitch", looked ?? "");
+  expect(Number(await mapEl(page).getAttribute("data-pitch"))).toBeGreaterThan(100);
+
+  await dragMap(page, 0, 2000);
+  await expect(mapEl(page)).toHaveAttribute("data-walk-pitch", "-35.0");
+
+  await page.keyboard.press("Escape");
+  await expect(stageState(page)).toHaveAttribute("data-walking", "false");
+});
+
+test("PK-103: Esc after looking up into the sky returns to the view before", async ({ page }) => {
+  const pitch = await ready(page);
+  await streetLevel(page).click();
+  await expect(mapEl(page)).toHaveAttribute("data-pitch", EYE_LEVEL);
+  await dragMap(page, 0, -400);
+  expect(Number(await mapEl(page).getAttribute("data-pitch"))).toBeGreaterThan(100);
+
+  await page.keyboard.press("Escape");
+  await expect(stageState(page)).toHaveAttribute("data-walking", "false");
+  await expect(stageState(page)).toHaveAttribute("data-camera-idle", "true");
+  await expect(mapEl(page)).toHaveAttribute("data-pitch", pitch);
+  await expect(mapEl(page)).not.toHaveAttribute("data-walk-pitch", /.*/);
+  // The look-around hand and the walk's touch-action go with the walk.
+  const inline = await page
+    .locator(".maplibregl-canvas-container")
+    .evaluate((el: HTMLElement) => [
+      el.style.touchAction,
+      el.querySelector("canvas")?.style.cursor,
+    ]);
+  expect(inline).toEqual(["", ""]);
+});
+
+test("PK-103 (WCAG 2.5.7): R / F and the Look buttons tilt without dragging", async ({ page }) => {
+  await ready(page);
+  await streetLevel(page).click();
+  await expect(mapEl(page)).toHaveAttribute("data-walk-pitch", "0.0");
+
+  await hold(page, "KeyR", 400);
+  const up = Number(await mapEl(page).getAttribute("data-walk-pitch"));
+  expect(up).toBeGreaterThan(5);
+
+  const lookDown = pad(page).getByRole("button", { name: "Look down" });
+  const box = await lookDown.boundingBox();
+  if (!box) throw new Error("no Look down button");
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(600);
+  await page.mouse.up();
+  expect(Number(await mapEl(page).getAttribute("data-walk-pitch"))).toBeLessThan(up - 5);
+  await expect(stageState(page)).toHaveAttribute("data-walking", "true");
+});
+
+test("PK-103 AC1: walking is brisk, and Shift goes faster still", async ({ page }) => {
+  await ready(page);
+  await streetLevel(page).click();
+  await expect(mapEl(page)).toHaveAttribute("data-pitch", EYE_LEVEL);
+  await expect(stageState(page)).toHaveAttribute("data-camera-idle", "true");
+
+  // Speeds (metres per second of hold), not distances: a slow frame on a busy machine shortens
+  // one hold and not the other.
+  const speed = async (shift: boolean): Promise<number> => {
+    const from = (await mapEl(page).getAttribute("data-walk-at")) ?? "";
+    if (shift) await page.keyboard.down("Shift");
+    const t0 = Date.now();
+    await hold(page, "KeyW", 800);
+    const seconds = (Date.now() - t0) / 1000;
+    if (shift) await page.keyboard.up("Shift");
+    const to = (await mapEl(page).getAttribute("data-walk-at")) ?? "";
+    return metresBetween(from, to) / seconds;
+  };
+  const walk = await speed(false);
+  // 12 m/s; the old 4 m/s could not pass this.
+  expect(walk).toBeGreaterThan(7);
+  const sprint = await speed(true);
+  // 24 m/s, twice the walk (exactly so in the unit tests).
+  expect(sprint).toBeGreaterThan(walk * 1.4);
 });

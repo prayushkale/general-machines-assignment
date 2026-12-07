@@ -3,9 +3,10 @@
 import { describe, expect, it } from "vitest";
 import { toLocal, type LngLat, type Vec2 } from "../domain/index.ts";
 import {
-  lookAhead,
+  lookWalk,
   stepWalk,
   WALK,
+  walkCameraRotation,
   walkControlFor,
   walkStart,
   type WalkControl,
@@ -56,8 +57,92 @@ describe("walkStart", () => {
   });
 });
 
+describe("walk speed (PK-103 AC1)", () => {
+  it("walks at 12 m/s, 3× the old 4 m/s, and sprints at 24 m/s", () => {
+    expect(WALK.speedMps).toBe(12);
+    expect(WALK.sprintMps).toBe(24);
+  });
+
+  it("holding sprint walks at the sprint speed", () => {
+    const pose: WalkPose = { at: ORIGIN, heading: 0, pitchDeg: 0 };
+    const [, dy] = offset(ORIGIN, stepWalk(pose, held("forward", "sprint"), 0.05).at);
+    expect(dy).toBeCloseTo(WALK.sprintMps * 0.05, 3);
+  });
+
+  it("sprint alone does not move", () => {
+    const pose: WalkPose = { at: ORIGIN, heading: 0, pitchDeg: 0 };
+    expect(stepWalk(pose, held("sprint"), 0.05)).toEqual(pose);
+  });
+
+  it("sprinting is still kept inside the zone's box", () => {
+    const [, , e] = ZONE_BBOX;
+    let walker: WalkPose = { at: [e - 0.00001, 13.745], heading: 90, pitchDeg: 0 };
+    for (let i = 0; i < 100; i += 1) walker = stepWalk(walker, held("forward", "sprint"), 0.05);
+    expect(walker.at[0]).toBeLessThanOrEqual(e);
+  });
+});
+
+describe("walk look (PK-103 AC2 + AC3)", () => {
+  const pose: WalkPose = { at: ORIGIN, heading: 0, pitchDeg: 0 };
+
+  it("starts looking level", () => {
+    expect(walkStart(ORIGIN, SQUARE, 0, 12).pitchDeg).toBe(0);
+  });
+
+  it("dragging right turns right, dragging left turns left, heading kept in [0, 360)", () => {
+    const right = lookWalk(pose, 100, 0);
+    expect(right.heading).toBeCloseTo(100 * WALK.lookDegPerPx, 6);
+    expect(right.at).toEqual(ORIGIN);
+    expect(lookWalk(pose, -100, 0).heading).toBeCloseTo(360 - 100 * WALK.lookDegPerPx, 6);
+  });
+
+  it("dragging up looks up and down looks down", () => {
+    expect(lookWalk(pose, 0, -40).pitchDeg).toBeCloseTo(40 * WALK.lookDegPerPx, 6);
+    expect(lookWalk(pose, 0, 40).pitchDeg).toBeCloseTo(-40 * WALK.lookDegPerPx, 6);
+  });
+
+  it("clamps the look between -35° (down) and +75° (up)", () => {
+    expect(WALK.minPitchDeg).toBe(-35);
+    expect(WALK.maxPitchDeg).toBe(75);
+    expect(lookWalk(pose, 0, -100_000).pitchDeg).toBe(75);
+    expect(lookWalk(pose, 0, 100_000).pitchDeg).toBe(-35);
+  });
+
+  it("walking keeps the look, and moves along the ground whatever the pitch", () => {
+    const up: WalkPose = { at: ORIGIN, heading: 0, pitchDeg: 60 };
+    const next = stepWalk(up, held("forward"), 0.05);
+    expect(next.pitchDeg).toBe(60);
+    const [, dy] = offset(ORIGIN, next.at);
+    expect(dy).toBeCloseTo(WALK.speedMps * 0.05, 3);
+  });
+
+  it("turning on the spot keeps the look", () => {
+    const up: WalkPose = { at: ORIGIN, heading: 0, pitchDeg: 40 };
+    expect(stepWalk(up, held("left"), 0.05).pitchDeg).toBe(40);
+  });
+
+  it("R / F (or the look buttons) tilt up and down at a steady rate, within the clamp", () => {
+    expect(stepWalk(pose, held("lookUp"), 0.05).pitchDeg).toBeCloseTo(WALK.tiltDegPerS * 0.05, 6);
+    expect(stepWalk(pose, held("lookDown"), 0.05).pitchDeg).toBeCloseTo(
+      -WALK.tiltDegPerS * 0.05,
+      6,
+    );
+    expect(stepWalk(pose, held("lookUp", "lookDown"), 0.05)).toEqual(pose);
+    let walker = pose;
+    for (let i = 0; i < 100; i += 1) walker = stepWalk(walker, held("lookUp"), 0.05);
+    expect(walker.pitchDeg).toBe(WALK.maxPitchDeg);
+    expect(walker.at).toEqual(ORIGIN);
+  });
+
+  it("the camera faces the heading, level at pitch 90 and up to 165 looking up", () => {
+    expect(walkCameraRotation({ ...pose, heading: 30 })).toEqual({ bearing: 30, pitch: 90 });
+    expect(walkCameraRotation({ ...pose, pitchDeg: 75 }).pitch).toBe(165);
+    expect(walkCameraRotation({ ...pose, pitchDeg: -35 }).pitch).toBe(55);
+  });
+});
+
 describe("stepWalk", () => {
-  const pose: WalkPose = { at: ORIGIN, heading: 0 };
+  const pose: WalkPose = { at: ORIGIN, heading: 0, pitchDeg: 0 };
 
   it("does not move with nothing held", () => {
     expect(stepWalk(pose, held(), 0.5)).toEqual(pose);
@@ -72,7 +157,7 @@ describe("stepWalk", () => {
     expect(dx).toBeCloseTo(0, 3);
     expect(dy).toBeCloseTo(WALK.speedMps * DT, 3);
 
-    const east: WalkPose = { at: ORIGIN, heading: 90 };
+    const east: WalkPose = { at: ORIGIN, heading: 90, pitchDeg: 0 };
     const [bx, by] = offset(ORIGIN, stepWalk(east, held("back"), DT).at);
     expect(bx).toBeCloseTo(-WALK.speedMps * DT, 3);
     expect(by).toBeCloseTo(0, 3);
@@ -96,21 +181,13 @@ describe("stepWalk", () => {
 
   it("stays inside the zone's box (AC3)", () => {
     const [w, s, e, n] = ZONE_BBOX;
-    let walker: WalkPose = { at: [e - 0.00001, (s + n) / 2], heading: 90 };
+    let walker: WalkPose = { at: [e - 0.00001, (s + n) / 2], heading: 90, pitchDeg: 0 };
     for (let i = 0; i < 100; i += 1) walker = stepWalk(walker, held("forward"), 0.05);
     expect(walker.at[0]).toBeLessThanOrEqual(e);
     expect(walker.at[0]).toBeGreaterThanOrEqual(w);
-    walker = { at: [(w + e) / 2, s], heading: 180 };
+    walker = { at: [(w + e) / 2, s], heading: 180, pitchDeg: 0 };
     walker = stepWalk(walker, held("forward"), 0.05);
     expect(walker.at[1]).toBeGreaterThanOrEqual(s);
-  });
-});
-
-describe("lookAhead", () => {
-  it("is the point the given distance along the heading", () => {
-    const [dx, dy] = offset(ORIGIN, lookAhead({ at: ORIGIN, heading: 90 }, 30));
-    expect(dx).toBeCloseTo(30, 2);
-    expect(dy).toBeCloseTo(0, 3);
   });
 });
 
@@ -125,6 +202,12 @@ describe("walkControlFor (AC2)", () => {
     ["KeyD", "right"],
     ["ArrowRight", "right"],
     ["Escape", "exit"],
+    ["ShiftLeft", "sprint"],
+    ["ShiftRight", "sprint"],
+    ["KeyR", "lookUp"],
+    ["PageUp", "lookUp"],
+    ["KeyF", "lookDown"],
+    ["PageDown", "lookDown"],
   ])("%s → %s", (code, control) => {
     expect(walkControlFor(code)).toBe(control);
   });

@@ -40,7 +40,14 @@ import {
   type BaseLayer,
 } from "./satellite.ts";
 import { createThreeLayer, type EnvelopeScene, type Projector } from "./threeLayer.ts";
-import { lookAhead, stepWalk, WALK, type WalkControl, type WalkPose } from "./walk.ts";
+import {
+  lookWalk,
+  stepWalk,
+  WALK,
+  walkCameraRotation,
+  type WalkControl,
+  type WalkPose,
+} from "./walk.ts";
 import {
   clampToZone,
   syncZoneIntro,
@@ -77,8 +84,9 @@ export type ViewMode = "plan" | "3d";
 
 /** Near road level everywhere but street level (PK-61). */
 const MAX_PITCH = 85;
-/** Street level looks straight ahead (PK-66), and from 1.6 m the camera is zoomed far in. */
-const WALK_MAX_PITCH = 90;
+/** Street level looks ahead (PK-66) and up at the towers (PK-103: past 90, into the sky; MapLibre's
+ *  pitch is 90 looking level, see `walkCameraRotation`); from 1.6 m the camera is zoomed far in. */
+const WALK_MAX_PITCH = 90 + WALK.maxPitchDeg;
 const WALK_MAX_ZOOM = 24;
 
 const CAMERA: Record<ViewMode, { pitch: number; bearing: number }> = {
@@ -362,6 +370,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     const opens = lotClickOpens({
       drawMode,
       onPeg: target instanceof Element && target.closest(".survey-peg") !== null,
+      walking: walk !== null,
       onEdge:
         map.getLayer("draw-edge-hit") !== undefined &&
         map.queryRenderedFeatures(e.point, { layers: ["draw-edge-hit"] }).length > 0,
@@ -373,11 +382,12 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     if (typeof id !== "number") return;
     for (const listener of lotListeners) listener(id);
   });
+  // At street level the cursor is the look-around hand (writeWalk), not a lot's pointer.
   map.on("mouseenter", VACANT_FILL_LAYER, () => {
-    if (drawMode !== "drawing") map.getCanvas().style.cursor = "pointer";
+    if (!walk && drawMode !== "drawing") map.getCanvas().style.cursor = "pointer";
   });
   map.on("mouseleave", VACANT_FILL_LAYER, () => {
-    map.getCanvas().style.cursor = drawMode === "drawing" ? "crosshair" : "";
+    if (!walk) map.getCanvas().style.cursor = drawMode === "drawing" ? "crosshair" : "";
   });
 
   map.on("resize", () => {
@@ -470,9 +480,9 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     opts.onContextRestored();
   });
 
-  // Street level (PK-66). The camera stands at eye height and looks at a point ahead at the same
-  // height (MapLibre's first-person example); `centerClampedToGround: false` keeps that point off
-  // the ground. A frame loop runs only while a control is held.
+  // Street level (PK-66). The camera stands at eye height, turned and tilted by the walker's pose
+  // (PK-103); `centerClampedToGround: false` lets the map's centre leave the ground, which looking
+  // level or up needs. A frame loop runs only while a control is held.
   const cameraNow = (): CameraView => {
     // Wrapped to ±180°: a pan across the antimeridian must not make the saved camera invalid.
     const { lng, lat } = map.getCenter().wrap();
@@ -494,13 +504,17 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     map.touchZoomRotate,
     map.touchPitch,
   ];
-  const walkCamera = (pose: WalkPose) =>
-    map.calculateCameraOptionsFromTo(
+  // From the eye and its rotation (PK-103 AC3), so looking up past level works: MapLibre has no
+  // Mapbox-style FreeCameraOptions, and this is its equivalent.
+  const walkCamera = (pose: WalkPose) => {
+    const { bearing, pitch } = walkCameraRotation(pose);
+    return map.calculateCameraOptionsFromCameraLngLatAltRotation(
       new MapLngLat(...pose.at),
       WALK.eyeHeightM,
-      new MapLngLat(...lookAhead(pose, WALK.lookAheadM)),
-      WALK.eyeHeightM,
+      bearing,
+      pitch,
     );
+  };
   // Where the walker stands, readable by the E2E tests.
   const writeWalk = () => {
     const el = opts.container;
@@ -508,18 +522,56 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     if (walk) {
       el.dataset["walkAt"] = walk.pose.at.map((v) => v.toFixed(6)).join(",");
       el.dataset["walkHeading"] = walk.pose.heading.toFixed(1);
+      el.dataset["walkPitch"] = walk.pose.pitchDeg.toFixed(1);
     } else {
       delete el.dataset["walkAt"];
       delete el.dataset["walkHeading"];
+      delete el.dataset["walkPitch"];
     }
+    map.getCanvas().style.cursor = walk ? (lookDrag ? "grabbing" : "grab") : "";
+    // A finger drag looks around too: MapLibre's `touch-action: none` goes with its (now off)
+    // drag handlers, and without it the browser scrolls the page and cancels the pointer.
+    canvas.style.touchAction = walk ? "none" : "";
   };
+  // Mouse look (PK-103 AC3): at street level a drag on the map turns and tilts the walker's
+  // eye (the map's own drag handlers are off meanwhile).
+  let lookDrag: { id: number; x: number; y: number } | null = null;
+  const canvas = map.getCanvasContainer();
+  canvas.addEventListener("pointerdown", (e) => {
+    if (!walk || !e.isPrimary || e.button !== 0) return;
+    lookDrag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    canvas.setPointerCapture(e.pointerId);
+    writeWalk();
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!walk || lookDrag?.id !== e.pointerId) return;
+    walk.pose = lookWalk(walk.pose, e.clientX - lookDrag.x, e.clientY - lookDrag.y);
+    lookDrag.x = e.clientX;
+    lookDrag.y = e.clientY;
+    // Ends the entry ease, if any: the eye follows the pointer at once.
+    map.stop();
+    map.jumpTo(walkCamera(walk.pose));
+    writeWalk();
+  });
+  const endLook = (e: PointerEvent) => {
+    if (lookDrag?.id !== e.pointerId) return;
+    lookDrag = null;
+    writeWalk();
+  };
+  canvas.addEventListener("pointerup", endLook);
+  canvas.addEventListener("pointercancel", endLook);
+  canvas.addEventListener("lostpointercapture", endLook);
   writeWalk();
   const walkFrame = (now: number) => {
     if (!walk) return;
-    walk.pose = stepWalk(walk.pose, walk.held, (now - walk.last) / 1000);
+    const next = stepWalk(walk.pose, walk.held, (now - walk.last) / 1000);
     walk.last = now;
-    map.jumpTo(walkCamera(walk.pose));
-    writeWalk();
+    // Shift alone moves nothing: no jump, so it does not cut the entry ease short either.
+    if (next !== walk.pose) {
+      walk.pose = next;
+      map.jumpTo(walkCamera(walk.pose));
+      writeWalk();
+    }
     walk.frame = walk.held.size > 0 ? requestAnimationFrame(walkFrame) : null;
   };
   const baseMaxZoom = map.getMaxZoom();

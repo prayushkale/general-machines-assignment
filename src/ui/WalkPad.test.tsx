@@ -38,6 +38,45 @@ describe("WalkPad", () => {
     expect(onHold).toHaveBeenLastCalledWith("left", true);
   });
 
+  it("Shift holds sprint (PK-103 AC1)", () => {
+    const { onHold } = setup();
+    fireEvent.keyDown(window, { code: "ShiftLeft", key: "Shift", shiftKey: true });
+    expect(onHold).toHaveBeenLastCalledWith("sprint", true);
+    fireEvent.keyUp(window, { code: "ShiftLeft", key: "Shift" });
+    expect(onHold).toHaveBeenLastCalledWith("sprint", false);
+  });
+
+  it("a walk key with Shift already down sprints too (PK-103)", () => {
+    const { onHold } = setup();
+    fireEvent.keyDown(window, { code: "KeyW", shiftKey: true });
+    expect(onHold).toHaveBeenCalledWith("forward", true);
+    expect(onHold).toHaveBeenLastCalledWith("sprint", true);
+    // Shift let go while walking: the next key repeat walks on at the normal speed.
+    fireEvent.keyDown(window, { code: "KeyW", shiftKey: false });
+    expect(onHold).toHaveBeenLastCalledWith("sprint", false);
+  });
+
+  it("look up and look down without dragging: buttons and R / F (PK-103, WCAG 2.5.7)", () => {
+    const { onHold } = setup();
+    const up = screen.getByRole("button", { name: "Look up" });
+    fireEvent.pointerDown(up, { pointerId: 1 });
+    expect(onHold).toHaveBeenLastCalledWith("lookUp", true);
+    fireEvent.pointerUp(up, { pointerId: 1 });
+    expect(onHold).toHaveBeenLastCalledWith("lookUp", false);
+    expect(screen.getByRole("button", { name: "Look down" })).toBeDefined();
+    fireEvent.keyDown(window, { code: "KeyF" });
+    expect(onHold).toHaveBeenLastCalledWith("lookDown", true);
+  });
+
+  it("the hints say drag to look around and Shift to go faster (PK-103 AC4)", () => {
+    setup();
+    const pad = screen.getByRole("group", { name: "Street level controls" });
+    expect(pad.textContent).toMatch(/drag to look/i);
+    expect(pad.textContent).toMatch(/Shift/);
+    expect(pad.textContent).toMatch(/R \/ F/);
+    expect(pad.textContent).toMatch(/Esc to exit/);
+  });
+
   it("Esc exits", () => {
     const { onExit } = setup();
     fireEvent.keyDown(window, { code: "Escape", key: "Escape" });

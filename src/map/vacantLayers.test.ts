@@ -106,6 +106,7 @@ describe("lotClickOpens (Stage 9: a click meant for the plot never opens a lot)"
     drawMode: "idle" as const,
     onPeg: false,
     onEdge: false,
+    walking: false,
     at: [5, 5] as const,
     plot,
   };
@@ -120,6 +121,10 @@ describe("lotClickOpens (Stage 9: a click meant for the plot never opens a lot)"
     expect(lotClickOpens({ ...click, drawMode: "drawing" })).toBe(false);
     expect(lotClickOpens({ ...click, onPeg: true })).toBe(false);
     expect(lotClickOpens({ ...click, onEdge: true })).toBe(false);
+  });
+
+  it("not at street level, where a press on the map looks around (PK-103)", () => {
+    expect(lotClickOpens({ ...click, walking: true })).toBe(false);
   });
 
   it("not inside the plot being edited, but yes outside it", () => {
