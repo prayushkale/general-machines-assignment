@@ -19,7 +19,9 @@ import {
   type ReviewData,
 } from "./lotReview.ts";
 
-const IDS = [1, 2, 3, 4, 5];
+/** Lots are saved under their OSM way (here way/101 … way/105 for ids 1 … 5). */
+const K = (id: number) => `way/${String(100 + id)}`;
+const IDS = [1, 2, 3, 4, 5].map(K);
 
 function memoryStorage(): Storage {
   const m = new Map<string, string>();
@@ -43,7 +45,7 @@ function memoryStorage(): Storage {
 
 const lots: VacantLotCollection = {
   type: "FeatureCollection",
-  features: IDS.map((id) => ({
+  features: [1, 2, 3, 4, 5].map((id) => ({
     type: "Feature" as const,
     properties: { id, osm: `way/${String(100 + id)}`, kind: "brownfield" as const },
     geometry: {
@@ -72,7 +74,7 @@ describe("isReviewMode (AC1)", () => {
 
 describe("triage (AC3)", () => {
   it("starts on the first lot, unreviewed filter, nothing counted", () => {
-    expect(currentLot(EMPTY_REVIEW, IDS)).toBe(1);
+    expect(currentLot(EMPTY_REVIEW, IDS)).toBe(K(1));
     expect(reviewCounts(EMPTY_REVIEW, IDS)).toEqual({
       total: 5,
       reviewed: 0,
@@ -84,11 +86,11 @@ describe("triage (AC3)", () => {
 
   it("Free / Not free / Skip record the decision and move to the next unreviewed lot", () => {
     let d = decide(EMPTY_REVIEW, IDS, "free");
-    expect(currentLot(d, IDS)).toBe(2);
+    expect(currentLot(d, IDS)).toBe(K(2));
     d = decide(d, IDS, "not-free");
     d = decide(d, IDS, "skip");
-    expect(currentLot(d, IDS)).toBe(4);
-    expect(d.decisions).toEqual({ "1": "free", "2": "not-free", "3": "skip" });
+    expect(currentLot(d, IDS)).toBe(K(4));
+    expect(d.decisions).toEqual({ [K(1)]: "free", [K(2)]: "not-free", [K(3)]: "skip" });
     expect(reviewCounts(d, IDS)).toEqual({
       total: 5,
       reviewed: 3,
@@ -109,16 +111,43 @@ describe("triage (AC3)", () => {
     let d = decide(EMPTY_REVIEW, IDS, "free");
     d = decide(d, IDS, "not-free");
     d = undo(d, IDS);
-    expect(currentLot(d, IDS)).toBe(2);
-    expect(d.decisions).toEqual({ "1": "free" });
+    expect(currentLot(d, IDS)).toBe(K(2));
+    expect(d.decisions).toEqual({ [K(1)]: "free" });
     // Re-deciding a lot under "All", then undoing, brings the earlier decision back.
     d = setFilter(d, IDS, "all");
-    d = { ...d, current: 1 };
+    d = { ...d, current: K(1) };
     d = decide(d, IDS, "not-free");
-    expect(d.decisions["1"]).toBe("not-free");
+    expect(d.decisions[K(1)]).toBe("not-free");
     d = undo(d, IDS);
-    expect(d.decisions["1"]).toBe("free");
-    expect(currentLot(d, IDS)).toBe(1);
+    expect(d.decisions[K(1)]).toBe("free");
+    expect(currentLot(d, IDS)).toBe(K(1));
+  });
+
+  it("Undo passes over lots that are no longer in the file", () => {
+    let d = decide(EMPTY_REVIEW, IDS, "free"); // way/101
+    d = decide(d, IDS, "free"); // way/102
+    d = undo(
+      d,
+      IDS.filter((k) => k !== K(2)),
+    );
+    expect(d.decisions).toEqual({ [K(2)]: "free" });
+    expect(d.history).toEqual([]);
+    expect(d.current).toBe(K(1));
+  });
+
+  it("decisions follow the OSM way, not the id, when the file is re-numbered", () => {
+    const d = decide(EMPTY_REVIEW, IDS, "free"); // way/101 = id 1
+    // A re-run snapshot gave way/101 id 2 (a new way sorted in before it).
+    const renumbered = {
+      ...lots,
+      features: lots.features.map((f) => ({
+        ...f,
+        properties: { ...f.properties, id: f.properties.id + 1 },
+      })),
+    };
+    expect(exportVerified(renumbered, d, new Date()).features.map((f) => f.properties.osm)).toEqual(
+      [K(1)],
+    );
   });
 
   it("Undo with nothing to undo changes nothing", () => {
@@ -130,7 +159,7 @@ describe("triage (AC3)", () => {
     d = setFilter(d, IDS, "free");
     // Undoing lot 1's Free makes it unreviewed, which the Free filter would hide.
     d = undo(d, IDS);
-    expect(currentLot(d, IDS)).toBe(1);
+    expect(currentLot(d, IDS)).toBe(K(1));
     expect(d.filter).toBe("all");
   });
 
@@ -139,22 +168,22 @@ describe("triage (AC3)", () => {
     d = decide(d, IDS, "not-free"); // 2
     d = decide(d, IDS, "free"); // 3
     d = setFilter(d, IDS, "free");
-    expect(currentLot(d, IDS)).toBe(1);
+    expect(currentLot(d, IDS)).toBe(K(1));
     // Confirming a Free lot moves to the next Free one, wrapping round.
     d = decide(d, IDS, "free");
-    expect(currentLot(d, IDS)).toBe(3);
+    expect(currentLot(d, IDS)).toBe(K(3));
     d = decide(d, IDS, "free");
-    expect(currentLot(d, IDS)).toBe(1);
+    expect(currentLot(d, IDS)).toBe(K(1));
     d = setFilter(d, IDS, "not-free");
-    expect(currentLot(d, IDS)).toBe(2);
+    expect(currentLot(d, IDS)).toBe(K(2));
     d = setFilter(d, IDS, "all");
-    expect(currentLot(d, IDS)).toBe(2);
+    expect(currentLot(d, IDS)).toBe(K(2));
     d = setFilter(d, IDS, "unreviewed");
-    expect(currentLot(d, IDS)).toBe(4);
+    expect(currentLot(d, IDS)).toBe(K(4));
   });
 
   it("ignores decisions for lots no longer in the file", () => {
-    const d: ReviewData = { ...EMPTY_REVIEW, decisions: { "99": "free", "1": "skip" } };
+    const d: ReviewData = { ...EMPTY_REVIEW, decisions: { [K(99)]: "free", [K(1)]: "skip" } };
     expect(reviewCounts(d, IDS)).toMatchObject({ reviewed: 1, free: 0, skipped: 1 });
   });
 });
@@ -174,15 +203,19 @@ describe("persistence (AC3)", () => {
     expect(loadReview(storage)).toEqual(EMPTY_REVIEW);
     storage.setItem(REVIEW_KEY, "{not json");
     expect(loadReview(storage)).toEqual(EMPTY_REVIEW);
-    storage.setItem(REVIEW_KEY, JSON.stringify({ decisions: { "1": "maybe" } }));
+    storage.setItem(REVIEW_KEY, JSON.stringify({ decisions: { [K(1)]: "maybe" } }));
     expect(loadReview(storage)).toEqual(EMPTY_REVIEW);
   });
 
-  it("works without storage (private mode)", () => {
+  it("works without storage (private mode), and says the save did not happen", () => {
     expect(loadReview(null)).toEqual(EMPTY_REVIEW);
-    expect(() => {
-      saveReview(null, EMPTY_REVIEW);
-    }).not.toThrow();
+    expect(saveReview(null, EMPTY_REVIEW)).toBe(false);
+    const full = memoryStorage();
+    full.setItem = () => {
+      throw new Error("QuotaExceededError");
+    };
+    expect(saveReview(full, EMPTY_REVIEW)).toBe(false);
+    expect(saveReview(memoryStorage(), EMPTY_REVIEW)).toBe(true);
   });
 });
 

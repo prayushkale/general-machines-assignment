@@ -3,7 +3,7 @@
 // Google's satellite map / Street View of it sits right here beside the controls (AC2; new-tab
 // links without a Maps key). Free (Y) / Not free (N) / Skip (S) / Undo (Backspace, ←), counts,
 // a quick filter, saved at once in localStorage (AC3), and the export of the Free lots (AC4).
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { lotCentre, lotKindLabel, type VacantLot } from "../data/vacantLots.ts";
 import {
@@ -20,6 +20,7 @@ import {
   decide,
   exportVerified,
   loadReview,
+  lotKey,
   reviewCounts,
   saveReview,
   setFilter,
@@ -58,16 +59,17 @@ function downloadFile(name: string, text: string): void {
   }, 0);
 }
 
-/** A key typed into a field, or pressed with a modifier or under a modal, is not a decision. */
+/** A key typed into a field, held down (auto-repeat would decide or undo a run of lots), pressed
+ * with a modifier, or under a modal drawer or the tablet rail sheet, is not a decision. */
 function ignoredKey(e: KeyboardEvent): boolean {
-  if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return true;
+  if (e.repeat || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return true;
   const t = e.target;
   if (
     t instanceof HTMLElement &&
     (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
   )
     return true;
-  return document.querySelector('[aria-modal="true"]') !== null;
+  return document.querySelector('[aria-modal="true"], [data-rail-scrim]') !== null;
 }
 
 const KEYS: Record<string, Decision | "undo"> = {
@@ -101,22 +103,38 @@ export function LotReview({
   useEffect(() => {
     void finder.getState().ensureLoaded();
   }, [finder]);
-  const ids = useMemo(() => lots?.features.map((f) => f.properties.id) ?? [], [lots]);
+  const keys = useMemo(() => lots?.features.map(lotKey) ?? [], [lots]);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   const [data, setData] = useState<ReviewData>(() => loadReview(storage));
-  // AC3: every change is saved as soon as it is on screen.
-  useEffect(() => {
-    saveReview(storage, data);
-  }, [storage, data]);
+  // Said in the panel when decisions cannot be kept (no storage, or it is full or blocked).
+  const [saved, setSaved] = useState(() => storage !== null);
+  // AC3: every change is saved at once.
+  const update = useCallback(
+    (next: ReviewData) => {
+      if (next === data) return;
+      setData(next);
+      setSaved(saveReview(storage, next));
+      // The button just used can go (the last lot decided) or be disabled (nothing left to
+      // undo): focus goes to the panel's heading instead of falling to the page.
+      const panel = heading.current?.closest("section");
+      if (
+        panel?.contains(document.activeElement) &&
+        (currentLot(next, keys) === null || next.history.length === 0)
+      )
+        heading.current?.focus();
+    },
+    [data, storage, keys],
+  );
   const act = useCallback(
     (what: Decision | "undo") => {
-      setData((d) => (what === "undo" ? undo(d, ids) : decide(d, ids, what)));
+      update(what === "undo" ? undo(data, keys) : decide(data, keys, what));
     },
-    [ids],
+    [update, data, keys],
   );
 
-  const id = currentLot(data, ids);
-  const lot = id === null ? null : (lots?.features.find((f) => f.properties.id === id) ?? null);
+  const key = currentLot(data, keys);
+  const lot = key === null ? null : (lots?.features.find((f) => lotKey(f) === key) ?? null);
   useEffect(() => {
     onLot(lot);
   }, [lot, onLot]);
@@ -135,7 +153,7 @@ export function LotReview({
   }, [act]);
 
   const [tab, setTab] = useState<PreviewTab>("satellite");
-  const counts = reviewCounts(data, ids);
+  const counts = reviewCounts(data, keys);
   const pct = counts.total === 0 ? 0 : Math.round((100 * counts.reviewed) / counts.total);
 
   let body: React.ReactNode;
@@ -164,17 +182,17 @@ export function LotReview({
     // Google picks the panorama nearest the lot's centre; there is no frontage to face here.
     const spot = { viewpoint: centre, heading: 0 };
     const kind = lotKindLabel(lot.properties.kind);
-    const decision = data.decisions[String(lot.properties.id)];
+    const decision = data.decisions[lotKey(lot)];
     body = (
       <>
         <p className={styles["position"]}>
-          Lot {ids.indexOf(lot.properties.id) + 1} of {ids.length}
+          Lot {keys.indexOf(lotKey(lot)) + 1} of {keys.length}
           {decision && (
             <span className={styles["marked"]}> · marked {DECISION_NAMES[decision]}</span>
           )}
         </p>
         <p className={styles["visuallyHidden"]} role="status">
-          Lot {ids.indexOf(lot.properties.id) + 1}: {lot.properties.name ?? kind}
+          Lot {keys.indexOf(lotKey(lot)) + 1}: {lot.properties.name ?? kind}
         </p>
         <h3 className={styles["title"]}>{lot.properties.name ?? kind}</h3>
         <p className={styles["meta"]}>
@@ -283,7 +301,9 @@ export function LotReview({
           left a grey ghost over the map canvas in Chromium (Stage 8). */}
       <div className={styles["scroll"]}>
         <div className={styles["head"]}>
-          <h2 className={styles["heading"]}>Empty-lots review</h2>
+          <h2 ref={heading} className={styles["heading"]} tabIndex={-1}>
+            Empty-lots review
+          </h2>
           <button
             type="button"
             className={styles["undo"]}
@@ -317,10 +337,15 @@ export function LotReview({
             value={data.filter}
             options={FILTERS}
             onChange={(f) => {
-              setData((d) => setFilter(d, ids, f));
+              update(setFilter(data, keys, f));
             }}
           />
         </div>
+        {!saved && (
+          <p className={styles["problem"]} role="alert">
+            Not saved in this browser: export before you close the tab.
+          </p>
+        )}
         {body}
         <div className={styles["export"]}>
           <button

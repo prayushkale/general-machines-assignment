@@ -32,6 +32,9 @@ export function applyVacantReview(
   if (lots.verifiedAt === undefined) {
     throw new Error("The export has no verifiedAt date: export it again from ?review-lots=1");
   }
+  if (lots.features.length === 0) {
+    throw new Error("The export has no Free lots: applying it would remove every lot from the app");
+  }
   if (!manifest.files.some((f) => f.path === LOTS_FILE)) {
     throw new Error(`The manifest has no ${LOTS_FILE} entry`);
   }
@@ -53,7 +56,12 @@ export function applyVacantReview(
 /** Reads the export and `dataDir`/manifest.json, writes both files back. Returns a summary. */
 export function runApply(exportPath: string, dataDir: string): string {
   const manifestPath = join(dataDir, "manifest.json");
-  const manifest = v.parse(ManifestSchema, JSON.parse(readFileSync(manifestPath, "utf8")));
+  let manifest: Manifest;
+  try {
+    manifest = v.parse(ManifestSchema, JSON.parse(readFileSync(manifestPath, "utf8")));
+  } catch (error) {
+    throw new Error(`${manifestPath} could not be read: ${String(error)}`, { cause: error });
+  }
   const out = applyVacantReview(readFileSync(exportPath, "utf8"), manifest);
   writeFileSync(join(dataDir, LOTS_FILE), out.geojson);
   writeFileSync(manifestPath, `${JSON.stringify(out.manifest, null, 2)}\n`);
@@ -67,7 +75,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     process.exit(1);
   }
   try {
-    console.log(runApply(file, fileURLToPath(new URL("../../public/data/", import.meta.url))));
+    // pnpm runs scripts from the repo root; a relative path means where the command was typed.
+    const input = resolve(process.env["INIT_CWD"] ?? process.cwd(), file);
+    console.log(runApply(input, fileURLToPath(new URL("../../public/data/", import.meta.url))));
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     process.exit(1);

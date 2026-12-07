@@ -94,6 +94,15 @@ describe("applyVacantReview", () => {
     expect(() => applyVacantReview(undated, manifest)).toThrow(/verifiedAt/);
   });
 
+  it("refuses an export with no lots, which would empty the app", () => {
+    const none = JSON.stringify({
+      type: "FeatureCollection",
+      features: [],
+      verifiedAt: "2026-12-08T09:30:00.000Z",
+    });
+    expect(() => applyVacantReview(none, manifest)).toThrow(/no Free lots/);
+  });
+
   it("refuses a manifest without a vacant-lots entry", () => {
     const other = { files: manifest.files.slice(0, 1) };
     expect(() => applyVacantReview(exported, other)).toThrow(/vacant-lots/);
@@ -101,6 +110,13 @@ describe("applyVacantReview", () => {
 });
 
 describe("runApply (the CLI)", () => {
+  it("names manifest.json when it is broken", () => {
+    const dir = mkdtempSync(join(tmpdir(), "lots-apply-"));
+    writeFileSync(join(dir, "export.geojson"), exported);
+    writeFileSync(join(dir, "manifest.json"), "{}");
+    expect(() => runApply(join(dir, "export.geojson"), dir)).toThrow(/manifest\.json/);
+  });
+
   it("writes vacant-lots.geojson and manifest.json into the data folder", () => {
     const dir = mkdtempSync(join(tmpdir(), "lots-apply-"));
     const input = join(dir, "export.geojson");

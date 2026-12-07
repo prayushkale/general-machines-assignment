@@ -106,6 +106,26 @@
   font-weight: var(--weight-medium);
 }
 
+/* Decisions are not being kept: on the "limit" wash, as other warnings are. */
+.problem {
+  margin: 0;
+  padding: var(--s-1) var(--s-2);
+  border-radius: var(--r-1);
+  background: var(--limit-tint);
+  color: var(--limit-text-on-tint);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.heading:focus {
+  outline: none;
+}
+
+.heading:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .title {
   margin: 0;
   font-size: var(--text-h2);

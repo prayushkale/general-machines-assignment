@@ -57,7 +57,7 @@ function memoryStorage(): Storage {
 async function mount({
   apiKey = null,
   storage = memoryStorage(),
-}: { apiKey?: string | null; storage?: Storage } = {}) {
+}: { apiKey?: string | null; storage?: Storage | null } = {}) {
   const finder = createLotFinder(() => Promise.resolve<VacantLoad>({ status: "ok", lots: LOTS }));
   const onLot = vi.fn<(lot: VacantLot | null) => void>();
   const download = vi.fn<(name: string, text: string) => void>();
@@ -101,10 +101,11 @@ describe("Empty-lots review", () => {
     key("s");
     expect(panel.textContent).toContain("Reviewed 3 / 4 · 1 free · 1 not free · 1 skipped");
     // Saved at once.
-    const saved = JSON.parse(storage.getItem(REVIEW_KEY) ?? "{}") as {
+    const saved = JSON.parse(storage?.getItem(REVIEW_KEY) ?? "{}") as {
       decisions: Record<string, string>;
     };
-    expect(saved.decisions).toEqual({ "1": "free", "2": "not-free", "3": "skip" });
+    // Saved under each lot's OSM way, which survives a re-numbered snapshot.
+    expect(saved.decisions).toEqual({ "way/10": "free", "way/20": "not-free", "way/30": "skip" });
     key("Backspace");
     expect(lastLotId(onLot)).toBe(3);
     key("ArrowLeft");
@@ -132,6 +133,44 @@ describe("Empty-lots review", () => {
     fireEvent.keyDown(window, { key: "n", ctrlKey: true });
     expect(panel.textContent).toContain("Reviewed 0 / 4");
     input.remove();
+  });
+
+  it("ignores a held key's auto-repeat, so one press is one decision", async () => {
+    const { panel } = await mount();
+    key("y");
+    fireEvent.keyDown(window, { key: "y", repeat: true });
+    fireEvent.keyDown(window, { key: "Backspace", repeat: true });
+    expect(panel.textContent).toContain("Reviewed 1 / 4 · 1 free");
+  });
+
+  it("ignores the keys while a modal drawer or the tablet rail sheet is open", async () => {
+    const { panel } = await mount();
+    for (const attrs of [{ "aria-modal": "true" }, { "data-rail-scrim": "" }]) {
+      const cover = document.createElement("div");
+      for (const [k, val] of Object.entries(attrs)) cover.setAttribute(k, val);
+      document.body.append(cover);
+      key("y");
+      cover.remove();
+    }
+    expect(panel.textContent).toContain("Reviewed 0 / 4");
+  });
+
+  it("says so when decisions cannot be saved in this browser (AC3)", async () => {
+    const { panel } = await mount({ storage: null });
+    expect(within(panel).getByRole("alert").textContent).toBe(
+      "Not saved in this browser: export before you close the tab.",
+    );
+  });
+
+  it("moves focus to the heading when the button just used goes away", async () => {
+    const { panel } = await mount();
+    const ui = within(panel);
+    for (let i = 0; i < 4; i++) {
+      const free = ui.getByRole("button", { name: "Free (Y)" });
+      free.focus();
+      fireEvent.click(free);
+    }
+    expect(document.activeElement).toBe(ui.getByRole("heading", { name: "Empty-lots review" }));
   });
 
   it("resumes where it was after a reload (AC3)", async () => {

@@ -28,6 +28,8 @@ async function openReview(page: Page) {
   await page.goto("/?review-lots=1");
   await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-status", "ready");
   await expect(panel(page)).toContainText("Lot 1 of 66");
+  // AC1: it stands in for the normal "No plot yet" card rather than piling on top of it.
+  await expect(stage(page).getByRole("region", { name: "No plot yet" })).toHaveCount(0);
 }
 
 test("AC1: the review only appears with ?review-lots=1", async ({ page }) => {
