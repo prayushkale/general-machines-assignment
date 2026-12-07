@@ -2,7 +2,7 @@
   "ticket": "PK-95",
   "title": "Mixed: the last retail podium floor must not leave the floor above overhanging",
   "branch": "feat/pk-95-retail-podium-overhang",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5174,
   "depends_on": [],
@@ -23,6 +23,10 @@
     {
       "at": "2026-12-07T10:39:53",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T10:41:33",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
