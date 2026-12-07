@@ -531,6 +531,9 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       delete el.dataset["walkPitch"];
     }
     map.getCanvas().style.cursor = walk ? (lookDrag ? "grabbing" : "grab") : "";
+    // A finger drag looks around too: MapLibre's `touch-action: none` goes with its (now off)
+    // drag handlers, and without it the browser scrolls the page and cancels the pointer.
+    canvas.style.touchAction = walk ? "none" : "";
   };
   // Mouse look (PK-103 AC3): at street level a drag on the map turns and tilts the walker's
   // eye (the map's own drag handlers are off meanwhile).

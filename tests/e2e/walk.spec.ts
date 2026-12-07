@@ -173,6 +173,10 @@ test("PK-103 AC3: dragging on the map looks around and up past the ground-pitch 
   await streetLevel(page).click();
   await expect(mapEl(page)).toHaveAttribute("data-pitch", EYE_LEVEL);
   await expect(mapEl(page)).toHaveAttribute("data-walk-pitch", "0.0");
+  // A finger drag looks around too: the browser must not take it as a page scroll (which
+  // cancels the pointer), and MapLibre's own touch-action goes with its drag handlers.
+  const canvasContainer = page.locator(".maplibregl-canvas-container");
+  await expect(canvasContainer).toHaveCSS("touch-action", "none");
 
   const heading = (await mapEl(page).getAttribute("data-walk-heading")) ?? "";
   await dragMap(page, 200, 0);
