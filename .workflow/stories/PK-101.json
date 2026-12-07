@@ -4,7 +4,7 @@
   "branch": "feat/pk-101-default-recommend-one",
   "stage": "08-verify-and-browser",
   "status": "in_progress",
-  "port": 5173,
+  "port": "5180",
   "depends_on": [],
   "touches": [
     "src/state/store.ts",
