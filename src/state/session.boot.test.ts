@@ -34,3 +34,20 @@ it("a session that throws while restoring is dropped, and the app boots empty", 
   expect(errors).toHaveBeenCalled();
   stop();
 });
+
+it("a share link that throws while restoring boots the example and keeps the saved session", () => {
+  const now = (cb: () => void) => {
+    cb();
+  };
+  const mine = JSON.stringify({ ...snapshot(storeModule.createAppStore(now).getState()) });
+  localStorage.setItem(SESSION_KEY, mine);
+  const shared = snapshot(storeModule.createAppStore(now, "ratchadamri").getState());
+  const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const { store, stop, restoreFailed } = startSession(localStorage, now, { saved: shared });
+  expect(restoreFailed).toBe(true);
+  expect(store.getState().presetId).toBe("ratchadamri");
+  expect(localStorage.getItem(SESSION_KEY)).toBe(mine);
+  expect(errors).toHaveBeenCalled();
+  stop();
+  expect(localStorage.getItem(SESSION_KEY)).toBe(mine);
+});

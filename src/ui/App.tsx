@@ -12,6 +12,7 @@ import {
 import { searchPlaces, type Place } from "../data/photon.ts";
 import { browserStorage } from "../state/session.ts";
 import type { AppStore } from "../state/store.ts";
+import { hasPlotToShare, shareUrl } from "../state/urlSync.ts";
 import { createNarrator, type Narrator } from "../audio/narrator.ts";
 import { createSfx, type Sfx } from "../audio/sfx.ts";
 import styles from "./App.module.css";
@@ -33,6 +34,7 @@ import { PlotCard } from "./PlotCard.tsx";
 import { RuleDrawer } from "./RuleDrawer.tsx";
 import { SourcesButton, SourcesDrawer, SourcesLink } from "./SourcesDrawer.tsx";
 import { SiteCounter } from "./SiteStatus.tsx";
+import { LinkNotice, ShareLink } from "./ShareLink.tsx";
 import { Stage } from "./Stage.tsx";
 import { StartOver } from "./StartOver.tsx";
 import { useShown } from "./useShown.ts";
@@ -83,8 +85,14 @@ export function App({
   narrator: givenNarrator,
   sfx: givenSfx,
   missions: givenMissions,
+  shareLink,
+  notice = null,
 }: {
   store: AppStore;
+  /** "Copy link" (PK-44): the link to copy; main.tsx first writes it to the address bar. */
+  shareLink?: () => string;
+  /** A toast to open with: a damaged share link (PK-44). */
+  notice?: string | null;
   /** "Start over" (PK-58): also clears the saved session; without one, only the store resets. */
   onStartOver?: () => void;
   /** Where the surrounding city comes from; tests pass a stand-in. Aborted on unmount. */
@@ -131,6 +139,11 @@ export function App({
   /** Sources drawer (PK-72): null = closed; `focus` = the clause it opened at, if any. */
   const [sources, setSources] = useState<{ focus: string | null } | null>(null);
   const [canAsk, setCanAsk] = useState(false);
+  const nothingToShare = useStore(store, (s) => !hasPlotToShare(s));
+  const [openNotice, setOpenNotice] = useState(notice);
+  const closeNotice = useCallback(() => {
+    setOpenNotice(null);
+  }, []);
   const opener = useRef<HTMLButtonElement | null>(null);
   const checklistDesign = lastValid?.designs.find((d) => d.typology === openChecklist);
   const site = useSite(store, loadSite);
@@ -171,6 +184,10 @@ export function App({
               opener.current = button;
               setSources({ focus: null });
             }}
+          />
+          <ShareLink
+            link={shareLink ?? (() => shareUrl(store.getState(), window.location.href))}
+            disabled={nothingToShare}
           />
           <MuteButton narrator={narrator} />
           <StartOver onStartOver={onStartOver ?? store.getState().startOver} />
@@ -280,6 +297,8 @@ export function App({
           <SourcesDrawer focusId={sources.focus} onClose={closeDrawer} />
         </ErrorBoundary>
       )}
+
+      {openNotice && <LinkNotice message={openNotice} onClose={closeNotice} />}
 
       <ErrorBoundary panel="Disclaimer">
         <Disclaimer>
