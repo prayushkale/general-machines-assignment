@@ -2,7 +2,7 @@
   "ticket": "PK-84",
   "title": "EIA check: say when a report is required",
   "branch": "feat/pk-84-eia-trigger",
-  "stage": "07-implement-story",
+  "stage": "08-verify-and-browser",
   "status": "in_progress",
   "port": 5174,
   "depends_on": [],
@@ -26,6 +26,10 @@
     {
       "at": "2026-12-07T09:55:11",
       "event": "start"
+    },
+    {
+      "at": "2026-12-07T10:10:31",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
     }
   ]
 }
