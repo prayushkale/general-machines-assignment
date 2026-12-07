@@ -139,6 +139,12 @@ export interface AppState {
    * stay a triangle). Used for "Use this lot as my plot". */
   adoptPlot: (corners: readonly LngLat[]) => void;
   moveCorner: (index: number, corner: LngLat) => void;
+  /** PK-51: a new corner on edge `edge` (between corners `edge` and `edge + 1`), while editing;
+   * at most MAX_CORNERS. The road edge stays on the same road edge. */
+  insertCorner: (edge: number, corner: LngLat) => void;
+  /** PK-51: removes a corner while editing, never below 3; the road edge stays on the same road
+   * edge (or the edge the removal merges it into). */
+  removeCorner: (index: number) => void;
   /** A corner drag starts / ends: all its moves are one undo step. */
   beginCornerDrag: () => void;
   endCornerDrag: () => void;
@@ -423,6 +429,12 @@ export function createAppStore(
       history = record(history, snapshot());
       set(flags());
     };
+    /** A change to the plot's corners: a drag is one step, recorded on its first change; a change
+     * outside a drag is its own. */
+    const shapeStep = () => {
+      if (drag !== "recorded") step();
+      if (drag === "started") drag = "recorded";
+    };
     const resetHistory = () => {
       history = EMPTY_HISTORY;
       drag = "none";
@@ -659,10 +671,38 @@ export function createAppStore(
       moveCorner: (index, corner) => {
         const { plot } = get().scenario;
         if (index < 0 || index >= plot.length) return;
-        // A drag is one step, recorded on its first move; a move outside a drag is its own.
-        if (drag !== "recorded") step();
-        if (drag === "started") drag = "recorded";
+        shapeStep();
         update({ plot: plot.map((c, i) => (i === index ? corner : c)) });
+      },
+      insertCorner: (edge, corner) => {
+        const { draw, scenario } = get();
+        const { plot, frontageEdge } = scenario;
+        const n = plot.length;
+        if (draw.mode !== "editing" || n >= MAX_CORNERS) return;
+        if (!Number.isInteger(edge) || edge < 0 || edge >= n) return;
+        // Inside a drag (a mid-edge handle dragged out) it joins the drag's one step.
+        shapeStep();
+        update({
+          plot: [...plot.slice(0, edge + 1), corner, ...plot.slice(edge + 1)],
+          // The edges after the split one move up by one; the split road edge keeps its first half.
+          frontageEdge: frontageEdge > edge ? frontageEdge + 1 : frontageEdge,
+        });
+      },
+      removeCorner: (index) => {
+        const { draw, scenario } = get();
+        const { plot, frontageEdge: f } = scenario;
+        const n = plot.length;
+        if (draw.mode !== "editing" || n <= 3) return;
+        if (!Number.isInteger(index) || index < 0 || index >= n) return;
+        // Inside a drag (a snap that merges two corners) it joins the drag's one step.
+        shapeStep();
+        // The two edges at the corner merge into one: from corner index−1 to index+1.
+        const merged = index === 0 ? n - 2 : index - 1;
+        const touches = f === index || f === (index - 1 + n) % n;
+        update({
+          plot: plot.filter((_, i) => i !== index),
+          frontageEdge: touches ? merged : f > index ? f - 1 : f,
+        });
       },
       beginCornerDrag: () => {
         drag = "started";

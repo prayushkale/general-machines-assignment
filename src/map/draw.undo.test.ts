@@ -9,8 +9,10 @@ const made: FakeMarker[] = [];
 class FakeMarker {
   removed = false;
   lngLat: [number, number] = [0, 0];
+  readonly element: HTMLElement;
   private listeners = new Map<string, Listener>();
-  constructor() {
+  constructor(opts: { element: HTMLElement }) {
+    this.element = opts.element;
     made.push(this);
   }
   setLngLat(p: [number, number]) {
@@ -53,6 +55,7 @@ function setup() {
     getSource: () => ({ setData: () => Promise.resolve() }),
     getCanvas: () => ({ style: {} }),
     doubleClickZoom: { enable: vi.fn(), disable: vi.fn() },
+    project: (p: [number, number]) => ({ x: p[0] * 1e5, y: -p[1] * 1e5 }),
   } as unknown as MapLibreMap;
   const handlers = {
     onAddCorner: vi.fn(),
@@ -61,6 +64,8 @@ function setup() {
     onDragStart: vi.fn(),
     onDragEnd: vi.fn(),
     onPickEdge: vi.fn(),
+    onInsertCorner: vi.fn(),
+    onRemoveCorner: vi.fn(),
   };
   const control = createDrawControl(map, handlers);
   const view = { mode: "editing" as const, invalid: false, frontageEdge: 0 };
@@ -68,7 +73,9 @@ function setup() {
   return { control, handlers, view };
 }
 
-const live = () => made.filter((m) => !m.removed);
+/** The corner pegs on the map (PK-51's mid-edge handles left out). */
+const live = () =>
+  made.filter((m) => !m.removed && !m.element.classList.contains("survey-peg--mid"));
 
 describe("draw control and undo (PK-60)", () => {
   it("a drag reports its start and end around its moves", () => {
