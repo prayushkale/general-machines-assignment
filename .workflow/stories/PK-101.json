@@ -2,7 +2,7 @@
   "ticket": "PK-101",
   "title": "Default to \"Recommend one\" (building type and highest-floor-area feasible design card)",
   "branch": "feat/pk-101-default-recommend-one",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": "5180",
   "depends_on": [],
@@ -25,6 +25,10 @@
     {
       "at": "2026-12-07T14:03:34",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T14:26:52",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
