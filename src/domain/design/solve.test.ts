@@ -13,6 +13,8 @@ import { DEFAULT_ASSUMPTIONS, type Assumptions } from "../scenario/assumptions.t
 import type { BuildingType } from "../scenario/scenario.ts";
 import type { Vec2 } from "../types.ts";
 import { requiredParking } from "../rules/parking.ts";
+import { buildChecklist } from "../checklist/checklist.ts";
+import { settleParking } from "./solve.ts";
 import type { Design, Floor } from "./types.ts";
 
 const TYPES: readonly BuildingType[] = [
@@ -89,7 +91,8 @@ function checkG3(d: Design) {
   for (const f of d.floors) expect(Math.abs(totalArea(f.footprint) - f.areaM2)).toBeLessThan(0.01);
 }
 
-/** Parking recounted from the design's own floors, not the solver's figures (review T3). */
+/** Parking recounted from the design's own floors, not the solver's figures (review T3). The
+ * large-building minimum reads the total floor area, parking floors included (PK-83). */
 function checkParking(d: Design, a: Assumptions) {
   const areaOf = (use: Floor["use"]) =>
     d.floors.filter((f) => f.use === use).reduce((s, f) => s + f.areaM2, 0);
@@ -98,7 +101,7 @@ function checkParking(d: Design, a: Assumptions) {
     hotelRooms: d.rooms ?? 0,
     retailM2: areaOf("retail"),
     officeM2: areaOf("office"),
-    totalFloorAreaM2: d.totalGfaM2 - areaOf("parking"),
+    totalFloorAreaM2: d.totalGfaM2,
     heightM: d.heightM,
   });
   expect(d.parking.required).toBe(req.required);
@@ -322,6 +325,17 @@ describe("Story 3 acceptance examples", () => {
       expect(outside(f.footprint, shops.footprint)).toBeLessThan(TOL_M2);
   });
 
+  it("PK-83: Ratchadamri option A (Slab) needs at least 534 spaces: 1 per 120 m² of total floor area", () => {
+    // Before: 423 required from the floor area without the parking floors, 440 provided.
+    const slab = ratchadamri.designs[0];
+    expect(slab.parking.required).toBeGreaterThanOrEqual(534);
+    expect(slab.parking.required).toBe(Math.ceil(slab.totalGfaM2 / 120 - 1e-9));
+    expect(slab.parking.governs).toBe("large-building");
+    if (slab.feasible) expect(slab.parking.provided).toBeGreaterThanOrEqual(slab.parking.required);
+    for (const d of ratchadamri.designs)
+      expect(d.parking.required).toBeGreaterThanOrEqual(Math.ceil(d.totalGfaM2 / 120 - 1e-9));
+  });
+
   it("R8: a basement level only as large as its spaces need, so the low-rise cap goes to uses", () => {
     const r = solved(input(SQUARE_80, 3, 8, "hotel-retail"));
     for (const d of r.designs) {
@@ -475,5 +489,67 @@ describe("AC6: the parking failure names both counts (review T4)", () => {
     expect(Number(m?.[1])).toBe(d?.parking.required);
     expect(Number(m?.[2])).toBe(d?.parking.provided);
     expect(Number(m?.[1])).toBeGreaterThan(Number(m?.[2]));
+  });
+});
+
+describe("PK-83: the parking count settles when parking floors count as floor area", () => {
+  /** A fake build: `n` spaces placed (up to `room`), each taking `m2` of floor area on top of
+   * `uses` m²; required = max(by-use, total ÷ 120). */
+  const fake =
+    (uses: number, byUse: number, m2: number, room = Infinity) =>
+    (n: number) => {
+      const placed = Math.min(n, room);
+      const required = Math.max(byUse, Math.ceil((uses + placed * m2) / 120));
+      return { n, placed, required, short: placed < n };
+    };
+  type Fake = ReturnType<ReturnType<typeof fake>>;
+  const slack = (b: Fake) => b.placed - b.required;
+  const short = (b: Fake) => b.short;
+
+  it("climbs past the no-parking requirement to the smallest count that covers itself", () => {
+    // 60,000 m² of uses → 500; 500 spaces × 30 m² add 15,000 m² → 625; the fixed point is 667.
+    const { best, settled } = settleParking(fake(60_000, 0, 30), slack, short);
+    expect(settled).toBe(true);
+    expect(best.required).toBe(667);
+    expect(best.placed).toBeGreaterThanOrEqual(best.required);
+    // Smallest: one space fewer does not cover its own requirement.
+    const below = fake(60_000, 0, 30)(best.n - 1);
+    expect(slack(below)).toBeLessThan(0);
+  });
+
+  it("stops as a plain shortfall when the plot runs out of room", () => {
+    const { best, settled } = settleParking(fake(60_000, 0, 30, 550), slack, short);
+    expect(settled).toBe(true);
+    expect(best.placed).toBeLessThan(best.required);
+  });
+
+  it("reports no fixed point when every space adds more floor area than it covers", () => {
+    // 130 m² per space > 120 m² per required space: the requirement outruns the count.
+    const { best, settled } = settleParking(fake(60_000, 0, 130), slack, short);
+    expect(settled).toBe(false);
+    expect(best.placed).toBeLessThan(best.required);
+  });
+
+  it("an unsettled design fails and its parking row is To settle with both readings", () => {
+    const d = solved(input(SQUARE_80, 3, 30, "hotel-retail")).designs[0];
+    const unsettled: Design = {
+      ...d,
+      feasible: false,
+      failReason: "Parking does not settle.",
+      parking: { ...d.parking, unsettled: { withoutParkingFloors: 423 } },
+    };
+    const ctx = {
+      plotAreaM2: 6_400,
+      roadWidthM: 30,
+      frontageLengthM: 80,
+      zone: PA5,
+      nearStation: false,
+    };
+    const row = buildChecklist(unsettled, ctx).find((r) => r.key === "parking");
+    expect(row?.verdict).toBe("to-settle");
+    expect(row?.readings?.[0]).toContain(`needs ${d.parking.required.toLocaleString("en-US")}`);
+    expect(row?.readings?.[1]).toContain("needs 423");
+    // Not a silent pass: the design still carries a Fail row.
+    expect(buildChecklist(unsettled, ctx).some((r) => r.verdict === "fail")).toBe(true);
   });
 });

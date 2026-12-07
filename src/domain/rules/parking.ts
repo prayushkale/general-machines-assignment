@@ -11,7 +11,8 @@ export interface ParkingInput {
   /** Gross floor area of each use, m². */
   retailM2: number;
   officeM2: number;
-  /** Floor area the ข้อ 84(16) large-building test reads (parking floors excluded). */
+  /** Floor area the ข้อ 84(16) large-building test reads: "พื้นที่อาคาร", every floor people
+   * use (ข้อ 5(62)), parking floors included (PK-83). */
   totalFloorAreaM2: number;
   /** Height from ground to roof deck, m (ข้อ 5(101)'s ≥ 15 m limb). */
   heightM: number;

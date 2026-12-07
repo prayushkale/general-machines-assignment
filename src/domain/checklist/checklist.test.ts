@@ -202,13 +202,16 @@ describe("which rules apply to a design", () => {
 });
 
 describe("Story 4 acceptance examples", () => {
-  it("AC1: a parking shortfall reads as a Fail with the numeric gap (narrow soi, Mixed, 8 m)", () => {
-    const slab = run("narrow-soi", 8, "mixed").designs[0];
-    expect(slab.typology).toBe("slab");
-    const row = byKey(slab, "parking");
+  // PK-83: the narrow soi Mixed Slab on 8 m used to stop at its first short build; the parking
+  // search now climbs to a count that fits, so the example is a plot that truly runs out of room.
+  it("AC1: a parking shortfall reads as a Fail with the numeric gap (narrow soi, Retail & leisure, 6 m)", () => {
+    const podium = run("narrow-soi", 6, "retail-leisure").designs[1];
+    expect(podium.typology).toBe("podium-tower");
+    expect(podium.parking.provided).toBeLessThan(podium.parking.required);
+    const row = byKey(podium, "parking");
     expect(row?.verdict).toBe("fail");
     expect(row?.gap).toBe(
-      `needs ≥ ${String(slab.parking.required)} spaces, have ${String(slab.parking.provided)} spaces`,
+      `needs ≥ ${String(podium.parking.required)} spaces, have ${String(podium.parking.provided)} spaces`,
     );
   });
 
@@ -453,14 +456,14 @@ describe("drawer order and verdict bar counts", () => {
   });
 
   it("AC5: counts each verdict, summing to the number of items", () => {
-    const { designs } = run("narrow-soi", 8, "mixed");
+    const { designs } = run("narrow-soi", 6, "retail-leisure");
     for (const d of designs) {
       const c = verdictCounts(d.checklist);
       expect(c.pass + c.fail + c["to-settle"] + c["checked-later"]).toBe(d.checklist.length);
       expect(c["checked-later"]).toBeGreaterThanOrEqual(4);
       expect(c["to-settle"]).toBeGreaterThanOrEqual(1);
     }
-    expect(verdictCounts(designs[0].checklist).fail).toBeGreaterThanOrEqual(1);
+    expect(verdictCounts(designs[1].checklist).fail).toBeGreaterThanOrEqual(1);
   });
 });
 

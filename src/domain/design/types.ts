@@ -28,6 +28,10 @@ export interface ParkingSummary {
   /** Above-ground parking floors. */
   podiumLevels: number;
   governs: "by-use" | "large-building";
+  /** Set only when the count has no fixed point (PK-83): each space added adds floor area that
+   * needs more. `required` reads the floor area with the parking floors (ข้อ 5(62)); this is the
+   * requirement with them left out. The checklist shows both readings as To settle. */
+  unsettled?: { withoutParkingFloors: number };
 }
 
 export interface OpenSpaceSummary {
