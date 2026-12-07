@@ -333,16 +333,16 @@
       "ticket": "PK-76",
       "title": "Phone width: loading the example scrolls the page down",
       "slug": "phone-example-scroll",
-      "depends_on": [
-        "PK-77"
-      ],
+      "depends_on": [],
       "touches": [
-        "src/ui/**",
-        "src/styles/**",
-        "tests/e2e/**"
+        "src/ui/PlotCard.tsx",
+        "src/ui/PlotCard.test.tsx",
+        "src/ui/App.module.css",
+        "tests/e2e/designs.spec.ts",
+        "tests/e2e/example.ts"
       ],
       "ui": true,
-      "wave": 20
+      "wave": 19
     },
     {
       "ticket": "PK-74",
@@ -372,20 +372,26 @@
         "docs/research/**"
       ],
       "ui": true,
-      "wave": 19
+      "wave": 20
     },
     {
       "ticket": "PK-44",
       "title": "Share an exact scenario (Copy link)",
       "slug": "share-link",
-      "depends_on": [
-        "PK-77"
-      ],
+      "depends_on": [],
       "touches": [
         "src/domain/scenario/**",
-        "src/state/**",
-        "src/ui/**",
-        "tests/e2e/**"
+        "src/state/session.ts",
+        "src/state/session.test.ts",
+        "src/state/store.ts",
+        "src/state/urlSync.ts",
+        "src/state/urlSync.test.ts",
+        "src/ui/ShareLink.tsx",
+        "src/ui/ShareLink.module.css",
+        "src/ui/ShareLink.test.tsx",
+        "src/ui/App.tsx",
+        "src/main.tsx",
+        "tests/e2e/share.spec.ts"
       ],
       "ui": true,
       "wave": 21
@@ -398,7 +404,9 @@
         "PK-74"
       ],
       "touches": [
-        "src/domain/**"
+        "src/domain/design/**",
+        "src/domain/evaluate.test.ts",
+        "src/domain/evaluate.mixed.test.ts"
       ],
       "ui": false,
       "wave": 20
@@ -407,62 +415,65 @@
       "ticket": "PK-49",
       "title": "Out-of-date Cut List keeps WCAG AA contrast",
       "slug": "cutlist-stale-contrast",
-      "depends_on": [
-        "PK-76"
-      ],
+      "depends_on": [],
       "touches": [
-        "src/ui/**",
-        "tests/e2e/**"
+        "src/ui/Rail.module.css",
+        "src/ui/CutList.tsx",
+        "src/ui/CutList.test.tsx",
+        "tests/e2e/cutlist-stale.spec.ts"
       ],
       "ui": true,
-      "wave": 22
+      "wave": 19
     },
     {
       "ticket": "PK-81",
       "title": "Short landscape phone: 'No plot yet' card fits the stage",
       "slug": "landscape-empty-card",
-      "depends_on": [
-        "PK-76"
-      ],
+      "depends_on": [],
       "touches": [
-        "src/ui/**",
-        "src/styles/**",
-        "tests/e2e/**"
+        "src/ui/EmptyStage.tsx",
+        "src/ui/EmptyStage.test.tsx",
+        "src/ui/Stage.module.css",
+        "src/ui/DesignDock.module.css",
+        "tests/e2e/landscape.spec.ts"
       ],
       "ui": true,
-      "wave": 23
+      "wave": 19
     },
     {
       "ticket": "PK-46",
       "title": "Gazette evidence crops for the 29 rule citations (cited sentence boxed)",
       "slug": "evidence-crops",
-      "depends_on": [
-        "PK-44"
-      ],
+      "depends_on": [],
       "touches": [
         "scripts/evidence/**",
         "public/evidence/**",
-        "src/domain/rules/**",
-        "src/ui/**",
-        "tests/e2e/**"
+        "src/domain/rules/types.ts",
+        "src/domain/rules/evidence.ts",
+        "src/domain/rules/evidence.test.ts",
+        "src/ui/RuleDrawer.tsx",
+        "src/ui/Evidence.tsx",
+        "src/ui/Evidence.module.css",
+        "src/ui/Evidence.test.tsx",
+        "tests/e2e/evidence.spec.ts"
       ],
       "ui": true,
-      "wave": 24
+      "wave": 21
     },
     {
       "ticket": "PK-48",
       "title": "Checklist export (CSV, Thai + English clauses)",
       "slug": "checklist-csv",
-      "depends_on": [
-        "PK-75"
-      ],
+      "depends_on": [],
       "touches": [
         "src/domain/checklist/**",
-        "src/ui/**",
-        "tests/e2e/**"
+        "src/ui/ChecklistDrawer.tsx",
+        "src/ui/ChecklistDrawer.module.css",
+        "src/ui/ChecklistDrawer.test.tsx",
+        "tests/e2e/checklist.spec.ts"
       ],
       "ui": true,
-      "wave": 25
+      "wave": 21
     },
     {
       "ticket": "PK-51",
@@ -473,13 +484,32 @@
       ],
       "touches": [
         "src/map/draw.ts",
-        "src/map/**",
-        "src/state/**",
-        "src/ui/**",
+        "src/map/draw.test.ts",
+        "src/state/store.ts",
+        "src/state/draw.test.ts",
+        "src/state/history.ts",
+        "src/state/history.test.ts",
+        "tests/e2e/draw.spec.ts"
+      ],
+      "ui": true,
+      "wave": 22
+    },
+    {
+      "ticket": "PK-91",
+      "title": "Narration and sound effects start muted; unmuting is remembered",
+      "slug": "muted-by-default",
+      "depends_on": [
+        "PK-68",
+        "PK-69"
+      ],
+      "touches": [
+        "src/audio/**",
+        "src/ui/Narration*",
+        "src/ui/App*",
         "tests/e2e/**"
       ],
       "ui": true,
-      "wave": 26
+      "wave": 23
     },
     {
       "ticket": "PK-45",
@@ -493,7 +523,10 @@
         "PK-53",
         "PK-75",
         "PK-78",
-        "PK-81"
+        "PK-81",
+        "PK-46",
+        "PK-76",
+        "PK-91"
       ],
       "touches": [
         "tests/e2e/**",
@@ -506,7 +539,7 @@
         "pnpm-lock.yaml"
       ],
       "ui": true,
-      "wave": 27
+      "wave": 24
     }
   ]
 }

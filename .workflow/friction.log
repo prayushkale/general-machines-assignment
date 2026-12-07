@@ -42,3 +42,4 @@
 2026-12-07 | 10-commit-pr-merge PK-78 | PK-78 autopilot: Stage 8 still asks for a browser walk-through and 1440/375 screenshots on ui:false, test-only stories. Autopilot had to skip them and log an autopilot-decision. The stage file could say to skip browser and screenshots when ui is false.
 2026-12-07 | 10-commit-pr-merge PK-53 | Playwright config hard-codes port 4173 with reuseExistingServer locally, so parallel story worktrees could run e2e against another story's preview build; PK-53 ran e2e with CI=1 to force its own server (fails loudly if the port is taken)
 2026-12-07 | 10-commit-pr-merge PK-53 | PK-53 e2e: at 375 px tryExample scrolls the stage partly off-screen, so mouse drags on the canvas at fixed fractions miss; needed scrollIntoViewIfNeeded + a point low on the canvas
+2026-12-07 | 10-commit-pr-merge | stage-gate.sh blocks Claude Code plan-mode plan files (~/.claude/plans/*.md) when on main, so ExitPlanMode has no plan to show; allowlist the plans dir

@@ -2,7 +2,7 @@
   "context_budget_target_percent": 35,
   "recommended_max_output_tokens": 16384,
   "workflow": {
-    "max_parallel_stories": 3,
+    "max_parallel_stories": 4,
     "preview_base_port": 5173,
     "merge_timeout_minutes": 45,
     "merge_lock_stale_minutes": 90,
@@ -118,7 +118,7 @@
       "required_outputs": []
     },
     "06-story-0-foundation": {
-      "name": "Stage 6: Story 0 \u2014 Foundation, Manual-Approval CI/CD & Environment",
+      "name": "Stage 6: Story 0 — Foundation, Manual-Approval CI/CD & Environment",
       "model": "sonnet",
       "effort": "medium",
       "claude_mode": "Normal Mode (Story 0 in its own worktree; branch + ticket hook active)",

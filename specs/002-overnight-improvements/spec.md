@@ -116,7 +116,7 @@ Pre-existing on main (noted in `.workflow/state.json`, Stage 9 PK-43). Reproduce
 
 - **AC1:** browser Web Speech API (best available English voice), synced on-screen captions (`aria-live="polite"`).
 - **AC2:** speaks: plot chosen (area, zone, road); input prompts ("Pick the road edge", "Set the road width"); building ready (type, floors, total m², share of allowed floor area used, the rule that limits it most).
-- **AC3:** on by default, starts after the first user gesture; clear mute button, mute persisted.
+- **AC3:** on by default, starts after the first user gesture; clear mute button, mute persisted. *(Default changed to muted by spec 003, 2026-12-07.)*
 - **AC4:** fixed templates (no AI); e2e runs muted / stubs `speechSynthesis`.
 
 ## S15 — Game feel: missions + juice · Medium
