@@ -7,7 +7,8 @@
     "merge_timeout_minutes": 45,
     "merge_lock_stale_minutes": 90,
     "max_fix_attempts": 3,
-    "autopilot_max_turns": 300
+    "autopilot_max_turns": 300,
+    "block_on_shared_files": false
   },
   "stages": {
     "00-init": {

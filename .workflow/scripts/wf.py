@@ -255,7 +255,11 @@ def ready_stories(repo, rows=None):
             continue
         deps = [d.upper() for d in r.get("depends_on", [])]
         unmet = [d for d in deps if status.get(d, "done") != "done"]
-        clash = [x["ticket"] for x in running + ready if touches_overlap(r.get("touches"), x.get("touches"))]
+        # block_on_shared_files=false: stories that share files still run in parallel; the merge lock
+        # serialises merges and each story resolves conflicts in its own files when it rebases.
+        block = str(repo.settings.get("block_on_shared_files", True)).lower() not in ("false", "0", "no")
+        clash = [x["ticket"] for x in running + ready
+                 if block and touches_overlap(r.get("touches"), x.get("touches"))]
         if unmet or clash:
             waiting.append((r["ticket"], unmet, clash))
         else:
