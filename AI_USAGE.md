@@ -138,3 +138,4 @@
 | 2026-12-07 | Stage 7 · PK-101 | Opus 5.5 | 43% | 8% | 45% | $3.36 |
 | 2026-12-07 | Stage 8 · PK-101 | Opus 5.5 | 18% | 13% | 46% | $0.54 (after /clear; pre-clear Stage 8 work not captured) |
 | 2026-12-07 | Stage 9 · PK-101 | Opus 5.5 | 29% | 18% | 47% | $2.86 |
+| 2026-12-07 | Stage 10 · PK-101 | Opus 5.5 | 23% | 19% | 47% | $0.92 |
