@@ -37,7 +37,6 @@ const BUILDING_TYPES: readonly BuildingType[] = [...RECOMMENDABLE, "recommend"];
 /** How long a field filled from the description stays highlighted (= the CSS animation). */
 const FLASH_MS = 1200;
 
-<<<<<<< HEAD
 function zoneWhatIfNotice(
   zone: ZoneDetection,
   resolved: { code: string; outside: boolean },
@@ -50,15 +49,9 @@ function zoneWhatIfNotice(
   }
   return `This zone's rules aren't loaded; showing ${resolved.code} rules as a what-if.`;
 }
-||||||| parent of e686c0a (feat(PK-45): break suite, WCAG AA accessibility, DESIGN §6 breakpoints, notices, city polish, and reload-hash fix)
-const ZONE_WHATIF = "This zone's rules aren't loaded; showing พ.5 rules as a what-if.";
-const OUTSIDE = "This plot is outside the Bangkok plan area; showing พ.5 rules as a what-if.";
-=======
-const ZONE_WHATIF = "This zone's rules aren't loaded; showing พ.5 rules as a what-if.";
-const OUTSIDE = "This plot is outside the Bangkok plan area; showing พ.5 rules as a what-if.";
+
 const LARGE_PLOT = "Very large plot (over 10 ha): designs may use only part of the plot.";
 const ONE_ROAD = "One road only; corner and two-road rules are not applied.";
->>>>>>> e686c0a (feat(PK-45): break suite, WCAG AA accessibility, DESIGN §6 breakpoints, notices, city polish, and reload-hash fix)
 
 function zoneSource(zone: ZoneDetection): string {
   switch (zone.status) {
@@ -99,13 +92,7 @@ export function PlotCard({
   const recommendation = useStore(store, (s) => s.lastValid?.recommendation ?? null);
   const stale = evaluation?.status === "invalid";
   const lastPlot = useStore(store, (s) => s.lastValid?.plot ?? null);
-<<<<<<< HEAD
-||||||| parent of e686c0a (feat(PK-45): break suite, WCAG AA accessibility, DESIGN §6 breakpoints, notices, city polish, and reload-hash fix)
-  const zoneRules = useStore(store, (s) => s.lastValid?.zone ?? null);
-=======
   const lastNotices = useStore(store, (s) => s.lastValid?.notices ?? null);
-  const zoneRules = useStore(store, (s) => s.lastValid?.zone ?? null);
->>>>>>> e686c0a (feat(PK-45): break suite, WCAG AA accessibility, DESIGN §6 breakpoints, notices, city polish, and reload-hash fix)
   const st = store.getState();
   const roadLabelId = useId();
   const hintId = useId();
