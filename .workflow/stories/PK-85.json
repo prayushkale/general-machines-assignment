@@ -2,8 +2,8 @@
   "ticket": "PK-85",
   "title": "Bug: Ratchadamri example must say a rail station is within 500 m (BTS Chit Lom)",
   "branch": "feat/pk-85-example-near-station",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5175,
   "depends_on": [],
   "touches": [
@@ -37,6 +37,11 @@
     {
       "at": "2026-12-07T10:18:13",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T10:19:43",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T10:19:43"
 }
