@@ -2,8 +2,8 @@
   "ticket": "PK-50",
   "title": "Story 13 (stretch): Surrounding city for the whole \u0e1e.5 zone",
   "branch": "feat/pk-50-surrounding-city-whole-pa5",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [],
   "touches": [
@@ -39,8 +39,13 @@
     {
       "at": "2026-12-07T13:16:30",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T13:17:55",
+      "event": "merge"
     }
   ],
   "parked_reason": "Needs Thai-IP VPN for BMA CityPlan GIS: connect a Thai VPN, run 'pnpm snapshot -- --extent pa5' in the PK-50 worktree (branch feat/pk-50-surrounding-city-whole-pa5), commit public/data/, then resume PK-50 (split + lazy-load only if gzipped site data > 2.5 MB).",
-  "parked_at": "2026-12-07T11:23:15"
+  "parked_at": "2026-12-07T11:23:15",
+  "merged_at": "2026-12-07T13:17:55"
 }
