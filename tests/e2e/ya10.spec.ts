@@ -51,7 +51,9 @@ test.describe("second zone ย.10 (PK-47)", () => {
     ).toHaveAttribute("href", "/sources/bkk-comprehensive-plan-2556-gazette.pdf#page=37");
     const crop = drawer.locator('img[src="/evidence/ya10Far.webp"]');
     await expect(crop).toBeVisible();
-    await expect.poll(() => crop.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    await expect
+      .poll(() => crop.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
 
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();

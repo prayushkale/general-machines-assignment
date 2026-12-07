@@ -73,9 +73,9 @@ export function detectZone(zones: ZoneCollection, plot: readonly LngLat[]): Zone
 }
 
 export interface ResolvedZone {
-  /** The rules to use. Only พ.5 is loaded, so every what-if uses พ.5. */
+  /** The loaded ruleset to use (from `RULESETS`; falls back to `พ.5` for unloaded zones). */
   code: ZoneCode;
-  /** The rules are not the plot's own (AC7: "showing พ.5 rules as a what-if"). */
+  /** The rules are not the plot's own (AC7: "showing … rules as a what-if"). */
   whatIf: boolean;
   /** No zone under the plot at all (outside Bangkok). */
   outside: boolean;

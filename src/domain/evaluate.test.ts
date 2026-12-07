@@ -541,6 +541,8 @@ describe("Story 11 (US6-1, PK-47): second zone ย.10 (Bangkok Plan ข้อ 17
 
     // FAR bonus: 8 × 1.2 = 9.6:1 stays within MR 33's 10:1 cap (no conflict), still off pending approval.
     const bonus = row(result.limits, "far-bonus");
+    expect(bonus.meaning).toMatch(/stays within MR 33/);
+    expect(bonus.meaning).not.toMatch(/may forbid it/);
     expect(bonus.note).toMatch(/FAR 9\.6:1/);
     expect(bonus.note).toMatch(/stays within MR 33/);
 

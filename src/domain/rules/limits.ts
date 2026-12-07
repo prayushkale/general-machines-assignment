@@ -357,7 +357,10 @@ export function computeLimits(input: LimitInput): LimitRow[] {
     ruleId: "far-bonus",
     kind: "settle",
     label: "FAR bonus",
-    meaning: rule("far-bonus").meaning,
+    meaning:
+      bonusFar > MR33_FAR
+        ? rule("far-bonus").meaning
+        : `The plan lets some projects build up to ${fmt(FAR_BONUS_MAX * 100)} % more floor area with approval; in this zone that stays within MR 33's ${fmt(MR33_FAR)}:1 cap, so the tool leaves it off until approved.`,
     op: "=",
     permitted: "Off",
     unit: "",

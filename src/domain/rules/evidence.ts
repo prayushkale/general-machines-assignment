@@ -1,9 +1,9 @@
 // Gazette evidence crops (US5, PK-46): one image per citation a rule uses, with the cited
 // sentence boxed. The crops are made offline by scripts/evidence/crop.ts and committed to
 // public/evidence/; the table below is written by that script.
+import { RULESETS } from "../index.ts";
 import { CITES } from "./data/citations.ts";
-import { PA5, RULES } from "./data/pa5.ts";
-import { YA10 } from "./data/ya10.ts";
+import { RULES } from "./data/pa5.ts";
 import type { Citation, Evidence, ZoneRules } from "./types.ts";
 
 export type CiteKey = keyof typeof CITES;
@@ -32,14 +32,14 @@ function zoneCitations(zone: ZoneRules): Citation[] {
 }
 
 /**
- * Every CITES key that a rule drawer can show, derived from the rule data (pa5.ts, ya10.ts). A
- * function, not a constant, so its throw runs only in the crop script and tests, never in the app.
+ * Every CITES key that a rule drawer can show, derived from `RULES` and every loaded zone in
+ * `RULESETS`. A function, not a constant, so its throw runs only in the crop script and tests,
+ * never in the app.
  */
 export function ruleCitationKeys(): CiteKey[] {
   const all = [
     ...Object.values(RULES).flatMap((r) => r.citations),
-    ...zoneCitations(PA5),
-    ...zoneCitations(YA10),
+    ...Object.values(RULESETS).flatMap(zoneCitations),
   ];
   return [
     ...new Set(

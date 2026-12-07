@@ -1007,4 +1007,64 @@ describe("ย.10 checklist: tiered retail tests and FAR bonus (PK-47)", () => {
     expect(bonus?.readings?.[1]).toContain("stays within the 10:1 cap");
     expect(bonus?.note).toContain("needs approval");
   });
+
+  it("handles every two-tier ย.10 retail branch: station exemption, road failure, and wide road", () => {
+    const base = evalYa10(30, "retail-leisure").designs[0];
+    const sample = base.floors.find((f) => f.use === "retail");
+    if (!sample) throw new Error("expected a retail floor");
+    const withRetail = (areaM2: number): Design => ({
+      ...base,
+      floors: [{ ...sample, level: 0, use: "retail", areaM2 }],
+    });
+    const check = (areaM2: number, roadWidthM: number, nearStation: boolean) => {
+      const items = buildChecklist(withRetail(areaM2), {
+        ...ctxOf("ratchadamri"),
+        zone: YA10,
+        roadWidthM,
+        nearStation,
+      });
+      return items.find((i) => i.key === "use-retail");
+    };
+
+    // 11 m road + station: 7,500 m² triggers (ก); 12,000 m² triggers (ข) as checked-later.
+    const midStation = check(7_500, 11, true);
+    expect(midStation?.verdict).toBe("checked-later");
+    expect(midStation?.citations[0]?.clause).toBe("ข้อ 17 para 2(9)(ก)");
+    const highStation = check(12_000, 11, true);
+    expect(highStation?.verdict).toBe("checked-later");
+    expect(highStation?.citations[0]?.clause).toBe("ข้อ 17 para 2(9)(ข)");
+
+    // No station: 7,500 m² fails 11 m road under (ก); 12,000 m² fails 12 m road under (ข).
+    const midFail = check(7_500, 11, false);
+    expect(midFail?.verdict).toBe("fail");
+    expect(midFail?.gap).toBe("needs road ≥ 12 m, have 11 m");
+    expect(midFail?.citations[0]?.clause).toBe("ข้อ 17 para 2(9)(ก)");
+    const highFail = check(12_000, 12, false);
+    expect(highFail?.verdict).toBe("fail");
+    expect(highFail?.gap).toBe("needs road ≥ 16 m, have 12 m");
+    expect(highFail?.citations[0]?.clause).toBe("ข้อ 17 para 2(9)(ข)");
+
+    // 30 m road: ≤ 5,000 passes (does not apply), 7,500 passes (ก), 12,000 passes (ข).
+    const smallWide = check(4_000, 30, false);
+    expect(smallWide?.verdict).toBe("pass");
+    expect(smallWide?.permitted).toBe(5_000);
+    const midWide = check(7_500, 30, false);
+    expect(midWide?.verdict).toBe("pass");
+    expect(midWide?.permitted).toBe(12);
+    expect(midWide?.citations[0]?.clause).toBe("ข้อ 17 para 2(9)(ก)");
+    const highWide = check(12_000, 30, false);
+    expect(highWide?.verdict).toBe("pass");
+    expect(highWide?.permitted).toBe(16);
+    expect(highWide?.citations[0]?.clause).toBe("ข้อ 17 para 2(9)(ข)");
+  });
+
+  it("cites ข้อ 17 (not ข้อ 22) for capped hotel and office rows in ย.10", () => {
+    const hotelRow = byKey(evalYa10(11, "hotel-retail").designs[0], "use-hotel");
+    expect(hotelRow?.note).toContain("by ข้อ 17");
+    expect(hotelRow?.citations[0]?.clause).toBe("ข้อ 17 para 2(8)");
+
+    const officeRow = byKey(evalYa10(11, "office-retail").designs[0], "use-office");
+    expect(officeRow?.note).toContain("by ข้อ 17");
+    expect(officeRow?.citations[0]?.clause).toBe("ข้อ 17 para 2(10)");
+  });
 });

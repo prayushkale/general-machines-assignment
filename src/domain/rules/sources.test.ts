@@ -53,10 +53,19 @@ describe("every rule is cited data (Constitution I)", () => {
     rule.citations.forEach(checkCitation);
   });
 
-  it.each(Object.values(RULESETS))("zone $code has ≥ 1 resolvable citation", (zone) => {
-    expect(zone.citations.length).toBeGreaterThan(0);
-    zone.citations.forEach(checkCitation);
-  });
+  it.each(Object.values(RULESETS))(
+    "zone $code has ≥ 1 resolvable citation for every rule and use test",
+    (zone) => {
+      expect(zone.citations.length).toBeGreaterThan(0);
+      [
+        ...zone.citations,
+        ...zone.farCitations,
+        ...zone.osrCitations,
+        ...zone.permeableCitations,
+        ...zone.useTests.map((t) => t.citation),
+      ].forEach(checkCitation);
+    },
+  );
 });
 
 describe("G9: every LimitRow citation resolves", () => {

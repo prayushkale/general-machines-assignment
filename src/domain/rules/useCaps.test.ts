@@ -71,4 +71,12 @@ describe("ย.10 use tests are entered as cited data (ข้อ 17 para 2(8)–(
     expect(useCaps(YA10, 16, false)).toEqual({});
     expect(useCaps(YA10, 8, true)).toEqual({});
   });
+
+  it("keeps the strictest cap regardless of useTests ordering", () => {
+    const reversed = { ...YA10, useTests: [...YA10.useTests].reverse() };
+    const caps = useCaps(reversed, 11, false);
+    expect(caps.retail?.maxGfaM2).toBe(5_000);
+    expect(caps.retail?.minRoadM).toBe(12);
+    expect(caps.retail?.citation.clause).toBe("ข้อ 17 para 2(9)(ก)");
+  });
 });

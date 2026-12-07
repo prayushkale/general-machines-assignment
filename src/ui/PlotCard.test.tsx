@@ -212,6 +212,34 @@ describe("zone (AC2, AC7)", () => {
     drawSquare(store, { zone: { status: "known", code: "ย.10" }, prefill: estimate });
     expect(card().getByText("Zone").nextElementSibling?.textContent).toContain("ย.10");
     expect(card().queryByText(/what-if/)).toBeNull();
+    // Overriding a drawn ย.10 plot to พ.5 shows the loaded-zone override notice and links aria-describedby.
+    const select = card().getByRole<HTMLSelectElement>("combobox", { name: "Zone rules" });
+    expect(select.getAttribute("aria-describedby")).toBeNull();
+    fireEvent.change(select, { target: { value: "พ.5" } });
+    const notice = card().getByRole("status", { name: "Zone notice" });
+    expect(notice.textContent).toBe("This plot is in ย.10; showing พ.5 rules as a what-if.");
+    expect(select.getAttribute("aria-describedby")).toBe(notice.id);
+  });
+
+  it("preset Zone chip stays in sync when evaluation is invalid and when zoneOverride is null (Stage 9)", () => {
+    const store = setup();
+    const select = card().getByRole<HTMLSelectElement>("combobox", { name: "Zone rules" });
+    act(() => {
+      store.getState().setRoadWidth(null);
+    });
+    expect(store.getState().evaluation?.status).toBe("invalid");
+    fireEvent.change(select, { target: { value: "ย.10" } });
+    expect(card().getByText("ย.10 Residential")).toBeTruthy();
+    expect(card().getByRole("status", { name: "Zone notice" }).textContent).toBe(
+      "This plot is in พ.5; showing ย.10 rules as a what-if.",
+    );
+    // Clearing zoneOverride on a preset falls back cleanly to the preset's native zone.
+    act(() => {
+      store.getState().setZoneOverride(null);
+    });
+    expect(select.value).toBe("พ.5");
+    expect(card().getByText("พ.5 Commercial")).toBeTruthy();
+    expect(card().getByRole("status", { name: "Zone notice" }).textContent).toBe("");
   });
 });
 

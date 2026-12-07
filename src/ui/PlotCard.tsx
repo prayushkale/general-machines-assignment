@@ -89,10 +89,10 @@ export function PlotCard({
   const recommendation = useStore(store, (s) => s.lastValid?.recommendation ?? null);
   const stale = evaluation?.status === "invalid";
   const lastPlot = useStore(store, (s) => s.lastValid?.plot ?? null);
-  const zoneRules = useStore(store, (s) => s.lastValid?.zone ?? null);
   const st = store.getState();
   const roadLabelId = useId();
   const hintId = useId();
+  const zoneNoticeId = useId();
   const instructions = useRef<HTMLParagraphElement>(null);
   const drawButton = useRef<HTMLButtonElement>(null);
   /** The width as typed, while the field has focus; null shows the stored width. */
@@ -129,8 +129,10 @@ export function PlotCard({
       : lastPlot && { m2: lastPlot.areaM2, ...lastPlot.areaRaiNganWah };
   const drawing = draw.mode === "drawing";
   const resolved = resolvedZoneOf(zone, scenario.zoneOverride);
+  const activeZone = RULESETS[resolved.code];
   // While the zone is read, results wait (ZONE_READING), so there is nothing to label yet.
   const zoneHeld = zone.status === "reading" && scenario.zoneOverride === null;
+  const showZoneNotice = resolved.whatIf && !zoneHeld;
   const drawHints = drawing
     ? [
         ...drawingIssues(draw.corners),
@@ -323,9 +325,7 @@ export function PlotCard({
                     ? zone.status === "known"
                       ? zone.code
                       : "–"
-                    : zoneRules
-                      ? `${zoneRules.code} ${zoneRules.name.split(" ")[0] ?? ""}`
-                      : (scenario.zoneOverride ?? "–")}
+                    : `${activeZone.code} ${activeZone.name.split(" ")[0] ?? ""}`}
                 </span>
                 <span className={styles["sub"]}>
                   {drawn
@@ -342,7 +342,10 @@ export function PlotCard({
             <span className={styles["fieldLabel"]}>Zone rules</span>
             <select
               className={styles["select"]}
-              value={scenario.zoneOverride ?? ""}
+              value={
+                drawn ? (scenario.zoneOverride ?? "") : (scenario.zoneOverride ?? resolved.code)
+              }
+              aria-describedby={showZoneNotice ? zoneNoticeId : undefined}
               onChange={(e) => {
                 rollIn(e.currentTarget);
                 const code = e.target.value;
@@ -358,9 +361,14 @@ export function PlotCard({
               ))}
             </select>
           </label>
-          {resolved.whatIf && !zoneHeld && (
-            <p className={styles["notice"]}>{zoneWhatIfNotice(zone, resolved)}</p>
-          )}
+          <div
+            id={zoneNoticeId}
+            role="status"
+            aria-label="Zone notice"
+            className={showZoneNotice ? styles["notice"] : undefined}
+          >
+            {showZoneNotice && <p>{zoneWhatIfNotice(zone, resolved)}</p>}
+          </div>
 
           <div className={styles["field"]} data-flash={flash("roadWidthM")}>
             <span className={styles["fieldLabel"]} id={roadLabelId}>
