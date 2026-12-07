@@ -561,6 +561,9 @@ function finish(base: DesignBase, input: SolveInput, b: Built, settled: boolean)
       levels: b.levels,
       podiumLevels: b.podiumLevels,
       governs: b.parking.governs,
+      byUse: b.parking.byUse,
+      byUseM2: { retail: b.useArea.retail, office: b.useArea.office },
+      largeBuildingMin: b.parking.largeBuildingMin,
       ...(unsettled ? { unsettled } : {}),
     },
     openSpace: {
@@ -594,6 +597,9 @@ function emptyDesign(base: DesignBase, input: SolveInput, failReason: string): S
       levels: 0,
       podiumLevels: 0,
       governs: "by-use",
+      byUse: { residential: 0, hotel: 0, retail: 0, office: 0 },
+      byUseM2: { retail: 0, office: 0 },
+      largeBuildingMin: null,
     },
     openSpace: {
       m2: input.plotAreaM2,

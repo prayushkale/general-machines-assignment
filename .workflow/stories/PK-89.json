@@ -1,0 +1,47 @@
+{
+  "ticket": "PK-89",
+  "title": "Parking row: per-use breakdown and the readings the app chose",
+  "branch": "feat/pk-89-parking-breakdown",
+  "stage": "merged",
+  "status": "done",
+  "port": 5176,
+  "depends_on": [
+    "PK-83"
+  ],
+  "touches": [
+    "src/domain/rules/parking.ts",
+    "src/domain/rules/parking.test.ts",
+    "src/ui/CompareTable.tsx",
+    "src/ui/CompareTable.test.tsx",
+    "src/domain/checklist/**",
+    "src/ui/ChecklistDrawer.tsx",
+    "src/ui/ChecklistDrawer.test.tsx",
+    "src/domain/design/types.ts"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T10:08:41",
+  "history": [
+    {
+      "at": "2026-12-07T10:08:41",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T10:13:24",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T10:15:32",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T10:20:02",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T10:21:20",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T10:21:20"
+}

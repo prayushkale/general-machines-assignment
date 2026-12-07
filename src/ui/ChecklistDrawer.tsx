@@ -126,6 +126,13 @@ function Row({ item }: { item: ChecklistItem }) {
             ))}
           </ol>
         )}
+        {item.breakdown && (
+          <ul className={styles["breakdown"]}>
+            {item.breakdown.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        )}
         {item.note && <span className={styles["note"]}>{item.note}</span>}
         <span className={styles["clauses"]}>
           {item.citations.map((c, i) => (

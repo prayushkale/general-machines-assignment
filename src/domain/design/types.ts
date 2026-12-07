@@ -29,6 +29,12 @@ export interface ParkingSummary {
   /** Above-ground parking floors. */
   podiumLevels: number;
   governs: "by-use" | "large-building";
+  /** How `required` was reached (PK-89): BMA ข้อ 84 spaces per use, each rounded up (ข้อ 85). */
+  byUse: { residential: number; hotel: number; retail: number; office: number };
+  /** The retail and office floor area the per-m² rates read, m². */
+  byUseM2: { retail: number; office: number };
+  /** ข้อ 84(16) minimum, 1 space per 120 m² of all floor area; null when not a large building. */
+  largeBuildingMin: number | null;
   /** Set only when the count has no fixed point (PK-83): each space added adds floor area that
    * needs more. `required` reads the floor area with the parking floors (ข้อ 5(62)); this is the
    * requirement with them left out. The checklist shows both readings as To settle. */
