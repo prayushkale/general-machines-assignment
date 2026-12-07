@@ -1,0 +1,280 @@
+/* PK-106: the Empty-Lots Review panel (curation mode, ?review-lots=1). The same raised surface and
+   top-left slot as the Empty lots card (LotFinder.module.css), a little wider for the preview;
+   along the bottom of the short stage below 768 px, scrolling inside when it is taller. */
+.panel {
+  position: absolute;
+  top: var(--s-4);
+  left: var(--s-4);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: min(24rem, calc(100% - 2 * var(--s-4)));
+  max-height: calc(100% - 2 * var(--s-4));
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+}
+
+@media (width < 768px) {
+  .panel {
+    top: auto;
+    right: var(--s-2);
+    bottom: var(--s-2);
+    left: var(--s-2);
+    width: auto;
+    max-height: 55%;
+  }
+}
+
+.scroll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--s-3) var(--s-4) var(--s-4);
+}
+
+@media (width < 768px) {
+  .scroll {
+    padding: var(--s-2) var(--s-3) var(--s-3);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--text-row);
+  line-height: var(--lh-row);
+  font-weight: var(--weight-semibold);
+}
+
+/* Four filters across the panel: the shared Segmented, full width and set a size down so
+   "Unreviewed" fits. */
+.filter > :global(*) {
+  display: grid;
+  width: 100%;
+}
+
+.filter :global(button) {
+  padding: 0 var(--s-1);
+  font-size: var(--text-caption);
+}
+
+.bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transition: width var(--dur-ui) var(--ease-out);
+}
+
+.counts,
+.position,
+.meta,
+.message,
+.hint {
+  margin: 0;
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.counts {
+  font-variant-numeric: tabular-nums;
+}
+
+.position,
+.hint {
+  color: var(--later);
+}
+
+.marked {
+  color: var(--ink);
+  font-weight: var(--weight-medium);
+}
+
+/* Decisions are not being kept: on the "limit" wash, as other warnings are. */
+.problem {
+  margin: 0;
+  padding: var(--s-1) var(--s-2);
+  border-radius: var(--r-1);
+  background: var(--limit-tint);
+  color: var(--limit-text-on-tint);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.heading:focus {
+  outline: none;
+}
+
+.heading:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-h2);
+  line-height: 1.25;
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.meta a,
+.links a,
+.out {
+  color: var(--ink);
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.frame {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 0;
+  border-radius: var(--r-1);
+  background: var(--surface);
+}
+
+@media (width < 768px) {
+  .frame {
+    aspect-ratio: 16 / 9;
+  }
+}
+
+.out {
+  align-self: flex-end;
+  font-size: var(--text-caption);
+}
+
+.links {
+  display: flex;
+  gap: var(--s-3);
+  font-size: var(--text-caption);
+}
+
+.decide {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--s-2);
+}
+
+.free,
+.notFree,
+.plain,
+.undo,
+.exportButton {
+  min-height: var(--hit-min);
+  padding: 0 var(--s-3);
+  border: 1px solid var(--ink);
+  border-radius: var(--r-2);
+  font: inherit;
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-out);
+}
+
+.free {
+  background: var(--pass-tint);
+  border-color: var(--pass);
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+.notFree {
+  background: var(--limit-tint);
+  border-color: var(--limit);
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+}
+
+.plain,
+.undo {
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+.undo {
+  min-height: 32px;
+  padding: 0 var(--s-2);
+  font-size: var(--text-caption);
+}
+
+.exportButton {
+  width: 100%;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+:is(.free, .notFree, .plain, .undo, .exportButton):active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+:is(.free, .notFree, .plain, .undo, .exportButton):disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.panel kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-left: var(--s-1);
+  padding: 0 0.3em;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  font: inherit;
+  font-size: 0.75em;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.export {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--line);
+}
+
+.hint code {
+  font-size: 0.95em;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar > span {
+    transition: none;
+  }
+}
+
+/* Touch screens have no Y / N / S keys to hint at. */
+@media (width < 768px) {
+  .panel kbd {
+    display: none;
+  }
+}

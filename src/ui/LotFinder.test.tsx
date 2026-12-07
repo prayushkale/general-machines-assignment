@@ -85,6 +85,15 @@ describe("Find an empty lot", () => {
     expect(selectedLot(finder.getState())?.properties.id).toBe(2);
   });
 
+  it("says when the lots were checked, once they carry a review date (PK-106 AC5)", async () => {
+    await openFinder(loaded({ ...LOTS, verifiedAt: "2026-12-08T09:30:00.000Z" }));
+    const card = screen.getByRole("region", { name: "Empty lots" });
+    expect(card.textContent).toContain(
+      "Checked on satellite/Street View (8 Dec 2026); confirm on site",
+    );
+    expect(card.textContent).not.toContain(LOT_LABEL);
+  });
+
   it("steps through the lots with Next and Previous, wrapping round", async () => {
     const { finder } = await openFinder();
     const id = () => selectedLot(finder.getState())?.properties.id;

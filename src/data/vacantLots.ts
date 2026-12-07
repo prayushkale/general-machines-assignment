@@ -10,6 +10,20 @@ export type VacantKind = VacantLot["properties"]["kind"];
 /** Shown everywhere a lot is (AC4). */
 export const LOT_LABEL = "Possibly vacant (OpenStreetMap), not checked on site";
 
+const REVIEW_DATE = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** PK-106 AC5: the label for lots from a file reviewed by hand on `verifiedAt`, else LOT_LABEL. */
+export function lotLabel(verifiedAt: string | undefined): string {
+  const at = verifiedAt === undefined ? NaN : Date.parse(verifiedAt);
+  if (Number.isNaN(at)) return LOT_LABEL;
+  return `Checked on satellite/Street View (${REVIEW_DATE.format(at)}); confirm on site`;
+}
+
 const KIND_LABELS: Record<VacantKind, string> = {
   construction: "Construction site",
   "building-construction": "Building under construction",

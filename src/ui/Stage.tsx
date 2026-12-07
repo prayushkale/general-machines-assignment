@@ -13,6 +13,7 @@ import {
 } from "react";
 import { useStore } from "zustand";
 import type { Place } from "../data/photon.ts";
+import type { VacantLot } from "../data/vacantLots.ts";
 import { toLocal, validatePlot } from "../domain/index.ts";
 import type { StageMap } from "../map/maplibre.ts";
 import { googleMapsKey } from "../map/googleLinks.ts";
@@ -24,6 +25,8 @@ import { drawingIssues, type AppStore } from "../state/store.ts";
 import { Segmented } from "./craft/primitives.tsx";
 import { EmptyStage } from "./EmptyStage.tsx";
 import { LotFinderCard } from "./LotFinder.tsx";
+import { LotReview } from "./LotReview.tsx";
+import { isReviewMode } from "./lotReview.ts";
 import { MapLinks, MapPreviewCard, type PreviewTab } from "./MapLinks.tsx";
 import { selectedLot, type LotFinder, type LotFinderState } from "./lotFinder.ts";
 import styles from "./Stage.module.css";
@@ -54,6 +57,25 @@ function lotPadding() {
   return narrow
     ? { top: 40, right: 32, bottom: 260, left: 32 }
     : { top: 80, right: 80, bottom: 120, left: 420 };
+}
+
+/** PK-106: room around the lot under review, clear of the review panel (LotReview.module.css):
+ * 24rem top-left on wide screens; up to 55% of the stage along the bottom below 768 px. */
+function reviewPadding(stage: HTMLElement | null) {
+  const narrow =
+    typeof window.matchMedia === "function" && window.matchMedia("(width < 768px)").matches;
+  if (!narrow) return { top: 80, right: 80, bottom: 120, left: 440 };
+  const h = stage?.clientHeight ?? 0;
+  return { top: 32, right: 32, bottom: Math.round(h * 0.55) + 24, left: 32 };
+}
+
+/** localStorage, or null where the browser blocks it. */
+function browserStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
 }
 
 /** Whether the empty-lots card is open; false without a finder. */
@@ -148,6 +170,20 @@ export function Stage({
   }, []);
   const [baseLayer, setBaseLayer] = useState<BaseLayer>("map");
   const [satelliteFailed, setSatelliteFailed] = useState(false);
+  // PK-106: the hidden Empty-Lots Review (?review-lots=1). Checked once; it replaces the "No plot
+  // yet" and Empty lots cards, and each lot it steps to is shown top-down on Satellite (AC2).
+  const [reviewing] = useState(() => isReviewMode(window.location.search));
+  const [reviewStorage] = useState(browserStorage);
+  const [reviewLot, setReviewLot] = useState<VacantLot | null>(null);
+  const onReviewLot = useCallback(
+    (lot: VacantLot | null) => {
+      setReviewLot(lot);
+      if (!lot) return;
+      if (satelliteKey && !satelliteFailed) setBaseLayer("satellite");
+      if (store.getState().view !== "plan") store.getState().setView("plan");
+    },
+    [store, satelliteKey, satelliteFailed],
+  );
   // Street level (PK-66): the map says when it starts and ends (a new place or view ends it too).
   const [walking, setWalking] = useState(false);
 
@@ -374,14 +410,23 @@ export function Stage({
     };
     show(finder.getState());
     const offFinder = finder.subscribe(show);
-    const offClick = stageMap.onLotClick((id) => {
-      finder.getState().pick(id);
-    });
+    // In the review (PK-106) a click on a lot does not open the Empty lots card.
+    const offClick = reviewing
+      ? () => undefined
+      : stageMap.onLotClick((id) => {
+          finder.getState().pick(id);
+        });
     return () => {
       offFinder();
       offClick();
     };
-  }, [store, stageMap, finder]);
+  }, [store, stageMap, finder, reviewing]);
+
+  // PK-106 AC2: the map flies to the lot under review.
+  useEffect(() => {
+    if (!stageMap || !reviewing) return;
+    stageMap.showLot(reviewLot, reviewPadding(stageEl.current));
+  }, [stageMap, reviewing, reviewLot]);
 
   // The surrounding city (Story 5): drawn once loaded, with the plot's buildings hidden.
   const siteLayer = site.status === "ok" ? site.layer : null;
@@ -497,13 +542,16 @@ export function Stage({
         <ZoneIntro stageMap={stageMap} atTop={corners.length === 0 || draw.mode !== "idle"} />
       )}
       {/* Not over a "could not load" message: the Plot card offers the same choices. */}
-      {empty && !findingLots && (status === "loading" || status === "ready") && (
+      {empty && !findingLots && !reviewing && (status === "loading" || status === "ready") && (
         <EmptyStage store={store} finder={finder} search={search} />
       )}
-      {finder && <LotFinderCard store={store} finder={finder} />}
+      {finder && !reviewing && <LotFinderCard store={store} finder={finder} />}
+      {finder && reviewing && (
+        <LotReview finder={finder} apiKey={mapsKey} storage={reviewStorage} onLot={onReviewLot} />
+      )}
       {/* PK-100 AC2: one stable slot for the Plot panel, so it never remounts (and drops focus)
           when the overlays below swap; the status column moves down by its height. */}
-      <div ref={plotSlot} className={styles["plotSlot"]} hidden={!plotPanel}>
+      <div ref={plotSlot} className={styles["plotSlot"]} hidden={!plotPanel || reviewing}>
         {plotPanel}
       </div>
       {status === "ready" && stageMap && shown ? (

@@ -86,7 +86,12 @@ const VacantLotProps = v.strictObject({
   kind: v.picklist(["brownfield", "greenfield", "construction", "building-construction"]),
   name: v.optional(v.string()),
 });
-export const VacantLotsSchema = collection(VacantLotProps, Polygon);
+/** PK-106: `verifiedAt` is when the lots were checked by hand on satellite / Street View
+ * (`?review-lots=1`, then `pnpm lots:apply`); absent while they are straight from OSM. */
+export const VacantLotsSchema = v.strictObject({
+  ...collection(VacantLotProps, Polygon).entries,
+  verifiedAt: v.optional(v.pipe(v.string(), v.isoTimestamp())),
+});
 
 export const ManifestSchema = v.strictObject({
   files: v.array(
@@ -101,6 +106,8 @@ export const ManifestSchema = v.strictObject({
       featureCount: v.pipe(v.number(), v.integer(), v.minValue(0)),
       /** Present on lazily loaded building tiles (PK-50) so the loader picks tiles without fetching them. */
       bbox: v.optional(BBox),
+      /** PK-106: when vacant-lots.geojson was last reviewed by hand (`pnpm lots:apply`). */
+      reviewedAt: v.optional(v.pipe(v.string(), v.isoTimestamp())),
     }),
   ),
 });
