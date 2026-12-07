@@ -1,0 +1,28 @@
+{
+  "ticket": "PK-45",
+  "title": "Break suite, accessibility and performance (release gate)",
+  "branch": "feat/pk-45-break-a11y-perf",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5176,
+  "depends_on": [],
+  "touches": [
+    "tests/e2e/**",
+    "src/ui/**",
+    "src/map/**",
+    "src/domain/evaluate.ts",
+    "src/domain/**",
+    "docs/research/**",
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T10:28:35",
+  "history": [
+    {
+      "at": "2026-12-07T10:28:35",
+      "event": "start"
+    }
+  ]
+}
