@@ -252,7 +252,13 @@ it("PK-62: a restored Neighbours setting reaches the map when it is created", as
   store.getState().setNeighbours("off");
   render(<Stage store={store} site={{ status: "loading" }} />);
   await screen.findByRole("button", { name: "Recentre on the plot" });
-  expect(spies.setNeighbours).toHaveBeenLastCalledWith("off");
+  // PK-94: the button is in the DOM before React runs the effect that hands the setting to the
+  // new map, and under load the check could run in between (the spy had no call yet). Wait for it.
+  await vi.waitFor(() => {
+    expect(spies.setNeighbours).toHaveBeenLastCalledWith("off");
+  });
+  // Never the default first: the restored setting is the only one the map is given.
+  expect(spies.setNeighbours.mock.calls).toEqual([["off"]]);
 });
 
 it("PK-64: the lots reach the map, and each lot chosen (Find, Next, a click) is flown to", async () => {
