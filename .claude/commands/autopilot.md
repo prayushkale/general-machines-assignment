@@ -1,6 +1,6 @@
 ---
 description: Autopilot control - on (build all ready Stories unattended, overnight), off (finish current stories then stop), status, report
-argument-hint: "on [--until HH:MM] [--max-stories N] [--lanes N] | off | status | report"
+argument-hint: "on [--until HH:MM] [--max-stories N] [--lanes N] [--provider auto|claude|agy] | off | status | report"
 ---
 
 # Autopilot (`/autopilot`)

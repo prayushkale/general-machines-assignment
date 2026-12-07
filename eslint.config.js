@@ -61,6 +61,7 @@ export default defineConfig([
     ".specify/",
     ".workflow/",
     ".claude/",
+    ".agents/",
     "docs/",
     "specs/",
     // Deliberately broken; linted only by tests/lint/domain-boundary.test.ts.
