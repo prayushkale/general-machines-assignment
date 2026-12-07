@@ -1,0 +1,24 @@
+{
+  "ticket": "PK-95",
+  "title": "Mixed: the last retail podium floor must not leave the floor above overhanging",
+  "branch": "feat/pk-95-retail-podium-overhang",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5174,
+  "depends_on": [],
+  "touches": [
+    "src/domain/design/**",
+    "src/domain/evaluate.test.ts",
+    "src/domain/evaluate.mixed.test.ts",
+    "src/map/massing.ts"
+  ],
+  "ui": false,
+  "attempts": 0,
+  "started": "2026-12-07T10:27:55",
+  "history": [
+    {
+      "at": "2026-12-07T10:27:55",
+      "event": "start"
+    }
+  ]
+}
