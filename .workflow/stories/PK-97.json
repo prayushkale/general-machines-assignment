@@ -2,8 +2,8 @@
   "ticket": "PK-97",
   "title": "Flaky unit test: checklist.test.ts \"!feasible \u21d4 at least one Fail\" sweep times out (5 s) under load",
   "branch": "feat/pk-97-checklist-sweep-timeout",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5175,
   "depends_on": [],
   "touches": [
@@ -28,6 +28,11 @@
     {
       "at": "2026-12-07T11:38:42",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T11:40:36",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T11:40:36"
 }
