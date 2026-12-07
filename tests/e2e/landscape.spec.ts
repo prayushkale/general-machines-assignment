@@ -23,11 +23,16 @@ function tappable(el: Locator) {
   });
 }
 
-// Landscape phones: iPhone 14 (844×390), iPhone 14 Pro Max (932×430), iPhone SE (667×375).
+// Landscape phones: iPhone 14 (844×390), iPhone 14 Pro Max (932×430), iPhone SE (667×375); a short
+// portrait phone with its browser bars (375×548); and windows 768–1023 px wide that are not tall
+// enough for the full card between the label and the floating dock (800×640, 1000×700).
 for (const [width, height] of [
   [844, 390],
   [932, 430],
   [667, 375],
+  [375, 548],
+  [800, 640],
+  [1000, 700],
 ] as const) {
   test(`${String(width)}×${String(height)}: the "No plot yet" card fits the stage and every button takes a tap`, async ({
     page,
@@ -53,8 +58,10 @@ for (const [width, height] of [
     const dock = await box(page.locator("[data-dock]"));
     if (dock.top < s.bottom) expect(c.bottom).toBeLessThanOrEqual(dock.top);
 
-    // The zone label (PK-63), when shown, sits above the card, not under it.
+    // The zone label (PK-63) sits above the card, not under it. Below 768 px it steps aside while
+    // the site chip owns the top-left corner; from 768 px nothing hides it.
     const label = stage(page).locator("[data-at-top]");
+    if (width >= 768) await expect(label).toBeVisible();
     if (await label.isVisible()) {
       expect((await box(label)).bottom).toBeLessThanOrEqual(c.top);
     }
