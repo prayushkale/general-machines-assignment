@@ -2,8 +2,8 @@
   "ticket": "PK-113",
   "title": "Plot card spacing & alignment pass (one left edge, fixed rhythm, 2-column plot buttons)",
   "branch": "feat/pk-113-plot-card-alignment",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [
     "PK-100"
@@ -35,6 +35,11 @@
     {
       "at": "2026-12-07T18:12:53",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T18:13:51",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T18:13:51"
 }
