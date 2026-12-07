@@ -1,0 +1,25 @@
+{
+  "ticket": "PK-81",
+  "title": "Short landscape phone: 'No plot yet' card fits the stage",
+  "branch": "feat/pk-81-landscape-empty-card",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5176,
+  "depends_on": [],
+  "touches": [
+    "src/ui/EmptyStage.tsx",
+    "src/ui/EmptyStage.test.tsx",
+    "src/ui/Stage.module.css",
+    "src/ui/DesignDock.module.css",
+    "tests/e2e/landscape.spec.ts"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T08:41:44",
+  "history": [
+    {
+      "at": "2026-12-07T08:41:44",
+      "event": "start"
+    }
+  ]
+}
