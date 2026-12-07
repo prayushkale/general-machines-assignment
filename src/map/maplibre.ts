@@ -242,7 +242,10 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     let opacity = "";
     try {
       if (styleReady && map.getLayer("site-buildings")) {
-        opacity = String(map.getPaintProperty("site-buildings", "fill-extrusion-opacity"));
+        // Typed `unknown` first: MapLibre's paint-value union is so large that passing it
+        // straight to String() makes type-aware lint (no-base-to-string) run for many minutes.
+        const value: unknown = map.getPaintProperty("site-buildings", "fill-extrusion-opacity");
+        if (typeof value === "number") opacity = String(value);
       }
     } catch (error) {
       console.error(error);
