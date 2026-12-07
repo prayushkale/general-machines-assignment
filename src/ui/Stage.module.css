@@ -31,6 +31,12 @@
     position: relative;
     height: 52svh;
   }
+
+  /* PK-100 AC1: before the first plot there is no rail under the map, and the "No plot yet"
+     card (four ways in) needs the room: the stage takes most of the screen until then. */
+  :global([data-rail="hidden"]) .stage {
+    height: 74svh;
+  }
 }
 
 /* Two classes: MapLibre's own CSS (loaded later with the map chunk) sets
