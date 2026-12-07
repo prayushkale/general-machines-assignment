@@ -2,8 +2,8 @@
   "ticket": "PK-90",
   "title": "Slab and Stepped: trim the last podium parking floor too",
   "branch": "feat/pk-90-parking-trim-slab-stepped",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5175,
   "depends_on": [],
   "touches": [
@@ -32,6 +32,11 @@
     {
       "at": "2026-12-07T10:01:46",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T10:03:32",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T10:03:32"
 }
