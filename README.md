@@ -70,7 +70,7 @@ pnpm dev          # http://localhost:5173 (core app runs without any API keys)
 ```bash
 pnpm typecheck    # TypeScript 6 check (app + worker)
 pnpm lint         # ESLint incl. ADR-003 pure-domain boundary check
-pnpm test         # 1,646 unit, property (fast-check), schema & worker tests
+pnpm test         # 1,862 unit, property (fast-check), schema & worker tests
 pnpm test:speed   # G11 compute latency gate
 pnpm e2e          # Playwright E2E + WCAG AA axe-core + break suite
 pnpm build        # Production build to dist/
@@ -78,7 +78,20 @@ pnpm build        # Production build to dist/
 
 ---
 
+## Deployment (Cloudflare Workers)
+
+The app is static assets plus one small Worker for `/api/ai` (`wrangler.jsonc`), served at https://buildable-bangkok.prayushkale.workers.dev.
+
+- **Automatic on merge:** every push to `main` runs `.github/workflows/deploy.yml` (build with `vite build`, then `wrangler deploy`). This was an explicit owner decision on 2026-12-07 (PK-107). Typecheck, lint and tests run locally before each merge, not in that workflow.
+- **Redeploy by hand:** GitHub → **Actions** → **Deploy to Cloudflare** → **Run workflow** (branch `main`).
+- **From this machine:** `pnpm run deploy` asks you to type `DEPLOY` first. Note that `pnpm deploy` (without `run`) is pnpm's own unrelated command.
+- **Secrets:** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are in the `production` GitHub Environment. `VITE_ESRI_KEY` and `VITE_GOOGLE_MAPS_KEY` are public, referrer-locked repository secrets. `ANTHROPIC_API_KEY` is a Worker secret (`wrangler secret put ANTHROPIC_API_KEY`). If it is unset, the app hides the AI features.
+
+---
+
 ## Documentation & Provenance
+
+- **Research index (start here):** [`docs/research/INDEX.md`](docs/research/INDEX.md)
 
 - **Assignment brief (redacted):** [`docs/research/domain/sources/01-assignment-brief.md`](docs/research/domain/sources/01-assignment-brief.md)
 - **Legal sources & provenance (with sha256):** [`docs/research/domain/SOURCES.md`](docs/research/domain/SOURCES.md) · [`docs/research/domain/DOMAIN_PRIMER.md`](docs/research/domain/DOMAIN_PRIMER.md)
