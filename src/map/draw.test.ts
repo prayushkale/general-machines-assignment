@@ -2,7 +2,7 @@
 import type { LayerSpecification, Map as MapLibreMap } from "maplibre-gl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LngLat } from "../domain/index.ts";
-import { createDrawControl, drawFeatures, peg } from "./draw.ts";
+import { createDrawControl, drawFeatures, midHandle, midpoints, peg, snapIndex } from "./draw.ts";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -110,6 +110,8 @@ const handlers = {
   onDragStart: vi.fn(),
   onDragEnd: vi.fn(),
   onPickEdge: vi.fn(),
+  onInsertCorner: vi.fn(),
+  onRemoveCorner: vi.fn(),
 };
 
 describe("createDrawControl (Stage 9)", () => {
@@ -184,9 +186,46 @@ describe("survey pegs (Stage 9 nit)", () => {
     expect(peg(0, "drawing", 5).getAttribute("aria-label")).toBe("Corner 1, close the plot");
   });
 
-  it("while editing, pegs drag with the mouse and are not tab stops", () => {
-    const p = peg(2, "editing");
-    expect(p.getAttribute("aria-label")).toBe("Corner 3");
-    expect(p.tabIndex).toBe(-1);
+  it("while editing, pegs are tab stops that say how to move and remove them (PK-51 AC5)", () => {
+    const p = peg(2, "editing", 5);
+    expect(p.getAttribute("aria-label")).toBe("Corner 3. Arrow keys move it; Delete removes it.");
+    expect(p.tabIndex).toBe(0);
+    // Three corners: none can go.
+    expect(peg(2, "editing", 3).getAttribute("aria-label")).toBe("Corner 3. Arrow keys move it.");
+  });
+});
+
+describe("mid-edge handles and snapping (PK-51)", () => {
+  it("one handle per edge, at the edge's middle, the closing edge included", () => {
+    const m = midpoints(C);
+    expect(m).toHaveLength(4);
+    expect(m[0]?.[0]).toBeCloseTo(100.5405, 9);
+    expect(m[0]?.[1]).toBeCloseTo(13.74, 9);
+    expect(m[3]?.[0]).toBeCloseTo(100.54, 9);
+    expect(m[3]?.[1]).toBeCloseTo(13.7405, 9);
+  });
+
+  it("a handle is a tab stop that names the two corners it goes between (AC5)", () => {
+    const h = midHandle(1, 4);
+    expect(h.getAttribute("aria-label")).toBe("Add a corner between corners 2 and 3");
+    expect(midHandle(3, 4).getAttribute("aria-label")).toBe("Add a corner between corners 4 and 1");
+    expect(h.tabIndex).toBe(0);
+    // A peg class: clicks on it are not map clicks, and never open a lot.
+    expect(h.classList.contains("survey-peg")).toBe(true);
+    expect(h.classList.contains("survey-peg--mid")).toBe(true);
+  });
+
+  it("snaps to the nearest corner within 8 px, never to the one skipped (AC2)", () => {
+    const corners: [number, number][] = [
+      [0, 0],
+      [105, 104],
+      [103, 100],
+    ];
+    expect(snapIndex([100, 100], corners)).toBe(2);
+    expect(snapIndex([100, 100], corners, 2)).toBe(1);
+    expect(snapIndex([100, 100], corners, 2, 1)).toBeNull();
+    expect(snapIndex([50, 50], corners)).toBeNull();
+    expect(snapIndex([7.9, 0], corners)).toBe(0);
+    expect(snapIndex([8.1, 0], corners)).toBeNull();
   });
 });

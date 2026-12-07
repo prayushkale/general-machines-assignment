@@ -152,6 +152,20 @@ button {
   }
 }
 
+/* PK-51: the handle in the middle of each edge while editing: a smaller hollow circle that drags
+   (or clicks) out into a new corner. */
+.survey-peg--mid {
+  opacity: 0.85;
+}
+
+.survey-peg--mid::before {
+  width: 10px;
+  height: 10px;
+  margin: 7px;
+  border-color: var(--ink);
+  background: var(--on-ink);
+}
+
 .survey-peg:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 1px;

@@ -174,6 +174,12 @@ export function Stage({
             onPickEdge: (edge) => {
               store.getState().setFrontageEdge(edge);
             },
+            onInsertCorner: (edge, c) => {
+              store.getState().insertCorner(edge, c);
+            },
+            onRemoveCorner: (i) => {
+              store.getState().removeCorner(i);
+            },
           },
         });
         setStageMap(created);
