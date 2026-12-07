@@ -224,8 +224,9 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
     gfaCapM2: cap,
   });
 
-  /** `splitM2` sizes the Mixed split; by default the floor area left once basements count. */
-  const buildOnce = (spaces: number, splitM2?: number): Built => {
+  /** `splitM2` sizes the Mixed split (`towerSplitM2` overrides only the tower shares, PK-98); by
+   * default the floor area left once basements count. */
+  const buildOnce = (spaces: number, splitM2?: number, towerSplitM2?: number): Built => {
     const floors: Floor[] = [];
     const m2 = a.parkingM2PerSpace;
     const bArea = totalArea(basement);
@@ -268,9 +269,44 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
       floors.push({ level: above0, use, footprint, areaM2, baseM: z, topM: top });
       budget -= areaM2;
     };
-    /** First tower use that still has remaining share (or the topmost use, which has Infinity). */
-    const nextTowerUse = (): PrimaryUse | undefined =>
-      plan.tower.find((t) => useArea[t.use] < t.targetM2 - 1e-6)?.use;
+    /** First tower use (optionally after `after`) that still has remaining share. */
+    const nextTowerUse = (after?: PrimaryUse): PrimaryUse | undefined => {
+      if (after === undefined) {
+        return plan.tower.find((t) => useArea[t.use] < t.targetM2 - 1e-6)?.use;
+      }
+      const idx = plan.tower.findIndex((t) => t.use === after);
+      return idx < 0
+        ? undefined
+        : plan.tower.slice(idx + 1).find((t) => useArea[t.use] < t.targetM2 - 1e-6)?.use;
+    };
+    const plateAt = (role: Role, top: number): Rings => {
+      const plate = massing.plate(role, top);
+      if (!carrier) return plate;
+      // Clipped only when it pokes out, so a plate that already fits keeps its identity (and
+      // shrinkToArea's cache for it).
+      const inside = intersect(plate, carrier);
+      return totalArea(plate) - totalArea(inside) > 1e-6 ? inside : plate;
+    };
+    /** Floor area `use` can still stack above `zStart` inside `availBudget` and the envelope. */
+    const stackArea = (
+      use: PrimaryUse,
+      zStart: number,
+      availBudget: number,
+      startCount = floors.length,
+    ): number => {
+      let sum = 0;
+      let curZ = zStart;
+      let rem = Math.min(availBudget, useMax[use] - useArea[use]);
+      for (let count = startCount; count < MAX_FLOORS && rem >= MIN_PLATE_M2; count++) {
+        curZ += a.f2f[use];
+        const pa = totalArea(plateAt("tower", curZ));
+        if (pa < MIN_PLATE_M2) break;
+        const take = Math.min(pa, rem);
+        sum += take;
+        rem -= take;
+      }
+      return sum;
+    };
 
     /**
      * The last parking floor when even trimmed it holds more spaces than are left (PK-90): mostly
@@ -309,34 +345,38 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
     };
 
     /**
-     * The last shop floor of a podium that stops short of the plate, as the Mixed retail share
-     * does (PK-95). Shrunk on its own it would leave the floor above (parking or the first use)
-     * hanging out over it. The shops keep the front of the plate, `retailM2` at most, and the
-     * back goes to the first use above the podium, at the same level; when that use's cap or the
-     * floor-area budget cannot take the whole back, `whole` is trimmed to what fits (setting
-     * `carrier`) so the floor above stands on both. False when there is no other use or either
-     * part is smaller than a floor worth drawing.
+     * The last floor of a capped use (Mixed retail podium PK-95, or Mixed office tower PK-98) that
+     * stops short of the plate. Shrunk on its own it would leave the floor above hanging out over
+     * it. `use` keeps the front of the plate, `useM2Limit` at most, and the back goes to `next` at
+     * the same level; when `next`'s cap or the floor-area budget cannot take the whole back,
+     * `whole` is trimmed to what fits (setting `carrier`) so the floor above stands on both. False
+     * when there is no next use or either part is smaller than a floor worth drawing.
      */
-    const splitPodium = (plate: Rings, retailM2: number, top: number): boolean => {
-      const next = nextTowerUse();
-      if (next === undefined || next === "retail") return false;
-      const nextAllowed = Math.min(budget - retailM2, useMax[next] - useArea[next]);
+    const splitUse = (
+      plate: Rings,
+      use: PrimaryUse,
+      useM2Limit: number,
+      next: PrimaryUse | undefined,
+      top: number,
+    ): boolean => {
+      if (next === undefined || next === use) return false;
+      const nextAllowed = Math.min(budget - useM2Limit, useMax[next] - useArea[next]);
       if (nextAllowed < MIN_PLATE_M2) return false;
       const plateArea = totalArea(plate);
       const whole =
-        plateArea - retailM2 + SHORT_BY_M2 <= nextAllowed
+        plateArea - useM2Limit + SHORT_BY_M2 <= nextAllowed
           ? plate
-          : sliceToArea(plate, env.plane, retailM2 + nextAllowed - SHORT_BY_M2);
+          : sliceToArea(plate, env.plane, useM2Limit + nextAllowed - SHORT_BY_M2);
       const wholeArea = totalArea(whole);
-      if (wholeArea - retailM2 < MIN_PLATE_M2) return false;
-      const { back, front } = slicePlate(whole, env.plane, wholeArea - retailM2 + SHORT_BY_M2);
+      if (wholeArea - useM2Limit < MIN_PLATE_M2) return false;
+      const { back, front } = slicePlate(whole, env.plane, wholeArea - useM2Limit + SHORT_BY_M2);
       const backM2 = totalArea(back);
       const frontM2 = totalArea(front);
       if (backM2 < MIN_PLATE_M2 || frontM2 < MIN_PLATE_M2) return false;
-      if (frontM2 > Math.min(budget, useMax.retail - useArea.retail)) return false;
+      if (frontM2 > Math.min(budget, useMax[use] - useArea[use])) return false;
       if (backM2 > Math.min(budget - frontM2, useMax[next] - useArea[next])) return false;
-      push("retail", front, frontM2, top);
-      useArea.retail += frontM2;
+      push(use, front, frontM2, top);
+      useArea[use] += frontM2;
       push(next, back, backM2, top);
       useArea[next] += backM2;
       if (whole !== plate) carrier = whole;
@@ -346,13 +386,7 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
     const addFloor = (use: FloorUse, role: Role, limitM2 = Infinity): boolean => {
       if (floors.length >= MAX_FLOORS) return false;
       const top = z + a.f2f[use];
-      let plate = massing.plate(role, top);
-      if (carrier) {
-        // Clipped only when it pokes out, so a plate that already fits keeps its identity (and
-        // shrinkToArea's cache for it).
-        const inside = intersect(plate, carrier);
-        if (totalArea(plate) - totalArea(inside) > 1e-6) plate = inside;
-      }
+      let plate = plateAt(role, top);
       let plateArea = totalArea(plate);
       if (plateArea < MIN_PLATE_M2) return false;
       let tightened = false;
@@ -392,13 +426,24 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
         const legal = Math.min(budget, useMax[use] - useArea[use]);
         let allowed = Math.min(legal, limitM2);
         if (allowed < MIN_PLATE_M2) return false;
-        if (plateArea > allowed && role === "podium") {
-          // The last shop floor (PK-95): shrunk on its own it would leave the floor above
-          // hanging out over it, so it is split, or kept whole when that is legal.
-          if (splitPodium(plate, allowed, top)) {
+        if (plateArea > allowed && (role === "podium" || Number.isFinite(limitM2))) {
+          // The last shop floor (PK-95) or capped tower use (PK-98): shrunk on its own it would
+          // leave the floor above hanging out over it, so it is split, or kept whole when legal.
+          const next = role === "podium" ? nextTowerUse() : nextTowerUse(use);
+          if (splitUse(plate, use, allowed, next, top)) {
             above0++;
             z = top;
             return true;
+          }
+          // When `splitUse` refused only because `allowed` landed in the [MIN_PLATE_M2,
+          // MIN_PLATE_M2 + SHORT_BY_M2) window (making `frontM2 < MIN_PLATE_M2`), stop `use` here
+          // instead of promoting the entire floor to `legal` (PK-98 review I1).
+          if (
+            next !== undefined &&
+            allowed < MIN_PLATE_M2 + SHORT_BY_M2 &&
+            plateArea - allowed >= MIN_PLATE_M2
+          ) {
+            return false;
           }
           if (plateArea <= legal) allowed = legal;
         }
@@ -418,6 +463,9 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
     };
 
     const plan = useStack(type, a, Math.max(0, splitM2 ?? budget));
+    if (towerSplitM2 !== undefined) {
+      plan.tower = useStack(type, a, Math.max(0, towerSplitM2)).tower;
+    }
     for (let i = 0; i < plan.podiumFloors && useArea.retail < plan.podiumTargetM2 - 1e-6; i++) {
       // The last podium floor stops at the retail share instead of overshooting it.
       if (!addFloor("retail", "podium", plan.podiumTargetM2 - useArea.retail)) break;
@@ -426,7 +474,36 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
     const shortfall = remaining > 0;
     for (const entry of plan.tower) {
       // On failure (cap, budget or geometry) move on: the next use may still fit (other f2f).
-      while (useArea[entry.use] < entry.targetM2 - 1e-6 && addFloor(entry.use, "tower"));
+      while (useArea[entry.use] < entry.targetM2 - 1e-6) {
+        const rem = entry.targetM2 - useArea[entry.use];
+        const capRem = Math.min(rem, useMax[entry.use] - useArea[entry.use]);
+        // A taller partial office floor (from its share or a ข้อ 22 use cap) can push a shorter
+        // condo floor past the height cap (PK-98): skip it when starting the next use immediately
+        // fits more floor area in the height left.
+        if (Number.isFinite(capRem) && useArea[entry.use] > 0) {
+          const next = nextTowerUse(entry.use);
+          if (next !== undefined && a.f2f[next] < a.f2f[entry.use]) {
+            const top = z + a.f2f[entry.use];
+            const pa = totalArea(plateAt("tower", top));
+            if (pa > capRem && pa < budget - 1) {
+              const remBudget = budget - pa;
+              const nextCap = Math.min(remBudget, useMax[next] - useArea[next]);
+              const floorsNeeded = Math.ceil(nextCap / pa);
+              const maxTop = top + floorsNeeded * a.f2f[next];
+              // O(1) fast path: if the full plate still fits when `next` finishes the budget (and
+              // stays within MAX_FLOORS), splitting already uses the whole budget.
+              if (
+                floors.length + 2 + floorsNeeded > MAX_FLOORS ||
+                totalArea(plateAt("tower", maxTop)) < pa - 1e-6
+              ) {
+                const withSplit = pa + stackArea(next, top, remBudget, floors.length + 2);
+                if (withSplit < budget - 1 && stackArea(next, z, budget) > withSplit + 1) break;
+              }
+            }
+          }
+        }
+        if (!addFloor(entry.use, "tower", rem)) break;
+      }
     }
 
     const units = Math.floor((useArea.residential * a.efficiency) / a.condoUnitM2);
@@ -472,8 +549,18 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
   const build = (spaces: number): Built => {
     const first = buildOnce(spaces);
     if (!splits) return first;
-    const second = buildOnce(spaces, usesOf(first));
-    return usesOf(second) >= usesOf(first) - 1 ? second : first;
+    const u1 = usesOf(first);
+    const second = buildOnce(spaces, u1);
+    if (usesOf(second) >= u1 - 1) return second;
+    // On Podium + tower, shrinking the podium to `u1` can build less than `first`; keep `first`'s
+    // podium but still re-split the tower uses against `u1` so offices never chase the FAR cap
+    // (PK-98). Only accept `retargeted` when it reaches at least `u1` (so its `u1`-sized office
+    // target never overshoots its own built uses under inverted f2f, PK-98 review I3); otherwise
+    // re-split once more against `usesOf(second)`.
+    const retargeted = buildOnce(spaces, undefined, u1);
+    if (usesOf(retargeted) >= u1 - 1 && usesOf(retargeted) >= usesOf(second) - 1) return retargeted;
+    const third = buildOnce(spaces, usesOf(second));
+    return usesOf(third) >= usesOf(second) - 1 ? third : second;
   };
 
   const { best, settled } = settleParking(
