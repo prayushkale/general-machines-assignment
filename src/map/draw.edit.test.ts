@@ -317,6 +317,19 @@ describe("moving a corner from the keyboard (AC5)", () => {
     expect(onMap).not.toHaveBeenCalled();
   });
 
+  it("a nudge on another peg while a drag is still open ends that drag and moves its own corner", () => {
+    const { handlers } = setup();
+    // A mouse drag left hanging (released over a map control: MapLibre sends no dragend).
+    (pegs()[1] as FakeMarker).fire("dragstart");
+    key((pegs()[3] as FakeMarker).element, "keydown", "ArrowRight");
+    expect(handlers.onDragEnd).toHaveBeenCalledTimes(1);
+    expect(handlers.onDragStart).toHaveBeenCalledTimes(2);
+    expect(handlers.onMoveCorner).toHaveBeenCalledExactlyOnceWith(3, [
+      expect.closeTo(100.54002, 9),
+      expect.closeTo(13.741, 9),
+    ]);
+  });
+
   it("a nudge ends when the peg loses focus", () => {
     const { handlers } = setup();
     const el = (pegs()[2] as FakeMarker).element;

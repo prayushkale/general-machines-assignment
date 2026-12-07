@@ -270,6 +270,7 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
   };
   const remove = (index: number) => {
     if (view.mode !== "editing" || view.corners.length <= 3) return;
+    end();
     focusAfter = Math.max(0, index - 1);
     handlers.onRemoveCorner(index);
   };
@@ -328,7 +329,11 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
       // The map pans on arrow keys; here they move the corner.
       e.preventDefault();
       e.stopPropagation();
-      if (!gesture) begin(m, i);
+      // A drag left open (released over a map control, so MapLibre sent no dragend) ends first.
+      if (gesture?.marker !== m) {
+        end();
+        begin(m, i);
+      }
       const step = e.shiftKey ? NUDGE_FAR_PX : NUDGE_PX;
       const from = m.getLngLat();
       const [x, y] = px([from.lng, from.lat]);
@@ -369,6 +374,7 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
     el.addEventListener("click", (e) => {
       e.stopPropagation();
       if (dragged) return;
+      end();
       focusAfter = edge + 1;
       handlers.onInsertCorner(edge, at);
     });
