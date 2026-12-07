@@ -2,8 +2,8 @@
   "ticket": "PK-89",
   "title": "Parking row: per-use breakdown and the readings the app chose",
   "branch": "feat/pk-89-parking-breakdown",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5176,
   "depends_on": [
     "PK-83"
@@ -37,6 +37,11 @@
     {
       "at": "2026-12-07T10:20:02",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T10:21:20",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T10:21:20"
 }
