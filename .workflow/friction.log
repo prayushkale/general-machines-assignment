@@ -76,3 +76,5 @@
 2026-12-07 | 10-commit-pr-merge PK-45 | PK-45: Linear MCP is not configured in Antigravity CLI, so Linear issue status and comments had to be noted as a limitation rather than updated automatically.
 2026-12-07 | 10-commit-pr-merge PK-45 | PK-45: Default Playwright webServer port 4173 collided across parallel worktree lanes; added E2E_PORT env override in playwright.config.ts.
 2026-12-07 | 10-commit-pr-merge PK-103 | PK-103 Stage 7: E2E RED is hard to get once unit tests are RED, because Playwright's webServer runs full tsc (incl. test files) before vite build; had to set the new unit tests aside temporarily to see the E2E fail against old code
+2026-12-07 | 10-commit-pr-merge PK-103 | Stage 8: e2e webServer reuseExistingServer on shared :4173 could silently test another story's build; had to remember E2E_PORT per story — story.sh could export a per-story E2E_PORT
+2026-12-07 | 10-commit-pr-merge PK-103 | Stage 8 PK-103: wf.py friction labelled the entry '10-commit-pr-merge' while the story was in 08-verify-and-browser (stage detection reads the wrong source in a Story Session)
