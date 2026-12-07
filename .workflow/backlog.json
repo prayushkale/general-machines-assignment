@@ -505,11 +505,183 @@
       "touches": [
         "src/audio/**",
         "src/ui/Narration*",
-        "src/ui/App*",
-        "tests/e2e/**"
+        "src/ui/App.tsx",
+        "src/ui/App.test.tsx",
+        "tests/e2e/narration.spec.ts",
+        "tests/e2e/muted.spec.ts"
       ],
       "ui": true,
       "wave": 23
+    },
+    {
+      "ticket": "PK-83",
+      "title": "Bug: 1 space per 120 m² parking minimum must count the parking floors",
+      "slug": "parking-gfa",
+      "depends_on": [],
+      "touches": [
+        "src/domain/rules/parking.ts",
+        "src/domain/rules/parking.test.ts",
+        "src/domain/design/**",
+        "src/domain/evaluate.test.ts",
+        "src/domain/evaluate.mixed.test.ts",
+        "src/domain/recommend.test.ts"
+      ],
+      "ui": false,
+      "wave": 23
+    },
+    {
+      "ticket": "PK-85",
+      "title": "Bug: Ratchadamri example must say a rail station is within 500 m (BTS Chit Lom)",
+      "slug": "example-near-station",
+      "depends_on": [],
+      "touches": [
+        "src/data/presets.json",
+        "src/data/presets.test.ts",
+        "src/ui/PlotCard.tsx",
+        "src/ui/PlotCard.test.tsx",
+        "src/ui/usePlotAnswers.ts",
+        "src/ui/usePlotAnswers.test.tsx",
+        "src/state/store.ts",
+        "src/ui/narrationCues.test.ts",
+        "tests/e2e/example.ts",
+        "tests/e2e/designs.spec.ts"
+      ],
+      "ui": true,
+      "wave": 24
+    },
+    {
+      "ticket": "PK-84",
+      "title": "EIA check: say when a report is required",
+      "slug": "eia-trigger",
+      "depends_on": [],
+      "touches": [
+        "src/domain/checklist/**",
+        "src/ui/ChecklistDrawer.tsx",
+        "src/ui/ChecklistDrawer.test.tsx",
+        "src/data/sources/**",
+        "docs/research/domain/eia-trigger.md",
+        "docs/research/domain/sources/eia/**",
+        "src/domain/rules/data/citations.ts",
+        "docs/research/domain/SOURCES.md",
+        "docs/research/domain/DOMAIN_PRIMER.md",
+        "docs/research/domain/sources/07*",
+        "tests/e2e/checklist.spec.ts"
+      ],
+      "ui": true,
+      "wave": 25
+    },
+    {
+      "ticket": "PK-86",
+      "title": "Bug: Road and frontage card must show the 18 m rule (MR 33 ข้อ 2 para 2) for large buildings",
+      "slug": "road-card-18m",
+      "depends_on": [],
+      "touches": [
+        "src/domain/rules/limits.ts",
+        "src/domain/rules/data/citations.ts",
+        "src/domain/rules/sources.test.ts",
+        "src/ui/CutList.tsx",
+        "src/ui/CutList.test.tsx",
+        "tests/e2e/rules.spec.ts"
+      ],
+      "ui": true,
+      "wave": 26
+    },
+    {
+      "ticket": "PK-92",
+      "title": "Bug: short landscape phone: No plot yet card covers the map credits",
+      "slug": "landscape-card-credits",
+      "depends_on": [],
+      "touches": [
+        "src/ui/EmptyStage.tsx",
+        "src/ui/EmptyStage.test.tsx",
+        "src/ui/Stage.module.css",
+        "src/map/credits.ts",
+        "src/map/credits.test.ts",
+        "tests/e2e/landscape.spec.ts"
+      ],
+      "ui": true,
+      "wave": 27
+    },
+    {
+      "ticket": "PK-88",
+      "title": "Research: does a hotel count as residential for open space (30 % vs 10 %)?",
+      "slug": "hotel-open-space-research",
+      "depends_on": [],
+      "touches": [
+        "docs/research/INDEX.md",
+        "docs/research/domain/hotel-open-space.md",
+        "docs/research/domain/sources/hotel-open-space/**"
+      ],
+      "ui": false,
+      "wave": 28
+    },
+    {
+      "ticket": "PK-90",
+      "title": "Slab and Stepped: trim the last podium parking floor too",
+      "slug": "parking-trim-slab-stepped",
+      "depends_on": [],
+      "touches": [
+        "src/domain/design/**",
+        "src/domain/evaluate.test.ts",
+        "src/domain/evaluate.mixed.test.ts",
+        "src/map/massing.ts",
+        "src/domain/design/types.ts"
+      ],
+      "ui": false,
+      "wave": 29
+    },
+    {
+      "ticket": "PK-87",
+      "title": "Bug: FAR bonus card must cite Plan 2556 ข้อ 57 for the +20 % cap",
+      "slug": "far-bonus-citation",
+      "depends_on": [],
+      "touches": [
+        "src/domain/rules/limits.ts",
+        "src/domain/rules/data/citations.ts",
+        "src/domain/rules/sources.test.ts",
+        "src/ui/CutList.tsx",
+        "src/ui/CutList.test.tsx",
+        "src/domain/rules/data/pa5.ts"
+      ],
+      "ui": true,
+      "wave": 30
+    },
+    {
+      "ticket": "PK-89",
+      "title": "Parking row: per-use breakdown and the readings the app chose",
+      "slug": "parking-breakdown",
+      "depends_on": [
+        "PK-83"
+      ],
+      "touches": [
+        "src/domain/rules/parking.ts",
+        "src/domain/rules/parking.test.ts",
+        "src/ui/CompareTable.tsx",
+        "src/ui/CompareTable.test.tsx",
+        "src/domain/checklist/**",
+        "src/ui/ChecklistDrawer.tsx",
+        "src/ui/ChecklistDrawer.test.tsx",
+        "src/domain/design/types.ts"
+      ],
+      "ui": true,
+      "wave": 31
+    },
+    {
+      "ticket": "PK-93",
+      "title": "Perf: a 100-corner jagged plot must not freeze the tab",
+      "slug": "jagged-plot-perf",
+      "depends_on": [],
+      "touches": [
+        "src/domain/geometry/**",
+        "src/domain/evaluate.ts",
+        "src/domain/recommend.ts",
+        "src/domain/evaluate.speed.test.ts",
+        "src/domain/evaluate.bench.ts",
+        "src/state/store.ts",
+        "src/workers/**"
+      ],
+      "ui": true,
+      "wave": 32
     },
     {
       "ticket": "PK-45",
@@ -517,16 +689,26 @@
       "slug": "break-a11y-perf",
       "depends_on": [
         "PK-44",
+        "PK-46",
         "PK-48",
         "PK-49",
         "PK-51",
         "PK-53",
         "PK-75",
+        "PK-76",
         "PK-78",
         "PK-81",
-        "PK-46",
-        "PK-76",
-        "PK-91"
+        "PK-83",
+        "PK-84",
+        "PK-85",
+        "PK-86",
+        "PK-87",
+        "PK-88",
+        "PK-89",
+        "PK-90",
+        "PK-91",
+        "PK-92",
+        "PK-93"
       ],
       "touches": [
         "tests/e2e/**",
@@ -539,7 +721,7 @@
         "pnpm-lock.yaml"
       ],
       "ui": true,
-      "wave": 24
+      "wave": 40
     }
   ]
 }
