@@ -2,7 +2,7 @@
   "ticket": "PK-78",
   "title": "Flaky test: SiteStatus 'could not load' chip races the map mock",
   "branch": "feat/pk-78-sitestatus-flaky",
-  "stage": "09-review-and-security",
+  "stage": "10-commit-pr-merge",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [
@@ -26,6 +26,10 @@
     {
       "at": "2026-12-07T07:48:49",
       "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T07:50:30",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
     }
   ]
 }
