@@ -1,7 +1,9 @@
 // The narrator (spec 002 § S14): speaks lines with the browser's Web Speech API and keeps the
-// caption in step with the speech (AC1). On by default, silent until the first user gesture
-// (browsers refuse speech before one), mute saved in localStorage (AC3). Muted, or without
-// speech synthesis, every line still shows as a caption. Framework-free; the UI subscribes.
+// caption in step with the speech (AC1). Muted by default (spec 003 S17): only a saved "on"
+// starts unmuted, so blocked storage means muted on every visit. Unmuted, it stays silent until
+// the first user gesture (browsers refuse speech before one); the choice is saved in
+// localStorage (S14 AC3). Muted, or without speech synthesis, every line still shows as a
+// caption. Framework-free; the UI subscribes.
 import { speechOf, type Line } from "./lines.ts";
 
 /** "muted" or "on". */
@@ -87,11 +89,12 @@ export function createNarrator({
     givenUtterance ??
     (globalThis as { SpeechSynthesisUtterance?: typeof SpeechSynthesisUtterance })
       .SpeechSynthesisUtterance;
+  /** Muted unless the visitor turned sound on before (S17 AC1, AC4, AC5). */
   const read = () => {
     try {
-      return storage?.getItem(MUTE_KEY) === "muted";
+      return storage?.getItem(MUTE_KEY) !== "on";
     } catch {
-      return false;
+      return true;
     }
   };
   let state: NarratorState = { muted: read(), caption: null };

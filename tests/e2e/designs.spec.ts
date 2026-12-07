@@ -127,14 +127,16 @@ test.describe("three concept designs", () => {
   });
 
   // PK-82: the top bar (Sources, Mute, Start over) once made the page 399 px wide at 375 px.
-  // Its other states must fit too: muted, and with "Start over" asking its question.
-  test("375 px: the top bar fits when muted and when Start over asks", async ({ page }) => {
+  // Its other states must fit too: muted (the first-visit default, PK-91), unmuted, and with
+  // "Start over" asking its question.
+  test("375 px: the top bar fits muted, unmuted and when Start over asks", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     const scrollWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
-    await expect.poll(scrollWidth).toBeLessThanOrEqual(375);
     const mute = page.getByRole("button", { name: "Mute narration" });
-    await mute.click();
     await expect(mute).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(scrollWidth).toBeLessThanOrEqual(375);
+    await mute.click();
+    await expect(mute).toHaveAttribute("aria-pressed", "false");
     expect(await scrollWidth()).toBeLessThanOrEqual(375);
     await page.getByRole("button", { name: "Start over" }).click();
     await expect(page.getByRole("group", { name: "Start over?" })).toBeAttached();

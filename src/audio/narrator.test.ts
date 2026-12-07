@@ -64,15 +64,21 @@ const BUILD = buildLine({
   limitedBy: "the height limit",
 });
 
+/** A visitor who has turned sound on (S17: only a saved "on" starts unmuted). */
+const soundOn = () => memoryStorage({ [MUTE_KEY]: "on" });
+
 function setup(
-  opts: { storage?: ReturnType<typeof memoryStorage>; synth?: SpeechPort | null } = {},
+  opts: {
+    storage?: Pick<Storage, "getItem" | "setItem"> | null;
+    synth?: SpeechPort | null;
+  } = {},
 ) {
   const target = new EventTarget();
   const synth = opts.synth === undefined ? fakeSynth() : opts.synth;
   const narrator = createNarrator({
     synth,
     Utterance: FakeUtterance as unknown as typeof SpeechSynthesisUtterance,
-    storage: opts.storage ?? memoryStorage(),
+    storage: opts.storage === undefined ? soundOn() : opts.storage,
     gestureTarget: target,
   });
   const gesture = () => target.dispatchEvent(new Event("click"));
@@ -86,8 +92,61 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("narrator: muted by default (spec 003 S17)", () => {
+  it("AC1: with no saved choice it starts muted and stays silent after a gesture", () => {
+    const { narrator, synth, gesture } = setup({ storage: memoryStorage() });
+    expect(narrator.get().muted).toBe(true);
+    gesture();
+    narrator.say(PLOT);
+    expect(synth?.speak).not.toHaveBeenCalled();
+    // AC2: the caption still shows, whole, at once.
+    const caption = narrator.get().caption;
+    expect(caption?.phrases[0]).toMatch(/^Plot chosen/);
+    expect(caption?.reached).toBe(caption?.phrases.length);
+  });
+
+  it('AC3: unmuting saves "on", and muting again saves "muted"', () => {
+    const storage = memoryStorage();
+    const { narrator } = setup({ storage });
+    narrator.setMuted(false);
+    expect(storage.getItem(MUTE_KEY)).toBe("on");
+    narrator.setMuted(true);
+    expect(storage.getItem(MUTE_KEY)).toBe("muted");
+  });
+
+  it('AC4: a saved "on" starts unmuted and a saved "muted" starts muted', () => {
+    expect(setup({ storage: memoryStorage({ [MUTE_KEY]: "on" }) }).narrator.get().muted).toBe(
+      false,
+    );
+    expect(setup({ storage: memoryStorage({ [MUTE_KEY]: "muted" }) }).narrator.get().muted).toBe(
+      true,
+    );
+  });
+
+  it("AC5: blocked or missing storage starts muted, and unmuting still speaks", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const blocked = {
+      getItem: () => {
+        throw new DOMException("blocked", "SecurityError");
+      },
+      setItem: () => {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    };
+    expect(setup({ storage: null }).narrator.get().muted).toBe(true);
+    const { narrator, synth, gesture } = setup({ storage: blocked });
+    expect(narrator.get().muted).toBe(true);
+    narrator.setMuted(false);
+    expect(narrator.get().muted).toBe(false);
+    gesture();
+    narrator.say(PLOT);
+    expect((synth as ReturnType<typeof fakeSynth>).spoken).toHaveLength(1);
+    warn.mockRestore();
+  });
+});
+
 describe("narrator (S14 AC1, AC3)", () => {
-  it("is on by default and waits for the first user gesture before speaking", () => {
+  it("once sound is on, waits for the first user gesture before speaking", () => {
     const { narrator, synth, gesture } = setup();
     expect(narrator.get().muted).toBe(false);
     narrator.say(PLOT);
@@ -158,7 +217,7 @@ describe("narrator (S14 AC1, AC3)", () => {
   });
 
   it("muted: captions only, at once, and the mute is saved", () => {
-    const storage = memoryStorage();
+    const storage = soundOn();
     const { narrator, synth } = setup({ storage });
     narrator.setMuted(true);
     expect(storage.getItem(MUTE_KEY)).toBe("muted");
@@ -282,6 +341,7 @@ describe("narrator: stopping and stuck speech (Stage 9 review)", () => {
     const narrator = createNarrator({
       synth,
       Utterance: FakeUtterance as unknown as typeof SpeechSynthesisUtterance,
+      storage: soundOn(),
       gestureTarget: target,
     });
     target.dispatchEvent(new Event("pointerdown"));
