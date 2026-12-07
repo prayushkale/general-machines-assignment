@@ -71,7 +71,17 @@ export function ShareLink({
           );
         }}
       >
-        {LABEL[result]}
+        <svg className={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">
+          {result === "copied" ? (
+            <path d="M4.5 10.5l3.5 3.5 7.5-8" />
+          ) : (
+            <>
+              <path d="M8.6 11.4a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-1 1" />
+              <path d="M11.4 8.6a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l1-1" />
+            </>
+          )}
+        </svg>
+        <span className={styles["label"]}>{LABEL[result]}</span>
       </button>
       <span role="status" className={styles["live"]}>
         {SAID[result]}

@@ -1,5 +1,9 @@
 /* "Copy link" (PK-44, DESIGN §7.1): a secondary button beside Start over, same shape. */
 .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-1);
   min-height: 36px;
   min-width: 6.5em;
   padding: 0 var(--s-3);
@@ -41,6 +45,29 @@
 .button[data-result="failed"] {
   border-color: var(--limit);
   color: var(--limit);
+}
+
+.icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Phones: the top bar is full (PK-82), so the button is its icon, like Mute beside it. */
+@media (width < 768px) {
+  .button {
+    min-width: 44px;
+    padding: 0;
+  }
+
+  .label {
+    display: none;
+  }
 }
 
 /* Screen readers hear the result; it is already on the button for everyone else. */
