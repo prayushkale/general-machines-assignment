@@ -1,13 +1,14 @@
 // Gazette evidence (US5, PK-46; DESIGN §7.6, §8): a crop of the source page with the cited
 // sentence boxed in --limit red, linking to the full page. The image loads only when the drawer
 // opens (it mounts then) and lazily; width and height reserve its box while it loads.
-import { useState } from "react";
+import { useId, useState } from "react";
 import { evidenceFor } from "../domain/rules/evidence.ts";
 import { SOURCES, sourcePageUrl, type Citation } from "../domain/index.ts";
 import styles from "./Evidence.module.css";
 
 export function Evidence({ citation }: { citation: Citation }) {
   const [failed, setFailed] = useState(false);
+  const captionId = useId();
   const crop = evidenceFor(citation);
   if (!crop) return null;
 
@@ -22,6 +23,7 @@ export function Evidence({ citation }: { citation: Citation }) {
           href={sourcePageUrl(citation.source, citation.page)}
           target="_blank"
           rel="noopener noreferrer"
+          aria-describedby={captionId}
         >
           <img
             className={styles["image"]}
@@ -38,9 +40,12 @@ export function Evidence({ citation }: { citation: Citation }) {
           />
         </a>
       )}
-      <figcaption className={styles["caption"]}>
-        The source, {page}, with the cited sentence boxed in red.
-      </figcaption>
+      {!failed && (
+        <figcaption id={captionId} className={styles["caption"]}>
+          The source, {page}, with the cited sentence boxed in red. Opens the full page in a new
+          tab.
+        </figcaption>
+      )}
     </figure>
   );
 }

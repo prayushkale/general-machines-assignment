@@ -47,6 +47,22 @@ export function parseWords(html: string): Word[] {
 
 const ANCHOR = 20;
 
+/**
+ * Where the quote's head and tail both appear with a plausible span between them, trying every
+ * place the head appears (a stripped head can repeat earlier on the page).
+ */
+function headTailSpan(page: string, q: string): [number, number] | undefined {
+  const head = q.slice(0, ANCHOR);
+  const tail = q.slice(-ANCHOR);
+  for (let s = page.indexOf(head); s >= 0; s = page.indexOf(head, s + 1)) {
+    const t = page.indexOf(tail, s + ANCHOR);
+    if (t < 0) return undefined; // no tail after this head, so none after any later head
+    const span = t + ANCHOR - s;
+    if (span >= 0.8 * q.length && span <= 1.25 * q.length) return [s, t + ANCHOR];
+  }
+  return undefined;
+}
+
 /** The box around the words a quote covers, or undefined when it is not on the page. */
 export function locate(words: readonly Word[], quote: string): Box | undefined {
   let page = "";
@@ -65,11 +81,9 @@ export function locate(words: readonly Word[], quote: string): Box | undefined {
   if (start < 0) {
     if (q.length < 3 * ANCHOR) return undefined;
     exact = false;
-    start = page.indexOf(q.slice(0, ANCHOR));
-    const tail = start < 0 ? -1 : page.indexOf(q.slice(-ANCHOR), start + ANCHOR);
-    end = tail + ANCHOR;
-    const span = end - start;
-    if (start < 0 || tail < 0 || span < 0.8 * q.length || span > 1.25 * q.length) return undefined;
+    const span = headTailSpan(page, q);
+    if (!span) return undefined;
+    [start, end] = span;
   }
 
   const covered = words.slice(owner[start], (owner[end - 1] ?? 0) + 1);

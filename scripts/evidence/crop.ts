@@ -1,17 +1,18 @@
 // Gazette evidence crops (PK-46, US5). Run by a human: `node scripts/evidence/crop.ts`.
-// For every citation a rule uses (RULE_CITATION_KEYS, derived from pa5.ts) it finds the cited
+// For every citation a rule uses (ruleCitationKeys(), derived from pa5.ts) it finds the cited
 // sentence on its PDF page (pdftotext -bbox-layout), renders the page (pdftoppm -r 150), draws a
 // box in the --limit red, crops around it and encodes WebP (cwebp) into public/evidence/. It then
 // rewrites the EVIDENCE table in src/domain/rules/evidence.ts. Needs poppler and webp (Homebrew);
-// CI does not run it, the crops are committed. `manual.json` holds hand-placed boxes (PDF points)
-// for quotes the text layer does not match; a quote that is neither found nor placed gets no crop.
+// CI does not run it, the crops are committed. `manual.json` holds hand-placed boxes, keyed by
+// CITES name, for quotes the text layer does not match: PDF points with a top-left origin (as
+// `pdftotext -bbox` reports them, y grows downwards). A quote neither found nor placed gets no crop.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CITES } from "../../src/domain/rules/data/citations.ts";
 import {
-  RULE_CITATION_KEYS,
+  ruleCitationKeys,
   type CiteKey,
   type EvidenceEntry,
 } from "../../src/domain/rules/evidence.ts";
@@ -55,7 +56,7 @@ interface Image {
 }
 
 function renderPage(pdf: string, page: number): Image {
-  const base = join(tmp, `p${String(page)}`);
+  const base = join(tmp, "page");
   const p = String(page);
   execFileSync("pdftoppm", ["-f", p, "-l", p, "-r", String(DPI), "-singlefile", pdf, base]);
   const data = readFileSync(`${base}.ppm`);
@@ -121,7 +122,7 @@ function crop(key: CiteKey): EvidenceEntry {
   const img = renderPage(pdf, c.page);
   const px = (v: number) => Math.round(v * PX);
   drawBox(img, px(box.x0), px(box.y0), px(box.x1), px(box.y1));
-  const ppm = join(tmp, `${key}.ppm`);
+  const ppm = join(tmp, "boxed.ppm"); // one reused file: full-page PPMs are about 6 MB each
   writeFileSync(ppm, img.data);
 
   const cropX = px(area.x0);
@@ -149,7 +150,7 @@ function crop(key: CiteKey): EvidenceEntry {
 mkdirSync(OUT_DIR, { recursive: true });
 const table: Partial<Record<CiteKey, EvidenceEntry>> = {};
 try {
-  for (const key of RULE_CITATION_KEYS) {
+  for (const key of ruleCitationKeys()) {
     table[key] = crop(key);
     const e = table[key];
     console.log(key, "src" in e ? `${String(e.width)}×${String(e.height)}` : e.missing);

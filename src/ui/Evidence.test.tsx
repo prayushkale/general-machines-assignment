@@ -29,7 +29,10 @@ describe("Evidence (gazette crop)", () => {
     );
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
-    expect(screen.getByText(/cited sentence boxed in red/)).toBeTruthy();
+    // The link's name is the Thai sentence (alt); the caption says where it goes.
+    const caption = screen.getByText(/cited sentence boxed in red/);
+    expect(link.getAttribute("aria-describedby")).toBe(caption.id);
+    expect(caption.textContent).toContain("Opens the full page in a new tab");
   });
 
   it("says so in words when the image fails to load", () => {
@@ -39,6 +42,7 @@ describe("Evidence (gazette crop)", () => {
     });
     expect(screen.queryByRole("img")).toBeNull();
     expect(screen.getByText(/page image could not load/i)).toBeTruthy();
+    expect(screen.queryByText(/cited sentence boxed in red/)).toBeNull();
   });
 
   it("renders nothing for a citation without a crop", () => {

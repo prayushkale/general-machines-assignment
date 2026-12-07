@@ -3,7 +3,9 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CITES } from "./data/citations.ts";
-import { EVIDENCE, RULE_CITATION_KEYS, evidenceFor } from "./evidence.ts";
+import { EVIDENCE, evidenceFor, ruleCitationKeys } from "./evidence.ts";
+
+const RULE_CITATION_KEYS = ruleCitationKeys();
 
 const MAX_BYTES = 80 * 1024;
 
@@ -25,7 +27,7 @@ function webpSize(buf: Buffer): { width: number; height: number } {
   throw new Error(`unknown WebP chunk ${chunk}`);
 }
 
-describe("RULE_CITATION_KEYS (derived from pa5.ts)", () => {
+describe("ruleCitationKeys (derived from pa5.ts)", () => {
   it("lists the 29 citations the rules and zone พ.5 use, without repeats", () => {
     expect(RULE_CITATION_KEYS).toHaveLength(29);
     expect(new Set(RULE_CITATION_KEYS).size).toBe(29);
