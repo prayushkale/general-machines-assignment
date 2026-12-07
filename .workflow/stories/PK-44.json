@@ -2,7 +2,7 @@
   "ticket": "PK-44",
   "title": "Share an exact scenario (Copy link)",
   "branch": "feat/pk-44-share-link",
-  "stage": "09-review-and-security",
+  "stage": "10-commit-pr-merge",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [],
@@ -35,6 +35,10 @@
     {
       "at": "2026-12-07T09:04:56",
       "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T09:13:28",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
     }
   ]
 }
