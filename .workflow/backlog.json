@@ -495,6 +495,23 @@
       "wave": 22
     },
     {
+      "ticket": "PK-91",
+      "title": "Narration and sound effects start muted; unmuting is remembered",
+      "slug": "muted-by-default",
+      "depends_on": [
+        "PK-68",
+        "PK-69"
+      ],
+      "touches": [
+        "src/audio/**",
+        "src/ui/Narration*",
+        "src/ui/App*",
+        "tests/e2e/**"
+      ],
+      "ui": true,
+      "wave": 23
+    },
+    {
       "ticket": "PK-45",
       "title": "Break suite, accessibility and performance (release gate)",
       "slug": "break-a11y-perf",
@@ -508,7 +525,8 @@
         "PK-78",
         "PK-81",
         "PK-46",
-        "PK-76"
+        "PK-76",
+        "PK-91"
       ],
       "touches": [
         "tests/e2e/**",
@@ -521,7 +539,7 @@
         "pnpm-lock.yaml"
       ],
       "ui": true,
-      "wave": 23
+      "wave": 24
     }
   ]
 }
