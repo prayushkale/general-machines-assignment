@@ -2,8 +2,8 @@
   "ticket": "PK-112",
   "title": "Sync the public Linear board and keep its build kit in the repo",
   "branch": "chore/pk-112-sync-linear-board",
-  "stage": "07-implement-story",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [],
   "touches": [],
@@ -14,6 +14,11 @@
     {
       "at": "2026-12-07T17:27:21",
       "event": "start"
+    },
+    {
+      "at": "2026-12-07T17:32:06",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T17:32:06"
 }
