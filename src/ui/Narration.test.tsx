@@ -95,16 +95,36 @@ describe("Captions clearance", () => {
 });
 
 describe("MuteButton", () => {
-  it("is on by default, toggles mute and remembers it", () => {
+  // Spec 003 S17 AC1 / AC3: pressed (muted) on a first visit.
+  it("starts pressed with no saved choice, toggles and remembers it", () => {
     const narrator = setup();
     const button = screen.getByRole("button", { name: "Mute narration" });
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    expect(narrator.get().muted).toBe(true);
+    fireEvent.click(button);
     expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(localStorage.getItem(MUTE_KEY)).toBe("on");
     fireEvent.click(button);
     expect(button.getAttribute("aria-pressed")).toBe("true");
     expect(narrator.get().muted).toBe(true);
     expect(localStorage.getItem(MUTE_KEY)).toBe("muted");
-    fireEvent.click(button);
-    expect(button.getAttribute("aria-pressed")).toBe("false");
-    expect(localStorage.getItem(MUTE_KEY)).toBe("on");
+  });
+
+  it("starts unpressed when sound was turned on before (AC4)", () => {
+    localStorage.setItem(MUTE_KEY, "on");
+    setup();
+    expect(
+      screen.getByRole("button", { name: "Mute narration" }).getAttribute("aria-pressed"),
+    ).toBe("false");
+  });
+
+  it("captions still show while muted on a first visit (AC2)", () => {
+    const narrator = setup();
+    act(() => {
+      narrator.say(LINE);
+    });
+    expect(screen.getByRole("status", { name: "Narration" }).textContent).toContain(
+      "Building ready:",
+    );
   });
 });

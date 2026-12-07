@@ -1,0 +1,46 @@
+{
+  "ticket": "PK-91",
+  "title": "Narration and sound effects start muted; unmuting is remembered",
+  "branch": "feat/pk-91-muted-by-default",
+  "stage": "merged",
+  "status": "done",
+  "port": 5176,
+  "depends_on": [
+    "PK-68",
+    "PK-69"
+  ],
+  "touches": [
+    "src/audio/**",
+    "src/ui/Narration*",
+    "src/ui/App.tsx",
+    "src/ui/App.test.tsx",
+    "tests/e2e/narration.spec.ts",
+    "tests/e2e/muted.spec.ts"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T09:29:21",
+  "history": [
+    {
+      "at": "2026-12-07T09:29:21",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T09:33:25",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T09:35:43",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T09:38:41",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T09:40:18",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T09:40:18"
+}
