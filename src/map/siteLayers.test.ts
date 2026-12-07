@@ -205,20 +205,20 @@ describe("PK-62: the neighbours' look", () => {
     expect(fill.paint["fill-color"]).toBe("#D5DAD8");
   });
 
-  it("solid: extrusions at the see-through 50 % (Story 5 decision), no outline", () => {
+  it("PK-102 AC3: solid: fully opaque extrusions (100 %), no outline", () => {
     const { map, layout, paint } = fakeMap();
     syncSiteLayers(map, { data: DATA, hidden: new Set() }, OPTS);
     expect(shown(layout, "site-buildings")).toBe("visible");
-    expect(paint.get("site-buildings.fill-extrusion-opacity")).toBe(0.5);
+    expect(paint.get("site-buildings.fill-extrusion-opacity")).toBe(1);
     expect(shown(layout, "site-footprints")).toBe("none");
     expect(shown(layout, "site-outlines")).toBe("none");
   });
 
-  it("ghost: extrusions at 15 % with a footprint outline", () => {
+  it("PK-102 AC3: ghost: see-through extrusions at 50 % with a footprint outline", () => {
     const { map, layout, paint, layers } = fakeMap();
     syncSiteLayers(map, { data: DATA, hidden: new Set() }, { ...OPTS, look: "ghost" });
     expect(shown(layout, "site-buildings")).toBe("visible");
-    expect(paint.get("site-buildings.fill-extrusion-opacity")).toBe(0.15);
+    expect(paint.get("site-buildings.fill-extrusion-opacity")).toBe(0.5);
     expect(shown(layout, "site-outlines")).toBe("visible");
     expect(layers.find((l) => l.spec.id === "site-outlines")?.spec.type).toBe("line");
     expect(shown(layout, "site-footprints")).toBe("none");
@@ -240,7 +240,7 @@ describe("PK-62: the neighbours' look", () => {
     syncSiteLayers(map, { data: DATA, hidden: new Set() }, OPTS);
     setNeighboursLook(map, "ghost");
     expect(layers).toHaveLength(5);
-    expect(paint.get("site-buildings.fill-extrusion-opacity")).toBe(0.15);
+    expect(paint.get("site-buildings.fill-extrusion-opacity")).toBe(0.5);
     setNeighboursLook(map, "flat");
     expect(shown(layout, "site-buildings")).toBe("none");
     expect(shown(layout, "site-footprints")).toBe("visible");

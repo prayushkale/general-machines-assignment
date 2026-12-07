@@ -24,11 +24,11 @@ const CITY = "#D5DAD8";
 const CITY_TOP = "#ECEFED";
 /** DESIGN §3 / §10 `--bg-stage`: monsoon haze fading distant neighbours into the horizon. */
 const BG_STAGE = "#E6EAE8";
-/** See-through neighbours, so tall buildings in front never hide the envelope (user decision,
- * Story 5 review, 2026-12-06). */
-const NEIGHBOUR_OPACITY = 0.5;
-/** Ghost: barely there, with its footprint outlined so the street pattern still reads. */
-const GHOST_OPACITY = 0.15;
+/** Solid: completely opaque neighbours (PK-102, spec 004 §S3 AC3). */
+const NEIGHBOUR_OPACITY = 1;
+/** Ghost: see-through at 50 % (what Solid used to be), with its footprint outlined so the
+ * street pattern still reads and tall buildings in front never hide the envelope. */
+const GHOST_OPACITY = 0.5;
 /** Footprint outline (Ghost): DESIGN §3 `--line-strong`-like grey, thin. */
 const OUTLINE = "#9AA3A0";
 
