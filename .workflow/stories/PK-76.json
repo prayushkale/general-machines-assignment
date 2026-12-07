@@ -2,7 +2,7 @@
   "ticket": "PK-76",
   "title": "Phone width: loading the example scrolls the page down",
   "branch": "feat/pk-76-phone-example-scroll",
-  "stage": "09-review-and-security",
+  "stage": "10-commit-pr-merge",
   "status": "in_progress",
   "port": 5174,
   "depends_on": [
@@ -28,6 +28,10 @@
     {
       "at": "2026-12-07T08:42:18",
       "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T09:02:20",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
     }
   ]
 }
