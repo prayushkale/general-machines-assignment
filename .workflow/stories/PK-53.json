@@ -1,0 +1,26 @@
+{
+  "ticket": "PK-53",
+  "title": "Map credits collapse after 5 s on phones",
+  "branch": "feat/pk-53-credits-autocollapse",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5174,
+  "depends_on": [
+    "PK-77"
+  ],
+  "touches": [
+    "src/map/maplibre.ts",
+    "src/map/**",
+    "tests/e2e/**",
+    "docs/research/**"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T08:03:22",
+  "history": [
+    {
+      "at": "2026-12-07T08:03:22",
+      "event": "start"
+    }
+  ]
+}
