@@ -30,10 +30,18 @@ interface Props extends Place {
   apiKey: string | null;
   /** Which tab the preview card is open on, or null when it is closed. */
   preview: PreviewTab | null;
-  onPreview: (tab: PreviewTab) => void;
+  /** Open the card on `tab`, or close it (null) when that tab is already showing. */
+  onPreview: (tab: PreviewTab | null) => void;
 }
 
 const PREVIEW_ID = "map-preview";
+/** The launcher for a tab, so focus can go back to it when the card is dismissed. */
+const launcherId = (tab: PreviewTab) => `map-preview-open-${tab}`;
+
+/** Something sits over the stage (a modal drawer, the tablet rail sheet): Escape is its key. */
+function coveredByOverlay(): boolean {
+  return document.querySelector('[aria-modal="true"], [data-rail-scrim]') !== null;
+}
 
 /** Where each view looks: the plot's centre from above, and its frontage from the road. */
 function usePlace({ origin, plot, frontageEdge, roadWidthM }: Place) {
@@ -46,13 +54,16 @@ function usePlace({ origin, plot, frontageEdge, roadWidthM }: Place) {
 export function MapLinks({ apiKey, preview, onPreview, ...place }: Props) {
   const { center, spot } = usePlace(place);
   if (apiKey) {
+    // Disclosure buttons: each shows (or hides) the card on its own tab.
     const open = (tab: PreviewTab, label: string) => (
       <button
         type="button"
+        id={launcherId(tab)}
+        aria-label={`${label} preview`}
         aria-expanded={preview === tab}
-        aria-controls={preview ? PREVIEW_ID : undefined}
+        aria-controls={preview === tab ? PREVIEW_ID : undefined}
         onClick={() => {
-          onPreview(tab);
+          onPreview(preview === tab ? null : tab);
         }}
       >
         {label}
@@ -103,23 +114,23 @@ export function MapPreviewCard({ apiKey, tab, onTab, onClose, ...place }: CardPr
   const { center, spot } = usePlace(place);
   const [expanded, setExpanded] = useState(false);
   const card = useRef<HTMLElement>(null);
-  const opener = useRef<Element | null>(null);
 
-  // Focus moves into the card when it opens, and back to what opened it when it is dismissed.
+  // Focus moves into the card when it opens, and back to the launcher of the tab showing when it
+  // is dismissed (by id: Safari does not focus a clicked button, so "what had focus" is unreliable).
   useEffect(() => {
-    opener.current = document.activeElement;
     card.current?.focus();
   }, []);
   const dismiss = useCallback(() => {
-    const back = opener.current;
     onClose();
-    if (back instanceof HTMLElement && back.isConnected) back.focus();
-  }, [onClose]);
+    document.getElementById(launcherId(tab))?.focus();
+  }, [onClose, tab]);
 
-  // Escape closes it, unless an inner control (a search box, a dialog) already used the key.
+  // Escape closes it, unless an inner control already used the key or an overlay (a modal drawer,
+  // the tablet rail sheet) is on top: then Escape is that overlay's. Keys pressed inside Google's
+  // iframe never reach this page; × still closes the card then.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (e.key !== "Escape" || e.defaultPrevented || coveredByOverlay()) return;
       e.preventDefault();
       dismiss();
     };
@@ -139,7 +150,6 @@ export function MapPreviewCard({ apiKey, tab, onTab, onClose, ...place }: CardPr
       className={styles["mapPreview"]}
       aria-label="Map preview"
       data-size={expanded ? "expanded" : "compact"}
-      data-tab={tab}
       tabIndex={-1}
     >
       <div className={styles["mapPreviewBar"]}>

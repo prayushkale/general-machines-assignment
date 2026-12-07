@@ -28,7 +28,7 @@ test("AC1/AC2: open on Street View, switch, expand, pop out, and close with × a
 
   // AC1: closed by default, so the 3D view stays clear.
   await expect(card(page)).toHaveCount(0);
-  await stage(page).getByRole("button", { name: "Street View", exact: true }).click();
+  await stage(page).getByRole("button", { name: "Street View preview" }).click();
   await expect(card(page)).toBeVisible();
   await expect(
     card(page).getByRole("button", { name: "Street View", pressed: true }),
@@ -74,7 +74,7 @@ test("AC1/AC2: open on Street View, switch, expand, pop out, and close with × a
   await expect(card(page)).toHaveCount(0);
 
   // Google Maps opens it straight on Satellite; Escape closes it.
-  const maps = stage(page).getByRole("button", { name: "Google Maps", exact: true });
+  const maps = stage(page).getByRole("button", { name: "Google Maps preview" });
   await maps.click();
   await expect(card(page).getByRole("button", { name: "Satellite", pressed: true })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -99,9 +99,7 @@ test("AC3: with no key there is no card and no iframe, only the new-tab links", 
     "href",
     /^https:\/\/www\.google\.com\/maps\/@\?api=1&map_action=pano/,
   );
-  await expect(stage(page).getByRole("button", { name: "Street View", exact: true })).toHaveCount(
-    0,
-  );
+  await expect(stage(page).getByRole("button", { name: "Street View preview" })).toHaveCount(0);
   await expect(page.locator("iframe")).toHaveCount(0);
   await expect(card(page)).toHaveCount(0);
   expect(urls).toHaveLength(0);

@@ -17,9 +17,17 @@ const SQUARE: Vec2[] = [
 ];
 
 /** The links and the card, wired the way Stage wires them. */
-function Harness({ apiKey, origin = ORIGIN }: { apiKey: string | null; origin?: LngLat }) {
+function Harness({
+  apiKey,
+  origin = ORIGIN,
+  frontageEdge = 0,
+}: {
+  apiKey: string | null;
+  origin?: LngLat;
+  frontageEdge?: number;
+}) {
   const [tab, setTab] = useState<PreviewTab | null>(null);
-  const place = { origin, plot: SQUARE, frontageEdge: 0, roadWidthM: 10 };
+  const place = { origin, plot: SQUARE, frontageEdge, roadWidthM: 10 };
   return (
     <>
       <MapLinks {...place} apiKey={apiKey} preview={tab} onPreview={setTab} />
@@ -28,7 +36,9 @@ function Harness({ apiKey, origin = ORIGIN }: { apiKey: string | null; origin?: 
           {...place}
           apiKey={apiKey}
           tab={tab}
-          onTab={setTab}
+          onTab={(t) => {
+            setTab(t);
+          }}
           onClose={() => {
             setTab(null);
           }}
@@ -55,7 +65,7 @@ it("AC3: with no key there are only the new-tab links, and never an iframe", () 
 it("AC1: with a key the card is closed by default and opens on the tab that was clicked", () => {
   render(<Harness apiKey="AIzaKey" />);
   expect(card()).toBeNull();
-  const street = screen.getByRole("button", { name: "Street View" });
+  const street = screen.getByRole("button", { name: "Street View preview" });
   expect(street.getAttribute("aria-expanded")).toBe("false");
   act(() => {
     street.click();
@@ -68,7 +78,7 @@ it("AC1: with a key the card is closed by default and opens on the tab that was 
   expect(screen.getByRole("button", { name: "Street View", pressed: true })).toBeTruthy();
 
   act(() => {
-    screen.getByRole("button", { name: "Google Maps" }).click();
+    screen.getByRole("button", { name: "Google Maps preview" }).click();
   });
   expect(frame()?.getAttribute("src")).toMatch(/\/maps\/embed\/v1\/view\?key=AIzaKey&center=/);
   expect(screen.getByRole("button", { name: "Satellite", pressed: true })).toBeTruthy();
@@ -77,7 +87,7 @@ it("AC1: with a key the card is closed by default and opens on the tab that was 
 it("AC2: the tab switch swaps the embed and the pop-out link, which never carries the key", () => {
   render(<Harness apiKey="AIzaKey" />);
   act(() => {
-    screen.getByRole("button", { name: "Google Maps" }).click();
+    screen.getByRole("button", { name: "Google Maps preview" }).click();
   });
   const popOut = () => screen.getByRole("link", { name: /Open in new tab/ });
   expect(popOut().getAttribute("href")).toContain("map_action=map");
@@ -94,7 +104,7 @@ it("AC2: the tab switch swaps the embed and the pop-out link, which never carrie
 it("AC2: the size toggle goes compact ↔ expanded", () => {
   render(<Harness apiKey="AIzaKey" />);
   act(() => {
-    screen.getByRole("button", { name: "Google Maps" }).click();
+    screen.getByRole("button", { name: "Google Maps preview" }).click();
   });
   expect(card()?.getAttribute("data-size")).toBe("compact");
   act(() => {
@@ -110,7 +120,7 @@ it("AC2: the size toggle goes compact ↔ expanded", () => {
 it("AC2: × and Escape close the card", () => {
   render(<Harness apiKey="AIzaKey" />);
   act(() => {
-    screen.getByRole("button", { name: "Google Maps" }).click();
+    screen.getByRole("button", { name: "Google Maps preview" }).click();
   });
   act(() => {
     screen.getByRole("button", { name: "Close map preview" }).click();
@@ -118,7 +128,7 @@ it("AC2: × and Escape close the card", () => {
   expect(card()).toBeNull();
 
   act(() => {
-    screen.getByRole("button", { name: "Street View" }).click();
+    screen.getByRole("button", { name: "Street View preview" }).click();
   });
   expect(card()).toBeTruthy();
   fireEvent.keyDown(document, { key: "Escape" });
@@ -128,7 +138,7 @@ it("AC2: × and Escape close the card", () => {
 it("AC2: Escape already handled by an inner control does not close the card", () => {
   render(<Harness apiKey="AIzaKey" />);
   act(() => {
-    screen.getByRole("button", { name: "Google Maps" }).click();
+    screen.getByRole("button", { name: "Google Maps preview" }).click();
   });
   const e = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
   e.preventDefault();
@@ -141,7 +151,7 @@ it("AC2: Escape already handled by an inner control does not close the card", ()
 it("AC2: the embed follows the plot when it changes", () => {
   const { rerender } = render(<Harness apiKey="AIzaKey" />);
   act(() => {
-    screen.getByRole("button", { name: "Google Maps" }).click();
+    screen.getByRole("button", { name: "Google Maps preview" }).click();
   });
   const before = frame()?.getAttribute("src");
   rerender(<Harness apiKey="AIzaKey" origin={[100.6, 13.8]} />);
@@ -153,11 +163,71 @@ it("AC2: the embed follows the plot when it changes", () => {
 it("the iframe is titled, lazy, and sends only the origin as referrer (key restriction)", () => {
   render(<Harness apiKey="AIzaKey" />);
   act(() => {
-    screen.getByRole("button", { name: "Street View" }).click();
+    screen.getByRole("button", { name: "Street View preview" }).click();
   });
   const f = frame();
   expect(f?.getAttribute("title")).toBe("Street View of the plot (Google Maps)");
   expect(f?.getAttribute("referrerpolicy")).toBe("strict-origin-when-cross-origin");
   expect(f?.getAttribute("loading")).toBe("lazy");
   expect(f?.hasAttribute("allowfullscreen")).toBe(true);
+});
+
+it("AC2: Street View turns to face the new frontage when the plot's road changes", () => {
+  const { rerender } = render(<Harness apiKey="AIzaKey" />);
+  act(() => {
+    screen.getByRole("button", { name: "Street View preview" }).click();
+  });
+  expect(frame()?.getAttribute("src")).toContain("&heading=0&");
+  rerender(<Harness apiKey="AIzaKey" frontageEdge={1} />);
+  expect(frame()?.getAttribute("src")).toContain("&heading=270&");
+});
+
+it("focus moves into the card on open, and back to its launcher on × and Escape", () => {
+  render(<Harness apiKey="AIzaKey" />);
+  act(() => {
+    screen.getByRole("button", { name: "Street View preview" }).click();
+  });
+  expect(document.activeElement).toBe(card());
+  act(() => {
+    screen.getByRole("button", { name: "Close map preview" }).click();
+  });
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Street View preview" }));
+
+  act(() => {
+    screen.getByRole("button", { name: "Google Maps preview" }).click();
+  });
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Google Maps preview" }));
+});
+
+it("a launcher toggles: clicking the tab already showing closes the card", () => {
+  render(<Harness apiKey="AIzaKey" />);
+  const street = screen.getByRole("button", { name: "Street View preview" });
+  act(() => {
+    street.click();
+  });
+  expect(street.getAttribute("aria-controls")).toBe("map-preview");
+  act(() => {
+    street.click();
+  });
+  expect(card()).toBeNull();
+  expect(street.getAttribute("aria-expanded")).toBe("false");
+  expect(street.getAttribute("aria-controls")).toBeNull();
+});
+
+it("Escape belongs to a modal drawer or the rail sheet on top: the card stays open", () => {
+  render(<Harness apiKey="AIzaKey" />);
+  act(() => {
+    screen.getByRole("button", { name: "Google Maps preview" }).click();
+  });
+  for (const attrs of [{ "aria-modal": "true" }, { "data-rail-scrim": "" }]) {
+    const over = document.createElement("div");
+    for (const [k, v] of Object.entries(attrs)) over.setAttribute(k, v);
+    document.body.append(over);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(card()).toBeTruthy();
+    over.remove();
+  }
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(card()).toBeNull();
 });

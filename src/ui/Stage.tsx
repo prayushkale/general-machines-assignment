@@ -432,6 +432,12 @@ export function Stage({
     );
   const env = shown?.envelope;
 
+  // PK-105: the preview card needs a plot and the ready 3D view. When either goes (Start over, a
+  // lost context), the card closes for good: a later plot starts with it closed (AC1), instead of
+  // it popping back and taking focus. Reset during render, like App's railWasShown.
+  const previewable = Boolean(mapsKey && origin && shown && status === "ready");
+  if (preview && !previewable) setPreview(null);
+
   // The site-data chip shares the status column with the design note (inside the overlays), or
   // stands alone while the map is still loading.
   const chip =
@@ -566,7 +572,7 @@ export function Stage({
         )
       )}
       {/* PK-105: follows the plot shown; gone with it (or with the 3D view's overlays). */}
-      {mapsKey && preview && origin && shown && status === "ready" && (
+      {preview && previewable && mapsKey && origin && shown && (
         <MapPreviewCard
           apiKey={mapsKey}
           origin={origin}

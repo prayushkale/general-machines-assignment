@@ -21,7 +21,7 @@
 7. Save it for **deploys**: GitHub repo → **Settings → Secrets and variables → Actions → New repository secret** → Name `VITE_GOOGLE_MAPS_KEY`, value = the key → **Add secret**. The next deploy builds it in.
 
 ## Check it worked
-- `.workflow/scripts/check-env.sh` reports `VITE_GOOGLE_MAPS_KEY` as set (or `grep -c VITE_GOOGLE_MAPS_KEY .env.local` prints `1`).
+- `.workflow/scripts/check-env.sh VITE_GOOGLE_MAPS_KEY` prints `set` (it never prints the key).
 - `pnpm dev`, open http://localhost:5173, choose a plot, click **Street View**: a card opens at the bottom-right showing Google's panorama facing the plot.
 
 ## Send back to Claude

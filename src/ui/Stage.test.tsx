@@ -71,6 +71,8 @@ function fakeStageMap(): StageMap {
 }
 
 beforeEach(() => {
+  // PK-105: a real key in .env.local would turn the link-outs into preview buttons.
+  vi.stubEnv("VITE_GOOGLE_MAPS_KEY", "");
   const gl = { getExtension: () => ({ loseContext: () => undefined }) };
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(((id: string) =>
     id === "webgl2" ? gl : null) as never);
@@ -416,7 +418,7 @@ it("PK-105: with a Google Maps key, Street View opens the preview card on the st
   await mount();
   expect(screen.queryByRole("region", { name: "Map preview" })).toBeNull();
   act(() => {
-    screen.getByRole("button", { name: "Street View" }).click();
+    screen.getByRole("button", { name: "Street View preview" }).click();
   });
   const card = screen.getByRole("region", { name: "Map preview" });
   expect(card.closest("[data-status]")).toBeTruthy();
@@ -432,9 +434,27 @@ it("PK-105: with a Google Maps key, Street View opens the preview card on the st
 it("PK-105: with no Google Maps key there is no preview card, only the new-tab links", async () => {
   vi.stubEnv("VITE_GOOGLE_MAPS_KEY", "");
   await mount();
-  expect(screen.queryByRole("button", { name: "Street View" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Street View preview" })).toBeNull();
   expect(screen.getByRole("link", { name: "Street View (opens in a new tab)" })).toBeTruthy();
   expect(document.querySelector("iframe")).toBeNull();
+});
+
+it("PK-105 Stage 9: the card stays closed for the next plot after Start over (AC1)", async () => {
+  vi.stubEnv("VITE_GOOGLE_MAPS_KEY", "AIzaTEST");
+  const { store } = await mount();
+  act(() => {
+    screen.getByRole("button", { name: "Street View preview" }).click();
+  });
+  expect(screen.getByRole("region", { name: "Map preview" })).toBeTruthy();
+  act(() => {
+    store.getState().clearPlot();
+  });
+  expect(screen.queryByRole("region", { name: "Map preview" })).toBeNull();
+  act(() => {
+    store.getState().setPreset("ratchadamri");
+  });
+  await screen.findByRole("button", { name: "Street View preview" });
+  expect(screen.queryByRole("region", { name: "Map preview" })).toBeNull();
 });
 
 // PK-67 cinematic build.
