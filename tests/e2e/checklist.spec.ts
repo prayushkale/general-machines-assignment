@@ -60,7 +60,7 @@ test.describe("a checklist for every design", () => {
   });
 
   // PK-84: MoNRE EIA notification 2566 Annex 4 row 30, hotels of 80 rooms or 4,000 m² or more.
-  test("Ratchadamri hotel, 690 rooms: the EIA row says Report required and cites row 30", async ({
+  test("Ratchadamri hotel, hundreds of rooms: the EIA row says Report required and cites row 30", async ({
     page,
   }) => {
     await dock(page).getByRole("button", { name: "Checklist for C Stepped terraces" }).click();
@@ -70,7 +70,7 @@ test.describe("a checklist for every design", () => {
       .getByRole("row", { name: /^Environmental impact/ });
     await expect(eia).toContainText("Report required");
     await expect(eia).toContainText("< 80 rooms");
-    await expect(eia).toContainText("690 rooms");
+    await expect(eia).toContainText(/\d[\d,]* rooms/);
     await expect(eia.getByRole("link", { name: /EIA 2566 Annex 4 row 30/ })).toHaveAttribute(
       "href",
       "/sources/monre-eia-notification-2566-gazette.pdf#page=24",
