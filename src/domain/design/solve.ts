@@ -262,7 +262,13 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
       let plateArea = totalArea(plate);
       if (plateArea < MIN_PLATE_M2) return false;
       if (use === "parking") {
-        const n = Math.floor(plateArea / a.parkingM2PerSpace);
+        // The last parking floor only as large as its spaces need, like the last basement level
+        // (PK-75). shrinkToArea offsets inward, so the plate stays inside the podium ring.
+        if (Math.floor(plateArea / m2) > remaining) {
+          plate = shrinkToArea(plate, (remaining + 1) * m2 - 1e-6);
+          plateArea = totalArea(plate);
+        }
+        const n = Math.floor(plateArea / m2);
         if (n === 0 || plateArea > budget) return false;
         podiumSpaces += n;
         remaining -= n;

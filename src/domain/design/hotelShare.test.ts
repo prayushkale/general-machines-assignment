@@ -95,7 +95,9 @@ describe("hotel over retail on a 12 m road (PK-56)", () => {
   it("keeps the default podium on a wide road, where the hotel already out-sizes the shops", () => {
     const d = byType(30)["podium-tower"] as Design;
     expect(floorsOf(d, "retail")).toBe(DEFAULT_ASSUMPTIONS.podiumFloors);
-    expect(d.rooms).toBe(690);
+    // PK-75: 690 → 730; the last podium parking floor is trimmed to the spaces it needs (606 →
+    // 535 provided), which frees about 2,100 m² of the floor-area cap for hotel rooms.
+    expect(d.rooms).toBe(730);
     expect(d.note).toBeUndefined();
   });
 

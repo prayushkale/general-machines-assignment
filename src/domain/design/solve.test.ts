@@ -257,6 +257,36 @@ describe("Story 3 acceptance examples", () => {
     }
   });
 
+  it("PK-75: the last podium parking floor is only as large as its spaces need", () => {
+    for (const type of TYPES) {
+      for (const d of solved(input(SQUARE_80, 3, 30, type)).designs) {
+        if (d.parking.podiumLevels === 0) continue;
+        const podium = d.floors.filter((f) => f.use === "parking" && f.level >= 0);
+        const top = podium.at(-1) as Floor;
+        const below = podium.slice(0, -1).reduce((n, f) => n + Math.floor(f.areaM2 / 30), 0);
+        // Its plate's rounding keeps under one space of area; the rest is spaces it needs.
+        expect(top.areaM2).toBeLessThan((d.parking.podiumSpaces - below + 1) * 30);
+        // Spaces settle at the requirement (the requirement can step down by a space or two as
+        // parking takes floor area from the uses), not a whole plate over it.
+        expect(d.parking.provided - d.parking.required).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+
+  it("PK-75: Ratchadamri hotel over retail, Podium + tower: trimmed parking goes to hotel rooms", () => {
+    // Before: 606 spaces provided vs 531 required, 45,792 m² of uses, 690 rooms.
+    const d = ratchadamri.designs[1];
+    expect(d.parking.podiumLevels).toBeGreaterThan(0);
+    expect(d.parking.provided - d.parking.required).toBeLessThanOrEqual(2);
+    expect(d.totalGfaM2 - d.parking.areaM2).toBeGreaterThan(45_792);
+    expect(d.rooms).toBeGreaterThan(690);
+    // The trimmed plate stays inside the podium ring (the full-plate ground-floor shops).
+    const shops = d.floors.find((f) => f.level === 0) as Floor;
+    expect(shops.use).toBe("retail");
+    for (const f of d.floors.filter((x) => x.use === "parking" && x.level >= 0))
+      expect(outside(f.footprint, shops.footprint)).toBeLessThan(TOL_M2);
+  });
+
   it("R8: a basement level only as large as its spaces need, so the low-rise cap goes to uses", () => {
     const r = solved(input(SQUARE_80, 3, 8, "hotel-retail"));
     for (const d of r.designs) {
@@ -392,14 +422,16 @@ describe("road and use caps, end to end through the solver (review T2, T3)", () 
 
 describe("AC6: the parking failure names both counts (review T4)", () => {
   // PK-55: was a 50 m square, which now fits once its shop podium drops to one floor.
-  it("60 m square on an 8 m road, office + retail: needs more spaces than fit", () => {
+  // PK-75: was office + retail, which now fits once its last parking floor is trimmed to the
+  // spaces it needs (a full plate overran the low-rise floor-area cap).
+  it("60 m square on an 8 m road, retail + leisure: needs more spaces than fit", () => {
     const SQUARE_60: Vec2[] = [
       [0, 0],
       [60, 0],
       [60, 60],
       [0, 60],
     ];
-    const d = solved(input(SQUARE_60, 0, 8, "office-retail")).designs.find(
+    const d = solved(input(SQUARE_60, 0, 8, "retail-leisure")).designs.find(
       (x) => x.typology === "podium-tower",
     );
     const m = /^Needs (\d+) parking spaces, but only (\d+) fit\.$/.exec(d?.failReason ?? "");
