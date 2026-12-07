@@ -403,6 +403,46 @@
   }
 }
 
+/* PK-81: a phone held sideways. Below 1024 px the stage is 52svh, so a short viewport leaves it
+   about 200 px tall, with the design dock floating over its bottom from 768 px (--dock-lift is 0
+   below that, where the dock is a list under the map). A compact card, without the peg art and
+   wide enough for its buttons to share one row, sits on the dock, and the zone label above it
+   keeps to one line. */
+@media (width < 1024px) and (height < 640px) {
+  .emptyCard {
+    top: auto;
+    bottom: calc(var(--dock-lift, 0px) + var(--s-2));
+    max-width: calc(100% - 2 * var(--s-4));
+    padding: var(--s-2) var(--s-4);
+    transform: translateX(-50%);
+    animation-name: emptyInLow;
+  }
+
+  .emptyArt {
+    display: none;
+  }
+
+  .emptyActions > button {
+    margin-top: var(--s-2);
+  }
+
+  .zoneLabel[data-at-top] .zonePlace {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@keyframes emptyInLow {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
 .emptyGround {
   stroke: var(--line);
   stroke-width: 1;
