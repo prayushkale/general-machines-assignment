@@ -18,6 +18,7 @@ import type { Assumptions } from "../scenario/assumptions.ts";
 import type { ConcreteBuildingType, TypologyId } from "../scenario/scenario.ts";
 import { podiumTower } from "./podiumTower.ts";
 import {
+  growToArea,
   SHORT_BY_M2,
   shrinkToArea,
   type Massing,
@@ -263,9 +264,17 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
       if (plateArea < MIN_PLATE_M2) return false;
       if (use === "parking") {
         // The last parking floor only as large as its spaces need, like the last basement level
-        // (PK-75). shrinkToArea offsets inward, so the plate stays inside the podium ring.
+        // (PK-75), but still under the whole floor above it: that floor grows outward inside the
+        // plate until it holds the spaces, so nothing above overhangs. A floor above that takes
+        // the whole plate (the slab) leaves it whole. Past the floor-area budget no use floor
+        // follows, so the plate only shrinks inward then.
         if (Math.floor(plateArea / m2) > remaining) {
-          plate = shrinkToArea(plate, (remaining + 1) * m2 - 1e-6);
+          const need = (remaining + 1) * m2 - 1e-6;
+          const next = plan.tower[0]?.use;
+          const above = next === undefined ? [] : massing.plate("tower", top + a.f2f[next]);
+          let trimmed = growToArea(above, plate, need);
+          if (totalArea(trimmed) > budget) trimmed = shrinkToArea(plate, need);
+          plate = trimmed;
           plateArea = totalArea(plate);
         }
         const n = Math.floor(plateArea / m2);
@@ -359,8 +368,8 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
   // A build that could not place every requested space still works if what it placed suffices.
   // The slack (spaces placed minus spaces required) grows almost linearly with the count, so each
   // round tries where it crosses zero, which usually ends the search in two or three builds
-  // instead of eight to ten (contract G11, PK-77). Podium parking comes in whole floors, so the
-  // slack jumps; a round that does not halve the bracket is followed by a plain halving one.
+  // instead of eight to ten (contract G11, PK-77). A use floor gained or lost steps the requirement
+  // (and a podium parking floor under a larger floor above stays whole), so the slack jumps; a round that does not halve the bracket is followed by a plain halving one.
   const slack = (b: Built) => b.basementSpaces + b.podiumSpaces - b.parking.required;
   const works = (b: Built) => slack(b) >= 0;
   const none = build(0);

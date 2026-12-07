@@ -247,8 +247,8 @@ describe("Story 3 acceptance examples", () => {
   it("R8: parking settles near the requirement instead of overshooting", () => {
     for (const type of TYPES) {
       for (const d of solved(input(SQUARE_80, 3, 30, type)).designs) {
-        // Parking floors are whole floors: giving one back to a use frees its spaces and adds that
-        // floor's own requirement (retail: 1 per 20 m² vs 30 m² per space), so allow 2.5 floors.
+        // A parking floor under a larger floor above stays whole (PK-75): giving one back to a use
+        // frees its spaces and adds that floor's own requirement (retail: 1 per 20 m² vs 30 m² per space), so allow 2.5 floors.
         const perFloor =
           d.floors.filter((f) => f.use === "parking").reduce((m, f) => Math.max(m, f.areaM2), 0) /
           30;
@@ -257,17 +257,41 @@ describe("Story 3 acceptance examples", () => {
     }
   });
 
-  it("PK-75: the last podium parking floor is only as large as its spaces need", () => {
+  it("PK-75: the floor above a podium parking floor stands on it (review: no floating tower)", () => {
+    for (const { name, plot, edge } of PRESETS) {
+      for (const road of [12, 20, 30]) {
+        for (const type of TYPES) {
+          for (const d of solved(input(plot, edge, road, type)).designs) {
+            const above = d.floors.filter((f) => f.level >= 0);
+            above.forEach((f, i) => {
+              const next = above[i + 1];
+              if (f.use !== "parking" || next === undefined) return;
+              const where = `${name} ${String(road)} m ${type} ${d.typology} level ${String(f.level)}`;
+              expect(outside(next.footprint, f.footprint), where).toBeLessThan(TOL_M2);
+            });
+          }
+        }
+      }
+    }
+  });
+
+  it("PK-75: the last podium parking floor is only as large as its spaces or the floor above need", () => {
     for (const type of TYPES) {
       for (const d of solved(input(SQUARE_80, 3, 30, type)).designs) {
         if (d.parking.podiumLevels === 0) continue;
-        const podium = d.floors.filter((f) => f.use === "parking" && f.level >= 0);
-        const top = podium.at(-1) as Floor;
-        const below = podium.slice(0, -1).reduce((n, f) => n + Math.floor(f.areaM2 / 30), 0);
+        const above = d.floors.filter((f) => f.level >= 0);
+        const i = above.findLastIndex((f) => f.use === "parking");
+        const [top, next] = [above[i] as Floor, above[i + 1] as Floor];
+        const below = above
+          .slice(0, i)
+          .filter((f) => f.use === "parking")
+          .reduce((n, f) => n + Math.floor(f.areaM2 / 30), 0);
+        const spacesOnTop = d.parking.podiumSpaces - below;
+        if (outside(top.footprint, next.footprint) < TOL_M2) continue; // the floor above needs it all
         // Its plate's rounding keeps under one space of area; the rest is spaces it needs.
-        expect(top.areaM2).toBeLessThan((d.parking.podiumSpaces - below + 1) * 30);
-        // Spaces settle at the requirement (the requirement can step down by a space or two as
-        // parking takes floor area from the uses), not a whole plate over it.
+        expect(top.areaM2, `${type} ${d.typology}`).toBeLessThan((spacesOnTop + 1) * 30);
+        // Spaces settle at the requirement (it can step down by a space or two as parking takes
+        // floor area from the uses), not a whole plate over it.
         expect(d.parking.provided - d.parking.required).toBeLessThanOrEqual(2);
       }
     }

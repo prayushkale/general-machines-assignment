@@ -177,6 +177,47 @@ export function shrinkToArea(rings: Rings, maxM2: number): Rings {
   return hi?.rings ?? [];
 }
 
+/**
+ * `core` (the floor above) grown outward inside `container` until the area is in
+ * [maxM2 − 0.25, maxM2] (PK-75): a floor that holds no more than it needs and still carries the
+ * floor above. `core` inside `container` alone when that is already larger; `container` when it is
+ * not larger than `maxM2`; a plain `shrinkToArea` when `core` misses `container`. Area rises with
+ * the growth distance: a secant between the samples either side of the target, else from the last
+ * two below it (Newton on the perimeter for the first step), bisecting when a step hugs one end.
+ */
+export function growToArea(core: Rings, container: Rings, maxM2: number): Rings {
+  if (totalArea(container) <= maxM2) return container;
+  const base = intersect(core, container);
+  const baseArea = totalArea(base);
+  if (baseArea === 0) return shrinkToArea(container, maxM2);
+  if (baseArea >= maxM2 - SHORT_BY_M2) return base;
+  type At = { d: number; area: number; rings: Rings };
+  const take = (d: number): At => {
+    const rings = intersect(offset(base, -d), container);
+    return { d, area: totalArea(rings), rings };
+  };
+  const aim = maxM2 - AIM_UNDER_M2;
+  let lo: At = { d: 0, area: baseArea, rings: base };
+  let prev: At | undefined;
+  let hi: At | undefined;
+  for (let step = 0; step < MAX_STEPS; step++) {
+    if (maxM2 - lo.area <= SHORT_BY_M2) return lo.rings;
+    let d: number;
+    if (hi) {
+      d = lo.d + ((hi.d - lo.d) * (aim - lo.area)) / (hi.area - lo.area);
+      const t = (d - lo.d) / (hi.d - lo.d);
+      if (!(t > 0.02 && t < 0.98)) d = (lo.d + hi.d) / 2;
+    } else {
+      const rate = prev ? (lo.area - prev.area) / (lo.d - prev.d) : perimeter(lo.rings);
+      d = lo.d + (aim - lo.area) / (rate > 0 ? rate : perimeter(lo.rings));
+    }
+    const s = take(d);
+    if (s.area > maxM2) hi = s;
+    else [prev, lo] = [lo, s];
+  }
+  return lo.rings;
+}
+
 /** podium = street-level floors (retail podium, parking); tower = the primary use above. */
 export type Role = "podium" | "tower";
 
