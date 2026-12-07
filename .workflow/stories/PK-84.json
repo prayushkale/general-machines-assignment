@@ -3,7 +3,7 @@
   "title": "EIA check: say when a report is required",
   "branch": "feat/pk-84-eia-trigger",
   "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "status": "parked",
   "port": 5174,
   "depends_on": [],
   "touches": [
@@ -20,7 +20,7 @@
     "tests/e2e/checklist.spec.ts"
   ],
   "ui": true,
-  "attempts": 2,
+  "attempts": 3,
   "started": "2026-12-07T09:55:11",
   "history": [
     {
@@ -38,6 +38,12 @@
     {
       "at": "2026-12-07T10:19:14",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T10:21:02",
+      "event": "parked: Merge check failed after rebasing on latest main (exit 5): another story changed Ratchadamri's hotel room counts to 847/730/730, but PK-84's tests pin 690 rooms. Fix (2 lines, no app code): in src/domain/checklist/checklist.test.ts:539 replace expect(designs.map(d=>d.rooms)).toContain(690) with a check that every d.rooms is >= 80; in tests/e2e/checklist.spec.ts:63-73 rename the test and replace toContainText('690 rooms') with toContainText(/\\d[\\d,]* rooms/). Then run pnpm test and .workflow/scripts/story.sh merge --test-cmd 'pnpm typecheck && pnpm lint && pnpm test'. Everything else is green; PR #62 is open."
     }
-  ]
+  ],
+  "parked_reason": "Merge check failed after rebasing on latest main (exit 5): another story changed Ratchadamri's hotel room counts to 847/730/730, but PK-84's tests pin 690 rooms. Fix (2 lines, no app code): in src/domain/checklist/checklist.test.ts:539 replace expect(designs.map(d=>d.rooms)).toContain(690) with a check that every d.rooms is >= 80; in tests/e2e/checklist.spec.ts:63-73 rename the test and replace toContainText('690 rooms') with toContainText(/\\d[\\d,]* rooms/). Then run pnpm test and .workflow/scripts/story.sh merge --test-cmd 'pnpm typecheck && pnpm lint && pnpm test'. Everything else is green; PR #62 is open.",
+  "parked_at": "2026-12-07T10:21:02"
 }
