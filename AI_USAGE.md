@@ -132,3 +132,4 @@
 | 2026-12-07 | Stages 7–10 · PK-50 (autopilot) | Antigravity CLI (Gemini 4 Neon High) | n/a (no status-line snapshot in autopilot) | n/a | n/a | n/a |
 | 2026-12-07 | Stage 7 · PK-103 | Opus 5.5 | 35% | 5% | 45% | $2.00 |
 | 2026-12-07 | Stage 8 · PK-103 | Opus 5.5 | 32% | 10% | 46% | $2.03 |
+| 2026-12-07 | Stage 9 · PK-103 | Opus 5.5 | 38% | 14% | 46% | $3.99 |
