@@ -81,12 +81,26 @@ describe("session snapshot and restore (AC1, AC2)", () => {
   it("restores the example with the user's changes to it", () => {
     const store = createAppStore(now, "ratchadamri");
     store.getState().setRoadWidth(18);
+    store.getState().setZoneOverride("ย.10");
     store.getState().setBuildingType("recommend");
     const after = restore(roundTrip(store));
     expect(after.presetId).toBe("ratchadamri");
     expect(after.scenario).toEqual(store.getState().scenario);
+    expect(after.scenario.zoneOverride).toBe("ย.10");
     expect(after.evaluation).toEqual(store.getState().evaluation);
     expect(after.lastValidInput?.placeKey).toBe("ratchadamri");
+  });
+
+  it("normalizes preset zoneOverride: null to the preset zone and rejects unknown zone overrides (PK-47 Stage 9)", () => {
+    const store = createAppStore(now, "ratchadamri");
+    const raw = snapshot(store.getState());
+    const parsedNull = parseSession(JSON.stringify({ ...raw, zoneOverride: null }));
+    if (!parsedNull) throw new Error("expected valid session");
+    expect(restoredState(parsedNull).scenario.zoneOverride).toBe("พ.5");
+
+    for (const bad of ["ย.3", "__proto__", "constructor"]) {
+      expect(parseSession(JSON.stringify({ ...raw, zoneOverride: bad }))).toBeNull();
+    }
   });
 
   it("restores a plot still being drawn, with its corners", () => {

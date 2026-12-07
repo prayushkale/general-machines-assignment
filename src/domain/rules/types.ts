@@ -56,7 +56,7 @@ export interface Rule {
   status: RuleStatus;
 }
 
-export type ZoneCode = "พ.5";
+export type ZoneCode = "พ.5" | "ย.10";
 
 export type UseKind = "hotel" | "retail" | "office";
 

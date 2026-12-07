@@ -53,10 +53,19 @@ describe("every rule is cited data (Constitution I)", () => {
     rule.citations.forEach(checkCitation);
   });
 
-  it.each(Object.values(RULESETS))("zone $code has ≥ 1 resolvable citation", (zone) => {
-    expect(zone.citations.length).toBeGreaterThan(0);
-    zone.citations.forEach(checkCitation);
-  });
+  it.each(Object.values(RULESETS))(
+    "zone $code has ≥ 1 resolvable citation for every rule and use test",
+    (zone) => {
+      expect(zone.citations.length).toBeGreaterThan(0);
+      [
+        ...zone.citations,
+        ...zone.farCitations,
+        ...zone.osrCitations,
+        ...zone.permeableCitations,
+        ...zone.useTests.map((t) => t.citation),
+      ].forEach(checkCitation);
+    },
+  );
 });
 
 describe("G9: every LimitRow citation resolves", () => {
@@ -73,28 +82,33 @@ describe("G9: every LimitRow citation resolves", () => {
     "retail-leisure",
     "mixed",
   ];
-  const cases = types.flatMap((buildingType) =>
-    [8, 12, 30].map((roadWidthM) => ({ buildingType, roadWidthM })),
+  const cases = Object.values(RULESETS).flatMap((zone) =>
+    types.flatMap((buildingType) =>
+      [8, 12, 30].map((roadWidthM) => ({ zone, buildingType, roadWidthM })),
+    ),
   );
 
-  it.each(cases)("$buildingType on a $roadWidthM m road", ({ buildingType, roadWidthM }) => {
-    const result = evaluate({
-      plotLocal: square,
-      frontageEdge: 0,
-      roadWidthM,
-      zone: RULESETS["พ.5"],
-      zoneIsWhatIf: false,
-      nearStation: false,
-      buildingType,
-      assumptions: DEFAULT_ASSUMPTIONS,
-    });
-    if (result.status !== "ok") throw new Error("expected ok");
-    expect(result.limits.length).toBeGreaterThan(0);
-    for (const row of result.limits) {
-      expect(row.citations.length, `${row.key} has no citation`).toBeGreaterThan(0);
-      row.citations.forEach(checkCitation);
-    }
-  });
+  it.each(cases)(
+    "$zone.code $buildingType on a $roadWidthM m road",
+    ({ zone, buildingType, roadWidthM }) => {
+      const result = evaluate({
+        plotLocal: square,
+        frontageEdge: 0,
+        roadWidthM,
+        zone,
+        zoneIsWhatIf: false,
+        nearStation: false,
+        buildingType,
+        assumptions: DEFAULT_ASSUMPTIONS,
+      });
+      if (result.status !== "ok") throw new Error("expected ok");
+      expect(result.limits.length).toBeGreaterThan(0);
+      for (const row of result.limits) {
+        expect(row.citations.length, `${row.key} has no citation`).toBeGreaterThan(0);
+        row.citations.forEach(checkCitation);
+      }
+    },
+  );
 });
 
 // PK-87: the +20 % cap the FAR bonus card quotes is Plan 2556 ข้อ 57 (p. 79); ข้อ 51 only lists

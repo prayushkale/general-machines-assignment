@@ -604,11 +604,15 @@
 
 /* Zone what-if and outside Bangkok: results still show, clearly labelled. */
 .notice {
-  margin: 0 0 var(--s-3);
+  margin: var(--s-2) 0 var(--s-3);
   padding: var(--s-2) var(--s-3);
   border-radius: var(--r-1);
   background: var(--settle-tint);
   color: var(--settle-text-on-tint);
+}
+
+.notice p {
+  margin: 0;
 }
 
 .places {

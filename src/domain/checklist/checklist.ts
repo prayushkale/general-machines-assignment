@@ -23,7 +23,7 @@ import {
   MR33_FAR,
   ROAD_CAP_M2,
 } from "../rules/limits.ts";
-import type { Citation, RuleId, UseKind, ZoneRules } from "../rules/types.ts";
+import type { Citation, RuleId, UseKind, UseTest, ZoneRules } from "../rules/types.ts";
 
 /** Every verdict, in drawer order (DESIGN §7.6): Fail → To settle → Pass → On drawings. */
 export const VERDICT_ORDER = ["fail", "to-settle", "pass", "checked-later"] as const;
@@ -175,31 +175,55 @@ const USE_LABEL: Record<UseKind, string> = {
   office: "Office floor area (zone use test)",
 };
 
-/** Plan ข้อ 22 use-in-zone road tests (FR-015) for the uses this design contains. */
+const thresholdOf = (t: UseTest) =>
+  "rooms" in t.threshold ? t.threshold.rooms : t.threshold.gfaM2;
+/** Short clause heading for prose: "ข้อ 17 para 2(9)(ก)" → "ข้อ 17". */
+const clauseHead = (clause: string) => /^ข้อ\s+\d+/u.exec(clause)?.[0] ?? clause;
+
+/** Use-in-zone road tests (FR-015) for the uses this design contains; one row per use. */
 function useRows(d: Sized, ctx: ChecklistContext): ChecklistItem[] {
-  return ctx.zone.useTests.flatMap((t): ChecklistItem[] => {
-    if (!d.floors.some((f) => f.use === t.use)) return [];
-    const key: ChecklistKey = `use-${t.use}`;
-    const isRooms = "rooms" in t.threshold;
-    const threshold = "rooms" in t.threshold ? t.threshold.rooms : t.threshold.gfaM2;
+  const byUse = new Map<UseKind, UseTest[]>();
+  for (const t of ctx.zone.useTests) {
+    if (!d.floors.some((f) => f.use === t.use)) continue;
+    const list = byUse.get(t.use);
+    if (list) list.push(t);
+    else byUse.set(t.use, [t]);
+  }
+  const rows: ChecklistItem[] = [];
+  for (const [use, list] of byUse) {
+    const sorted = [...list].sort((a, b) => thresholdOf(a) - thresholdOf(b));
+    const [first] = sorted;
+    if (!first) continue;
+    const isRooms = "rooms" in first.threshold;
     if (isRooms && d.rooms === undefined) {
-      throw new Error(`checklist: a design with ${t.use} floors has no rooms count`);
+      throw new Error(`checklist: a design with ${use} floors has no rooms count`);
     }
-    const value = isRooms ? (d.rooms ?? NaN) : useArea(d, t.use);
+    const value = isRooms ? (d.rooms ?? NaN) : useArea(d, use);
     const unit = isRooms ? "rooms" : "m²";
-    const base = { key, label: USE_LABEL[t.use], citations: cites([t.citation]) };
-    const roadOk = ctx.roadWidthM >= t.minRoadM - EPS;
+    const roadOk = (t: UseTest) => ctx.roadWidthM >= t.minRoadM - EPS;
+    // Governing tier: highest exceeded tier whose road is too narrow, else lowest unmet-road cap,
+    // else highest exceeded tier (passing on the road), else the lowest tier.
+    const exceeded = sorted.filter((t) => value > thresholdOf(t) + EPS);
+    const unmet = sorted.filter((t) => !roadOk(t));
+    const t = exceeded.filter((x) => !roadOk(x)).at(-1) ?? unmet[0] ?? exceeded.at(-1) ?? first;
+    const threshold = thresholdOf(t);
+    const base = {
+      key: `use-${use}` as const,
+      label: USE_LABEL[use],
+      citations: cites([t.citation]),
+    };
 
     if (value <= threshold + EPS) {
-      const note = roadOk
+      const note = roadOk(t)
         ? `At or under ${fmt(threshold)} ${unit}, so the road test does not apply.`
         : ctx.nearStation
           ? `At or under ${fmt(threshold)} ${unit}. Above that, the road (under ${fmt(t.minRoadM)} m) would need the station within 500 m.`
-          : `Capped at ${fmt(threshold)} ${unit} by ข้อ 22: the road is under ${fmt(t.minRoadM)} m and no station is within 500 m.`;
-      return [measured({ ...base, op: "≤", permitted: threshold, proposed: value, unit, note })];
+          : `Capped at ${fmt(threshold)} ${unit} by ${clauseHead(t.citation.clause)}: the road is under ${fmt(t.minRoadM)} m and no station is within 500 m.`;
+      rows.push(measured({ ...base, op: "≤", permitted: threshold, proposed: value, unit, note }));
+      continue;
     }
-    if (roadOk || !ctx.nearStation) {
-      return [
+    if (roadOk(t) || !ctx.nearStation) {
+      rows.push(
         measured({
           ...base,
           op: "≥",
@@ -209,18 +233,18 @@ function useRows(d: Sized, ctx: ChecklistContext): ChecklistItem[] {
           subject: "road",
           note: `Over ${fmt(threshold)} ${unit} needs a road at least ${fmt(t.minRoadM)} m wide or a station within 500 m.`,
         }),
-      ];
+      );
+      continue;
     }
     // Over the threshold on a narrow road: allowed only by the station, whose distance is not
     // measured here (the user's tick box), so it cannot be a Pass (G10).
-    return [
-      {
-        ...base,
-        verdict: "checked-later",
-        note: `Over ${fmt(threshold)} ${unit} on a road under ${fmt(t.minRoadM)} m: allowed only because a station is within 500 m. Confirm the distance on the site plan.`,
-      },
-    ];
-  });
+    rows.push({
+      ...base,
+      verdict: "checked-later",
+      note: `Over ${fmt(threshold)} ${unit} on a road under ${fmt(t.minRoadM)} m: allowed only because a station is within 500 m. Confirm the distance on the site plan.`,
+    });
+  }
+  return rows;
 }
 
 /** The fewest decimals (whole m² first) that keep `m2 ÷ perSpace`, rounded up, equal to `count`,
@@ -606,7 +630,7 @@ export function buildChecklist(d: Sized, ctx: ChecklistContext): ChecklistItem[]
       unit: "m²",
       subject: "permeable ground",
       note: "Natural ground with nothing over or under it, basements included.",
-      citations: cites(zone.permeableCitations, rule("permeable")),
+      citations: cites(zone.permeableCitations),
     }),
   );
 
@@ -651,9 +675,14 @@ export function buildChecklist(d: Sized, ctx: ChecklistContext): ChecklistItem[]
       verdict: "to-settle",
       readings: [
         `Plan 2556 ข้อ 57: up to +${fmt(FAR_BONUS_MAX * 100)} % floor area (FAR ${fmt(bonusFar)}:1), with approval.`,
-        `MR 33 ข้อ 5: high-rise and extra-large buildings are capped at FAR ${fmt(MR33_FAR)}:1.`,
+        bonusFar > MR33_FAR
+          ? `MR 33 ข้อ 5: high-rise and extra-large buildings are capped at FAR ${fmt(MR33_FAR)}:1.`
+          : `MR 33 ข้อ 5: FAR ${fmt(bonusFar)}:1 stays within the ${fmt(MR33_FAR)}:1 cap, but each bonus needs approval.`,
       ],
-      note: "The stricter reading applies: no bonus is counted.",
+      note:
+        bonusFar > MR33_FAR
+          ? "The stricter reading applies: no bonus is counted."
+          : "Each bonus needs approval, so no bonus is counted.",
       citations: cites(rule("far-bonus")),
     },
     {

@@ -1,12 +1,13 @@
 // Public API of the pure domain core (contracts/domain-api.md).
 // PURE: no DOM, no I/O, no clock, no randomness. ESLint enforces this (ADR-003).
 import { PA5 } from "./rules/data/pa5.ts";
+import { YA10 } from "./rules/data/ya10.ts";
 import type { ZoneCode, ZoneRules } from "./rules/types.ts";
 
 /** Bumped when the public domain API changes shape. */
 export const DOMAIN_API_VERSION = 2;
 
-export const RULESETS: Readonly<Record<ZoneCode, ZoneRules>> = { "พ.5": PA5 };
+export const RULESETS: Readonly<Record<ZoneCode, ZoneRules>> = { "พ.5": PA5, "ย.10": YA10 };
 
 export { evaluate, validatePlot, viewFor, withRecommendation } from "./evaluate.ts";
 export { RECOMMENDABLE } from "./recommend.ts";

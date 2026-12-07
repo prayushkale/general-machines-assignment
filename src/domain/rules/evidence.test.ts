@@ -27,12 +27,15 @@ function webpSize(buf: Buffer): { width: number; height: number } {
   throw new Error(`unknown WebP chunk ${chunk}`);
 }
 
-describe("ruleCitationKeys (derived from pa5.ts)", () => {
-  it("lists the 29 citations the rules and zone พ.5 use, without repeats", () => {
-    expect(RULE_CITATION_KEYS).toHaveLength(29);
-    expect(new Set(RULE_CITATION_KEYS).size).toBe(29);
+describe("ruleCitationKeys (derived from pa5.ts and ya10.ts)", () => {
+  it("lists the 37 citations the rules and loaded zones (พ.5, ย.10) use, without repeats", () => {
+    expect(RULE_CITATION_KEYS).toHaveLength(37);
+    expect(new Set(RULE_CITATION_KEYS).size).toBe(37);
     expect(RULE_CITATION_KEYS).toContain("pa5Far");
     expect(RULE_CITATION_KEYS).toContain("pa5Hotel");
+    expect(RULE_CITATION_KEYS).toContain("ya10Far");
+    expect(RULE_CITATION_KEYS).toContain("ya10Osr");
+    expect(RULE_CITATION_KEYS).toContain("ya10Retail5k");
   });
 
   it("leaves out the clauses only the Sources drawer cites", () => {
@@ -73,10 +76,12 @@ describe("EVIDENCE table", () => {
 });
 
 describe("evidenceFor", () => {
-  it("finds the FAR crop (ข้อ 22 para 3(1)), placed from the text layer (AC1)", () => {
+  it("finds the FAR crop (ข้อ 22 para 3(1)) and ย.10 FAR/OSR crops (ข้อ 17 para 3), placed from the text layer", () => {
     const crop = evidenceFor(CITES.pa5Far);
     expect(crop?.src).toBe("/evidence/pa5Far.webp");
     expect(crop?.manual).toBe(false);
+    expect(evidenceFor(CITES.ya10Far)?.src).toBe("/evidence/ya10Far.webp");
+    expect(evidenceFor(CITES.ya10Osr)?.src).toBe("/evidence/ya10Osr.webp");
   });
 
   it("finds a crop for a copy of a citation (lookup by content, not identity)", () => {

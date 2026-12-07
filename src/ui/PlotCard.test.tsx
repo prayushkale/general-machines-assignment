@@ -191,6 +191,56 @@ describe("zone (AC2, AC7)", () => {
       ),
     ).toBeTruthy();
   });
+
+  it("Ratchadamri preset can be overridden to ย.10 and updates the zone chip and limits (PK-47 AC1)", () => {
+    const store = setup();
+    const select = card().getByRole<HTMLSelectElement>("combobox", { name: "Zone rules" });
+    expect(select.value).toBe("พ.5");
+    fireEvent.change(select, { target: { value: "ย.10" } });
+    fireEvent.click(card().getByRole("radio", { name: "Residential condominium" }));
+    expect(store.getState().scenario.zoneOverride).toBe("ย.10");
+    expect(card().getByText("ย.10 Residential")).toBeTruthy();
+    expect(card().getByText("This plot is in พ.5; showing ย.10 rules as a what-if.")).toBeTruthy();
+    const ev = store.getState().evaluation;
+    if (ev?.status !== "ok") throw new Error("expected ok");
+    expect(ev.limits.find((r) => r.key === "floor-area")?.permitted).toBe(51_200);
+    expect(ev.limits.find((r) => r.key === "open-space")?.permitted).toBe(2_048);
+  });
+
+  it("a drawn plot detected in ย.10 uses ย.10 rules with no what-if notice (PK-47)", () => {
+    const store = setup();
+    drawSquare(store, { zone: { status: "known", code: "ย.10" }, prefill: estimate });
+    expect(card().getByText("Zone").nextElementSibling?.textContent).toContain("ย.10");
+    expect(card().queryByText(/what-if/)).toBeNull();
+    // Overriding a drawn ย.10 plot to พ.5 shows the loaded-zone override notice and links aria-describedby.
+    const select = card().getByRole<HTMLSelectElement>("combobox", { name: "Zone rules" });
+    expect(select.getAttribute("aria-describedby")).toBeNull();
+    fireEvent.change(select, { target: { value: "พ.5" } });
+    const notice = card().getByRole("status", { name: "Zone notice" });
+    expect(notice.textContent).toBe("This plot is in ย.10; showing พ.5 rules as a what-if.");
+    expect(select.getAttribute("aria-describedby")).toBe(notice.id);
+  });
+
+  it("preset Zone chip stays in sync when evaluation is invalid and when zoneOverride is null (Stage 9)", () => {
+    const store = setup();
+    const select = card().getByRole<HTMLSelectElement>("combobox", { name: "Zone rules" });
+    act(() => {
+      store.getState().setRoadWidth(null);
+    });
+    expect(store.getState().evaluation?.status).toBe("invalid");
+    fireEvent.change(select, { target: { value: "ย.10" } });
+    expect(card().getByText("ย.10 Residential")).toBeTruthy();
+    expect(card().getByRole("status", { name: "Zone notice" }).textContent).toBe(
+      "This plot is in พ.5; showing ย.10 rules as a what-if.",
+    );
+    // Clearing zoneOverride on a preset falls back cleanly to the preset's native zone.
+    act(() => {
+      store.getState().setZoneOverride(null);
+    });
+    expect(select.value).toBe("พ.5");
+    expect(card().getByText("พ.5 Commercial")).toBeTruthy();
+    expect(card().getByRole("status", { name: "Zone notice" }).textContent).toBe("");
+  });
 });
 
 describe("road (AC2, AC6, research R5)", () => {
