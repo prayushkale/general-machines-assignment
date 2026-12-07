@@ -225,6 +225,42 @@ export function growToArea(core: Rings, container: Rings, maxM2: number): Rings 
   return lo.rings;
 }
 
+/**
+ * The part of `rings` farthest from the street (where the plane allows most) with area in
+ * [maxM2 − 0.25, maxM2], cut by a line parallel to the frontage (PK-90): a split floor's parking
+ * at the back, so the rest of the plate, at the front, has no hole. `rings` when not larger than
+ * `maxM2`. The plane is linear, so each cut is a half-plane and the area falls steadily as the
+ * cut moves back: regula falsi (Illinois) between the plate's lowest and highest plane heights.
+ */
+export function sliceToArea(rings: Rings, plane: Plane, maxM2: number): Rings {
+  const full = totalArea(rings);
+  if (full <= maxM2) return rings;
+  if (maxM2 <= 0) return [];
+  const aim = maxM2 - AIM_UNDER_M2;
+  let [lo, hi] = planeRange(rings, plane);
+  let [fLo, fHi] = [full - aim, -aim];
+  let best: Rings = [];
+  let side = 0;
+  for (let step = 0; step < MAX_STEPS; step++) {
+    let h = (lo * fHi - hi * fLo) / (fHi - fLo);
+    if (!(h > lo && h < hi)) h = (lo + hi) / 2;
+    const cut = above(rings, plane, h);
+    const area = totalArea(cut);
+    if (area > maxM2) {
+      [lo, fLo] = [h, area - aim];
+      if (side === 1) fHi /= 2;
+      side = 1;
+      continue;
+    }
+    best = cut;
+    if (maxM2 - area <= SHORT_BY_M2) break;
+    [hi, fHi] = [h, area - aim];
+    if (side === -1) fLo /= 2;
+    side = -1;
+  }
+  return best;
+}
+
 /** podium = street-level floors (retail podium, parking); tower = the primary use above. */
 export type Role = "podium" | "tower";
 

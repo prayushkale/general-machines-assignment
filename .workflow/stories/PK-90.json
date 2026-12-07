@@ -1,0 +1,42 @@
+{
+  "ticket": "PK-90",
+  "title": "Slab and Stepped: trim the last podium parking floor too",
+  "branch": "feat/pk-90-parking-trim-slab-stepped",
+  "stage": "merged",
+  "status": "done",
+  "port": 5175,
+  "depends_on": [],
+  "touches": [
+    "src/domain/design/**",
+    "src/domain/evaluate.test.ts",
+    "src/domain/evaluate.mixed.test.ts",
+    "src/map/massing.ts",
+    "src/domain/design/types.ts"
+  ],
+  "ui": false,
+  "attempts": 0,
+  "started": "2026-12-07T09:47:39",
+  "history": [
+    {
+      "at": "2026-12-07T09:47:39",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T09:55:12",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T09:57:08",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T10:01:46",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T10:03:32",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T10:03:32"
+}
