@@ -2,7 +2,7 @@
   "ticket": "PK-94",
   "title": "Flaky unit test: Stage.test.tsx restored Neighbours setting",
   "branch": "feat/pk-94-stage-neighbours-flaky",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5175,
   "depends_on": [],
@@ -21,6 +21,10 @@
     {
       "at": "2026-12-07T10:32:33",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T10:41:32",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
