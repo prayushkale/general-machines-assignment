@@ -19,8 +19,11 @@ const ROAD_NAMES = "site-road-names";
 /** The city's layers on and above the ground, without the road names (those stay readable on
  * top). The zone intro's dim and tint must cover them (PK-63). */
 export const SITE_CITY_LAYERS: readonly string[] = [ROADS, FOOTPRINTS, OUTLINES, BUILDINGS];
-/** DESIGN §3 `--city` (walls). MapLibre's lighting already lifts the roofs toward `--city-top`. */
+/** DESIGN §3 `--city` (footprints and walls) and `--city-top` (extruded roofs, T093). */
 const CITY = "#D5DAD8";
+const CITY_TOP = "#ECEFED";
+/** DESIGN §3 / §10 `--bg-stage`: monsoon haze fading distant neighbours into the horizon. */
+const BG_STAGE = "#E6EAE8";
 /** See-through neighbours, so tall buildings in front never hide the envelope (user decision,
  * Story 5 review, 2026-12-06). */
 const NEIGHBOUR_OPACITY = 0.5;
@@ -169,7 +172,8 @@ export function syncSiteLayers(
         type: "fill-extrusion",
         source: BUILDINGS,
         paint: {
-          "fill-extrusion-color": CITY,
+          "fill-extrusion-color": CITY_TOP,
+          "fill-extrusion-vertical-gradient": true,
           "fill-extrusion-height": ["get", "h"],
           "fill-extrusion-base": 0,
           // Fade in when the data arrives (DESIGN §8 Stage Loading: 200 ms, no blocking loader).
@@ -179,6 +183,26 @@ export function syncSiteLayers(
       },
       opts.beforeId,
     );
+    // T093 (DESIGN §10): monsoon haze fading distant neighbours into `--bg-stage` and subtle
+    // directional light so vertical walls drop from `--city-top` toward `--city`.
+    if (typeof map.setSky === "function") {
+      map.setSky({
+        "sky-color": BG_STAGE,
+        "horizon-color": BG_STAGE,
+        "fog-color": BG_STAGE,
+        "fog-ground-blend": 0.45,
+        "horizon-fog-blend": 0.85,
+        "sky-horizon-blend": 0.5,
+      });
+    }
+    if (typeof map.setLight === "function") {
+      map.setLight({
+        anchor: "viewport",
+        color: "#ffffff",
+        intensity: 0.25,
+        position: [1.15, 210, 30],
+      });
+    }
     // Labels need the basemap's glyphs; on the plain-haze fallback there are none. English name
     // first, else the Thai one (the basemap font has Thai glyphs). Under the envelope too, so a
     // label never covers the allowed space.

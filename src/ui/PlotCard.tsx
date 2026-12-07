@@ -50,6 +50,9 @@ function zoneWhatIfNotice(
   return `This zone's rules aren't loaded; showing ${resolved.code} rules as a what-if.`;
 }
 
+const LARGE_PLOT = "Very large plot (over 10 ha): designs may use only part of the plot.";
+const ONE_ROAD = "One road only; corner and two-road rules are not applied.";
+
 function zoneSource(zone: ZoneDetection): string {
   switch (zone.status) {
     case "known":
@@ -89,6 +92,7 @@ export function PlotCard({
   const recommendation = useStore(store, (s) => s.lastValid?.recommendation ?? null);
   const stale = evaluation?.status === "invalid";
   const lastPlot = useStore(store, (s) => s.lastValid?.plot ?? null);
+  const lastNotices = useStore(store, (s) => s.lastValid?.notices ?? null);
   const st = store.getState();
   const roadLabelId = useId();
   const hintId = useId();
@@ -188,7 +192,8 @@ export function PlotCard({
       {drawing ? (
         <div key="drawing" className={styles["field"]}>
           <p className={styles["sub"]} ref={instructions} tabIndex={-1}>
-            Click the map at each corner of the plot.
+            Click the map at each corner of the plot (or focus the map, pan with arrow keys, and
+            press Enter).
           </p>
           <p className={styles["sub"]} aria-live="polite">
             {draw.corners.length > 0 && <span>{`${String(draw.corners.length)} corners`}</span>}
@@ -369,6 +374,9 @@ export function PlotCard({
           >
             {showZoneNotice && <p>{zoneWhatIfNotice(zone, resolved)}</p>}
           </div>
+          {lastNotices?.includes("LARGE_PLOT_PARTIAL") && (
+            <p className={styles["notice"]}>{LARGE_PLOT}</p>
+          )}
 
           <div className={styles["field"]} data-flash={flash("roadWidthM")}>
             <span className={styles["fieldLabel"]} id={roadLabelId}>
@@ -471,6 +479,7 @@ export function PlotCard({
               }}
             />
             <p className={styles["sub"]}>{roadNote}</p>
+            <p className={styles["sub"]}>{ONE_ROAD}</p>
             {scenario.roadWidthSource === "estimate" && road !== null && (
               <button
                 type="button"

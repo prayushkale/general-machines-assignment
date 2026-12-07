@@ -20,6 +20,26 @@
   background: var(--surface);
 }
 
+.topLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.railToggle,
+.railClose,
+.railScrim {
+  display: none;
+}
+
+.railHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
 .wordmark {
   min-width: 0;
   overflow: hidden;
@@ -99,12 +119,91 @@
   font-weight: var(--weight-semibold);
 }
 
-/* Below 1024 px: single column (DESIGN.md §6). The collapsible rail sheet arrives with the rail's content. */
-@media (width < 1024px) {
+/* 768–1023 px (DESIGN.md §6): rail becomes a collapsible left sheet ("Plot & cuts"); dock stays. */
+@media (768px <= width < 1024px) {
   .app {
     grid-template:
       "top" var(--topbar-h)
-      "stage" 52svh
+      "stage" 1fr
+      "footer" auto
+      / minmax(0, 1fr);
+    height: 100%;
+  }
+
+  .stage {
+    padding: 0;
+  }
+
+  .railToggle,
+  .railClose {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    min-height: var(--hit-min);
+    padding: 0 var(--s-3);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-2);
+    background: var(--surface-raised);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--text-caption);
+    font-weight: var(--weight-semibold);
+    cursor: pointer;
+  }
+
+  .railToggle:focus-visible,
+  .railClose:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .railScrim {
+    display: block;
+    position: fixed;
+    inset: var(--topbar-h) 0 0 0;
+    z-index: 7;
+    background: rgb(20 24 27 / 0.24);
+  }
+
+  .rail {
+    position: fixed;
+    top: var(--topbar-h);
+    left: 0;
+    bottom: 0;
+    z-index: 8;
+    width: min(360px, 85vw);
+    border-right: 1px solid var(--line);
+    box-shadow: var(--shadow-float);
+    transform: translateX(-100%);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform var(--dur-panel) var(--ease-drawer),
+      visibility 0s linear var(--dur-panel);
+  }
+
+  .rail[data-sheet-open="true"] {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      transform var(--dur-panel) var(--ease-drawer),
+      visibility 0s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rail {
+      transition: none;
+    }
+  }
+}
+
+/* Below 768 px (DESIGN.md §6): single column; the 3D view keeps 52svh and the dock follows it as a list. */
+@media (width < 768px) {
+  .app {
+    grid-template:
+      "top" var(--topbar-h)
+      "stage" auto
       "rail" auto
       "footer" auto
       / minmax(0, 1fr);
@@ -115,18 +214,6 @@
   .rail {
     border-right: 0;
     border-top: 1px solid var(--line);
-  }
-}
-
-/* Below 768 px (DESIGN.md §6): the 3D view keeps 52svh and the dock follows it as a list. */
-@media (width < 768px) {
-  .app {
-    grid-template:
-      "top" var(--topbar-h)
-      "stage" auto
-      "rail" auto
-      "footer" auto
-      / minmax(0, 1fr);
   }
 
   /* Room for "Start over" and its inline question (PK-58) beside the wordmark. */

@@ -1,0 +1,45 @@
+{
+  "ticket": "PK-45",
+  "title": "Break suite, accessibility and performance (release gate)",
+  "branch": "feat/pk-45-break-a11y-perf",
+  "stage": "merged",
+  "status": "done",
+  "port": 5176,
+  "depends_on": [],
+  "touches": [
+    "tests/e2e/**",
+    "src/ui/**",
+    "src/map/**",
+    "src/domain/evaluate.ts",
+    "src/domain/**",
+    "docs/research/**",
+    "package.json",
+    "pnpm-lock.yaml"
+  ],
+  "ui": true,
+  "attempts": 2,
+  "started": "2026-12-07T10:28:35",
+  "history": [
+    {
+      "at": "2026-12-07T10:28:35",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T11:34:40",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T11:53:06",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T11:53:10",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T11:56:48",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T11:56:48"
+}

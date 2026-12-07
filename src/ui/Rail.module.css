@@ -462,6 +462,13 @@
   box-shadow: var(--shadow-float);
 }
 
+/* DESIGN §6 (1024–1279 px): drawer covers the stage's right half. */
+@media (1024px <= width < 1280px) {
+  .drawer {
+    width: max(320px, calc((100% - var(--rail-w)) / 2));
+  }
+}
+
 .drawerHead {
   display: flex;
   justify-content: space-between;

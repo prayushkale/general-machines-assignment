@@ -458,6 +458,25 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
   // Named, so destroy() removes exactly these.
   const onEdgeEnter = hover(true);
   const onEdgeLeave = hover(false);
+  // T084: keyboard path for placing corners while drawing (pan with arrows, Enter / Space drops a
+  // corner at the map centre; within SNAP_PX of corner 1 with 3+ corners closes the plot).
+  const canvas = map.getCanvas();
+  const baseCanvasLabel =
+    typeof canvas.getAttribute === "function" ? canvas.getAttribute("aria-label") : null;
+  const onCanvasKeyDown = (e: KeyboardEvent) => {
+    if (view.mode !== "drawing" || (e.key !== "Enter" && e.key !== " ")) return;
+    const target = e.target;
+    if (target instanceof Element && target.closest(`.${PEG_CLASS}`)) return;
+    e.preventDefault();
+    const c = map.getCenter();
+    const pt: LngLat = [c.lng, c.lat];
+    const hit = snapIndex(px(pt), view.corners.map(px));
+    if (hit === null) handlers.onAddCorner(pt);
+    else if (hit === 0 && view.corners.length >= 3) handlers.onConfirm();
+  };
+  if (typeof canvas.addEventListener === "function") {
+    canvas.addEventListener("keydown", onCanvasKeyDown);
+  }
   map.on("click", onClick);
   map.on("move", fitHandles);
   map.on("mouseenter", "draw-edge-hit", onEdgeEnter);
@@ -481,6 +500,18 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
       if (view.mode === "drawing") map.doubleClickZoom.disable();
       else map.doubleClickZoom.enable();
       map.getCanvas().style.cursor = view.mode === "drawing" ? "crosshair" : "";
+      if (typeof canvas.setAttribute === "function") {
+        if (view.mode === "drawing") {
+          canvas.setAttribute(
+            "aria-label",
+            "Map: pan with arrow keys and press Enter to place a corner",
+          );
+        } else if (baseCanvasLabel !== null) {
+          canvas.setAttribute("aria-label", baseCanvasLabel);
+        } else {
+          canvas.removeAttribute("aria-label");
+        }
+      }
     },
     restyle(beforeId) {
       if (!map.getSource(SOURCE)) {
@@ -592,6 +623,9 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
       }
     },
     destroy() {
+      if (typeof canvas.removeEventListener === "function") {
+        canvas.removeEventListener("keydown", onCanvasKeyDown);
+      }
       map.off("click", onClick);
       map.off("move", fitHandles);
       // A drag cut short by the teardown would leave undo blocked.

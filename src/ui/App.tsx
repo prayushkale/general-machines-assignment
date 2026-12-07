@@ -19,6 +19,7 @@ import styles from "./App.module.css";
 import { askAi, aiEnabled, type Ask } from "./askApi.ts";
 import { AskDrawer } from "./AskDrawer.tsx";
 import { describeAi, type Describe } from "./describeApi.ts";
+import { AssumptionsDrawer } from "./AssumptionsDrawer.tsx";
 import { AssumptionsLine } from "./AssumptionsLine.tsx";
 import { ChecklistDrawer } from "./ChecklistDrawer.tsx";
 import { CutList } from "./CutList.tsx";
@@ -135,9 +136,14 @@ export function App({
   const setSelectedDesign = useStore(store, (s) => s.setSelectedDesign);
   const [openRow, setOpenRow] = useState<LimitRow | null>(null);
   const [openChecklist, setOpenChecklist] = useState<TypologyId | null>(null);
+  const [editingAssumptions, setEditingAssumptions] = useState(false);
   const [asking, setAsking] = useState(false);
   /** Sources drawer (PK-72): null = closed; `focus` = the clause it opened at, if any. */
   const [sources, setSources] = useState<{ focus: string | null } | null>(null);
+  /** Tablet (768–1023 px, DESIGN §6): the rail is a collapsible left sheet. */
+  const [railOpen, setRailOpen] = useState(false);
+  const railToggle = useRef<HTMLButtonElement>(null);
+  const drawMode = useStore(store, (s) => s.draw.mode);
   const [canAsk, setCanAsk] = useState(false);
   const nothingToShare = useStore(store, (s) => !hasPlotToShare(s));
   const [openNotice, setOpenNotice] = useState(notice);
@@ -166,18 +172,76 @@ export function App({
   const closeDrawer = useCallback(() => {
     setOpenRow(null);
     setOpenChecklist(null);
+    setEditingAssumptions(false);
     setAsking(false);
     setSources(null);
     opener.current?.focus();
   }, []);
 
+  const closeRail = useCallback(() => {
+    setRailOpen(false);
+    railToggle.current?.focus();
+  }, []);
+
+  // Close the tablet rail sheet when drawing begins so the map is unobstructed, and hand keyboard
+  // focus to the map canvas (or toggle button) instead of dropping it to document.body.
+  const prevDrawMode = useRef(drawMode);
+  useEffect(() => {
+    const started = drawMode === "drawing" && prevDrawMode.current !== "drawing";
+    prevDrawMode.current = drawMode;
+    if (!started || !railOpen) return;
+    setRailOpen(false);
+    const canvas = stageSection.current?.querySelector<HTMLElement>(".maplibregl-canvas");
+    (canvas ?? railToggle.current)?.focus();
+  }, [drawMode, railOpen]);
+
+  // Also close the tablet rail sheet when "Find an empty lot" opens its stage card, so the sheet
+  // never covers the Empty lots card (Stage 9 review).
+  useEffect(() => {
+    let wasOpen = finder.getState().open;
+    return finder.subscribe((next) => {
+      if (next.open && !wasOpen) setRailOpen(false);
+      wasOpen = next.open;
+    });
+  }, [finder]);
+
+  // Esc closes the tablet rail sheet when no modal right drawer is open on top of it, and no
+  // inner control (PlaceSearch, StartOver) already handled Escape.
+  const anyDrawerOpen = Boolean(
+    openRow || checklistDesign || editingAssumptions || asking || sources,
+  );
+  useEffect(() => {
+    if (!railOpen || anyDrawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) closeRail();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [railOpen, anyDrawerOpen, closeRail]);
+
   return (
     <div className={styles["app"]}>
       <header className={styles["topbar"]}>
-        <p className={styles["wordmark"]}>
-          <SetSquareMark />
-          Buildable Bangkok <span className={styles["byline"]}>· GM assignment</span>
-        </p>
+        <div className={styles["topLeft"]}>
+          <button
+            ref={railToggle}
+            type="button"
+            className={styles["railToggle"]}
+            aria-expanded={railOpen}
+            aria-controls="rail-sheet"
+            onClick={() => {
+              setRailOpen((open) => !open);
+            }}
+          >
+            Plot & cuts
+          </button>
+          <p className={styles["wordmark"]}>
+            <SetSquareMark />
+            Buildable Bangkok <span className={styles["byline"]}>· GM assignment</span>
+          </p>
+        </div>
         <div className={styles["actions"]}>
           <SourcesButton
             onOpen={(button) => {
@@ -194,11 +258,28 @@ export function App({
         </div>
       </header>
 
-      <aside ref={rail} className={styles["rail"]} aria-label="Plot and rules">
+      {railOpen && <div className={styles["railScrim"]} aria-hidden="true" onClick={closeRail} />}
+      <aside
+        id="rail-sheet"
+        ref={rail}
+        className={styles["rail"]}
+        data-sheet-open={railOpen}
+        aria-label="Plot and rules"
+      >
         <ErrorBoundary panel="Rail">
-          <h1 className={styles["title"]}>
-            <BlurIn text="Your plot" />
-          </h1>
+          <div className={styles["railHead"]}>
+            <h1 className={styles["title"]}>
+              <BlurIn text="Your plot" />
+            </h1>
+            <button
+              type="button"
+              className={styles["railClose"]}
+              aria-label="Close plot and cuts"
+              onClick={closeRail}
+            >
+              Close
+            </button>
+          </div>
           <Missions store={store} finder={finder} missions={missions} />
           <PlotCard
             store={store}
@@ -226,7 +307,13 @@ export function App({
             showRemoved={showRemoved}
             onToggleRemoved={setShowRemoved}
           />
-          <AssumptionsLine store={store} />
+          <AssumptionsLine
+            store={store}
+            onEdit={(button) => {
+              opener.current = button;
+              setEditingAssumptions(true);
+            }}
+          />
         </ErrorBoundary>
       </aside>
 
@@ -295,6 +382,12 @@ export function App({
       {sources && (
         <ErrorBoundary panel="Sources drawer">
           <SourcesDrawer focusId={sources.focus} onClose={closeDrawer} />
+        </ErrorBoundary>
+      )}
+
+      {editingAssumptions && (
+        <ErrorBoundary panel="Assumptions drawer">
+          <AssumptionsDrawer store={store} onClose={closeDrawer} />
         </ErrorBoundary>
       )}
 

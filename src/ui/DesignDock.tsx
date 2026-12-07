@@ -75,10 +75,11 @@ export function DesignDock({ evaluation, selected, onSelect, onOpenChecklist, on
         <div className={styles["cards"]}>
           {designs.map((d, i) => {
             const { letter, name } = TYPOLOGY_NAMES[d.typology];
-            // The card's name replaces its content for screen readers, so it carries the counts.
+            // The card's name starts with its exact visible text (WCAG 2.5.3 Label in Name) and
+            // appends the verdict summary so screen readers hear the full totals and counts.
             const label = d.feasible
-              ? `${letter} ${name}: ${gfaText(d)}, ${sizeText(d)}. ${d.note ? `${d.note} ` : ""}${verdictSummary(d.checklist)}`
-              : `${letter} ${name}: fails. ${d.failReason ?? ""} ${verdictSummary(d.checklist)}`;
+              ? `${letter} ${name} ${gfaText(d)} ${sizeText(d)}${d.note ? ` ${d.note}` : ""} (${verdictSummary(d.checklist)})`
+              : `${letter} ${name} Fails ${d.failReason ?? ""} (${verdictSummary(d.checklist)})`;
             return (
               <div key={d.typology} className={styles["slot"]}>
                 <button
@@ -97,22 +98,29 @@ export function DesignDock({ evaluation, selected, onSelect, onOpenChecklist, on
                   <span className={styles["text"]}>
                     <span className={styles["title"]}>
                       <span className={styles["letter"]}>{letter}</span> <span>{name}</span>
-                    </span>
+                    </span>{" "}
                     {d.feasible ? (
                       <>
-                        <span className={styles["figure"]}>{gfaText(d, totals)}</span>
+                        <span className={styles["figure"]}>{gfaText(d, totals)}</span>{" "}
                         <span className={styles["figure"]}>{sizeText(d)}</span>
-                        {d.note && <span className={styles["reason"]}>{d.note}</span>}
+                        {d.note && (
+                          <>
+                            {" "}
+                            <span className={styles["reason"]}>{d.note}</span>
+                          </>
+                        )}
                       </>
                     ) : (
                       <>
-                        <span className={styles["failTag"]}>✕ Fails</span>
+                        <span className={styles["failTag"]}>✕ Fails</span>{" "}
                         <span className={styles["reason"]}>{d.failReason}</span>
                       </>
                     )}
-                    <VerdictBar items={d.checklist} />
                   </span>
                 </button>
+                <div className={styles["verdictRow"]}>
+                  <VerdictBar items={d.checklist} />
+                </div>
                 {onOpenChecklist && (
                   <button
                     type="button"

@@ -40,7 +40,10 @@ export function StartOver({ onStartOver }: { onStartOver: () => void }) {
       aria-label="Start over?"
       className={styles["ask"]}
       onKeyDown={(e) => {
-        if (e.key === "Escape") close();
+        if (e.key === "Escape") {
+          e.preventDefault();
+          close();
+        }
       }}
     >
       <span className={styles["question"]}>Clear the plot and every setting?</span>

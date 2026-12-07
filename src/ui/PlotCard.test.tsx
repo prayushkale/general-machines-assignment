@@ -385,7 +385,9 @@ describe("keyboard focus when buttons disappear (Stage 9 D1)", () => {
     const draw = card().getByRole("button", { name: "Draw a plot" });
     draw.focus();
     fireEvent.click(draw);
-    expect(document.activeElement?.textContent).toBe("Click the map at each corner of the plot.");
+    expect(document.activeElement?.textContent).toContain(
+      "Click the map at each corner of the plot",
+    );
     act(() => {
       for (const c of SQUARE) store.getState().addCorner(c);
     });
@@ -415,7 +417,9 @@ describe("keyboard focus when buttons disappear (Stage 9 D1)", () => {
     draw.focus();
     fireEvent.click(draw);
     expect(screen.queryByRole("region", { name: "No plot yet" })).toBeNull();
-    expect(document.activeElement?.textContent).toBe("Click the map at each corner of the plot.");
+    expect(document.activeElement?.textContent).toContain(
+      "Click the map at each corner of the plot",
+    );
   });
 });
 
@@ -512,5 +516,29 @@ describe("building type and Recommend one (US3-3, US3-4)", () => {
   it("shows no recommendation line for a single type", () => {
     setup();
     expect(card().queryByRole("status", { name: "Recommendation" })).toBeNull();
+  });
+
+  it("T083: shows the large-plot notice above 10 ha and the corner/two-road notice", () => {
+    const store = setup();
+    expect(card().queryByText(/Very large plot/i)).toBeNull();
+    expect(card().getByText(/corner and two-road rules are not applied/i)).toBeTruthy();
+    const huge = [at(-200, -150), at(200, -150), at(200, 150), at(-200, 150)];
+    act(() => {
+      store.getState().startDrawing();
+      for (const c of huge) store.getState().addCorner(c);
+      store.getState().confirmDrawing();
+      store.getState().applySiteAnswers({
+        plot: store.getState().scenario.plot,
+        zone: { status: "known", code: "พ.5" },
+        frontageEdge: 0,
+        roadName: "Test Road",
+        prefill: { roadWidthM: 30, source: "estimate", note: "" },
+        nearStation: true,
+      });
+      store.getState().confirmRoadWidth();
+    });
+    expect(
+      card().getByText(/Very large plot \(over 10 ha\): designs may use only part of the plot/i),
+    ).toBeTruthy();
   });
 });

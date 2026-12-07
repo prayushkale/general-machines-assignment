@@ -313,7 +313,10 @@ describe("DesignDock: verdict bar and Checklist button", () => {
     );
     for (const letter of ["A", "B", "C"]) {
       const card = screen.getByRole("button", { name: new RegExp(`^${letter} `) });
-      expect(within(card).getByRole("img", { name: /pass, .* fail/ })).toBeTruthy();
+      // VerdictBar sits in the card's slot strip (outside <button>, WCAG 2.5.3 Label in Name).
+      const slot = card.parentElement;
+      if (!slot) throw new Error("expected card slot");
+      expect(within(slot).getByRole("img", { name: /pass, .* fail/ })).toBeTruthy();
     }
   });
 

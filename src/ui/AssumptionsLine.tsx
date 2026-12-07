@@ -20,7 +20,7 @@ const FIXED = [
   "strictest rule wins",
   "FAR bonus off",
   "parking counts as floor area",
-  "one road only",
+  "one road only (corner and two-road rules are not applied)",
   "site assumed cleared",
   "road assumed straight",
   "neighbour openings assumed on all sides (3 m side setback)",
@@ -45,7 +45,15 @@ function editable(a: Assumptions): string {
   ].join(", ");
 }
 
-export function AssumptionsLine({ store }: { store: AppStore }) {
+export function AssumptionsLine({
+  store,
+  onEdit,
+}: {
+  store: AppStore;
+  /** When provided (App root), the parent renders AssumptionsDrawer outside the rail sheet so
+   * CSS transform on the tablet rail never traps its fixed scrim/drawer. */
+  onEdit?: (opener: HTMLButtonElement) => void;
+}) {
   const overrides = useStore(store, (s) => s.scenario.assumptions);
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
@@ -65,14 +73,15 @@ export function AssumptionsLine({ store }: { store: AppStore }) {
           ref={opener}
           type="button"
           className={styles["linkButton"]}
-          onClick={() => {
-            setOpen(true);
+          onClick={(e) => {
+            if (onEdit) onEdit(e.currentTarget);
+            else setOpen(true);
           }}
         >
           Edit assumptions
         </button>
       </details>
-      {open && (
+      {!onEdit && open && (
         <AssumptionsDrawer
           store={store}
           onClose={() => {

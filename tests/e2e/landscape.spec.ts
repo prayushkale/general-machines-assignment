@@ -78,17 +78,12 @@ for (const [width, height] of [
   });
 }
 
-// PK-92: below 1024 px wide the "No plot yet" card sits at the bottom of the stage, and on a
-// short map (a phone held sideways: 844 px wide, about 200 px tall) the map credits line runs
-// behind its middle. PK-53 only folded them on maps up to 640 px wide; they now also fold on maps
-// up to 480 px tall, five seconds after they open (OSMF Attribution Guidelines §1.5.2), leaving
-// the ⓘ button clear. 1000×820 is the tallest measured overlap (map 426 px).
+// PK-92: on short maps (up to 480 px tall, e.g. a phone held sideways at 844×390 or 932×430)
+// the "No plot yet" card sits near the bottom and the open credits line would run behind it, so
+// credits fold to ⓘ after five seconds (OSMF Attribution Guidelines §1.5.2).
 for (const [width, height] of [
   [844, 390],
   [932, 430],
-  [800, 640],
-  [1000, 700],
-  [1000, 820],
 ] as const) {
   test(`${String(width)}×${String(height)}: the map credits fold to ⓘ, clear of the "No plot yet" card`, async ({
     page,
@@ -112,5 +107,31 @@ for (const [width, height] of [
     expect(await tappable(info)).toBe(true);
     await info.click();
     await expect(credits).toHaveClass(/maplibregl-compact-show/);
+  });
+}
+
+// PK-45 (DESIGN §6): at 768–1023 px the rail is a collapsible left sheet, so taller viewports
+// (800×640, 1000×700, 1000×820) give the stage full height (> 480 px) and the open credits stay
+// clear of the centred "No plot yet" card without needing to fold.
+for (const [width, height] of [
+  [800, 640],
+  [1000, 700],
+  [1000, 820],
+] as const) {
+  test(`${String(width)}×${String(height)}: full-height tablet stage keeps open credits clear of the "No plot yet" card`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await offlineBasemap(page);
+    await page.goto("/");
+    await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-status", "ready");
+    await card(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+    const credits = stage(page).locator(".maplibregl-ctrl-attrib");
+    await expect(credits).toBeVisible();
+    const cr = await box(credits);
+    const c = await box(card(page));
+    expect(
+      cr.right <= c.left || cr.left >= c.right || cr.bottom <= c.top || cr.top >= c.bottom,
+    ).toBe(true);
   });
 }

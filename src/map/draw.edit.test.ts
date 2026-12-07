@@ -458,3 +458,57 @@ describe("re-placing markers", () => {
     expect(mids()[0]?.lngLat[0]).toBeCloseTo(100.54055, 9);
   });
 });
+
+describe("keyboard corner placement while drawing (T084)", () => {
+  it("Enter or Space on the map canvas places a corner at the map centre and closes on corner 1", () => {
+    const canvas = document.createElement("canvas");
+    document.body.append(canvas);
+    let center: LngLat = [100.542, 13.742];
+    const map = {
+      on: vi.fn(),
+      off: vi.fn(),
+      getSource: () => ({ setData: () => Promise.resolve() }),
+      getCanvas: () => canvas,
+      getCenter: () => ({ lng: center[0], lat: center[1] }),
+      doubleClickZoom: { enable: vi.fn(), disable: vi.fn() },
+      project: (p: [number, number]) => ({ x: p[0] * SCALE, y: -p[1] * SCALE }),
+      unproject: (p: [number, number]) => ({ lng: p[0] / SCALE, lat: -p[1] / SCALE }),
+    } as unknown as MapLibreMap;
+    const handlers = {
+      onAddCorner: vi.fn(),
+      onConfirm: vi.fn(),
+      onMoveCorner: vi.fn(),
+      onDragStart: vi.fn(),
+      onDragEnd: vi.fn(),
+      onPickEdge: vi.fn(),
+      onInsertCorner: vi.fn(),
+      onRemoveCorner: vi.fn(),
+    };
+    const control = createDrawControl(map, handlers);
+    control.set({ mode: "drawing", corners: [], invalid: false, frontageEdge: 0 });
+    expect(canvas.getAttribute("aria-label")).toMatch(/Enter/i);
+
+    key(canvas, "keydown", "Enter");
+    expect(handlers.onAddCorner).toHaveBeenCalledWith([100.542, 13.742]);
+
+    center = [100.543, 13.742];
+    key(canvas, "keydown", " ");
+    expect(handlers.onAddCorner).toHaveBeenLastCalledWith([100.543, 13.742]);
+
+    // With 3+ corners, pressing Enter near corner 1 closes the plot.
+    control.set({ mode: "drawing", corners: C.slice(0, 3), invalid: false, frontageEdge: 0 });
+    const [first] = C;
+    if (!first) throw new Error("expected corner");
+    center = [first[0], first[1]];
+    key(canvas, "keydown", "Enter");
+    expect(handlers.onConfirm).toHaveBeenCalledTimes(1);
+
+    // Outside drawing mode, Enter does nothing.
+    control.set({ mode: "editing", corners: C, invalid: false, frontageEdge: 0 });
+    handlers.onAddCorner.mockClear();
+    key(canvas, "keydown", "Enter");
+    expect(handlers.onAddCorner).not.toHaveBeenCalled();
+
+    control.destroy();
+  });
+});

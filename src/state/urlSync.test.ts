@@ -9,6 +9,7 @@ import { createAppStore } from "./store.ts";
 import {
   MAX_LINK_CHARS,
   URL_DELAY_MS,
+  consumeStaleHash,
   encodeLink,
   hasPlotToShare,
   linkHash,
@@ -277,6 +278,22 @@ describe("syncUrl (writing rules)", () => {
     expect(window.location.hash).not.toBe("");
     store.getState().startOver();
     expect(window.location.hash).toBe("");
+    sync.stop();
+  });
+
+  it("marks an un-flushed fragment stale on pagehide so reload restores localStorage instead", () => {
+    vi.useFakeTimers();
+    window.sessionStorage.clear();
+    const store = createAppStore(now, "ratchadamri");
+    const sync = syncUrl(store, window);
+    sync.flush();
+    const stale = window.location.hash;
+    // Change inside the 500 ms debounce window, then reload fires pagehide.
+    store.getState().setNeighbours("ghost");
+    window.dispatchEvent(new Event("pagehide"));
+    expect(consumeStaleHash(stale, window.sessionStorage)).toBe(true);
+    // Consumed once: a later load with the same link is honoured.
+    expect(consumeStaleHash(stale, window.sessionStorage)).toBe(false);
     sync.stop();
   });
 });
