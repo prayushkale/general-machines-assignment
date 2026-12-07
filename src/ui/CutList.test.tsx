@@ -181,7 +181,9 @@ describe("out-of-date Cut List (PK-49)", () => {
   it("does not fade any part of the stale Cut List", () => {
     const css = readFileSync("src/ui/Rail.module.css", "utf8");
     expect(css).toContain(".staleBanner"); // the stripe band stays
-    const staleRules = [...css.matchAll(/([^{}]*\.stale\b[^{}]*)\{([^}]*)\}/g)];
+    // Every rule naming a stale class (the band included, so `.staleBanner ~ .cuts` is caught).
+    const staleRules = [...css.matchAll(/([^{}]*\.stale[^{}]*)\{([^}]*)\}/g)];
+    expect(staleRules.length).toBeGreaterThan(0);
     for (const [, selector = "", body] of staleRules) {
       const rule = `rule "${selector.trim()}"`;
       expect(body, rule).not.toMatch(/\bopacity\s*:/);

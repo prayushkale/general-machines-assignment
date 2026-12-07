@@ -42,5 +42,8 @@ test.describe("out-of-date Cut List", () => {
     expect(await effectiveOpacity(cuts.getByRole("listitem").first())).toBe(1);
     expect(await effectiveOpacity(result.locator("> *").first())).toBe(1);
     expect(await effectiveOpacity(stripe)).toBe(1);
+    expect(
+      await effectiveOpacity(page.getByRole("switch", { name: "Show what the law removes" })),
+    ).toBe(1);
   });
 });
