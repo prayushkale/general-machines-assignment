@@ -21,14 +21,14 @@ export interface Box {
 
 const THAI_DIGIT_0 = 0x0e50;
 // Mai han-akat, the above/below vowels, and the tone and other marks.
-const MARKS = /[ัิ-ฺ็-๎]/gu;
+const MARKS = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/gu;
 
 export function normalize(s: string): string {
   return s
-    .replace(/[๐-๙]/gu, (d) => String(d.charCodeAt(0) - THAI_DIGIT_0))
-    .replace(/ำ/gu, "า") // sara am → sara aa (its nikhahit is a dropped mark)
+    .replace(/[\u0E50-\u0E59]/gu, (d) => String(d.charCodeAt(0) - THAI_DIGIT_0))
+    .replace(/\u0E33/gu, "\u0E32") // sara am → sara aa (its nikhahit is a dropped mark)
     .replace(MARKS, "")
-    .replace(/[\s​“”"‘’']/gu, "");
+    .replace(/[\s\u200B\u201C\u201D"\u2018\u2019']/gu, "");
 }
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };

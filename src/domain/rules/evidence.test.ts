@@ -59,9 +59,7 @@ describe("EVIDENCE table", () => {
     }
   });
 
-  const crops = Object.entries(EVIDENCE).flatMap(([key, e]) =>
-    e && "src" in e ? [{ key, ...e }] : [],
-  );
+  const crops = Object.entries(EVIDENCE).flatMap(([key, e]) => ("src" in e ? [{ key, ...e }] : []));
 
   it.each(crops)("$key: the crop file exists, is under 80 KB and matches its size", (crop) => {
     expect(crop.src).toBe(`/evidence/${crop.key}.webp`);

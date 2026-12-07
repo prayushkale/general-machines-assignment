@@ -1,4 +1,5 @@
-// Rule drawer (DESIGN §7.6): meaning → value → clause → Thai sentence → source page link.
+// Rule drawer (DESIGN §7.6): meaning → value → clause → Thai sentence → source page link →
+// gazette crop with the sentence boxed (PK-46).
 // Focus-trapped; Esc closes; the parent returns focus to the opener (useDrawerKeys).
 import { useEffect, useRef } from "react";
 import { TRANSLATION_NOTE, clauseIdFor } from "../data/sources/clauses.ts";
@@ -7,6 +8,7 @@ import { fmtLimit } from "./format.ts";
 import styles from "./Rail.module.css";
 import { useDrawerKeys } from "./useDrawerKeys.ts";
 import { ThreadEdge } from "./craft/primitives.tsx";
+import { Evidence } from "./Evidence.tsx";
 
 interface Props {
   row: LimitRow;
@@ -79,7 +81,7 @@ export function RuleDrawer({ row, onClose, onOpenSource }: Props) {
                 <p className={styles["sub"]}>{c.english}</p>
                 <p className={styles["translationNote"]}>{TRANSLATION_NOTE}</p>
                 <div className={styles["citeLinks"]}>
-                  {/* Before the page link, so the link stays the drawer's last stop for Tab. */}
+                  {/* Before the page link, so Sources, page link and crop follow reading order. */}
                   {onOpenSource && clauseId && (
                     <button
                       type="button"
@@ -103,6 +105,7 @@ export function RuleDrawer({ row, onClose, onOpenSource }: Props) {
                     <p className={styles["missing"]}>Source page not archived yet</p>
                   )}
                 </div>
+                {archived && <Evidence citation={c} />}
               </li>
             );
           })}

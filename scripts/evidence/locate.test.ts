@@ -28,7 +28,13 @@ describe("parseWords", () => {
 });
 
 describe("locate", () => {
-  const words = [w("หัวเรื่อง", 0, 0), w("ข้อ", 0, 20), w("๒๒", 20, 20), w("ที่ดิน", 40, 20), w("ท้าย", 0, 40)];
+  const words = [
+    w("หัวเรื่อง", 0, 0),
+    w("ข้อ", 0, 20),
+    w("๒๒", 20, 20),
+    w("ที่ดิน", 40, 20),
+    w("ท้าย", 0, 40),
+  ];
 
   it("boxes exactly the words the quote covers", () => {
     expect(locate(words, "ข้อ 22 ที่ดิน")).toEqual({ x0: 0, y0: 20, x1: 50, y1: 32, exact: true });
