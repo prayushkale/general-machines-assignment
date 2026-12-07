@@ -225,35 +225,82 @@
   cursor: pointer;
 }
 
+/* PK-100 AC7: room to read the table without scrolling the dock out of sight. */
 .compareWrap {
-  max-height: 40vh;
+  max-height: 55vh;
   overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
+/* PK-100 AC7: row-size type (15 px), 10 × 14 px cells, the figure names as quiet row labels and
+   the design names as a sticky header, so the columns stay named while the rows scroll. */
 .compare {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: var(--text-caption);
-  line-height: var(--lh-caption);
+  font-size: var(--text-row);
+  line-height: var(--lh-row);
   font-variant-numeric: tabular-nums;
 }
 
 .compare th,
 .compare td {
-  padding: var(--s-1) var(--s-2);
+  padding: 10px 14px;
   border-top: 1px solid var(--line);
   text-align: left;
+  vertical-align: top;
 }
 
 .compare thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   border-top: 0;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-body);
   font-weight: var(--weight-semibold);
 }
 
+.compare thead th:first-child {
+  width: 28%;
+}
+
 .compare tbody th {
-  color: var(--ink-3);
+  color: var(--ink-2);
   font-weight: var(--weight-regular);
+}
+
+.compare tbody td {
+  color: var(--ink);
+}
+
+/* The first row (Result: fits or the reason it fails) leads the table. */
+.compare tbody tr:first-child td {
+  font-weight: var(--weight-medium);
+}
+
+.compare tbody tr:hover > * {
+  background: var(--surface-raised);
+}
+
+/* The most floor area (and FAR) among the designs that fit: bold, and the word "most". */
+.compare td[data-best] {
+  font-weight: var(--weight-semibold);
+}
+
+.bestTag {
+  margin-left: var(--s-2);
+  padding: 0 var(--s-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-1);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
 }
 
 .visuallyHidden {

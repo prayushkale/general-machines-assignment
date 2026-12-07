@@ -4,7 +4,25 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+  /* PK-100: a size container, so the floating Plot panel can cap its height to the stage's. */
+  container-type: size;
   background: var(--bg-stage);
+}
+
+/* PK-100 AC2: the floating Plot panel's slot, top-left over the map. Above the top bar (its
+   status column starts under the panel, --plot-slot-h) and under the Empty lots card. The slot
+   lets map drags through; only the panel takes pointer events. */
+.plotSlot {
+  position: absolute;
+  top: var(--s-4);
+  left: var(--s-4);
+  z-index: 2;
+  max-width: calc(100% - 2 * var(--s-4));
+  pointer-events: none;
+}
+
+.plotSlot[hidden] {
+  display: none;
 }
 
 /* Below 768 px the stage section grows with the dock list under it (DESIGN.md §6). */
@@ -12,6 +30,12 @@
   .stage {
     position: relative;
     height: 52svh;
+  }
+
+  /* PK-100 AC1: before the first plot there is no rail under the map, and the "No plot yet"
+     card (four ways in) needs the room: the stage takes most of the screen until then. */
+  :global([data-rail="hidden"]) .stage {
+    height: 74svh;
   }
 }
 
@@ -101,7 +125,8 @@
   pointer-events: auto;
 }
 
-/* The status column: the loading / could-not-load chip, then the selected design's note. */
+/* The status column: the loading / could-not-load chip, then the selected design's note. It
+   starts under the floating Plot panel when there is one (PK-100, --plot-slot-h). */
 .topLeft {
   display: flex;
   flex-direction: column;
@@ -109,6 +134,13 @@
   gap: var(--s-2);
   min-width: 0;
   max-width: 26rem;
+  padding-top: var(--plot-slot-h, 0px);
+  /* The padding lies under the Plot panel: let drags through to the map there. */
+  pointer-events: none;
+}
+
+.topLeft > * {
+  pointer-events: auto;
 }
 
 /* Plan|3D and recentre on the first row; in 3D, Neighbours Solid / Ghost / Off below (PK-62). */
@@ -357,6 +389,75 @@
   gap: var(--s-2);
 }
 
+/* DESIGN §6: phones are told drawing needs a mouse; hidden from 768 px up. */
+.emptyCard .mobileNote {
+  display: none;
+}
+
+@media (width < 768px) {
+  .emptyCard .mobileNote {
+    display: block;
+    margin-top: var(--s-1);
+    color: var(--ink-2);
+    font-size: var(--text-caption);
+    line-height: var(--lh-caption);
+  }
+}
+
+/* PK-100 AC1: Place search, the fourth way in, under a hairline. Left-aligned like every field. */
+.emptySearch {
+  margin-top: var(--s-4);
+  padding-top: var(--s-1);
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.emptySearch > div {
+  margin-top: var(--s-3);
+}
+
+/* PK-100: Undo / Redo after "Clear plot", quiet text buttons under the main actions. */
+.emptyHistory {
+  display: flex;
+  justify-content: center;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+
+.linkish {
+  min-height: var(--hit-min);
+  padding: 0 var(--s-2);
+  border: 0;
+  border-radius: var(--r-2);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--text-caption);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.linkish:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.linkish:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.linkish:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Shown only on short stages (below), where it opens the folded search. */
+.searchToggle {
+  display: none;
+}
+
 .primaryButton {
   min-height: 36px;
   margin-top: var(--s-3);
@@ -406,6 +507,28 @@
 /* PK-81 / PK-45: a phone held sideways. Below 768 px the stage is 52svh; at 768–1023 px the rail is
    a collapsible sheet so the stage fills 1fr and only viewports under 520 px tall (landscape phones
    such as 844×390 and 932×430) need the compact card. */
+/* PK-100: on short stages Place search folds behind a fourth button ("Search a place"), so the
+   "No plot yet" card keeps its height; the field opens in place when asked for. */
+@media (width < 768px) and (height < 640px), (768px <= width < 1024px) and (height < 680px) {
+  .searchToggle {
+    display: inline-block;
+  }
+
+  .emptySearch:not([data-open="true"]) {
+    display: none;
+  }
+
+  .emptySearch {
+    margin-top: var(--s-2);
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .emptySearch > div {
+    margin-top: 0;
+  }
+}
+
 @media (width < 768px) and (height < 640px), (768px <= width < 1024px) and (height < 520px) {
   .emptyCard {
     top: auto;
@@ -565,6 +688,29 @@
 /* No confirmed plot (the "No plot yet" card, or corners being placed): the upper part. */
 .zoneLabel[data-at-top] {
   top: 18%;
+}
+
+/* PK-100: the Plot card (23rem) or the Empty lots card (22rem) takes the stage's top-left, so the
+   label centres in the room beside it instead of running under it. Phones keep their own rule:
+   the Plot card lives in the rail there. */
+@media (width >= 768px) {
+  .stage:has(.plotSlot:not([hidden]), [data-card="empty-lots"]) .zoneLabel {
+    left: calc(50% + (23rem + var(--s-4)) / 2);
+    max-width: calc(100% - 23rem - 3 * var(--s-4));
+  }
+}
+
+/* The short stage (768–1023 px) pins the label to the top edge, where the Map / Satellite toggle
+   sits: beside a card it goes right-aligned under the toggle instead. */
+@media (768px <= width < 1024px) {
+  .stage:has(.plotSlot:not([hidden]), [data-card="empty-lots"]) .zoneLabel[data-at-top] {
+    top: calc(var(--s-4) + var(--hit-min) + var(--s-2));
+    right: var(--s-4);
+    left: auto;
+    align-items: flex-end;
+    text-align: right;
+    transform: none;
+  }
 }
 
 /* The short single-column stage (52svh below 1024 px, App.module.css): a compact label pinned

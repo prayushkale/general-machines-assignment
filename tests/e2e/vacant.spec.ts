@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { offlineBasemap } from "./basemap.ts";
+import { emptyCard } from "./example.ts";
 
 // PK-102 (spec 004 §S3 AC1 + AC2): the OSM "possibly vacant" lots stand out over satellite
 // imagery (bright amber, solid border) and step aside while a plot is being drawn. The map
@@ -32,6 +33,18 @@ async function showLots(page: Page) {
   await expect(mapEl(page)).toHaveAttribute("data-lots-look", "map");
 }
 
+/** PK-100: with no plot yet, the Empty lots card takes the top-left slot and the "No plot yet"
+ * card steps aside. Closing Empty lots keeps the lots on the map and brings back Draw; the
+ * drawing toolbar (corner count, Cancel, Confirm plot) then appears in the Plot card. */
+async function drawFromEmptyCard(page: Page) {
+  await page
+    .getByRole("region", { name: "Empty lots" })
+    .getByRole("button", { name: "Close empty lots" })
+    .click();
+  await expect(mapEl(page)).toHaveAttribute("data-lots-look", /^(map|imagery)$/);
+  await emptyCard(page).getByRole("button", { name: "Draw a plot" }).click();
+}
+
 test("AC1: over Satellite the lots turn high-contrast amber; Map brings the ochre back", async ({
   page,
 }) => {
@@ -47,7 +60,7 @@ test("AC2: the lots hide while drawing and come back on Cancel", async ({ page }
   await showLots(page);
   await stage(page).getByRole("button", { name: "Satellite", exact: true }).click();
   await expect(mapEl(page)).toHaveAttribute("data-lots-look", "imagery");
-  await plotCard(page).getByRole("button", { name: "Draw a plot" }).click();
+  await drawFromEmptyCard(page);
   await expect(mapEl(page)).toHaveAttribute("data-lots-look", "hidden");
   await plotCard(page).getByRole("button", { name: "Cancel" }).click();
   // Back as they were before drawing: still over the imagery.
@@ -56,7 +69,7 @@ test("AC2: the lots hide while drawing and come back on Cancel", async ({ page }
 
 test("AC2: the lots come back after a drawn plot is confirmed", async ({ page }) => {
   await showLots(page);
-  await plotCard(page).getByRole("button", { name: "Draw a plot" }).click();
+  await drawFromEmptyCard(page);
   await expect(mapEl(page)).toHaveAttribute("data-lots-look", "hidden");
   // Three corners around the map's centre (a dashed 4th completes the parallelogram).
   const box = await stage(page).locator(".maplibregl-canvas").boundingBox();

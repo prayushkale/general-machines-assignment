@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { offlineBasemap } from "./basemap.ts";
-import { tryExample } from "./example.ts";
+import { emptyCard, emptyCardSettled, tryExample } from "./example.ts";
 
 // PK-58: the session survives a refresh; corrupted data starts empty; "Start over" clears it.
 const KEY = "bb:session:v1";
@@ -51,8 +51,9 @@ test("a refresh restores the plot, settings, view and camera; Start over clears 
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), KEY)).toBeNull();
   await page.reload();
   await expect(page.getByRole("region", { name: "No plot yet" })).toBeVisible();
-  // PK-101: a first visit starts on "Recommend one".
-  await expect(plot.getByRole("radio", { name: "Recommend one" })).toBeChecked();
+  // PK-100 AC1: with nothing to edit, the Plot card waits for a plot. (PK-101's "Recommend one"
+  // default is covered by its store tests and by the designs spec once the example loads.)
+  await expect(plot).toHaveCount(0);
 });
 
 test("a corrupted saved session is ignored: the app starts empty", async ({ page }) => {
@@ -64,14 +65,17 @@ test("a corrupted saved session is ignored: the app starts empty", async ({ page
   }, KEY);
   await page.goto("/");
   await expect(page.getByRole("region", { name: "No plot yet" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Plot", exact: true })).toBeVisible();
+  // PK-100 AC1: a blank start, so only the "No plot yet" card; no Plot card yet.
+  await expect(page.getByRole("region", { name: "Plot", exact: true })).toHaveCount(0);
 });
 
 test("a drawn plot comes back after a refresh with its road edge and width", async ({ page }) => {
   await page.goto("/");
   const plot = page.getByRole("region", { name: "Plot", exact: true });
   await expect(stage(page)).toHaveAttribute("data-status", "ready");
-  await plot.getByRole("button", { name: "Draw a plot" }).click();
+  // PK-100 AC1: on a first load, drawing starts from the "No plot yet" card.
+  await emptyCardSettled(page);
+  await emptyCard(page).getByRole("button", { name: "Draw a plot" }).click();
   const box = await stage(page).locator(".maplibregl-canvas").boundingBox();
   if (!box) throw new Error("no map canvas");
   const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];

@@ -8,6 +8,13 @@
   background: var(--surface-raised);
 }
 
+/* PK-100: inside the Plot panel, a flat block on the slab colour, not a card in a card. */
+.card[data-inline] {
+  margin-top: var(--s-1);
+  border: 0;
+  background: var(--surface);
+}
+
 .head {
   display: flex;
   align-items: center;

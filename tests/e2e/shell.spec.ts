@@ -21,7 +21,7 @@ test.describe("app shell", () => {
   });
 
   test("shows the rail and the stage", async ({ page }) => {
-    await expect(page.getByRole("complementary", { name: "Plot and rules" })).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "The cuts" })).toBeVisible();
     const stage = page.getByRole("region", { name: "Map and 3D view" });
     await expect(stage).toBeVisible();
     await expect(stage.locator("[data-status]")).toHaveAttribute("data-status", "ready");

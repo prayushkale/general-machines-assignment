@@ -128,34 +128,41 @@ Rules: body ≥ 16 px, inputs ≥ 16 px, a 45–70ch measure in drawers, and no 
 
 ## 6. Layout
 
+*(PK-100, 2026-12-07: the Plot card left the rail. It floats at the stage's top-left and folds to
+a one-line pill; the rail is The Cuts, the Result line and the assumptions, all in view at
+1440×900 and 1280×800 without scrolling. A first load shows only the stage's "No plot yet" card.)*
+
 ```
 1440×900
 ┌───────────────────────────────────────────────────────────────────────────────────┐
-│ Buildable Bangkok · GM assignment   6,400 m² · พ.5 · road 30 m     [Copy link] [?] │ 56 px top bar
+│ Buildable Bangkok · GM assignment            [Sources] [Copy link] [Mute] [Start over] │ 56 px top bar
 ├──────────────────────┬────────────────────────────────────────────────────────────┤
 │ RAIL 380 px          │ STAGE (MapLibre + Three, full bleed)          [Plan|3D] [⌖] │
-│ ┌ Plot ────────────┐ │                                                            │
-│ │ preset · area    │ │        208 m at the back ─┐                                │
-│ │ zone · road −30+ │ │           ░░░░░╲          │   envelope + city               │
-│ │ station · type   │ │      72 m ─▓▓▓▓▓▓╲◀───────┼── leader from hovered cut       │
-│ └──────────────────┘ │           ▓▓▓▓▓▓▓│                                         │
-│ The cuts             │ ──────────┴───────── Ratchadamri Road ────                  │
-│ ✂ Setback 6 m      ● │ ┌ DOCK ─────────────────────────────────────────────────┐ │
+│ The cuts (h1)        │ ┌ Plot (floating, 23rem) ┐                                 │
+│ ✂ Setback 6 m      ● │ │ first steps · search    │  208 m at the back ─┐           │
+│ ✂ Height plane     ● │ │ draw · area · zone      │     ░░░░░╲          │           │
+│ ✂ Floor-area cap   ● │ │ road −30+ · station     │ 72 m ▓▓▓▓▓╲◀────────┼── leader  │
+│ ✂ Open space       ● │ │ building type        ⌃  │      ▓▓▓▓▓▓│                  │
+│                      │ └─────────────────────────┘  folded: [6,400 m² · พ.5 · 30 m road  Edit ⌄]
+│ ✂ Permeable green  ● │ ──────────┴───────── Ratchadamri Road ────                  │
+│                      │ ┌ DOCK ─────────────────────────────────────────────────┐ │
 │ ✂ Height plane     ● │ │ [A Slab ✓ 22·1·4] [B Podium+tower ✓] [C Terraces ✕2]  │ │
 │ ✂ Floor-area cap   ● │ │                                         [Compare ⇕]   │ │
 │ ⊘ Use-in-zone tests  │ └───────────────────────────────────────────────────────┘ │
 │ = 64,000 m² …        │ Concept feasibility only, not legal advice…                 │
 │ Assumptions (9) ▸    │ Neighbour heights: 10,739 from map data, 1,650 estimated…  │
 └──────────────────────┴────────────────────────────────────────────────────────────┘
-                                              right DRAWER 440 px slides over stage
+                     right DRAWER clamp(500px, 38vw, 720px) slides over stage
 ```
 
 | Breakpoint | Behaviour |
 |---|---|
-| ≥ 1280 | As drawn. The drawer overlays the stage (the stage does not reflow, so the camera is kept). |
-| 1024–1279 | Rail 340 px; dock cards shrink to name + verdict; the drawer covers the stage's right half. |
-| 768–1023 | The rail becomes a collapsible left sheet (one "Plot & cuts" button); the dock stays. |
-| < 768 (390×844) | Single column: top bar with 2 items (title, menu); stage 52svh; then rail; the dock becomes a vertical list. A note says "Best on a laptop: drawing a plot needs a mouse". No horizontal overflow. |
+| First load (any width, 3D working) | No rail, no Plot panel: the stage takes the full width and the centred "No plot yet" card holds the only actions (Draw a plot, Try the Ratchadamri example, Find an empty lot, Search a place). The rail and the panel appear when a plot exists or drawing starts. On phones the blank stage is 74svh. |
+| ≥ 1280 | As drawn. The Plot panel floats top-left over the stage (max height: the stage minus the dock); the status column (site chip, design note) starts under it. The drawer overlays the stage (the stage does not reflow, so the camera is kept). |
+| 1024–1279 | Rail 340 px; dock cards shrink to name + verdict; the drawer is 500 px. |
+| 768–1023 | The rail becomes a collapsible left sheet (one "The cuts" button); the Plot panel floats on the full-width stage; the dock stays. |
+| < 768 (390×844) | Single column: top bar with 2 items (title, menu); stage 52svh; then rail, which here starts with the Plot card (no floating panel on a 52svh strip); the dock becomes a vertical list. A note says "Best on a laptop: drawing a plot needs a mouse". No horizontal overflow. |
+| No WebGL2 / map failed | The stage shows its message; the Plot card goes back to the top of the rail (heading "Your plot"), so every action stays reachable. |
 
 ## 7. Components (inventory → Vault audit)
 
@@ -205,14 +212,16 @@ Specified now, built by later stories: #22 toast (Sonner-style, 400 ms `ease`, b
 ### 7.1 Top bar
 Wordmark; a **scenario chip** (road name · area · zone · road width), with the zone always spelled out, e.g. "Ratchadamri Rd · 6,400 m² · Zone พ.5 (commercial) · road 30 m". Clicking it scrolls the rail to Plot. On the right: `Copy link` (secondary button) and `?`, which opens the assumptions and method drawer.
 
-### 7.2 Rail: Plot card
+### 7.2 Plot card (floating Plot panel; the rail without 3D or on phones)
+- **Panel (PK-100):** a raised card (one `--shadow-float`, no border), 23rem wide, its title row sticky with a 44 px collapse chevron. Folded, it is one square-shouldered bar on `--surface-raised`: `6,400 m² · พ.5 · 30 m road` (600, tabular) then `Edit ⌄` (caption, ink-2); a missing width reads "road width needed", and rules that are not the plot's own zone read `พ.5 what-if`. It folds only when the user presses the chevron (never by itself). It shares the top-left slot with the Empty lots card: while that card is open the panel is not shown. "First steps" sits at the top of the expanded card as a flat `--surface` block (never a card in a card).
+- **Drawing toolbar (PK-100 AC3):** while drawing the card is only "Draw your plot": the how-to (caption), the corner count as the line to watch (row size, 600, tabular), the parallelogram hint, then one row under a hairline: the joined `Undo|Redo` pair on the left, a quiet underlined `Cancel` and the primary `Confirm plot` on the right.
 - `Draw a plot` / `Edit corners` button; with no plot, also "Try the Ratchadamri example" (PK-57: the Preset select and the narrow-road and L-shaped presets are gone); place search (shows "Search unavailable, try the example or pan the map" when it fails).
 - Area: `6,400 m²` with `4 rai 0 ngan 0 wah` under it in ink-3.
 - Zone: `พ.5 Commercial` chip, then `detected from the BMA plan map · Change`.
 - Road: road name, then the stepper `[−] 30 m [+]` (44 px squares, whole metres), then the source note in ink-3 ("Right-of-way from BMA road data; lower value used. Correct it if you know the registered width."). "Edge 2 faces the road · Pick another edge" puts the stage into edge-pick mode.
-- Station within 500 m: Yes/No radio (native semantics).
+- Station within 500 m: Yes/No radio (native semantics), then its provenance in caption type (PK-100 AC4): "Auto-detected from BMA 500 m station map (BTS Chit Lom)" in ink-3, "Estimate (station map unavailable — verify on map)" in `--settle-text-on-tint`, or "Set by you" in ink-2 (500).
 - Building type: radio list of 6 (Office over retail, Residential condominium, Hotel with retail below, Retail and leisure, Mixed use, Recommend one). With Recommend chosen, one line: "Hotel with retail below allows the most floor area here: …" (no money).
-- After confirmation the card collapses to a 2-line summary with `Edit`.
+- After confirmation the card can fold to the one-line summary pill with `Edit` (PK-100).
 
 ### 7.3 Rail: The Cuts (signature list)
 Two row types, in this fixed order (the order the carve plays):
@@ -231,9 +240,11 @@ Each row has the glyph, name, value (right, tabular), a one-line effect ("Footpr
 Plan|3D segmented control, a recentre button, height callouts on the envelope (leader + label, "72 m at the street-side line" and "208 m at the back"), a road-name label, design labels ("Hotel · 19 floors", "Car park · 2 floors", "Retail · 2 floors"), and a north arrow. Bottom-left footer strip: the disclaimer (always) + the site-data counter.
 
 ### 7.5 Design dock
-Three equal cards (A Slab, B Podium + tower, C Stepped terraces). Each has an SVG mini-axonometric glyph drawn from the design's real massing, the name, `61,200 m² · FAR 9.56`, `24 floors · 79 m`, and a **verdict bar**: a segmented 4-colour bar with counts (`22 ✓ · 0 ✕ · 1 ◐ · 4 ○`). A failing design shows `✕ 2 fail` first and its reason ("Tower needs 23 m+ but road < 10 m"); it is never hidden. Selecting a card shows that design in 3D; `Checklist` opens the drawer. **Compare ⇕** expands the dock into a full-width table with equal columns (total floor area, FAR used, floors, height, units or rooms, parking required vs provided, parking levels, open space m² and %).
+Three equal cards (A Slab, B Podium + tower, C Stepped terraces). Each has an SVG mini-axonometric glyph drawn from the design's real massing, the name, `61,200 m² · FAR 9.56`, `24 floors · 79 m`, and a **verdict bar**: a segmented 4-colour bar with counts (`22 ✓ · 0 ✕ · 1 ◐ · 4 ○`). A failing design shows `✕ 2 fail` first and its reason ("Tower needs 23 m+ but road < 10 m"); it is never hidden. Selecting a card shows that design in 3D; `Checklist` opens the drawer. **Compare ⇕** expands the dock into a full-width table with equal columns (total floor area, FAR used, floors, height, units or rooms, parking required vs provided, parking levels, open space m² and %). *(PK-100 AC7)* Cells are `--text-row` (15 px) with 10 × 14 px padding, figure names in ink-2 as row labels, design names as a sticky 16 px header over a `--line-strong` rule, the Result row in 500, and the most floor area and FAR among designs that fit set in 600 with a small outlined "most" tag (never colour alone). The table scrolls inside `max-height: 55vh`.
 
-### 7.6 Drawers (right, 440 px, focus-trapped, Esc closes, focus returns to the opener)
+### 7.6 Drawers (right, `clamp(500px, 38vw, 720px)`, full width on phones, focus-trapped, Esc closes, focus returns to the opener)
+- **All drawers (PK-100 AC5):** Rule, Sources, Checklist, Assumptions and Ask share `--drawer-w`. English translations are body text (1rem / 1.6, ink-2, ≤ 68ch), not captions; gazette crops take the drawer's full width.
+- **Sources drawer (PK-100 AC6):** each document heading (h3, `--text-h2`) carries one `Official copy ↗` link on its right, opening the archived PDF at page 1; each clause keeps only `Open source document, page N ↗`.
 - **Rule drawer:** "What this means" (plain English) → the value and how it was worked out → the clause reference → the Thai sentence (Plex Sans Thai, quoted) → `Open source document, page N ↗` → (stretch, US5) a gazette crop with the sentence boxed in `--limit`.
 - **Checklist drawer:** a verdict summary, then rows grouped Fail → To settle → Pass → On drawings (**fails first**). Each row: parameter · permitted · proposed · verdict · gap ("needs road ≥ 18 m, have 12 m"). Under it, the floor stack table (level, use, area) with a total row that equals the reported total.
 

@@ -68,7 +68,7 @@ test.describe("cited rules for the benchmark plot", () => {
     });
     await page.goto("/");
     await tryExample(page);
-    const rail = page.getByRole("complementary", { name: "Plot and rules" });
+    const rail = page.getByRole("complementary", { name: "The cuts" });
     await expect(page.getByRole("status", { name: "Result" })).toBeInViewport();
     const railBox = await rail.boundingBox();
     // The sticky Result block: the figures plus the "Show what the law removes" toggle below them.

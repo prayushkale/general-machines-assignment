@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { offlineBasemap } from "./basemap.ts";
-import { tryExample } from "./example.ts";
+import { emptyCard, tryExample } from "./example.ts";
 
 // Story 9 (PK-45), T084 & T085: accessibility (WCAG AA contrast, keyboard paths, drawer focus
 // trap + Esc + focus return, polite live region) and DESIGN §6 responsive breakpoints.
@@ -156,10 +156,12 @@ test.describe("T084: Accessibility (WCAG AA, keyboard paths, drawers, live regio
     await page.goto("/");
     await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-status", "ready");
 
-    // Start drawing via keyboard
-    const drawBtn = plotCard(page).getByRole("button", { name: "Draw a plot" });
+    // Start drawing via keyboard (PK-100: from the "No plot yet" card, the only first-load actions)
+    const drawBtn = emptyCard(page).getByRole("button", { name: "Draw a plot" });
     await drawBtn.focus();
     await page.keyboard.press("Enter");
+    // Focus stays in the new Drawing card rather than dropping to the page (Stage 9 review).
+    await expect(plotCard(page).getByText(/^Click the map at each corner/)).toBeFocused();
 
     const canvas = stage(page).locator(".maplibregl-canvas");
     await expect(canvas).toHaveAttribute("aria-label", /Enter/i);
@@ -174,7 +176,7 @@ test.describe("T084: Accessibility (WCAG AA, keyboard paths, drawers, live regio
       await expect(stageState).toHaveAttribute("data-camera-idle", "true");
     };
     await page.keyboard.press("Enter");
-    await expect(plotCard(page)).toContainText("1 corners");
+    await expect(plotCard(page)).toContainText(/\b1 corner(?!s)/);
     await pan("ArrowRight");
     await page.keyboard.press("Enter");
     await expect(plotCard(page)).toContainText("2 corners");
@@ -242,7 +244,7 @@ test.describe("T085: Responsive breakpoints (DESIGN §6)", () => {
       expect(loadedOverflow, `overflow at ${String(width)}px (loaded)`).toBe(false);
       // On tablet (768–1023 px), also open the rail sheet and verify no horizontal overflow.
       if (width >= 768 && width < 1024) {
-        await page.getByRole("button", { name: "Plot & cuts" }).click();
+        await page.getByRole("button", { name: "The cuts", exact: true }).click();
         await expect(result(page)).toContainText("64,000 m²");
         const sheetOverflow = await page.evaluate(
           () => document.documentElement.scrollWidth > window.innerWidth,
@@ -252,7 +254,7 @@ test.describe("T085: Responsive breakpoints (DESIGN §6)", () => {
     });
   }
 
-  test("1024 px: rail is 340 px, dock cards shrink to name + verdict, drawer covers stage right half", async ({
+  test("1024 px: rail is 340 px, dock cards shrink to name + verdict, drawer is 500 px (PK-100)", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
@@ -260,21 +262,20 @@ test.describe("T085: Responsive breakpoints (DESIGN §6)", () => {
     await tryExample(page);
     await expect(result(page)).toContainText("64,000 m²");
 
-    const railBox = await page.getByRole("complementary", { name: "Plot and rules" }).boundingBox();
+    const railBox = await page.getByRole("complementary", { name: "The cuts" }).boundingBox();
     expect(railBox?.width).toBeCloseTo(340, 0);
 
     // Compact dock card: SVG glyph is hidden, title and verdict stay visible.
     await expect(dock(page).locator("svg").first()).toBeHidden();
     await expect(dock(page).getByRole("button", { name: /^A / })).toBeVisible();
 
-    // Opening a drawer covers ~half the stage width (342 px at 1024 - 340 = 684).
+    // PK-100 AC5: drawers are clamp(500px, 38vw, 720px): 500 px at 1024.
     await page.getByRole("list", { name: "The cuts" }).getByRole("button").first().click();
     const drawerBox = await page.getByRole("dialog").boundingBox();
-    expect(drawerBox?.width ?? 0).toBeGreaterThanOrEqual(320);
-    expect(drawerBox?.width ?? 0).toBeLessThanOrEqual(380);
+    expect(Math.round(drawerBox?.width ?? 0)).toBe(500);
   });
 
-  test("768 px: rail becomes collapsible 'Plot & cuts' left sheet; dock stays visible", async ({
+  test("768 px: rail becomes collapsible 'The cuts' left sheet; dock stays visible", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
@@ -282,7 +283,7 @@ test.describe("T085: Responsive breakpoints (DESIGN §6)", () => {
     await tryExample(page);
     await expect(dock(page).getByRole("button", { name: /^B / })).toBeVisible();
 
-    const toggle = page.getByRole("button", { name: "Plot & cuts" });
+    const toggle = page.getByRole("button", { name: "The cuts", exact: true });
     const rail = page.locator("#rail-sheet");
     await expect(toggle).toBeVisible();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");

@@ -183,7 +183,13 @@ export function LotFinderCard({ store, finder }: { store: AppStore; finder: LotF
   }
 
   return (
-    <section ref={card} className={styles["card"]} role="region" aria-label="Empty lots">
+    <section
+      ref={card}
+      className={styles["card"]}
+      role="region"
+      aria-label="Empty lots"
+      data-card="empty-lots"
+    >
       <div className={styles["head"]}>
         <h2 ref={heading} className={styles["heading"]} tabIndex={-1}>
           Empty lots

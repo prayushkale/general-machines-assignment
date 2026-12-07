@@ -78,7 +78,7 @@ export function RuleDrawer({ row, onClose, onOpenSource }: Props) {
                 <blockquote lang="th" className={styles["thai"]}>
                   {c.thai}
                 </blockquote>
-                <p className={styles["sub"]}>{c.english}</p>
+                <p className={styles["english"]}>{c.english}</p>
                 <p className={styles["translationNote"]}>{TRANSLATION_NOTE}</p>
                 <div className={styles["citeLinks"]}>
                   {/* Before the page link, so Sources, page link and crop follow reading order. */}

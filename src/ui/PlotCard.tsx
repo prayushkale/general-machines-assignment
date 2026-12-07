@@ -1,7 +1,9 @@
-// Rail: Plot card (DESIGN §7.2, §8 Plot card row). Place search, draw / edit corners,
-// area, zone (detected, with an override), road edge and width, station, building type.
-// With a Claude key, "Describe it in words" (PK-71) sits at the top and fills the settings.
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+// Plot card (DESIGN §7.2, §8 Plot card row). Place search, draw / edit corners, area, zone
+// (detected, with an override), road edge and width, station, building type. With a Claude key,
+// "Describe it in words" (PK-71) sits at the top and fills the settings. PK-100: it floats on the
+// stage inside PlotPanel (the rail without 3D or on phones), and while drawing it is only the
+// drawing toolbar: Confirm, the Undo / Redo pair and Cancel.
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
 import type { Place } from "../data/photon.ts";
 import { hasRules } from "../data/siteQueries.ts";
@@ -32,6 +34,7 @@ import { FindLotButton } from "./LotFinder.tsx";
 import type { LotFinder } from "./lotFinder.ts";
 import { PlaceSearch } from "./PlaceSearch.tsx";
 import styles from "./Rail.module.css";
+import { stationProvenance, type StationRead } from "./stationProvenance.ts";
 
 const BUILDING_TYPES: readonly BuildingType[] = [...RECOMMENDABLE, "recommend"];
 /** How long a field filled from the description stays highlighted (= the CSS animation). */
@@ -71,13 +74,22 @@ export function PlotCard({
   search,
   finder,
   describe,
+  headerAction,
+  intro,
+  station = null,
 }: {
   store: AppStore;
   search: (query: string, signal: AbortSignal) => Promise<Place[]>;
+  /** Beside the title: PlotPanel's collapse button (PK-100). */
+  headerAction?: ReactNode;
+  /** Under the title, before the fields: the first-use steps (PK-100 moved them off the rail). */
+  intro?: ReactNode;
   /** "Find an empty lot" (PK-64); absent in tests that do not need it. */
   finder?: LotFinder | undefined;
   /** "Describe it in words" (PK-71); absent (field hidden) when the Worker has no Claude key. */
   describe?: Describe | undefined;
+  /** How the station check went for this plot (usePlotAnswers); labels the station answer. */
+  station?: StationRead | undefined;
 }) {
   const presetId = useStore(store, (s) => s.presetId);
   const scenario = useStore(store, (s) => s.scenario);
@@ -93,6 +105,7 @@ export function PlotCard({
   const stale = evaluation?.status === "invalid";
   const lastPlot = useStore(store, (s) => s.lastValid?.plot ?? null);
   const lastNotices = useStore(store, (s) => s.lastValid?.notices ?? null);
+  const stationByUser = useStore(store, (s) => s.stationByUser);
   const st = store.getState();
   const roadLabelId = useId();
   const hintId = useId();
@@ -174,9 +187,114 @@ export function PlotCard({
       ? evaluation.issues.filter((i) => i.code.startsWith("PLOT_"))
       : [];
 
+  const history = (
+    <div role="group" aria-label="Plot shape history" className={styles["history"]}>
+      <button
+        type="button"
+        className={styles["secondaryButton"]}
+        disabled={!canUndo}
+        aria-keyshortcuts="Meta+Z Control+Z"
+        title="Undo (⌘Z / Ctrl+Z)"
+        onClick={st.undo}
+      >
+        Undo
+      </button>
+      <button
+        type="button"
+        className={styles["secondaryButton"]}
+        disabled={!canRedo}
+        aria-keyshortcuts="Meta+Shift+Z Control+Shift+Z Control+Y"
+        title="Redo (⇧⌘Z / Ctrl+Y)"
+        onClick={st.redo}
+      >
+        Redo
+      </button>
+    </div>
+  );
+
+  // Always mounted so screen readers hear each change; an alert re-mounting on every drag step
+  // would flicker (Stage 9 nit).
+  const shapeStatus = (
+    <div
+      role="status"
+      aria-label="Plot shape"
+      className={shapeIssues.length > 0 ? styles["fieldError"] : undefined}
+    >
+      {shapeIssues.map((i) => (
+        <p key={i.code}>{i.message}</p>
+      ))}
+    </div>
+  );
+
+  // PK-100 AC3: while corners are placed the card is the drawing toolbar and nothing else. Keyed,
+  // so React never carries focus from "Draw a plot" onto a disabled "Confirm plot".
+  if (drawing) {
+    const n = draw.corners.length;
+    return (
+      <section key="drawing" className={styles["card"]} aria-label="Plot" data-drawing="">
+        <div className={styles["cardHead"]} data-card-head="">
+          <h2 className={styles["cardTitle"]}>Draw your plot</h2>
+        </div>
+        <p className={styles["drawHelp"]} ref={instructions} tabIndex={-1} data-focus-home="">
+          Click the map at each corner of the plot (or focus the map, pan with arrow keys, and press
+          Enter).
+        </p>
+        <p className={styles["drawStatus"]} aria-live="polite">
+          <span className={styles["cornerCount"]}>
+            {n === 0 ? "No corners yet" : n === 1 ? "1 corner" : `${String(n)} corners`}
+          </span>
+          {/* PK-59: three corners make a parallelogram; there is no triangle option. */}
+          {n === 3 && canConfirm && (
+            <span className={styles["drawNote"]}>
+              The dashed 4th corner completes a parallelogram; Confirm, or click a 4th corner.
+            </span>
+          )}
+          <span id={hintId}>
+            {drawHints.map((h) => (
+              <span key={h.code} className={styles["hint"]}>
+                {h.message}
+              </span>
+            ))}
+          </span>
+        </p>
+        {shapeStatus}
+        <div role="group" aria-label="Drawing" className={styles["drawToolbar"]}>
+          {history}
+          <div className={styles["drawCommit"]}>
+            <button type="button" className={styles["quietButton"]} onClick={st.cancelDrawing}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className={styles["primaryButton"]}
+              disabled={!canConfirm}
+              aria-describedby={drawHints.length > 0 ? hintId : undefined}
+              onClick={st.confirmDrawing}
+            >
+              Confirm plot
+            </button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const provenance = stationProvenance({
+    presetId,
+    stationByUser,
+    station,
+    zone,
+    corners,
+  });
+
   return (
-    <section className={styles["card"]} aria-label="Plot">
-      <h2 className={styles["cardTitle"]}>Plot</h2>
+    <section key="idle" className={styles["card"]} aria-label="Plot">
+      <div className={styles["cardHead"]} data-card-head="">
+        <h2 className={styles["cardTitle"]}>Plot</h2>
+        {headerAction}
+      </div>
+
+      {intro}
 
       {describe && <DescribeField store={store} describe={describe} onFilled={onFilled} />}
 
@@ -187,126 +305,54 @@ export function PlotCard({
         }}
       />
 
-      {/* Keyed: without keys React would reuse one branch's buttons for the other's, carrying
-          focus from "Draw a plot" onto a disabled "Confirm plot". */}
-      {drawing ? (
-        <div key="drawing" className={styles["field"]}>
-          <p className={styles["sub"]} ref={instructions} tabIndex={-1}>
-            Click the map at each corner of the plot (or focus the map, pan with arrow keys, and
-            press Enter).
+      <div className={styles["field"]}>
+        {/* DESIGN §6 < 768 px; hidden wider by CSS (Stage 8 defect D5). */}
+        <p className={styles["mobileNote"]}>Best on a laptop: drawing a plot needs a mouse</p>
+        {draw.mode === "editing" && (
+          <p className={styles["sub"]}>
+            Drag the corner pegs to adjust; click an edge to make it the road edge.
           </p>
-          <p className={styles["sub"]} aria-live="polite">
-            {draw.corners.length > 0 && <span>{`${String(draw.corners.length)} corners`}</span>}
-            {/* PK-59: three corners make a parallelogram; there is no triangle option. */}
-            {draw.corners.length === 3 && canConfirm && (
-              <span className={styles["drawNote"]}>
-                The dashed 4th corner completes a parallelogram; Confirm, or click a 4th corner.
-              </span>
-            )}
-            <span id={hintId}>
-              {drawHints.map((h) => (
-                <span key={h.code} className={styles["hint"]}>
-                  {h.message}
-                </span>
-              ))}
-            </span>
-          </p>
-          <div className={styles["actions"]}>
+        )}
+        <div className={styles["actions"]}>
+          <button
+            type="button"
+            ref={drawButton}
+            // Where App puts keyboard focus when this card replaces the "No plot yet" card.
+            data-focus-home=""
+            className={`${styles["secondaryButton"] ?? ""} ${styles["tape"] ?? ""}`}
+            onClick={st.startDrawing}
+          >
+            {draw.mode === "editing" ? "Draw a new plot" : "Draw a plot"}
+          </button>
+          {corners > 0 ? (
+            <HoldButton className={styles["secondaryButton"]} onConfirm={st.clearPlot}>
+              Clear plot
+            </HoldButton>
+          ) : (
+            // Also here, not only on the stage: it works without the 3D view (PK-57).
             <button
               type="button"
-              className={styles["primaryButton"]}
-              disabled={!canConfirm}
-              aria-describedby={drawHints.length > 0 ? hintId : undefined}
-              onClick={st.confirmDrawing}
+              className={styles["secondaryButton"]}
+              onClick={() => {
+                st.setPreset(EXAMPLE_PRESET_ID);
+              }}
             >
-              Confirm plot
+              {EXAMPLE_LABEL}
             </button>
-            <button type="button" className={styles["secondaryButton"]} onClick={st.cancelDrawing}>
-              Cancel
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div key="idle" className={styles["field"]}>
-          {/* DESIGN §6 < 768 px; hidden wider by CSS (Stage 8 defect D5). */}
-          <p className={styles["mobileNote"]}>Best on a laptop: drawing a plot needs a mouse</p>
-          {draw.mode === "editing" && (
-            <p className={styles["sub"]}>
-              Drag the corner pegs to adjust; click an edge to make it the road edge.
-            </p>
           )}
-          <div className={styles["actions"]}>
-            <button
-              type="button"
-              ref={drawButton}
-              className={`${styles["secondaryButton"] ?? ""} ${styles["tape"] ?? ""}`}
-              onClick={st.startDrawing}
-            >
-              {draw.mode === "editing" ? "Draw a new plot" : "Draw a plot"}
-            </button>
-            {corners > 0 ? (
-              <HoldButton className={styles["secondaryButton"]} onConfirm={st.clearPlot}>
-                Clear plot
-              </HoldButton>
-            ) : (
-              // Also here, not only on the stage: it works without the 3D view (PK-57).
-              <button
-                type="button"
-                className={styles["secondaryButton"]}
-                onClick={() => {
-                  st.setPreset(EXAMPLE_PRESET_ID);
-                }}
-              >
-                {EXAMPLE_LABEL}
-              </button>
-            )}
-            {finder && (
-              <FindLotButton store={store} finder={finder} className={styles["secondaryButton"]} />
-            )}
-          </div>
+          {finder && (
+            <FindLotButton store={store} finder={finder} className={styles["secondaryButton"]} />
+          )}
         </div>
-      )}
+      </div>
 
       {/* PK-60: undo / redo of the plot shape (also ⌘Z / Ctrl+Z, ⇧⌘Z / Ctrl+Y). Settings are
           not part of it. Shown once there is a shape to work on. */}
-      {(drawing || corners > 0 || canUndo || canRedo) && (
-        <div role="group" aria-label="Plot shape history" className={styles["actions"]}>
-          <button
-            type="button"
-            className={styles["secondaryButton"]}
-            disabled={!canUndo}
-            aria-keyshortcuts="Meta+Z Control+Z"
-            title="Undo (⌘Z / Ctrl+Z)"
-            onClick={st.undo}
-          >
-            Undo
-          </button>
-          <button
-            type="button"
-            className={styles["secondaryButton"]}
-            disabled={!canRedo}
-            aria-keyshortcuts="Meta+Shift+Z Control+Shift+Z Control+Y"
-            title="Redo (⇧⌘Z / Ctrl+Y)"
-            onClick={st.redo}
-          >
-            Redo
-          </button>
-        </div>
-      )}
+      {(corners > 0 || canUndo || canRedo) && <div className={styles["field"]}>{history}</div>}
 
-      {/* Always mounted so screen readers hear each change; an alert re-mounting on every
-          drag step would flicker (Stage 9 nit). */}
-      <div
-        role="status"
-        aria-label="Plot shape"
-        className={shapeIssues.length > 0 ? styles["fieldError"] : undefined}
-      >
-        {shapeIssues.map((i) => (
-          <p key={i.code}>{i.message}</p>
-        ))}
-      </div>
+      {shapeStatus}
 
-      {!drawing && corners > 0 && (
+      {corners > 0 && (
         <>
           <dl className={styles["facts"]}>
             <div>
@@ -511,6 +557,10 @@ export function PlotCard({
             {near ? "Yes" : "No"}
           </label>
         ))}
+        {/* PK-100 AC4: where this answer came from, always shown. */}
+        <p className={styles["provenance"]} data-kind={provenance.kind}>
+          {provenance.text}
+        </p>
       </fieldset>
 
       <fieldset

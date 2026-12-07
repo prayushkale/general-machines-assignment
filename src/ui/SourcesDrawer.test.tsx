@@ -48,7 +48,7 @@ describe("Sources drawer (PK-72 AC2, AC3)", () => {
     expect(screen.getAllByText(TRANSLATION_NOTE)).toHaveLength(CLAUSES.length);
   });
 
-  it("links each clause to its page in the archived copy and in the official copy", () => {
+  it("links each clause to its page in the archived copy (PK-72, PK-100 AC6)", () => {
     render(<SourcesDrawer onClose={() => undefined} />);
     const shown = clausesBySource().flatMap((g) => g.clauses);
     const archived = screen.getAllByRole<HTMLAnchorElement>("link", {
@@ -57,9 +57,23 @@ describe("Sources drawer (PK-72 AC2, AC3)", () => {
     expect(archived.map((a) => a.getAttribute("href"))).toEqual(
       shown.map((c) => sourcePageUrl(c.source, c.page)),
     );
+    for (const a of archived) expect(a.getAttribute("rel")).toContain("noopener");
+  });
+
+  it("gives each source document ONE Official copy link, at page 1, in its header (PK-100 AC6)", () => {
+    render(<SourcesDrawer onClose={() => undefined} />);
+    const groups = clausesBySource();
     const official = screen.getAllByRole<HTMLAnchorElement>("link", { name: /Official copy/ });
-    expect(official.map((a) => a.getAttribute("href"))).toEqual(shown.map((c) => c.sourceUrl));
-    for (const a of [...archived, ...official]) expect(a.getAttribute("rel")).toContain("noopener");
+    expect(official).toHaveLength(groups.length);
+    expect(official.map((a) => a.getAttribute("href"))).toEqual(
+      groups.map((g) => sourcePageUrl(g.source.id, 1)),
+    );
+    for (const a of official) {
+      expect(a.getAttribute("rel")).toContain("noopener");
+      // In the document's header, never inside a clause.
+      expect(a.closest("li")).toBeNull();
+      expect(a.closest("header")).not.toBeNull();
+    }
   });
 
   it("opens at a given clause: marks it current and moves focus to it", () => {

@@ -14,17 +14,15 @@ import {
 } from "./missions.ts";
 import styles from "./Missions.module.css";
 
-export function Missions({
-  store,
-  finder,
-  missions,
-}: {
-  store: AppStore;
-  finder: LotFinder;
-  missions: MissionsStore;
-}) {
-  const { done, dismissed } = useSyncExternalStore(missions.subscribe, missions.get);
-
+/** Ticks the steps off as they happen. PK-100: App runs it all the time, because the card itself
+ * now sits in the Plot panel, which is hidden on first load while the first step happens. */
+export function useMissionTracking(
+  store: AppStore,
+  finder: LotFinder,
+  missions: MissionsStore,
+): void {
+  // Only `dismissed`: a step ticking off must not re-render the caller (App).
+  const dismissed = useSyncExternalStore(missions.subscribe, () => missions.get().dismissed);
   useEffect(() => {
     if (dismissed) return;
     const offStore = store.subscribe((next, prev) => {
@@ -42,17 +40,36 @@ export function Missions({
       offBuild();
     };
   }, [store, finder, missions, dismissed]);
+}
+
+/** The steps card. It only shows them: whoever renders it runs useMissionTracking (App does). */
+export function Missions({
+  missions,
+  inline = false,
+}: {
+  missions: MissionsStore;
+  /** Inside another card (the Plot panel): a flat tinted block, never a card in a card. */
+  inline?: boolean;
+}) {
+  const { done, dismissed } = useSyncExternalStore(missions.subscribe, missions.get);
+  // Inside the Plot card it is a sub-section of that card's h2.
+  const Title = inline ? "h3" : "h2";
 
   if (dismissed) return null;
   const next = MISSIONS.find((m) => !done.includes(m.id));
   const allDone = next === undefined;
 
   return (
-    <section className={styles["card"]} aria-labelledby="missions-title" data-all-done={allDone}>
+    <section
+      className={styles["card"]}
+      aria-labelledby="missions-title"
+      data-all-done={allDone}
+      data-inline={inline || undefined}
+    >
       <div className={styles["head"]}>
-        <h2 id="missions-title" className={styles["title"]}>
+        <Title id="missions-title" className={styles["title"]}>
           First steps
-        </h2>
+        </Title>
         <span className={styles["count"]}>
           {done.length} of {MISSIONS.length}
         </span>

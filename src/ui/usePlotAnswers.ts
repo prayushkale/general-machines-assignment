@@ -14,6 +14,7 @@ import {
   suggestRoad,
 } from "../data/siteQueries.ts";
 import type { AppStore, SiteAnswers, ZoneDetection } from "../state/store.ts";
+import type { StationRead } from "./stationProvenance.ts";
 import type { SiteView } from "./useSite.ts";
 
 /** Wait for the drag to settle before re-reading the zone. */
@@ -30,11 +31,12 @@ function attempt<T>(what: string, query: () => T, fallback: T): T {
   }
 }
 
+/** Returns how the station check went for the current plot (null: not run for it yet). */
 export function usePlotAnswers(
   store: AppStore,
   site: SiteView,
   loadPlan: () => Promise<PlanLoad>,
-): void {
+): StationRead {
   const drawn = useStore(store, (s) => s.presetId === null && s.draw.mode === "editing");
   const plot = useStore(store, (s) => s.scenario.plot);
   const reading = useStore(store, (s) => s.zone.status === "reading");
@@ -43,6 +45,10 @@ export function usePlotAnswers(
   const planState = useRef<PlanLoad | "loading" | null>(null);
   /** The plot last answered: the zone settling must not re-read the same plot. */
   const answered = useRef<readonly unknown[] | null>(null);
+  /** The station check's result, tagged with the plot it was run for (PK-100 AC4). */
+  const [station, setStation] = useState<{ plot: readonly unknown[]; read: StationRead } | null>(
+    null,
+  );
 
   // Runs when a plot is newly confirmed (the zone turns "reading"): the first load, or a retry
   // after a failure. Not on every render, so a failure is not retried in a loop. A drawn plot
@@ -90,6 +96,7 @@ export function usePlotAnswers(
           );
           const near = attempt("station", () => stationCoversPlot(plan.stations, plot), null);
           if (near !== null) answers.nearStation = near;
+          setStation({ plot, read: near === null ? "failed" : "known" });
         } else {
           answers.zone = { status: "unavailable" };
         }
@@ -114,4 +121,6 @@ export function usePlotAnswers(
       window.clearTimeout(timer);
     };
   }, [store, drawn, plan, plot, reading, roads]);
+
+  return station !== null && station.plot === plot ? station.read : null;
 }

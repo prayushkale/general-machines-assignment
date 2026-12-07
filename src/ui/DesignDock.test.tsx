@@ -211,6 +211,26 @@ describe("CompareTable values (review I6, I7, T4)", () => {
   });
 });
 
+describe("CompareTable hierarchy (PK-100 AC7)", () => {
+  const base = ratchadamri.designs[0];
+  it("marks the most floor area among the designs that fit, not by colour alone", () => {
+    const bigger = { ...base, typology: "slab" as const, totalGfaM2: base.totalGfaM2 + 5_000 };
+    const failingBiggest = {
+      ...base,
+      typology: "stepped" as const,
+      totalGfaM2: base.totalGfaM2 + 9_000,
+      feasible: false,
+      failReason: "Fails",
+    };
+    render(<CompareTable designs={[base, bigger, failingBiggest]} />);
+    const th = screen.getByRole("rowheader", { name: "Total floor area" });
+    const tds = within(th.closest("tr") as HTMLElement).getAllByRole("cell");
+    expect(tds.map((td) => td.hasAttribute("data-best"))).toEqual([false, true, false]);
+    // Said in words for screen readers, not only shown by weight.
+    expect(tds[1]?.textContent).toMatch(/most/i);
+  });
+});
+
 describe("DesignDock: a design note (PK-55)", () => {
   it("shows a working design's note on its card and in its name", () => {
     const base = ratchadamri.designs[1];

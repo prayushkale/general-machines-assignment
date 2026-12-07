@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { offlineBasemap } from "./basemap.ts";
-import { tryExample } from "./example.ts";
+import { emptyCard, emptyCardSettled, tryExample } from "./example.ts";
 
 // Story 9 (PK-45), T082: quickstart V8 / SC-008 break suite.
 // Every edge case in spec.md produces its stated message, with zero crashes or blank screens.
@@ -78,7 +78,9 @@ test.describe("V8 break suite (SC-008)", () => {
   }) => {
     await page.goto("/");
     await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-status", "ready");
-    await plotCard(page).getByRole("button", { name: "Draw a plot" }).click();
+    // PK-100 AC1: a first load draws from the "No plot yet" card.
+    await emptyCardSettled(page);
+    await emptyCard(page).getByRole("button", { name: "Draw a plot" }).click();
     const box = await stage(page).locator(".maplibregl-canvas").boundingBox();
     if (!box) throw new Error("no map canvas");
     const cx = box.x + box.width / 2;
@@ -328,7 +330,10 @@ test.describe("V8 break suite (SC-008)", () => {
       "data-status",
       "context-lost",
     );
-    await expect(stage(page).getByRole("status")).toHaveText("3D view paused; restoring…");
+    // A live region, so screen readers announce it (the Plot card has status regions too).
+    await expect(
+      stage(page).getByRole("status").filter({ hasText: "3D view paused; restoring…" }),
+    ).toBeVisible();
     // Results and checklist still work while 3D is lost.
     await expect(result(page)).toContainText("64,000 m²");
     await page.evaluate(() => {

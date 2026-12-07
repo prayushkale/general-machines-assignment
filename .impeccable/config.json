@@ -1,0 +1,22 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": ["src/ui/Stage.module.css"],
+        "createdAt": "2026-12-07T08:36:31.623Z",
+        "reason": "Claude triage: .tape::after is the PK-54 tape-measure ribbon under a button label (DESIGN §7.8 pick #5, user-picked 2026-12-06), not a side bar"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": ["src/ui/Rail.module.css"],
+        "createdAt": "2026-12-07T08:36:31.666Z",
+        "reason": "Claude triage: .tape::after is the PK-54 tape-measure ribbon under a button label (DESIGN §7.8 pick #5, user-picked 2026-12-06), not a side bar"
+      }
+    ]
+  }
+}

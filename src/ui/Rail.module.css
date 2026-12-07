@@ -462,13 +462,6 @@
   box-shadow: var(--shadow-float);
 }
 
-/* DESIGN §6 (1024–1279 px): drawer covers the stage's right half. */
-@media (1024px <= width < 1280px) {
-  .drawer {
-    width: max(320px, calc((100% - var(--rail-w)) / 2));
-  }
-}
-
 .drawerHead {
   display: flex;
   justify-content: space-between;
@@ -536,6 +529,16 @@
   margin-bottom: 0;
 }
 
+/* PK-100 AC5: the English translation is read, not skimmed: body size, not a caption. */
+.english {
+  margin: var(--s-2) 0 var(--s-1);
+  max-width: 68ch;
+  color: var(--ink-2);
+  font-size: var(--text-body);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
 /* PK-72 AC3: every English translation says how it was made. */
 .translationNote {
   color: var(--ink-2);
@@ -585,9 +588,134 @@
   outline-offset: 2px;
 }
 
+/* PK-100: the card's title row, with PlotPanel's collapse button on the right. */
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  min-height: var(--hit-min);
+}
+
+/* PK-60 Undo / Redo: one joined pair, so it reads as one control with two directions. */
+.history {
+  display: inline-flex;
+}
+
+.history > button {
+  min-width: 4.25rem;
+}
+
+.history > button:first-child {
+  border-radius: var(--r-2) 0 0 var(--r-2);
+}
+
+.history > button:last-child {
+  margin-left: -1px;
+  border-radius: 0 var(--r-2) var(--r-2) 0;
+}
+
+.history > button:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+/* PK-100 AC3: the drawing toolbar. How-to, then the corner count as the line to watch, then one
+   row: the Undo / Redo pair on the left, Cancel and the primary Confirm on the right. */
+.drawHelp {
+  margin-top: var(--s-1);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+  text-wrap: pretty;
+}
+
+.drawHelp:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.drawStatus {
+  display: grid;
+  gap: var(--s-1);
+  margin: var(--s-3) 0 var(--s-4);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.cornerCount {
+  color: var(--ink);
+  font-size: var(--text-row);
+  line-height: var(--lh-row);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.drawToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+
+.drawCommit {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  margin-left: auto;
+}
+
+/* Cancel: a way out, not a choice to weigh against Confirm. */
+.quietButton {
+  min-height: var(--hit-min);
+  padding: 0 var(--s-3);
+  border: 0;
+  border-radius: var(--r-2);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.quietButton:hover {
+  color: var(--ink);
+  text-decoration-color: currentcolor;
+}
+
+.quietButton:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* PK-100 AC4: where the station answer came from. An estimate is ochre (to settle) and says
+   "Estimate" in words, so colour is never the only signal. */
+.provenance {
+  flex-basis: 100%;
+  margin: var(--s-1) 0 0;
+  color: var(--ink-3);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}
+
+.provenance[data-kind="estimate"] {
+  color: var(--settle-text-on-tint);
+}
+
+.provenance[data-kind="user"] {
+  color: var(--ink-2);
+  font-weight: var(--weight-medium);
+}
+
 /* PK-59: what Confirm does with 3 corners; its own line under the corner count. */
 .drawNote {
   display: block;
+  color: var(--ink-2);
 }
 
 .hint {

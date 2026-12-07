@@ -134,13 +134,17 @@ test.describe("undo / redo the plot shape (PK-60)", () => {
     await page.goto("/");
     await tryExample(page);
     await expect(stageState(page)).toHaveAttribute("data-status", "ready");
+    // PK-100 AC3: while drawing the card is only the toolbar, so type with a plot confirmed:
+    // ⌘Z in the field is the field's own undo, not a plot-shape step.
     const card = plotCard(page);
     await card.getByRole("button", { name: "Draw a plot" }).click();
-    await clickMap(page, SQUARE.slice(0, 2));
-    await expect(card.getByText("2 corners")).toBeVisible();
+    await clickMap(page, SQUARE);
+    await card.getByRole("button", { name: "Confirm plot" }).click();
+    await expect(stage(page).getByRole("button", { name: /^Corner \d$/ })).toHaveCount(4);
     const search = card.getByRole("combobox", { name: "Search a place" });
     await search.fill("Silom");
     await search.press("ControlOrMeta+z");
-    await expect(card.getByText("2 corners")).toBeVisible();
+    await expect(card.getByRole("button", { name: "Confirm plot" })).toHaveCount(0);
+    await expect(stage(page).getByRole("button", { name: /^Corner \d$/ })).toHaveCount(4);
   });
 });
