@@ -1,0 +1,2806 @@
+[
+ {
+  "id": "PK-69",
+  "uuid": "07409a48-0337-4cdf-a5db-7d741adbbd2c",
+  "title": "Game feel: missions step tracker + juice (sounds, rolling numbers, celebration)",
+  "description": "## Acceptance criteria\n\n* First-use step tracker (\"missions\"): find a lot → draw it → choose a type → watch it build; dismissible; progress persisted.\n* Juice: rolling numbers, small sound effects (corner click, floor-landing thunk) sharing narration's mute, short celebration when every rule passes.\n* No badges, score or challenge mode.\n\nSpec: `specs/002-overnight-improvements/spec.md` § S15\n\n>>> Agent notes\n\nTouches: `src/ui/**`, `src/audio/**`.\n\n>>>",
+  "priority": {
+   "value": 3,
+   "name": "Medium"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-69/game-feel-missions-step-tracker-juice-sounds-rolling-numbers",
+  "gitBranchName": "prayushkale/pk-69-game-feel-missions-step-tracker-juice",
+  "createdAt": "2026-12-06T14:43:16.125Z",
+  "updatedAt": "2026-12-06T22:03:57.353Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-06T22:03:57.340Z",
+  "startedAt": "2026-12-06T21:46:00.473Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Feature"
+  ],
+  "attachments": [
+   {
+    "id": "8f768fd9-9a23-42dc-85c1-4107884feb9d",
+    "title": "PR #30: first steps tracker, sound effects and pass celebration",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/30"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T14:43:16.125Z",
+    "endedAt": "2026-12-06T21:46:00.481Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-06T21:46:00.481Z",
+    "endedAt": "2026-12-06T22:03:32.138Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-06T22:03:32.138Z",
+    "endedAt": "2026-12-06T22:03:57.347Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-06T22:03:57.347Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [
+    {
+     "id": "PK-91",
+     "title": "Narration and sound effects start muted; unmuting is remembered"
+    },
+    {
+     "id": "PK-73",
+     "title": "impeccable check of the new UI (last)"
+    }
+   ],
+   "blockedBy": [
+    {
+     "id": "PK-68",
+     "title": "Narration with captions and mute (browser speech)"
+    }
+   ],
+   "relatedTo": [],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "0bf0c78e-251d-45cc-946d-317030d2b41f",
+    "body": "Merged by autopilot: https://github.com/prayushkale/general-machines-assignment/pull/30\n\n- **First steps** card in the rail: Find a lot → Draw it → Choose a type → Watch it build. Saved in the browser; × hides it for good.\n- **Web Audio sounds**: corner click, floor-landing thunks (max 8 per build), a chime. They share narration's Mute.\n- **\"✓ Every rule passes\"** chip with a small burst. It shows after the build lands, once per result.\n- **Evidence**: 1211 tests (43 new). Typecheck, lint and build are green. The Playwright browser check ran at 1440 px and 375 px with 0 console errors.\n- **Review**: the code-review subagent found 3 Important issues. All were fixed, each with a test written first.\n- Review Checkpoint (self-approved): `docs/reviews/PK-69.md`\n- Screenshots: `docs/screenshots/PK-69/` (desktop.png, mobile.png, desktop-empty.png, desktop-all-done.png, desktop-celebration.png)\n- Decision to check: \"every rule passes\" counts only Fail rows, since the FAR-bonus row is always \"To settle\". Logged in `docs/ASSUMPTIONS.md`.",
+    "attachments": [],
+    "createdAt": "2026-12-06T22:03:58.781Z",
+    "updatedAt": "2026-12-06T22:03:58.760Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "7d6d53d7-7873-44f4-abd7-fb2caf27eb68",
+    "body": "Autopilot started. Branch `feat/pk-69-game-feel` · preview (local) http://localhost:5173",
+    "attachments": [],
+    "createdAt": "2026-12-06T21:46:01.859Z",
+    "updatedAt": "2026-12-06T21:46:01.782Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-70",
+  "uuid": "d1ada0a3-18d3-4d77-b3f6-5ef0b0259f43",
+  "title": "AI: Cloudflare Worker /api/ai + \"Ask about this plot\" drawer (Claude)",
+  "description": "## Acceptance criteria\n\n* Worker route `/api/ai` (wrangler `main` + assets) calling Claude with the `ANTHROPIC_API_KEY` secret (never in the browser), model `claude-sonnet-5-5`; Cloudflare rate limit 10 req/min per visitor; `max_tokens` capped; only current scenario facts + cited clauses sent.\n* \"Ask ✦\" button in the design dock opens a right drawer (same pattern as Rule/Checklist drawers); answers quote current numbers and cite clauses (link to Sources panel when present).\n* Hidden when the Worker reports no key. ADR amendment. Local dev via `.dev.vars` (git-ignored).\n\nSpec: `specs/002-overnight-improvements/spec.md` § S16\n\n>>> Agent notes\n\nTouches: `worker/**`, `wrangler.jsonc`, `src/ui/**`, `docs/adr/**`, `package.json`, `pnpm-lock.yaml`. Load the `claude-api` skill first. If the key is not set, build + test with a mocked Claude response and the feature hidden; do not park.\n\n>>>",
+  "priority": {
+   "value": 4,
+   "name": "Low"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-70/ai-cloudflare-worker-apiai-ask-about-this-plot-drawer-claude",
+  "gitBranchName": "prayushkale/pk-70-ai-cloudflare-worker-apiai-ask-about-this",
+  "createdAt": "2026-12-06T14:43:18.778Z",
+  "updatedAt": "2026-12-06T17:20:43.382Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-06T17:20:43.360Z",
+  "startedAt": "2026-12-06T16:50:27.126Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Feature"
+  ],
+  "attachments": [
+   {
+    "id": "55bde4b7-d28a-48bb-b08d-6692c0250a66",
+    "title": "PR #20: /api/ai Worker and Ask about this plot",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/20"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T14:43:18.778Z",
+    "endedAt": "2026-12-06T16:50:27.132Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-06T16:50:27.132Z",
+    "endedAt": "2026-12-06T17:10:28.188Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-06T17:10:28.188Z",
+    "endedAt": "2026-12-06T17:20:43.373Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-06T17:20:43.373Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [
+    {
+     "id": "PK-71",
+     "title": "AI: \"Describe it in words\" fills the settings"
+    }
+   ],
+   "blockedBy": [
+    {
+     "id": "PK-54",
+     "title": "UI craft pass: catalog picks + be-creative + Emil motion + impeccable"
+    }
+   ],
+   "relatedTo": [
+    {
+     "id": "PK-77",
+     "title": "CI: G11 speed gate fails on main (100-corner p95 ~150–164 ms vs 150 ms limit)"
+    }
+   ],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "c8191c94-55f4-4564-862c-2c36be2f76b6",
+    "body": "Merged: https://github.com/prayushkale/general-machines-assignment/pull/20 (autopilot).\n\n- Review Checkpoint: `docs/reviews/PK-70.md` (self-approved by autopilot).\n- Screenshots: `docs/screenshots/PK-70/`, at desktop 1440 px and mobile 375 px, plus the empty, loading, error and no-key states.\n- **What shipped:**\n  - The `/api/ai` Worker calls `claude-sonnet-5-5`. The key stays server-side, answers are capped at max_tokens 2048, and requests are limited to 10 a minute per visitor and 60 a minute site-wide.\n  - Ask ✦ in the dock opens the \"Ask about this plot\" drawer. Answers quote the current numbers, and each clause they cite links to its source PDF page.\n  - When the Worker has no key, the button is hidden.\n  - ADR-006 amends ADR-001.\n- **Verified:** 890 unit tests and 43 e2e tests pass. One real Claude question was answered in 3.9 s with 4 cited clauses. The rate limit and the request checks (403, 415, 400) were confirmed against the real Worker.\n- **Before deploying (human):** run `wrangler secret put ANTHROPIC_API_KEY` and set an Anthropic monthly spend limit (`docs/guides/anthropic-api-key.md`). Nothing was deployed.\n- **CI:** the G11 speed gate (PK-77) failed twice on runner variance. A same-machine comparison showed no regression from this branch, and the third run passed.",
+    "attachments": [],
+    "createdAt": "2026-12-06T17:20:44.727Z",
+    "updatedAt": "2026-12-06T17:20:44.703Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "f25c8c7d-7798-44ae-bd5c-f82ad0716e58",
+    "body": "Autopilot started. Branch `feat/pk-70-ai-ask`, preview http://localhost:5174 (local only).",
+    "attachments": [],
+    "createdAt": "2026-12-06T16:50:28.461Z",
+    "updatedAt": "2026-12-06T16:50:28.431Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-71",
+  "uuid": "3c80d578-4f3a-4f09-802f-75233bfa961c",
+  "title": "AI: \"Describe it in words\" fills the settings",
+  "description": "## Acceptance criteria\n\n* One text field at the top of the plot card (\"hotel on a 12 m soi near BTS…\") → `/api/ai/parse` (model `claude-haiku-5-5`, structured output validated with valibot) → fills settings; changed fields flash; single **Reset**.\n* Hidden without key; never changes the plot geometry.\n\nSpec: `specs/002-overnight-improvements/spec.md` § S17\n\n>>> Agent notes\n\nTouches: `src/ui/**`, `worker/**`. Mock Claude in tests.\n\n>>>",
+  "priority": {
+   "value": 4,
+   "name": "Low"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-71/ai-describe-it-in-words-fills-the-settings",
+  "gitBranchName": "prayushkale/pk-71-ai-describe-it-in-words-fills-the-settings",
+  "createdAt": "2026-12-06T14:43:31.498Z",
+  "updatedAt": "2026-12-06T22:21:11.055Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-06T22:21:11.044Z",
+  "startedAt": "2026-12-06T22:04:28.798Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Feature"
+  ],
+  "attachments": [
+   {
+    "id": "83648bd4-767b-4937-9fa9-e55dc9a180ec",
+    "title": "PR #31: Describe it in words",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/31"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T14:43:31.498Z",
+    "endedAt": "2026-12-06T22:04:28.807Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-06T22:04:28.807Z",
+    "endedAt": "2026-12-06T22:20:35.916Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-06T22:20:35.916Z",
+    "endedAt": "2026-12-06T22:21:11.051Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-06T22:21:11.051Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [
+    {
+     "id": "PK-73",
+     "title": "impeccable check of the new UI (last)"
+    }
+   ],
+   "blockedBy": [
+    {
+     "id": "PK-70",
+     "title": "AI: Cloudflare Worker /api/ai + \"Ask about this plot\" drawer (Claude)"
+    },
+    {
+     "id": "PK-57",
+     "title": "Start empty, one \"Try the Ratchadamri example\" button, remove narrow-road and L-shaped presets"
+    }
+   ],
+   "relatedTo": [
+    {
+     "id": "PK-82",
+     "title": "375 px: page scrolls sideways (top bar 399 px wide), e2e \"dock is a list below the 3D view\" fails on main"
+    }
+   ],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "456773ad-1e40-4dc0-8d58-92ba8b967d5a",
+    "body": "Merged via autopilot: https://github.com/prayushkale/general-machines-assignment/pull/31\n\n- **Review Checkpoint:** `docs/reviews/PK-71.md` (self-approved by autopilot)\n- **Screenshots:** `docs/screenshots/PK-71/`\n  - `desktop.png`, `mobile.png`, `default.png`\n  - `loading.png`, `filled-flash.png`, `empty.png`, `error.png`, `no-key-hidden.png`\n- **What shipped:**\n  - `POST /api/ai/parse` uses `claude-haiku-5-5` with a JSON-schema structured output, validated with valibot in the Worker and again in the browser.\n  - \"Describe it in words\" sits at the top of the Plot card. It fills the building type, road width and station, and flashes the fields it changed.\n  - One Reset puts back the fields a fill set, unless you have changed them by hand since.\n  - The box is hidden without a key. The plot's shape, road edge and zone are never touched.\n- **Evidence:** 1239/1239 unit tests. Typecheck, lint, format and build are clean. Browser checks pass at 1440 and 375 px.\n- **Stage 9 review:** no Critical findings. 4 Important findings were fixed with tests, including capped body reads on both `/api/ai` routes.\n- **For a human:**\n  - No real Claude call was made during verification. Please try a few real descriptions with the key (`wrangler dev`).\n  - The 375 px sideways scroll is pre-existing on main, filed as PK-82.",
+    "attachments": [],
+    "createdAt": "2026-12-06T22:21:12.556Z",
+    "updatedAt": "2026-12-06T22:21:12.412Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-72",
+  "uuid": "eadb0a15-91c6-4f36-ab0f-b345dbb9bcc7",
+  "title": "Sources panel: cited Thai clauses with English translation",
+  "description": "\"Integrated translator to understand what is written in the PDF\": the Thai legal sources behind the rules, translated ahead of time.\n\n## Acceptance criteria\n\n* The ~30–40 clauses the app cites (Comprehensive Plan 2556, MR 33, MR 55, BMA 2544) stored as static JSON: verbatim Thai, English translation (written by the build session, no runtime key), source link, clause id.\n* \"Sources\" drawer; clicking a rule in \"The cuts\" / Rule drawer opens its clause.\n* Each translation labelled \"Machine translation, checked against DOMAIN_PRIMER.md\".\n\nSpec: `specs/002-overnight-improvements/spec.md` § S18\n\n>>> Agent notes\n\nTouches: `src/data/sources/**`, `src/ui/**`. Thai text: `docs/research/domain/sources/03..07-*.md`.\n\n>>>",
+  "priority": {
+   "value": 4,
+   "name": "Low"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-72/sources-panel-cited-thai-clauses-with-english-translation",
+  "gitBranchName": "prayushkale/pk-72-sources-panel-cited-thai-clauses-with",
+  "createdAt": "2026-12-06T14:43:34.827Z",
+  "updatedAt": "2026-12-07T02:53:49.917Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-06T22:36:39.889Z",
+  "startedAt": "2026-12-06T22:21:42.591Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Feature"
+  ],
+  "attachments": [
+   {
+    "id": "383e509b-343b-4022-96b3-a49c2285d38",
+    "title": "PR #32: Sources panel",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/32"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T14:43:34.827Z",
+    "endedAt": "2026-12-06T22:21:42.598Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-06T22:21:42.598Z",
+    "endedAt": "2026-12-06T22:35:56.592Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-06T22:35:56.592Z",
+    "endedAt": "2026-12-06T22:36:39.894Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-06T22:36:39.894Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [
+    {
+     "id": "PK-73",
+     "title": "impeccable check of the new UI (last)"
+    }
+   ],
+   "blockedBy": [
+    {
+     "id": "PK-54",
+     "title": "UI craft pass: catalog picks + be-creative + Emil motion + impeccable"
+    }
+   ],
+   "relatedTo": [
+    {
+     "id": "PK-82",
+     "title": "375 px: page scrolls sideways (top bar 399 px wide), e2e \"dock is a list below the 3D view\" fails on main"
+    },
+    {
+     "id": "PK-84",
+     "title": "EIA check: say when a report is required (hotel ≥ 80 rooms or ≥ 4,000 m², housing ≥ 80 units or ≥ 4,000 m²)"
+    },
+    {
+     "id": "PK-46",
+     "title": "Story 10 (stretch): Gazette evidence crops"
+    },
+    {
+     "id": "PK-48",
+     "title": "Story 12 (stretch): Checklist export"
+    }
+   ],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "c70a23c1-4ef6-4afc-ab51-b136b691cc92",
+    "body": "Merged by autopilot: https://github.com/prayushkale/general-machines-assignment/pull/32\n\n**What shipped**\n- A **Sources** drawer listing all 38 cited Thai clauses (Plan 2556, MR 33, MR 55, BMA 2544 and BCA 2522). Each shows the verbatim Thai, the English translation, the \"Machine translation, checked against DOMAIN_PRIMER.md\" label, the archived page and the official copy.\n- Two ways in: the top-bar **Sources** button (hidden on phones) and **Read the Thai sources** under \"The cuts\".\n- In the Rule drawer, each citation has **Read <clause> in Sources**, which opens that clause highlighted and focused.\n- The data is static JSON in `src/data/sources/clauses.json`, made by `generate.ts` from the rules' citations. A drift test keeps the two matching.\n\n**Evidence**\n- Unit tests 1256/1256; typecheck, lint, format and build are clean.\n- e2e 72/73. The one failure is the known PK-82, and the 375px page width stays at main's 399px.\n- Browser 26/26 checks at 1440px and 375px.\n- Review: 0 Critical, 1 Important (fixed).\n\nReview Checkpoint: `docs/reviews/PK-72.md` (self-approved by autopilot). Screenshots: `docs/screenshots/PK-72/`. Assumptions: the PK-72 rows in `docs/ASSUMPTIONS.md`.",
+    "attachments": [],
+    "createdAt": "2026-12-06T22:36:41.592Z",
+    "updatedAt": "2026-12-06T22:36:41.524Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-73",
+  "uuid": "6d382c8b-1d5b-480f-92b2-2f47e660f3e1",
+  "title": "impeccable check of the new UI (last)",
+  "description": "## Acceptance criteria\n\n* Run `impeccable` audit + fixes over everything built after the UI craft pass (zone UI, toggles, captions, missions, AI drawer, Sources, walk mode).\n* Keep the UI craft pass's DESIGN.md decisions; screenshots 1440 + 375; Review Checkpoint.\n\nSpec: `specs/002-overnight-improvements/spec.md` § S19\n\n>>> Agent notes\n\nTouches: `src/ui/**`, `src/styles/**`. Runs last in the queue.\n\n>>>",
+  "priority": {
+   "value": 4,
+   "name": "Low"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-73/impeccable-check-of-the-new-ui-last",
+  "gitBranchName": "prayushkale/pk-73-impeccable-check-of-the-new-ui-last",
+  "createdAt": "2026-12-06T14:43:38.119Z",
+  "updatedAt": "2026-12-07T02:16:40.092Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-06T23:06:41.366Z",
+  "startedAt": "2026-12-06T22:37:13.272Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Improvement"
+  ],
+  "attachments": [
+   {
+    "id": "5d6b543c-377f-4aa9-86ef-eff0186df555",
+    "title": "PR #33: impeccable check of the new UI",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/33"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T14:43:38.119Z",
+    "endedAt": "2026-12-06T22:37:13.281Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-06T22:37:13.281Z",
+    "endedAt": "2026-12-06T23:05:44.202Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-06T23:05:44.202Z",
+    "endedAt": "2026-12-06T23:06:41.370Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-06T23:06:41.370Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [
+    {
+     "id": "PK-71",
+     "title": "AI: \"Describe it in words\" fills the settings"
+    },
+    {
+     "id": "PK-72",
+     "title": "Sources panel: cited Thai clauses with English translation"
+    },
+    {
+     "id": "PK-69",
+     "title": "Game feel: missions step tracker + juice (sounds, rolling numbers, celebration)"
+    }
+   ],
+   "relatedTo": [
+    {
+     "id": "PK-77",
+     "title": "CI: G11 speed gate fails on main (100-corner p95 ~150–164 ms vs 150 ms limit)"
+    },
+    {
+     "id": "PK-45",
+     "title": "Story 9: Break suite, accessibility and performance"
+    },
+    {
+     "id": "PK-53",
+     "title": "Bug: map credits cover the bottom third of the 3D stage on phones until the first drag"
+    },
+    {
+     "id": "PK-82",
+     "title": "375 px: page scrolls sideways (top bar 399 px wide), e2e \"dock is a list below the 3D view\" fails on main"
+    },
+    {
+     "id": "PK-76",
+     "title": "Phone width: loading the example sometimes scrolls the page down to the rail"
+    }
+   ],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "843ed091-ef8f-4e99-9e0d-28598242095c",
+    "body": "Merged (autopilot): https://github.com/prayushkale/general-machines-assignment/pull/33\n\n- Review Checkpoint: `docs/reviews/PK-73.md` (autopilot self-approved). The impeccable audit went from 13/20 to 16/20.\n- Screenshots: `docs/screenshots/PK-73/` (1440 + 375, before/after, plus the city-data failure state).\n- Fixed:\n  - The 375 px page no longer scrolls sideways (the top-bar half of PK-82).\n  - The map credit is no longer hidden under the design dock.\n  - Captions clear the credit.\n  - Phone stage controls pack into rows; the zone label sits beside Map / Satellite.\n  - Lot card: no eyebrow, no side stripe.\n  - Chip easing, `text-wrap: pretty`, 44 px touch targets.\n- Tests: 1262/1262 unit tests pass. E2E: 72/73. The one failure also fails on clean main; its root cause is posted on PK-76.\n- To check first: the icon-only Mute on phones, and the zone label's place line, which is hidden in the phone corner. Both are logged as autopilot decisions in `docs/ASSUMPTIONS.md`.",
+    "attachments": [],
+    "createdAt": "2026-12-06T23:06:42.682Z",
+    "updatedAt": "2026-12-06T23:06:42.651Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-74",
+  "uuid": "dbb33f57-d476-4541-939b-47705fb291ab",
+  "title": "Flaky property test: \"larger setbacks never add area\" failed once in the full unit run",
+  "description": "During <issue id=\"277b5451-137d-4a9d-8bdc-8ce10fed917e\" label=\"PK-57\" href=\"https://linear.app/pk-projects/issue/PK-57/start-empty-one-try-the-ratchadamri-example-button-remove-narrow-road\" />, `src/domain/geometry/envelope.test.ts`'s property test \"envelope invariants (property, ≥ 20 random plots) > larger setbacks never add area: the new inset lies inside the old one\" failed once during a full `pnpm test` run. <issue id=\"277b5451-137d-4a9d-8bdc-8ce10fed917e\" label=\"PK-57\" href=\"https://linear.app/pk-projects/issue/PK-57/start-empty-one-try-the-ratchadamri-example-button-remove-narrow-road\" /> did not change that code. It passed 30 times in a row when run on its own afterwards.\n\nThe run printed no seed, so the failing case can't be replayed.\n\n## What to do\n\n* Make the property tests print their fast-check seed when they fail (or fix the seed), so a failure can be replayed.\n* Then find the counterexample and decide whether it's a real geometry edge case (for example, a clipper rounding tolerance) or a test tolerance that's too tight.\n\n>>> Agent notes\n\nSeen 2026-12-06 on branch `feat/pk-57-start-empty`, full suite (`pnpm test`, Vitest projects). Logged as friction in `.workflow`.\n\n>>>",
+  "priority": {
+   "value": 2,
+   "name": "High"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-74/flaky-property-test-larger-setbacks-never-add-area-failed-once-in-the",
+  "gitBranchName": "prayushkale/pk-74-flaky-property-test-larger-setbacks-never",
+  "createdAt": "2026-12-06T16:07:41.906Z",
+  "updatedAt": "2026-12-07T04:09:55.549Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T02:33:06.866Z",
+  "startedAt": "2026-12-07T02:17:14.386Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Bug"
+  ],
+  "attachments": [
+   {
+    "id": "480eba0a-92c5-4b3a-bd37-2a73a15bcfd7",
+    "title": "PR #40: replayable fast-check seeds; Clipper-grid tolerance",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/40"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T16:07:41.906Z",
+    "endedAt": "2026-12-07T02:17:14.397Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T02:17:14.397Z",
+    "endedAt": "2026-12-07T02:27:58.711Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T02:27:58.711Z",
+    "endedAt": "2026-12-07T02:33:06.874Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-07T02:33:06.874Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [
+    {
+     "id": "PK-75",
+     "title": "Bug: podium parking floors are full plates, so parking overshoots the requirement"
+    }
+   ],
+   "blockedBy": [
+    {
+     "id": "PK-77",
+     "title": "CI: G11 speed gate fails on main (100-corner p95 ~150–164 ms vs 150 ms limit)"
+    }
+   ],
+   "relatedTo": [
+    {
+     "id": "PK-57",
+     "title": "Start empty, one \"Try the Ratchadamri example\" button, remove narrow-road and L-shaped presets"
+    },
+    {
+     "id": "PK-94",
+     "title": "Flaky unit test: Stage.test.tsx \"PK-62: a restored Neighbours setting reaches the map when it is created\""
+    },
+    {
+     "id": "PK-78",
+     "title": "Flaky in CI: SiteStatus.test.tsx \"a failed load shows the 'could not load' chip\" (drawn.at(-1) is undefined)"
+    }
+   ],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "d1ceb227-1f08-48f8-844d-61fad036df18",
+    "body": "Merged by autopilot: https://github.com/prayushkale/general-machines-assignment/pull/40\n\n**Cause:** the test was too strict; the geometry is fine. The counterexample is seed `942239845`, run 21,817. Edge 0's setback grows by 4.5e-7 m, which is below Clipper's 1e-6 m rounding grid, and the rounded inset comes out 6.6e-6 m² bigger. The test allowed only a fixed 1e-6 m².\n\n**Fix:**\n- The tolerance is now 2 × plot perimeter × 1e-6 m. Over 2M random cases the worst result used 0.40 of it. A real 1 m² regression still fails.\n- The failing case is pinned as a fast-check example, so it runs every time.\n- `FC_SEED=<seed> pnpm test` replays a property failure. fast-check always printed `{ seed, path }`, and a test now locks that in.\n\n**Evidence:** 1270 unit tests passed. 10 domain-suite runs in a row were green. The code-reviewer subagent found 0 Critical and 0 Important issues; both nits are fixed.\n\nReview Checkpoint: `docs/reviews/PK-74.md` (self-approved). No screenshots, because this is a test-only story (`ui: false`). There are 4 open rows in `docs/ASSUMPTIONS.md` to look at.",
+    "attachments": [],
+    "createdAt": "2026-12-07T02:33:08.255Z",
+    "updatedAt": "2026-12-07T02:33:08.222Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-75",
+  "uuid": "92299454-eb32-42ce-b8ca-fe737f100f6a",
+  "title": "Bug: podium parking floors are full plates, so parking overshoots the requirement",
+  "description": "Found while fixing <issue id=\"469ff824-2b59-4c69-9bd2-2bd81b581894\" label=\"PK-56\" href=\"https://linear.app/pk-projects/issue/PK-56/bug-hotel-on-a-12-m-road-gives-42-rooms\" />. Above-ground parking floors in the podium always use the whole plate, while the last basement level is trimmed to the spaces it needs. Parking counts as floor area (plan ข้อ 4), so the extra spaces use up the floor-area cap and leave less for the building's own uses.\n\nExample: Ratchadamri 80 m square, hotel over retail, 18–30 m road, Podium + tower: 606 spaces provided vs 531 required. The 75 extra spaces (about 2,250 m²) could hold about 42 more hotel rooms.\n\n## Acceptance criteria\n\n* Failing test first: provided spaces exceed required by more than one plate's rounding when the podium has parking floors.\n* The last podium parking floor is trimmed to the spaces it needs, like the last basement level.\n* Floor area for the building's uses goes up or stays the same. Benchmark numbers that change are updated, with the reason.\n\n>>> Agent notes\n\n`src/domain/design/solve.ts` `addFloor(\"parking\", \"podium\")` uses `massing.plate(role, top)` as-is. The basement loop shrinks with `shrinkToArea(basement, (remaining + 1) * m2 - 1e-6)`. Something similar is needed for podium parking. Check the podium-tower massing: a trimmed podium plate must stay inside the podium ring.\n\n>>>",
+  "priority": {
+   "value": 2,
+   "name": "High"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-75/bug-podium-parking-floors-are-full-plates-so-parking-overshoots-the",
+  "gitBranchName": "prayushkale/pk-75-bug-podium-parking-floors-are-full-plates",
+  "createdAt": "2026-12-06T16:08:15.551Z",
+  "updatedAt": "2026-12-07T03:19:24.974Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T03:19:24.965Z",
+  "startedAt": "2026-12-07T02:46:13.708Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Bug"
+  ],
+  "attachments": [
+   {
+    "id": "0a387a71-e62f-41bd-8066-b4782b6a3a5e",
+    "title": "PR #43: trim the last podium parking floor",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/43"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T16:08:15.551Z",
+    "endedAt": "2026-12-07T02:46:13.714Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T02:46:13.714Z",
+    "endedAt": "2026-12-07T03:02:50.910Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T03:02:50.910Z",
+    "endedAt": "2026-12-07T03:19:24.971Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-07T03:19:24.971Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [
+    {
+     "id": "PK-89",
+     "title": "Parking row: show the per-use breakdown and the readings the app chose"
+    },
+    {
+     "id": "PK-45",
+     "title": "Story 9: Break suite, accessibility and performance"
+    }
+   ],
+   "blockedBy": [
+    {
+     "id": "PK-74",
+     "title": "Flaky property test: \"larger setbacks never add area\" failed once in the full unit run"
+    }
+   ],
+   "relatedTo": [
+    {
+     "id": "PK-56",
+     "title": "Bug: hotel on a 12 m road gives 42 rooms"
+    },
+    {
+     "id": "PK-90",
+     "title": "Slab and Stepped: the last podium parking floor stays a whole floor, so parking still overshoots"
+    },
+    {
+     "id": "PK-83",
+     "title": "Bug: \"1 space per 120 m²\" parking minimum leaves parking floors out of the floor area"
+    },
+    {
+     "id": "PK-76",
+     "title": "Phone width: loading the example sometimes scrolls the page down to the rail"
+    }
+   ],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "62709747-fdaf-433c-950a-5e0569e8247c",
+    "body": "Merged by autopilot: https://github.com/prayushkale/general-machines-assignment/pull/43\n\n**What changed:** the last podium parking floor is now trimmed to the spaces it needs. To trim it, the floor above is grown outward inside the plate until the area is just enough, so the floor above always stands on it and nothing overhangs.\n\n**Ratchadamri benchmark (hotel over retail, 30 m road), Podium + tower:**\n- Parking: 535 provided / 535 required (was 606 / 531)\n- Rooms: 730 (was 690)\n\n**Sweep of 180 designs:**\n- 50 changed: 48 Podium + tower, 2 Stepped.\n- Use floor area went up in 34 (by up to 2,800 m²) and never went down.\n- No design changed between works and does not work.\n\n**Stage 9 review:** two Important overhang issues were found and fixed, each with a RED → GREEN test.\n\n**Evidence:** 1290 unit tests pass after the rebase; CI green; G11 speed gate green.\n\n**Review Checkpoint:** `docs/reviews/PK-75.md` (autopilot self-approved). Screenshots in `docs/screenshots/PK-75/`.\n\n**Follow-ups:**\n- PK-90: Slab and Stepped parking floors stay whole, so they can still overshoot.\n- PK-76: the 375 px e2e flake, still failing on main.",
+    "attachments": [],
+    "createdAt": "2026-12-07T03:19:26.847Z",
+    "updatedAt": "2026-12-07T03:19:26.753Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "342165cf-acdd-4f92-a684-dda46a2004c7",
+    "body": "Autopilot started this story. Branch `feat/pk-75-podium-parking-trim` (worktree `.claude/worktrees/PK-75`). Domain-only change (`src/domain/**`), no UI; preview port 5173 if needed.",
+    "attachments": [],
+    "createdAt": "2026-12-07T02:46:15.111Z",
+    "updatedAt": "2026-12-07T02:46:15.088Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-76",
+  "uuid": "93556da7-c86b-429d-b667-e3a02bb2a0f0",
+  "title": "Phone width: loading the example sometimes scrolls the page down to the rail",
+  "description": "At 375 px, clicking \"Try the Ratchadamri example\" on the empty map card sometimes scrolls the page down (scrollY 307 or 769). The 3D view and the Plan|3D control end up off screen. This happens on `main` too, not only on <issue id=\"0047a2e3-d67e-41ab-8df6-887bf0f62848\" label=\"PK-58\" href=\"https://linear.app/pk-projects/issue/PK-58/session-persistence-refresh-keeps-your-plot-and-settings-plus-start\" />.\n\n**Impact:** the e2e test `designs.spec.ts › 375 px: the dock is a list below the 3D view, not over it` is flaky. On `main` it failed 4 of 6 runs locally. CI retries hide it.\n\n**Found while** verifying <issue id=\"0047a2e3-d67e-41ab-8df6-887bf0f62848\" label=\"PK-58\" href=\"https://linear.app/pk-projects/issue/PK-58/session-persistence-refresh-keeps-your-plot-and-settings-plus-start\" /> (session persistence).\n\n>>> Agent notes\n\n* Focus goes to \"Draw a plot\" with `preventScroll: true` (`PlotCard.tsx`, the <issue id=\"277b5451-137d-4a9d-8bdc-8ce10fed917e\" label=\"PK-57\" href=\"https://linear.app/pk-projects/issue/PK-57/start-empty-one-try-the-ratchadamri-example-button-remove-narrow-road\" /> effect), but the page still scrolls. Likely cause: scroll anchoring, or the empty card's button losing focus while the layout reflows.\n* Repro: Playwright at 375×812 → goto `/` → `tryExample` → read `window.scrollY` (0 / 307 / 769 across runs).\n\n>>>",
+  "priority": {
+   "value": 2,
+   "name": "High"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-76/phone-width-loading-the-example-sometimes-scrolls-the-page-down-to-the",
+  "gitBranchName": "prayushkale/pk-76-phone-width-loading-the-example-sometimes",
+  "createdAt": "2026-12-06T16:36:49.399Z",
+  "updatedAt": "2026-12-07T03:33:54.228Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T03:33:54.220Z",
+  "startedAt": "2026-12-07T03:01:55.334Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Bug"
+  ],
+  "attachments": [
+   {
+    "id": "6e7451c5-93a3-4334-aeff-1f25ff1b44a9",
+    "title": "PR #47: fix(PK-76) phone example scroll",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/47"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T16:36:49.399Z",
+    "endedAt": "2026-12-07T03:01:55.347Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T03:01:55.347Z",
+    "endedAt": "2026-12-07T03:33:05.139Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T03:33:05.139Z",
+    "endedAt": "2026-12-07T03:33:54.225Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-07T03:33:54.225Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [
+    {
+     "id": "PK-45",
+     "title": "Story 9: Break suite, accessibility and performance"
+    }
+   ],
+   "blockedBy": [
+    {
+     "id": "PK-77",
+     "title": "CI: G11 speed gate fails on main (100-corner p95 ~150–164 ms vs 150 ms limit)"
+    }
+   ],
+   "relatedTo": [
+    {
+     "id": "PK-75",
+     "title": "Bug: podium parking floors are full plates, so parking overshoots the requirement"
+    },
+    {
+     "id": "PK-78",
+     "title": "Flaky in CI: SiteStatus.test.tsx \"a failed load shows the 'could not load' chip\" (drawn.at(-1) is undefined)"
+    },
+    {
+     "id": "PK-73",
+     "title": "impeccable check of the new UI (last)"
+    },
+    {
+     "id": "PK-82",
+     "title": "375 px: page scrolls sideways (top bar 399 px wide), e2e \"dock is a list below the 3D view\" fails on main"
+    },
+    {
+     "id": "PK-68",
+     "title": "Narration with captions and mute (browser speech)"
+    },
+    {
+     "id": "PK-67",
+     "title": "Cinematic build: camera move, carve, floors stack one by one, \"Replay build\""
+    },
+    {
+     "id": "PK-66",
+     "title": "Street-level walk mode (eye height, WASD / arrows)"
+    },
+    {
+     "id": "PK-65",
+     "title": "Satellite toggle (Esri) + \"Open in Google Maps\" and \"Street View\" links"
+    },
+    {
+     "id": "PK-62",
+     "title": "Flat Plan view + Neighbours: Solid / Ghost / Off"
+    },
+    {
+     "id": "PK-60",
+     "title": "Drawing: undo / redo for the plot shape (buttons, ⌘Z, ⇧⌘Z)"
+    },
+    {
+     "id": "PK-59",
+     "title": "Drawing: circle corner markers + three points make a parallelogram"
+    },
+    {
+     "id": "PK-61",
+     "title": "Zone outline, zoom-out and pan limits, open framed on the zone, tilt to 85°"
+    },
+    {
+     "id": "PK-57",
+     "title": "Start empty, one \"Try the Ratchadamri example\" button, remove narrow-road and L-shaped presets"
+    },
+    {
+     "id": "PK-58",
+     "title": "Session persistence: refresh keeps your plot and settings, plus \"Start over\""
+    },
+    {
+     "id": "PK-64",
+     "title": "Find empty lots: OSM \"possibly vacant\" overlay, Find / Previous / Next, \"Use this lot as my plot\""
+    },
+    {
+     "id": "PK-63",
+     "title": "Zone intro: tinted zone, dimmed city and centred label when zoomed out"
+    }
+   ],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "6b968035-cf1b-4c52-88ad-f2c7d11bff41",
+    "body": "Merged in PR #47: https://github.com/prayushkale/general-machines-assignment/pull/47 (autopilot, 2026-12-07)\n\n**Root cause (two parts)**\n1. **Test side.** The empty card's 420 ms entrance animation kept \"Try the Ratchadamri example\" \"not stable\", so Playwright's click retries scrolled the page to reach the button (scrollY 279). `tryExample` now waits for the card's own animation first.\n2. **App side (a real phone bug).** Below 768 px the rail is laid out under the stage but comes first in the HTML, so Chromium's scroll anchoring anchored on the rail. When the design list grew by ~460 px, the page followed the rail down (279 → 741). `overflow-anchor: none` on `html` does nothing here.\n\n**Fix.** `src/ui/useStageAnchoring.ts`: while the stage is in the top half of the screen, the rail opts out of anchoring (below 768 px only). The Stage 9 review caught that turning anchoring off for the whole rail made the rail drop 443 px when the example is loaded from the rail's own button, so the fix is scoped and that case has its own e2e test.\n\n**Evidence**\n- New e2e test: failed 4/4 (200 → 662) before the fix, passes after.\n- 375 px stress run: 40/40.\n- 1285 unit tests passed; required CI green.\n\n**Links**\n- Review Checkpoint: `docs/reviews/PK-76.md`\n- Screenshots: `docs/screenshots/PK-76/mobile.png`, `desktop.png`\n\n**Side note:** `rules.spec.ts:33` and `undo.spec.ts:51` time out locally when the machine is heavily loaded. They do the same on `origin/main` and pass when run alone. They are not related to this fix.",
+    "attachments": [],
+    "createdAt": "2026-12-07T03:33:55.536Z",
+    "updatedAt": "2026-12-07T03:33:55.504Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "3e13ab91-8bb2-478b-9bf6-91fb79704d88",
+    "body": "Seen again during PK-75 (autopilot, 2026-12-07): `tests/e2e/designs.spec.ts:66` \"375 px: the dock is a list below the 3D view\" failed in the full `pnpm e2e` run (View group not in viewport). Reproduced on clean `origin/main` too: 2 of 6 passed with `--repeat-each=6`, so it isn't caused by PK-75 (a domain-only change). Still open and blocks a fully green local e2e run.",
+    "attachments": [],
+    "createdAt": "2026-12-07T02:52:35.515Z",
+    "updatedAt": "2026-12-07T02:52:35.501Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "817d7cff-5144-4a6d-a9e7-e228e9fc1b83",
+    "body": "Seen in CI on PR #39 (PK-78, a test-only change): `designs.spec.ts › 375 px: the dock is a list below the 3D view, not over it` failed on **all 3 tries** (`toBeInViewport` on the View group), so CI retries no longer hide it. Main passed on the same base commit. The rest of the e2e run passed (73). Run: https://github.com/prayushkale/general-machines-assignment/actions/runs/47735047594. I re-ran the failed job for PK-78. This flake now blocks merges, so it is worth prioritising. (autopilot)",
+    "attachments": [],
+    "createdAt": "2026-12-07T02:33:14.433Z",
+    "updatedAt": "2026-12-07T02:33:14.384Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "d2cda706-5c75-475c-8154-0a3ad5f3fee9",
+    "body": "Root cause found during PK-73 (autopilot). PR: https://github.com/prayushkale/general-machines-assignment/pull/33\n\n- `git bisect` (from PK-59, the last green CI run, to `ba2d0b5`) puts the first failing commit at **PK-68** (5853c23).\n- **Jump 1 (≈279 px) comes from Playwright, not the app.** The empty card's entrance animation keeps the \"Try the Ratchadamri example\" button \"not stable\" for a few hundred ms. On retries, Playwright cycles its scroll alignment and scrolls the button to the top (`block: start`). The page is already at `scrollY` 279 at `pointerdown`, and no app code calls a scroll API.\n- **Jump 2 (279 → 741) is scroll anchoring.** It goes away with `html { overflow-anchor: none }`.\n- Clicking after the card settles (about 1 s) never scrolls.\n\nSuggested fix, in `tests/e2e` (outside PK-73's touches): in `tryExample`, wait for the card to settle (for example, check the button's box twice, 100 ms apart), or `window.scrollTo(0, 0)` before the viewport assertion. Optionally add `overflow-anchor: none` on the stage section so a late dock render never re-anchors a real user's scroll.\n\nPK-73 fixes the other half of PK-82: the page is now 375 px wide at 375.",
+    "attachments": [],
+    "createdAt": "2026-12-06T23:05:47.547Z",
+    "updatedAt": "2026-12-06T23:05:47.456Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "784d34bb-411c-4a8f-a948-eb259998a584",
+    "body": "Seen again during PK-68 (autopilot, 2026-12-07): `tests/e2e/designs.spec.ts` \"375 px: the dock is a list below the 3D view\" fails on a clean `origin/main` checkout too (not just under parallel load). After \"Try the Ratchadamri example\" at 375×812 the page sits at scrollY ≈ 965 and focus is on \"Draw a plot\". This happens with all narration code switched off, so PK-68 did not cause it.",
+    "attachments": [],
+    "createdAt": "2026-12-06T21:28:44.487Z",
+    "updatedAt": "2026-12-06T21:28:44.468Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "5a5a2eb2-4ce2-48d3-9bbf-f0909d6b9b7d",
+    "body": "Evidence from the PK-67 autopilot run (2026-12-07): `designs.spec.ts › 375 px: the dock is a list below the 3D view` fails under parallel load. It fails on **origin/main** too (5 of 6 with `--workers=8 --repeat-each=6`).\n\nInstrumented the test (scroll / focus / scrollIntoView with stack traces):\n- In every failing run, `window.scrollY` is already **279** when Playwright clicks \"Try the Ratchadamri example\" (Playwright scrolled to reach the button).\n- A second scroll to **741** follows with no app stack frame, before any build or map event. It looks like scroll anchoring or a layout shift, not app code. `PlotCard` focuses \"Draw a plot\" with `preventScroll: true`, so that isn't it.\n- With no load (single test), it passes.\n\nProbably: under load the empty-stage card's button sits below the fold during first layout, so the page scrolls. Then the layout settles and the browser keeps the scroll offset.",
+    "attachments": [],
+    "createdAt": "2026-12-06T21:00:57.237Z",
+    "updatedAt": "2026-12-06T21:00:57.221Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "7647585b-e22a-4c76-9038-2292a31f1d59",
+    "body": "More evidence from the PK-66 autopilot run (2026-12-07): `designs.spec.ts` \"375 px: the dock is a list below the 3D view\" fails 9 of 12 times on **main** (f9aecf4) with `--repeat-each 12`. The error is `toBeInViewport` on the View group with \"viewport ratio 0\", so the page has scrolled away. It passes in a normal full `pnpm e2e` run. This is not caused by PK-66.",
+    "attachments": [],
+    "createdAt": "2026-12-06T20:26:12.758Z",
+    "updatedAt": "2026-12-06T20:26:12.721Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "4c42f906-122d-4fc5-ba5c-a546eb7bef9d",
+    "body": "Seen again while verifying PK-65 (autopilot, 2026-12-07). This is not caused by PK-65: `designs.spec.ts:66` failed 2 of 5 runs on `origin/main` and 3 of 5 on the PK-65 branch. Both runs had the Esri key blanked, so the satellite toggle was off.\n\nLikely root cause (the test side):\n- `beforeEach` runs at the default 1280×720 viewport. Playwright scrolls \"Try the Ratchadamri example\" into view before clicking it, so the page ends up at `scrollY` 92.\n- The test then calls `page.goto(\"/\")` on the same URL. Chrome treats that like a reload and restores the old scroll position once the page is tall enough. At 375 px that pushes the `View` group out of the viewport, and the check sees a viewport ratio of 0.\n- How early that restore lands depends on timing, so a busy machine fails more often.\n\nLikely one-line test fix: inside the existing `addInitScript`, set `history.scrollRestoration = \"manual\"` (or `scrollTo(0, 0)` before the check). Separately, the app's own \"example scrolls to the rail\" symptom in this issue may still deserve an app-side look.",
+    "attachments": [],
+    "createdAt": "2026-12-06T19:57:26.265Z",
+    "updatedAt": "2026-12-06T19:57:26.245Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "9eb4b481-e3e5-40cd-b68a-10118100ba0f",
+    "body": "Seen again during PK-60 (2026-12-06): on an untouched `origin/main`, `--repeat-each 8` of \"375 px: the dock is a list below the 3D view\" failed 5 of 8 (viewport ratio 0 on the View group). PK-79 was filed by mistake and is marked as a duplicate of this one.",
+    "attachments": [],
+    "createdAt": "2026-12-06T18:08:53.057Z",
+    "updatedAt": "2026-12-06T18:08:53.032Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "18312084-12fc-4e5d-8afb-fc13fd354ca3",
+    "body": "Seen again during the PK-59 autopilot run: `tests/e2e/designs.spec.ts` \"375 px: the dock is a list below the 3D view\" fails about 1 run in 4–6 under parallel load (`--repeat-each 3`). It's the Plan|3D group's `toBeInViewport` (viewport ratio 0), so the page has scrolled down to the rail. `origin/main` fails the same way (3 of 12 runs, twice), so the flake isn't caused by PK-59.",
+    "attachments": [],
+    "createdAt": "2026-12-06T17:37:11.643Z",
+    "updatedAt": "2026-12-06T17:37:11.619Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "3cff3cc3-7d33-4fee-a620-4732709413e2",
+    "body": "Seen again from PK-61 (autopilot, 2026-12-06): `tests/e2e/designs.spec.ts` \"375 px: the dock is a list below the 3D view\" failed 4 of 6 runs on a clean `origin/main` build (`--repeat-each 6`). The page's `scrollY` jumps to ~769 after the example click, so the View group is out of the viewport. It's timing-dependent: it doesn't happen when the test waits 500 ms after `goto` before clicking. The focus call itself uses `preventScroll: true` (PlotCard), so the scroll comes from somewhere else.",
+    "attachments": [],
+    "createdAt": "2026-12-06T16:44:14.852Z",
+    "updatedAt": "2026-12-06T16:44:14.836Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-77",
+  "uuid": "ef6adf8a-927b-4f09-802f-372e84ff1f26",
+  "title": "CI: G11 speed gate fails on main (100-corner p95 ~150–164 ms vs 150 ms limit)",
+  "description": "The G11 speed gate (`pnpm test:speed`, `src/domain/evaluate.speed.test.ts`) has failed on `main` for the last three merges: <issue id=\"74c6e613-fd0a-4252-ac70-11164ba539b2\" label=\"PK-55\" href=\"https://linear.app/pk-projects/issue/PK-55/bug-office-over-retail-podium-bigger-than-the-office-on-an-11-m-road\" />, <issue id=\"277b5451-137d-4a9d-8bdc-8ce10fed917e\" label=\"PK-57\" href=\"https://linear.app/pk-projects/issue/PK-57/start-empty-one-try-the-ratchadamri-example-button-remove-narrow-road\" /> and <issue id=\"469ff824-2b59-4c69-9bd2-2bd81b581894\" label=\"PK-56\" href=\"https://linear.app/pk-projects/issue/PK-56/bug-hotel-on-a-12-m-road-gives-42-rooms\" />. It also failed on PR #18 (<issue id=\"0047a2e3-d67e-41ab-8df6-887bf0f62848\" label=\"PK-58\" href=\"https://linear.app/pk-projects/issue/PK-58/session-persistence-refresh-keeps-your-plot-and-settings-plus-start\" />), which does not touch `src/domain`.\n\nThe 100-corner cases for office-retail and hotel-retail measure a p95 of about 153–164 ms on GitHub runners. The limit is 150 ms. Earlier PR runs passed by a small margin, so the gate is now on a knife edge. Any PR can fail it at random.\n\n**Decide:**\n\n* make 100-corner evaluation faster (the <issue id=\"74c6e613-fd0a-4252-ac70-11164ba539b2\" label=\"PK-55\" href=\"https://linear.app/pk-projects/issue/PK-55/bug-office-over-retail-podium-bigger-than-the-office-on-an-11-m-road\" /> and <issue id=\"469ff824-2b59-4c69-9bd2-2bd81b581894\" label=\"PK-56\" href=\"https://linear.app/pk-projects/issue/PK-56/bug-hotel-on-a-12-m-road-gives-42-rooms\" /> solver changes are the likely cause), or\n* recalibrate the gate for CI runners (for example, measure relative to a baseline).\n\n>>> Agent notes\n\n* Failing runs: 47670290485, 47671717466, 47672394087 (main), and 47674942161 (PR #18).\n* Found by the <issue id=\"0047a2e3-d67e-41ab-8df6-887bf0f62848\" label=\"PK-58\" href=\"https://linear.app/pk-projects/issue/PK-58/session-persistence-refresh-keeps-your-plot-and-settings-plus-start\" /> autopilot run. It re-ran CI once rather than counting this as a <issue id=\"0047a2e3-d67e-41ab-8df6-887bf0f62848\" label=\"PK-58\" href=\"https://linear.app/pk-projects/issue/PK-58/session-persistence-refresh-keeps-your-plot-and-settings-plus-start\" /> fix attempt.\n\n>>>\n\n## Autopilot scope (added 2026-12-07)\n\nThis story also fixes <issue id=\"fafa2209-8e4f-463f-b7c3-8c8fb14ce3d6\" label=\"PK-82\" href=\"https://linear.app/pk-projects/issue/PK-82/375-px-page-scrolls-sideways-top-bar-399-px-wide-e2e-dock-is-a-list\" /> (375 px sideways scroll, deterministic e2e failure on `main`). CI is one job, and the speed gate runs before e2e. A PR that fixes only one of the two would still fail CI on the other, so both ship in this one PR.\n\n**Acceptance criteria**\n\n1. `pnpm test:speed` passes with margin on `main`: either 100-corner evaluation gets faster, or the gate is recalibrated for CI runners. Explain the choice in the PR.\n2. At 375 × 812, after \"Try the Ratchadamri example\", `document.documentElement.scrollWidth` is 375 (no sideways scroll).\n3. The e2e test `designs.spec.ts › 375 px: the dock is a list below the 3D view, not over it` passes, apart from the scroll flake tracked in <issue id=\"93556da7-c86b-429d-b667-e3a02bb2a0f0\" label=\"PK-76\" href=\"https://linear.app/pk-projects/issue/PK-76/phone-width-loading-the-example-sometimes-scrolls-the-page-down-to-the\" />.\n4. CI is green on the PR. CI was re-enabled on 2026-12-07.\n5. After the merge, move <issue id=\"fafa2209-8e4f-463f-b7c3-8c8fb14ce3d6\" label=\"PK-82\" href=\"https://linear.app/pk-projects/issue/PK-82/375-px-page-scrolls-sideways-top-bar-399-px-wide-e2e-dock-is-a-list\" /> to Done with a comment linking this PR.",
+  "priority": {
+   "value": 1,
+   "name": "Urgent"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-77/ci-g11-speed-gate-fails-on-main-100-corner-p95-150-164-ms-vs-150-ms",
+  "gitBranchName": "prayushkale/pk-77-ci-g11-speed-gate-fails-on-main-100-corner",
+  "createdAt": "2026-12-06T16:49:14.594Z",
+  "updatedAt": "2026-12-07T02:16:42.911Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T02:16:42.904Z",
+  "startedAt": "2026-12-07T01:45:15.342Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Bug"
+  ],
+  "attachments": [
+   {
+    "id": "3171539f-8f5c-49d1-8063-da46c9ff622d",
+    "title": "PR #38: G11 speed gate green with margin + PK-82 guard",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/38"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T16:49:14.594Z",
+    "endedAt": "2026-12-07T01:45:15.352Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T01:45:15.352Z",
+    "endedAt": "2026-12-07T02:03:36.589Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T02:03:36.589Z",
+    "endedAt": "2026-12-07T02:16:42.909Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-07T02:16:42.909Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [
+    {
+     "id": "PK-44",
+     "title": "Story 8: Share an exact scenario"
+    },
+    {
+     "id": "PK-53",
+     "title": "Bug: map credits cover the bottom third of the 3D stage on phones until the first drag"
+    },
+    {
+     "id": "PK-74",
+     "title": "Flaky property test: \"larger setbacks never add area\" failed once in the full unit run"
+    },
+    {
+     "id": "PK-76",
+     "title": "Phone width: loading the example sometimes scrolls the page down to the rail"
+    },
+    {
+     "id": "PK-78",
+     "title": "Flaky in CI: SiteStatus.test.tsx \"a failed load shows the 'could not load' chip\" (drawn.at(-1) is undefined)"
+    }
+   ],
+   "blockedBy": [],
+   "relatedTo": [
+    {
+     "id": "PK-73",
+     "title": "impeccable check of the new UI (last)"
+    },
+    {
+     "id": "PK-82",
+     "title": "375 px: page scrolls sideways (top bar 399 px wide), e2e \"dock is a list below the 3D view\" fails on main"
+    },
+    {
+     "id": "PK-56",
+     "title": "Bug: hotel on a 12 m road gives 42 rooms"
+    },
+    {
+     "id": "PK-55",
+     "title": "Bug: office-over-retail podium bigger than the office on an 11 m road"
+    },
+    {
+     "id": "PK-58",
+     "title": "Session persistence: refresh keeps your plot and settings, plus \"Start over\""
+    },
+    {
+     "id": "PK-57",
+     "title": "Start empty, one \"Try the Ratchadamri example\" button, remove narrow-road and L-shaped presets"
+    },
+    {
+     "id": "PK-70",
+     "title": "AI: Cloudflare Worker /api/ai + \"Ask about this plot\" drawer (Claude)"
+    }
+   ],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "2addf5e7-7368-4295-b00f-d3b07dbe9161",
+    "body": "Merged: https://github.com/prayushkale/general-machines-assignment/pull/38 (merge commit bc528a3).\n\n**What changed:** I made the solver faster instead of loosening the gate. The 150 ms limit is unchanged.\n- The parking search now jumps to where \"spaces placed − spaces required\" crosses zero, instead of halving the range each time. It needs 2–4 builds instead of 8–10.\n- `shrinkToArea` predicts the right offset from a model fitted to earlier attempts, so it usually needs one clipper offset instead of two.\n\n**G11 p95 on the GitHub runner, on this PR:**\n- office-retail: **98.1 ms** (was 160.7)\n- hotel-retail: **89.8 ms** (was 152.8)\n- retail-leisure: 58.0 ms; mixed: 75.2 ms; condo: 43.1 ms; benchmark: 35.8 ms\n\n**Same results:** old and new solvers agree on 588 inputs (0 differences in feasibility, floors, parking, units, rooms or notes; floor area within 0.6 m²).\n\n**PK-82:** already fixed by PK-73. This PR adds an e2e guard for the top bar at 375 px (muted, and with the Start over question open).\n\nCI is green. One e2e test was flaky: the 375 px dock test, which is PK-76's known scroll flake.\n\n- Review Checkpoint: `docs/reviews/PK-77.md`\n- Screenshots: `docs/screenshots/PK-77/desktop.png`, `docs/screenshots/PK-77/mobile.png`",
+    "attachments": [],
+    "createdAt": "2026-12-07T02:16:39.661Z",
+    "updatedAt": "2026-12-07T02:16:39.624Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "80e0d1e2-ae96-4753-a5f9-31febeb47dc9",
+    "body": "Autopilot started this story. Branch: `feat/pk-77-ci-green-main`. Preview (while running): http://localhost:5173",
+    "attachments": [],
+    "createdAt": "2026-12-07T01:45:16.723Z",
+    "updatedAt": "2026-12-07T01:45:16.713Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-78",
+  "uuid": "92e7b4b0-1f14-4c53-babc-f88e97abab10",
+  "title": "Flaky in CI: SiteStatus.test.tsx \"a failed load shows the 'could not load' chip\" (drawn.at(-1) is undefined)",
+  "description": "A unit test failed once in CI on PR #19 (<issue id=\"b2addfc6-b328-4897-a911-81b65c4aeca6\" label=\"PK-61\" href=\"https://linear.app/pk-projects/issue/PK-61/zone-outline-zoom-out-and-pan-limits-open-framed-on-the-zone-tilt-to\" />) and passed on the next run. It passed 11 of 11 times locally.\n\n**Test:** `src/ui/SiteStatus.test.tsx:163`, \"a failed load shows the 'could not load' chip; rules and designs still work\".\n\n**Failure:** `expect(drawn.at(-1)).toBeNull()` received `undefined`. The chip text appeared before the mocked map's `setSite` had been called even once.\n\n**Likely cause:** a race. The lazily imported map chunk (`vi.mock(\"../map/maplibre.ts\")`) mounts after the site load has already failed and the chip has rendered. On a slower CI runner, the test reaches line 163 before `Stage` calls `stageMap.setSite(null)`.\n\n**Suggested fix:** wait for the map side too, e.g. `await vi.waitFor(() => expect(drawn.at(-1)).toBeNull())`.\n\nCI run: [https://github.com/prayushkale/general-machines-assignment/actions/runs/47675901112](<https://github.com/prayushkale/general-machines-assignment/actions/runs/47675901112>)",
+  "priority": {
+   "value": 2,
+   "name": "High"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-78/flaky-in-ci-sitestatustesttsx-a-failed-load-shows-the-could-not-load",
+  "gitBranchName": "prayushkale/pk-78-flaky-in-ci-sitestatustesttsx-a-failed",
+  "createdAt": "2026-12-06T16:58:19.454Z",
+  "updatedAt": "2026-12-07T04:09:55.549Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T02:45:35.945Z",
+  "startedAt": "2026-12-07T02:16:37.529Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Bug"
+  ],
+  "attachments": [
+   {
+    "id": "383d4a6a-2446-4982-8314-35b0cec838cd",
+    "title": "PR #39: fix flaky 'could not load' chip test",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/39"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T16:58:19.454Z",
+    "endedAt": "2026-12-07T02:16:37.547Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T02:16:37.547Z",
+    "endedAt": "2026-12-07T02:21:10.249Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T02:21:10.249Z",
+    "endedAt": "2026-12-07T02:45:35.949Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-07T02:45:35.949Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [
+    {
+     "id": "PK-45",
+     "title": "Story 9: Break suite, accessibility and performance"
+    }
+   ],
+   "blockedBy": [
+    {
+     "id": "PK-77",
+     "title": "CI: G11 speed gate fails on main (100-corner p95 ~150–164 ms vs 150 ms limit)"
+    }
+   ],
+   "relatedTo": [
+    {
+     "id": "PK-74",
+     "title": "Flaky property test: \"larger setbacks never add area\" failed once in the full unit run"
+    },
+    {
+     "id": "PK-61",
+     "title": "Zone outline, zoom-out and pan limits, open framed on the zone, tilt to 85°"
+    },
+    {
+     "id": "PK-94",
+     "title": "Flaky unit test: Stage.test.tsx \"PK-62: a restored Neighbours setting reaches the map when it is created\""
+    },
+    {
+     "id": "PK-76",
+     "title": "Phone width: loading the example sometimes scrolls the page down to the rail"
+    }
+   ],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "ea01255f-2c43-4848-9850-70de379dc254",
+    "body": "Merged in PR #39: https://github.com/prayushkale/general-machines-assignment/pull/39 (autopilot)\n\n**Fix (test-only):** the test now waits for the lazily loaded map to arrive, then checks the map was only ever told \"no city\". Before, it checked straight after the chip appeared, which raced the map chunk.\n\n**Evidence:**\n- RED: I delayed the mocked map chunk by 50 ms and ran the test alone. It failed with `expected undefined to be null`, the same failure as in CI.\n- GREEN: with the fix, it passes under the same delay. All 8 app-level tests in the file also pass alone under the delay, so none of them has the same race.\n- After the rebase: 88 files, 1270 tests passed, and CI is green.\n\n**Review Checkpoint:** `docs/reviews/PK-78.md` (self-approved). There are no screenshots because nothing visible changed.\n\n**Note:** the first CI run failed because of the PK-76 e2e flake (375 px dock), which failed all 3 retries. I commented on PK-76. The fresh run passed.",
+    "attachments": [],
+    "createdAt": "2026-12-07T02:45:37.264Z",
+    "updatedAt": "2026-12-07T02:45:37.245Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-79",
+  "uuid": "d1f41e93-f70e-4d81-9ffc-c1cd22d5ca7f",
+  "title": "Flaky e2e: designs.spec \"375 px: the dock is a list below the 3D view\" (View group scrolled out)",
+  "description": "The e2e test `tests/e2e/designs.spec.ts` › \"375 px: the dock is a list below the 3D view, not over it\" fails about half the time, also on an untouched `main` (5 of 8 runs failed with `--repeat-each 8`, found during <issue id=\"4e70cbdc-e1d1-4683-bfeb-70cc6b0542bc\" label=\"PK-60\" href=\"https://linear.app/pk-projects/issue/PK-60/drawing-undo-redo-for-the-plot-shape-buttons-z-z\" /> on 2026-12-06).\n\nThe failure: `toBeInViewport()` on the stage's \"View\" group reports \"viewport ratio 0\", meaning the page has scrolled so the stage is off screen at 375 px. Likely a focus or scroll after \"Try the example\" that races the check.\n\n## Expected\n\nThe test passes reliably, or the page never scrolls the stage away after the example loads on a phone.\n\n>>> Agent notes\n\nRepro: `pnpm exec playwright test tests/e2e/designs.spec.ts -g \"375 px\" --repeat-each 8`. Suspects: PlotCard's `hadPreset` effect focusing the draw button (has `preventScroll`), the empty-stage card's example button disappearing, or the stage's own `scrollIntoView`. Check `window.scrollY` at the moment of failure.\n\n>>>",
+  "priority": {
+   "value": 0,
+   "name": "No priority"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-79/flaky-e2e-designsspec-375-px-the-dock-is-a-list-below-the-3d-view-view",
+  "gitBranchName": "prayushkale/pk-79-flaky-e2e-designsspec-375-px-the-dock-is-a",
+  "createdAt": "2026-12-06T18:08:45.723Z",
+  "updatedAt": "2026-12-06T18:21:04.577Z",
+  "archivedAt": null,
+  "completedAt": null,
+  "startedAt": null,
+  "canceledAt": "2026-12-06T18:08:57.904Z",
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Duplicate",
+  "statusType": "duplicate",
+  "labels": [
+   "agent: claude",
+   "Bug"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T18:08:45.723Z",
+    "endedAt": "2026-12-06T18:08:57.840Z"
+   },
+   {
+    "state": {
+     "id": "17137820-4036-409a-8dd5-f81e337f1066",
+     "name": "Duplicate",
+     "type": "duplicate"
+    },
+    "startedAt": "2026-12-06T18:08:57.840Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [],
+   "relatedTo": [
+    {
+     "id": "PK-60",
+     "title": "Drawing: undo / redo for the plot shape (buttons, ⌘Z, ⇧⌘Z)"
+    }
+   ],
+   "duplicateOf": {
+    "id": "PK-76",
+    "title": "Phone width: loading the example sometimes scrolls the page down to the rail"
+   }
+  },
+  "comments": []
+ },
+ {
+  "id": "PK-80",
+  "uuid": "587567e2-927b-40df-abca-8062c8b8429c",
+  "title": "Flaky e2e: \"375 px: the dock is a list below the 3D view\" fails under parallel load",
+  "description": "## What happens\n\nThe e2e test `tests/e2e/designs.spec.ts` › \"375 px: the dock is a list below the 3D view, not over it\" fails locally when it runs alongside other specs. It passes when it runs alone.\n\nThe failure is `expect(View group).toBeInViewport()` → \"viewport ratio 0\". Yet the control is on screen at y = 72 px with an IntersectionObserver ratio of 1 when measured directly.\n\n## Evidence\n\n* It fails the same way on unmodified `main` (`designs.spec.ts` + `envelope.spec.ts`, 2 out of 2 runs), so it is not caused by <issue id=\"1106c732-8469-4525-aaee-0fb53140870e\" label=\"PK-62\" href=\"https://linear.app/pk-projects/issue/PK-62/flat-plan-view-neighbours-solid-ghost-off\" />.\n* It passes alone, on both `main` and the <issue id=\"1106c732-8469-4525-aaee-0fb53140870e\" label=\"PK-62\" href=\"https://linear.app/pk-projects/issue/PK-62/flat-plan-view-neighbours-solid-ghost-off\" /> branch.\n* CI has been green with it, probably because CI runs with less parallel load.\n\n## Suggested fix\n\nFind out why `toBeInViewport` reports 0 under load (the timing of the second `goto`, or the stage still settling), or assert on the bounding box instead.\n\n>>> Agent notes\n\nFound during the <issue id=\"1106c732-8469-4525-aaee-0fb53140870e\" label=\"PK-62\" href=\"https://linear.app/pk-projects/issue/PK-62/flat-plan-view-neighbours-solid-ghost-off\" /> autopilot Stage 8 run (2026-12-07). The repro is in that PR's Review Checkpoint, `docs/reviews/PK-62.md`.\n\n>>>",
+  "priority": {
+   "value": 4,
+   "name": "Low"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-80/flaky-e2e-375-px-the-dock-is-a-list-below-the-3d-view-fails-under",
+  "gitBranchName": "prayushkale/pk-80-flaky-e2e-375-px-the-dock-is-a-list-below",
+  "createdAt": "2026-12-06T18:32:37.419Z",
+  "updatedAt": "2026-12-06T18:39:57.264Z",
+  "archivedAt": null,
+  "completedAt": null,
+  "startedAt": null,
+  "canceledAt": "2026-12-06T18:38:47.508Z",
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Duplicate",
+  "statusType": "duplicate",
+  "labels": [
+   "agent: claude",
+   "Bug"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T18:32:37.419Z",
+    "endedAt": "2026-12-06T18:38:47.458Z"
+   },
+   {
+    "state": {
+     "id": "17137820-4036-409a-8dd5-f81e337f1066",
+     "name": "Duplicate",
+     "type": "duplicate"
+    },
+    "startedAt": "2026-12-06T18:38:47.458Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [],
+   "relatedTo": [
+    {
+     "id": "PK-62",
+     "title": "Flat Plan view + Neighbours: Solid / Ghost / Off"
+    }
+   ],
+   "duplicateOf": {
+    "id": "PK-76",
+    "title": "Phone width: loading the example sometimes scrolls the page down to the rail"
+   }
+  },
+  "comments": []
+ },
+ {
+  "id": "PK-81",
+  "uuid": "7e369f78-d20b-418f-b24d-d96f5f729519",
+  "title": "Bug: short landscape phone (844×390): \"No plot yet\" card taller than the stage, dock covers its buttons",
+  "description": "Found during the <issue id=\"1bc91589-382b-4678-82e2-a6efe7c5af61\" label=\"PK-63\" href=\"https://linear.app/pk-projects/issue/PK-63/zone-intro-tinted-zone-dimmed-city-and-centred-label-when-zoomed-out\" /> browser check. This is not caused by <issue id=\"1bc91589-382b-4678-82e2-a6efe7c5af61\" label=\"PK-63\" href=\"https://linear.app/pk-projects/issue/PK-63/zone-intro-tinted-zone-dimmed-city-and-centred-label-when-zoomed-out\" />: the card and the dock come from earlier stories.\n\n## What happens\n\nOn a phone held sideways (844×390), the stage is only about 200 px tall (52svh below 1024 px). The \"No plot yet\" card is taller than the stage, so its bottom is cut off. The \"Designs appear once the plot and road are set\" dock row sits over the card's **Draw a plot** and **Try the Ratchadamri example** buttons. The <issue id=\"1bc91589-382b-4678-82e2-a6efe7c5af61\" label=\"PK-63\" href=\"https://linear.app/pk-projects/issue/PK-63/zone-intro-tinted-zone-dimmed-city-and-centred-label-when-zoomed-out\" /> zone label is pinned to the top and sits under the card.\n\n## Expected\n\nOn a short stage the card fits and its buttons can be tapped. For example: a compact card (no peg art) when the stage is short, or a minimum stage height.\n\nDESIGN.md says phones are not a target but the layout \"must not break at 390\". This is the landscape case of that rule.\n\nScreenshot: `docs/screenshots/PK-63/landscape-844.png` (on the <issue id=\"1bc91589-382b-4678-82e2-a6efe7c5af61\" label=\"PK-63\" href=\"https://linear.app/pk-projects/issue/PK-63/zone-intro-tinted-zone-dimmed-city-and-centred-label-when-zoomed-out\" /> branch / main after merge).",
+  "priority": {
+   "value": 3,
+   "name": "Medium"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-81/bug-short-landscape-phone-844390-no-plot-yet-card-taller-than-the",
+  "gitBranchName": "prayushkale/pk-81-bug-short-landscape-phone-844×390-no-plot",
+  "createdAt": "2026-12-06T19:03:19.123Z",
+  "updatedAt": "2026-12-07T03:27:44.647Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T03:27:44.563Z",
+  "startedAt": "2026-12-07T03:12:02.466Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Bug"
+  ],
+  "attachments": [
+   {
+    "id": "ad7f548f-b70d-4154-a301-e8c6be65933e",
+    "title": "PR #46: 'No plot yet' card fits a short landscape stage",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/46"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T19:03:19.123Z",
+    "endedAt": "2026-12-07T03:12:02.474Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T03:12:02.474Z",
+    "endedAt": "2026-12-07T03:26:01.932Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T03:26:01.932Z",
+    "endedAt": "2026-12-07T03:27:44.639Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-07T03:27:44.639Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [
+    {
+     "id": "PK-45",
+     "title": "Story 9: Break suite, accessibility and performance"
+    }
+   ],
+   "blockedBy": [],
+   "relatedTo": [
+    {
+     "id": "PK-63",
+     "title": "Zone intro: tinted zone, dimmed city and centred label when zoomed out"
+    },
+    {
+     "id": "PK-92",
+     "title": "Bug: short landscape phone: \"No plot yet\" card covers the middle of the map credits"
+    }
+   ],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "2edb94a9-3dc5-4911-ae70-f8fab71d81ff",
+    "body": "Merged in autopilot: https://github.com/prayushkale/general-machines-assignment/pull/46\n\n**What changed:** on short stages, the \"No plot yet\" card is now compact. It has no peg drawing, its buttons share one row, and it sits just above the design bar. On those screens the zone label keeps to one line, so it stays above the card. \"Short\" means a viewport under 640 px tall below 768 px wide, or under 780 px tall from 768 to 1023 px wide. Desktop and tall portrait phones are unchanged. The fix is CSS only, in `src/ui/Stage.module.css`.\n\n**Verified:**\n- New e2e spec `tests/e2e/landscape.spec.ts` covers 844×390, 932×430, 667×375, 375×548, 800×640 and 1000×700. It failed before the fix and passes after.\n- 1291 unit tests, typecheck and lint pass after the rebase. The build passes.\n- The browser check had no console errors and no 4xx/5xx responses.\n\n**Review Checkpoint:** `docs/reviews/PK-81.md` (autopilot self-approval). Screenshots are in `docs/screenshots/PK-81/`. Compare `before-landscape-844.png` with `landscape-844.png`.\n\n**Follow-up:** PK-92. At 844×390 the card still covers the middle of the open map credits. This happened before the fix too.",
+    "attachments": [],
+    "createdAt": "2026-12-07T03:27:46.138Z",
+    "updatedAt": "2026-12-07T03:27:45.993Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-82",
+  "uuid": "fafa2209-8e4f-463f-b7c3-8c8fb14ce3d6",
+  "title": "375 px: page scrolls sideways (top bar 399 px wide), e2e \"dock is a list below the 3D view\" fails on main",
+  "description": "At 375 px wide, the page is 399 px wide, so it scrolls sideways. The top bar (`header._topbar`) and the rail both end at 399 px. The Mute and Start over buttons in the top bar are the likely cause: Mute came in with <issue id=\"1308935e-d530-4373-b251-bfeee01e3e12\" label=\"PK-68\" href=\"https://linear.app/pk-projects/issue/PK-68/narration-with-captions-and-mute-browser-speech\" />.\n\nThe e2e test `tests/e2e/designs.spec.ts` › \"375 px: the dock is a list below the 3D view, not over it\" fails on a clean `main` (checked 2026-12-07 at 3e2afb6). The View group is not in the viewport, and the page's `scrollWidth` is above 375.\n\nFound during <issue id=\"3c80d578-4f3a-4f09-802f-75233bfa961c\" label=\"PK-71\" href=\"https://linear.app/pk-projects/issue/PK-71/ai-describe-it-in-words-fills-the-settings\" /> Stage 8. The bug is not caused by <issue id=\"3c80d578-4f3a-4f09-802f-75233bfa961c\" label=\"PK-71\" href=\"https://linear.app/pk-projects/issue/PK-71/ai-describe-it-in-words-fills-the-settings\" />: the page measures the same with and without the new \"Describe it in words\" field.\n\n## Steps\n\n1. Open the app at 375 × 812 and click \"Try the Ratchadamri example\".\n2. Run `document.documentElement.scrollWidth` in the console. It returns 399.\n\n>>> Agent notes\n\nElements that overflow (right edge, px): HEADER.\\_topbar 399, DIV.\\_actions 383, BUTTON.\\_button 383, ASIDE.\\_rail 399, H1.\\_title 383, SECTION.\\_card 383.\n\n>>>",
+  "priority": {
+   "value": 3,
+   "name": "Medium"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-82/375-px-page-scrolls-sideways-top-bar-399-px-wide-e2e-dock-is-a-list",
+  "gitBranchName": "prayushkale/pk-82-375-px-page-scrolls-sideways-top-bar-399",
+  "createdAt": "2026-12-06T22:15:50.731Z",
+  "updatedAt": "2026-12-07T02:16:46.428Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T02:16:46.418Z",
+  "startedAt": null,
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Bug"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T22:15:50.731Z",
+    "endedAt": "2026-12-07T02:16:46.425Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-07T02:16:46.425Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [],
+   "relatedTo": [
+    {
+     "id": "PK-73",
+     "title": "impeccable check of the new UI (last)"
+    },
+    {
+     "id": "PK-71",
+     "title": "AI: \"Describe it in words\" fills the settings"
+    },
+    {
+     "id": "PK-68",
+     "title": "Narration with captions and mute (browser speech)"
+    },
+    {
+     "id": "PK-77",
+     "title": "CI: G11 speed gate fails on main (100-corner p95 ~150–164 ms vs 150 ms limit)"
+    },
+    {
+     "id": "PK-76",
+     "title": "Phone width: loading the example sometimes scrolls the page down to the rail"
+    },
+    {
+     "id": "PK-72",
+     "title": "Sources panel: cited Thai clauses with English translation"
+    }
+   ],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "b2eff8c3-6aab-4132-8d51-5d08999cc503",
+    "body": "Closed with PK-77 (PR https://github.com/prayushkale/general-machines-assignment/pull/38).\n\nPK-73 had already fixed the sideways scroll on `main`: it gave the grid `minmax(0, 1fr)` columns and made Mute icon-only under 768 px.\n\nAt 375 × 812, after \"Try the Ratchadamri example\", the page measures `scrollWidth` = 375. It stays 375 when muted and while Start over asks its question, with both mouse and touch.\n\nPK-77 adds the e2e test \"375 px: the top bar fits when muted and when Start over asks\" so this can't come back unnoticed.\n\nThe remaining flake in \"375 px: the dock is a list…\" is PK-76: the page sometimes scrolls down after the example loads. It is not a width problem.",
+    "attachments": [],
+    "createdAt": "2026-12-07T02:16:44.291Z",
+    "updatedAt": "2026-12-07T02:16:44.251Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "e3356730-c2f1-4e0d-b84c-5a4568744916",
+    "body": "Folded into the PK-77 autopilot story (2026-12-07). With CI back on, a PR that fixes only this or only the speed gate would still fail CI on the other, so both ship in one PR. PK-77's run closes this issue when it merges.",
+    "attachments": [],
+    "createdAt": "2026-12-07T01:36:33.716Z",
+    "updatedAt": "2026-12-07T01:36:33.702Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "da7a27cd-7532-4d18-b079-6d48d3614708",
+    "body": "The top-bar overflow is fixed in PK-73: https://github.com/prayushkale/general-machines-assignment/pull/33\n\n- The single-column grid track is now `minmax(0, 1fr)`.\n- Mute is icon-only below 768 px (still named \"Mute narration\").\n- At 375 px, `scrollWidth` is 375 in all 7 checked states (it was 399).\n\nThe e2e test still fails, for a separate reason: Playwright scrolls on click retries, then scroll anchoring adds a jump. That is PK-76, and the root cause is posted there. After PK-73 merges, this issue can close once PK-76 lands.",
+    "attachments": [],
+    "createdAt": "2026-12-06T23:05:48.962Z",
+    "updatedAt": "2026-12-06T23:05:48.897Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-83",
+  "uuid": "61babf19-bf2f-4d39-bea0-03cad9534302",
+  "title": "Bug: \"1 space per 120 m²\" parking minimum leaves parking floors out of the floor area",
+  "description": "Found while checking the Ratchadamri example against the Silicon Bricks concept film.\n\nA large building must have at least 1 parking space per 120 m² of floor area (BMA ordinance 2544 ข้อ 84(16)). The app works this out from floor area **without the parking floors**. The law says \"พื้นที่อาคาร\", and ข้อ 5(62) defines that as every floor people can enter or use. The app also counts parking floors as floor area for the FAR cap (Plan 2556 ข้อ 4). The spec (`spec.md:284`) and the \"strictest rule wins\" principle both point to using the total floor area.\n\n## Effect on Ratchadamri (hotel over retail, 30 m road)\n\n| Option | Now: required / provided | Total floor area ÷ 120: required / provided |\n| -- | -- | -- |\n| A Slab | 423 / 440 → Pass | **534** / 440 → **Fail** |\n| B Podium + tower | 531 / 606 → Pass | 534 / 606 → Pass |\n| C Stepped terraces | 531 / 606 → Pass | 534 / 606 → Pass |\n\n## Acceptance criteria\n\n* Failing test first: Ratchadamri option A needs at least 534 spaces.\n* The large-building minimum uses total floor area, including parking floors. The parking fixed-point search still converges: more parking adds floor area, which adds required spaces.\n* If a design cannot reach a fixed point, the parking row says \"To settle\" and shows both readings rather than passing silently.\n* Add a row to `docs/ASSUMPTIONS.md` that states the reading and links this issue.\n* Benchmark numbers that change are updated, with the reason.\n\n>>> Agent notes\n\n* `src/domain/design/solve.ts:307-313` passes `totalFloorAreaM2: nonParking` to `requiredParking`. It should pass the total, including parking floors (basement and podium).\n* `src/domain/rules/parking.ts:61-71` is the `largeBuildingMin` logic.\n* Law text: `docs/research/domain/sources/06-bma-building-control-ordinance-2544.md:149` (ข้อ 84(16)) and `:16`/`:46` (ข้อ 5(62)).\n* Coordinate with <issue id=\"92299454-eb32-42ce-b8ca-fe737f100f6a\" label=\"PK-75\" href=\"https://linear.app/pk-projects/issue/PK-75/bug-podium-parking-floors-are-full-plates-so-parking-overshoots-the\" />, which is in progress in the same solver: it trims podium parking floors.\n* Film reference: the parking modal, about 1:34–1:42 in `docs/research/references/concept-film.mp4`, \"min 1 per 120 m²\".\n\n>>>",
+  "priority": {
+   "value": 2,
+   "name": "High"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-83/bug-1-space-per-120-m-parking-minimum-leaves-parking-floors-out-of-the",
+  "gitBranchName": "prayushkale/pk-83-bug-1-space-per-120-m-parking-minimum",
+  "createdAt": "2026-12-07T02:53:46.770Z",
+  "updatedAt": "2026-12-07T05:02:31.029Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T04:17:18.069Z",
+  "startedAt": "2026-12-07T03:58:15.626Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Bug"
+  ],
+  "attachments": [
+   {
+    "id": "35e1971b-5eb1-4c43-a244-ca8ad50129c1",
+    "title": "PR #55: 1 per 120 m² parking minimum counts the parking floors",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/55"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-07T02:53:46.770Z",
+    "endedAt": "2026-12-07T03:58:15.626Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T03:58:15.626Z",
+    "endedAt": "2026-12-07T03:59:59.073Z"
+   },
+   {
+    "state": {
+     "id": "aefbd32c-41f3-4eb8-9035-99ee6ef28932",
+     "name": "Todo",
+     "type": "unstarted"
+    },
+    "startedAt": "2026-12-07T03:59:59.073Z",
+    "endedAt": "2026-12-07T04:16:12.085Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T04:16:12.085Z",
+    "endedAt": "2026-12-07T04:17:18.075Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-07T04:17:18.075Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [
+    {
+     "id": "PK-89",
+     "title": "Parking row: show the per-use breakdown and the readings the app chose"
+    }
+   ],
+   "blockedBy": [],
+   "relatedTo": [
+    {
+     "id": "PK-75",
+     "title": "Bug: podium parking floors are full plates, so parking overshoots the requirement"
+    },
+    {
+     "id": "PK-45",
+     "title": "Story 9: Break suite, accessibility and performance"
+    }
+   ],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "416a7b25-1657-483d-b98b-4fd8bbb44b1c",
+    "body": "Merged: https://github.com/prayushkale/general-machines-assignment/pull/55 (autopilot)\n\n**What changed:** the 1 space per 120 m² minimum (ข้อ 84(16)) now reads the total floor area, parking floors included (ข้อ 5(62)). The parking search raises its target to each build's own requirement. If the count is still rising when the plot runs out of room, and the reading without parking floors is met, the design fails and its Parking row is **To settle** with both readings.\n\n**Ratchadamri hotel over retail, 30 m road:**\n- A Slab: 423 / 440 → **534 / 572** (rooms 901 → 825)\n- B: 535 / 535 (unchanged)\n- C: 531 / 606 → 534 / 606\n\n**Side effect, a fix:** narrow soi / Mixed / 8 m Slab used to fail because the old search stopped at its first short build. It now passes (55 / 91).\n\n**Stage 9 review:**\n- 1 Critical fixed: the climb crept past whole podium parking floors and fell back to a low-rise design.\n- 1 Important fixed: the To settle path now has an end-to-end test.\n\n**Evidence:** 1,445 unit tests, G11 speed gate 6/6, e2e 11/11, and a browser check at 1440 and 375 px.\n\n- Review Checkpoint: `docs/reviews/PK-83.md`\n- Screenshots: `docs/screenshots/PK-83/desktop.png`, `mobile.png`\n- Decisions: `docs/ASSUMPTIONS.md` (PK-83 rows)",
+    "attachments": [],
+    "createdAt": "2026-12-07T04:17:19.439Z",
+    "updatedAt": "2026-12-07T04:17:19.365Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "c1b74659-0ab8-4cab-a0fd-92e15328be3b",
+    "body": "Autopilot started this story. Branch `feat/pk-83-parking-gfa` (worktree `.claude/worktrees/PK-83`). Domain-only fix (no UI change); preview port 5175 → http://localhost:5175",
+    "attachments": [],
+    "createdAt": "2026-12-07T03:58:17.125Z",
+    "updatedAt": "2026-12-07T03:58:17.105Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-84",
+  "uuid": "c27b7519-8411-482f-831b-608530952c40",
+  "title": "EIA check: say when a report is required (hotel ≥ 80 rooms or ≥ 4,000 m², housing ≥ 80 units or ≥ 4,000 m²)",
+  "description": "An EIA (environmental impact assessment) is a report a project must file with the environment ministry before it can get a building permit. Hotels and housing above a set size must file one.\n\nToday the app's checklist shows EIA as \"Known gap: the EIA trigger thresholds are not archived\" under On drawings. The concept film shows \"Hotel: from 80 rooms or more, or 4,000 m² or more → **Report required**\", citing \"Environment notification 2566, row 30\" (residential: row 31). The Ratchadamri hotel has 690–901 rooms in the app, so a report is clearly required. Showing it as \"on drawings\" understates the requirement.\n\n## Acceptance criteria\n\n* Research first: archive the primary text of the Ministry of Natural Resources and Environment notification that sets the EIA project types and sizes. Put it in `docs/research/domain/sources/` and register it in `SOURCES.md`. Confirm the year and the row numbers for hotels and residential buildings. Do not use the film's figures without the primary text.\n* The EIA row shows \"Report required\" or \"Not required\" for hotel and residential designs, with the threshold, the proposed rooms, units or floor area, and the clause.\n* Office and retail: say whether any row applies. If none does, say \"Not triggered by size\".\n* The known-gap flag is removed. Unit and e2e tests cover Ratchadamri (690 rooms → required) and a small hotel (under 80 rooms and under 4,000 m² → not required).\n* Add a row to `docs/ASSUMPTIONS.md` for any reading the law leaves open.\n\n>>> Agent notes\n\n* Current row: `src/domain/checklist/checklist.ts:438-445` (`knownGap: true`).\n* Gap recorded at `docs/research/domain/sources/07…:54`, `SOURCES.md:43`, and `DOMAIN_PRIMER.md:79` (EIA out of scope). Update these.\n* The citations live in `src/domain/rules/data/citations.ts`. The Sources panel JSON is generated from it (<issue id=\"eadb0a15-91c6-4f36-ab0f-b345dbb9bcc7\" label=\"PK-72\" href=\"https://linear.app/pk-projects/issue/PK-72/sources-panel-cited-thai-clauses-with-english-translation\" />).\n* Film frames: about 1:47–1:52 (\"We also check the design rules\") and the By use table at about 0:44.\n* Verdict vocabulary: decide whether \"Report required\" maps to the existing `to-settle` or needs a new verdict. Keep the bar counts consistent.\n\n>>>",
+  "priority": {
+   "value": 3,
+   "name": "Medium"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-84/eia-check-say-when-a-report-is-required-hotel-80-rooms-or-4000-m",
+  "gitBranchName": "prayushkale/pk-84-eia-check-say-when-a-report-is-required",
+  "createdAt": "2026-12-07T02:53:49.719Z",
+  "updatedAt": "2026-12-07T05:09:14.759Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T05:09:14.746Z",
+  "startedAt": "2026-12-07T04:25:32.448Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Feature"
+  ],
+  "attachments": [
+   {
+    "id": "fdc235f2-6e5d-4598-a837-9886f0ad9e5e",
+    "title": "PR #62: EIA row says Report required or Not required",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/62"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-07T02:53:49.719Z",
+    "endedAt": "2026-12-07T04:00:02.317Z"
+   },
+   {
+    "state": {
+     "id": "aefbd32c-41f3-4eb8-9035-99ee6ef28932",
+     "name": "Todo",
+     "type": "unstarted"
+    },
+    "startedAt": "2026-12-07T04:00:02.317Z",
+    "endedAt": "2026-12-07T04:25:32.458Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T04:25:32.458Z",
+    "endedAt": "2026-12-07T04:50:15.809Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T04:50:15.809Z",
+    "endedAt": "2026-12-07T05:09:14.753Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-07T05:09:14.753Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [],
+   "relatedTo": [
+    {
+     "id": "PK-72",
+     "title": "Sources panel: cited Thai clauses with English translation"
+    },
+    {
+     "id": "PK-45",
+     "title": "Story 9: Break suite, accessibility and performance"
+    },
+    {
+     "id": "PK-96",
+     "title": "Autopilot: stories that share files still run in parallel (no lane waits)"
+    }
+   ],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "92841dcc-8895-40f3-965c-0f02ca36c818",
+    "body": "**Parked by autopilot: fix-attempt limit reached (3 of 3) at the merge step.** The feature is built, reviewed and green on its own branch. PR: https://github.com/prayushkale/general-machines-assignment/pull/62\n\n**Why it stopped:** the merge check rebases onto the latest `main` and re-runs the tests. Another story merged meanwhile changed Ratchadamri's hotel room counts to 847 / 730 / 730, but two PK-84 tests pin the old \"690 rooms\". The app code is fine; only these two assertions are stale.\n\n**What**: fix two test assertions, then merge.\n**Why the project needs it**: the merge is blocked until the tests pass on the latest `main`.\n**Steps**\n1. In the PK-84 worktree, edit `src/domain/checklist/checklist.test.ts` line ~539. Replace `expect(designs.map((d) => d.rooms)).toContain(690);` with a check that every design has `rooms >= 80`.\n2. In `tests/e2e/checklist.spec.ts` (the test \"Ratchadamri hotel, 690 rooms…\", about lines 63–73), drop \"690\" from the title and replace `toContainText(\"690 rooms\")` with `toContainText(/\\d[\\d,]* rooms/)`.\n3. Run `pnpm test`.\n4. Run `.workflow/scripts/story.sh merge --test-cmd \"pnpm typecheck && pnpm lint && pnpm test\"`.\n**Check it worked**: the merge script exits 0 and PR #62 shows Merged.\n**Send back**: nothing; move this issue to Done.\n\n**What was delivered (all acceptance criteria met):**\n- Primary law archived and registered: the MoNRE EIA notification B.E. 2566 (row 30 = hotel, row 31 = residential: 80 rooms/units or 4,000 m²). Also amendment No. 2 B.E. 2568, which **replaced row 27** (high-rise or extra-large office/retail, whole building or 10,000 m²). The film's \"2566, row 30\" is right; its row 27 is out of date.\n- The EIA row says Report required (To settle), Not required, or Not triggered by size (Pass), with the threshold, the proposed value and the clause. The known-gap flag is gone.\n- Review Checkpoint: `docs/reviews/PK-84.md` (screenshots in `docs/screenshots/PK-84/`). Assumptions: PK-84 rows in `docs/ASSUMPTIONS.md`.",
+    "attachments": [],
+    "createdAt": "2026-12-07T04:51:14.949Z",
+    "updatedAt": "2026-12-07T04:51:14.920Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "df9cb796-dca9-4d5c-a85d-f85ed7e63600",
+    "body": "Autopilot started this story.\n\n- Branch: `feat/pk-84-eia-trigger`\n- Preview (while the session runs): http://localhost:5174",
+    "attachments": [],
+    "createdAt": "2026-12-07T04:25:34.074Z",
+    "updatedAt": "2026-12-07T04:25:34.063Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-85",
+  "uuid": "3f6fd92d-d1e4-4b84-87fd-e1b17f80d97a",
+  "title": "Bug: Ratchadamri example says \"no rail station within 500 m\", but the plot is inside BTS Chit Lom's 500 m zone",
+  "description": "When you click \"Try the Ratchadamri example\", the \"Rail station within 500 m\" toggle is set to **No**. The app's own station data (`public/data/stations-500m.geojson`) puts the plot's centre inside the 500 m zone of BTS Chit Lom (สถานีชิดลม). Plots you draw get this answer from the data, but the example skips that step.\n\nA nearby station exempts the zone's use tests: hotels over 80 rooms, retail and offices over 10,000 m² (Plan 2556 ข้อ 22 para 2, measured per ข้อ 37). On a 30 m road the outcome is the same. If the user narrows the road below 12 m or 16 m, the app wrongly caps the hotel or retail.\n\n## Acceptance criteria\n\n* Failing test first: loading the Ratchadamri example gives `nearStation: true`.\n* Presets get the station answer from the same data as drawn plots, or the preset stores the right value with a comment naming the station.\n* At a 10 m road, the example's hotel is not capped at 80 rooms because of the station exemption. Check that MR 33 still applies its own road rules.\n* E2E: the toggle shows **Yes** after loading the example.\n\n>>> Agent notes\n\n* `src/state/store.ts:197-210` `scenarioFromPreset` hard-codes `nearStation: false` (line 204). `applySiteAnswers` returns early when `presetId !== null`.\n* Check that the station buffer is measured from the platform edge (Plan ข้อ 37, `docs/research/domain/sources/03-bkk-comprehensive-plan-2556.md:56`).\n* Narration and e2e that assume \"No\" may need updating: `tests/e2e/*`, `src/ui/narrationCues.test.ts`.\n\n>>>",
+  "priority": {
+   "value": 3,
+   "name": "Medium"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-85/bug-ratchadamri-example-says-no-rail-station-within-500-m-but-the-plot",
+  "gitBranchName": "prayushkale/pk-85-bug-ratchadamri-example-says-no-rail",
+  "createdAt": "2026-12-07T02:53:52.350Z",
+  "updatedAt": "2026-12-07T04:57:06.637Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T04:49:56.219Z",
+  "startedAt": "2026-12-07T04:38:46.856Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Bug"
+  ],
+  "attachments": [
+   {
+    "id": "d1c2c8e9-f81b-43cf-9a97-6a50f575ddf2",
+    "title": "PR #61",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/61"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-07T02:53:52.350Z",
+    "endedAt": "2026-12-07T04:00:06.790Z"
+   },
+   {
+    "state": {
+     "id": "aefbd32c-41f3-4eb8-9035-99ee6ef28932",
+     "name": "Todo",
+     "type": "unstarted"
+    },
+    "startedAt": "2026-12-07T04:00:06.790Z",
+    "endedAt": "2026-12-07T04:38:46.865Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T04:38:46.865Z",
+    "endedAt": "2026-12-07T04:49:06.844Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T04:49:06.844Z",
+    "endedAt": "2026-12-07T04:49:56.224Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-07T04:49:56.224Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [],
+   "relatedTo": [
+    {
+     "id": "PK-96",
+     "title": "Autopilot: stories that share files still run in parallel (no lane waits)"
+    }
+   ],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "8ec4f08f-602b-4ff8-a46c-c8901866d0b0",
+    "body": "Merged (autopilot): https://github.com/prayushkale/general-machines-assignment/pull/61\n\n- The Ratchadamri example now loads with **Rail station within 500 m = Yes**. The whole plot is inside BTS Chit Lom's buffer (สถานีชิดลม). The preset stores the answer, and `src/data/presets.test.ts` checks it against `stations-500m.geojson` using the same query drawn plots use.\n- At a 10 m road the hotel is no longer capped at 80 rooms. MR 33 still caps floor area at 30,000 m² under 18 m.\n- Review fix: sessions and share links saved before this fix now restore **Yes**, unless the user picked an answer themselves.\n- Evidence: `pnpm test` 1527/1527, typecheck, lint and build ✓; e2e designs + session + share 13/13 ✓.\n- Review Checkpoint: `docs/reviews/PK-85.md` (self-approved). Screenshots: `docs/screenshots/PK-85/` (desktop-station-yes.png, mobile.png, desktop-road-10m.png).",
+    "attachments": [],
+    "createdAt": "2026-12-07T04:49:57.534Z",
+    "updatedAt": "2026-12-07T04:49:57.517Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "0395ecd1-bd4e-4a64-8469-23e2b8f520b4",
+    "body": "Autopilot started. Branch `feat/pk-85-example-near-station`, preview http://localhost:5175 (while the Story Session runs).",
+    "attachments": [],
+    "createdAt": "2026-12-07T04:38:48.370Z",
+    "updatedAt": "2026-12-07T04:38:48.342Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-86",
+  "uuid": "ed896b7f-b857-4329-8973-10b96cd0d76d",
+  "title": "Bug: \"Road and frontage\" card shows \"Road ≥ 10 m\" (MR 33 ข้อ 2 para 1) when the 18 m rule (para 2) applies",
+  "description": "In \"The cuts\", the Road and frontage card's headline reads \"Road ≥ 10 m, frontage ≥ 12 m\" and cites MR 33 ข้อ 2 para 1. For the Ratchadamri example (64,000 m², more than 30,000 m²), the rule that applies is a road of at least **18 m**, from ข้อ 2 **para 2**. The checklist row is already right (\"≥ 18 m\", cites para 1 and para 2). Only the card is misleading.\n\n## Acceptance criteria\n\n* When the floor-area cap is over 30,000 m², the card headline shows \"Road ≥ 18 m, frontage ≥ 12 m\" and cites ข้อ 2 para 2.\n* When the cap is 30,000 m² or less (for example a 12 m road), it shows \"Road ≥ 10 m\" and cites para 1.\n* Unit test on the limits row for both cases. Existing e2e text checks are updated.\n\n>>> Agent notes\n\n* Row is built in `src/domain/rules/limits.ts` (road-frontage row, `computeLimits`, lines 153-380). Constants are `MIN_ROAD_M`, `MIN_ROAD_OVER_CAP_M` and `ROAD_CAP_M2` (lines 60-62).\n* Source: `docs/research/domain/sources/04-mr33-high-rise.md:17-18`. `SOURCES.md:34` already records that the 18 m rule is para 2.\n\n>>>",
+  "priority": {
+   "value": 4,
+   "name": "Low"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-86/bug-road-and-frontage-card-shows-road-10-m-mr-33-ขอ-2-para-1-when-the",
+  "gitBranchName": "prayushkale/pk-86-bug-road-and-frontage-card-shows-road-10-m",
+  "createdAt": "2026-12-07T02:53:55.088Z",
+  "updatedAt": "2026-12-07T04:57:06.495Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T04:24:51.388Z",
+  "startedAt": "2026-12-07T04:16:42.461Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Bug"
+  ],
+  "attachments": [
+   {
+    "id": "195f5dec-7704-4378-88ca-fe4b42295865",
+    "title": "PR #57",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/57"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-07T02:53:55.088Z",
+    "endedAt": "2026-12-07T04:00:11.147Z"
+   },
+   {
+    "state": {
+     "id": "aefbd32c-41f3-4eb8-9035-99ee6ef28932",
+     "name": "Todo",
+     "type": "unstarted"
+    },
+    "startedAt": "2026-12-07T04:00:11.147Z",
+    "endedAt": "2026-12-07T04:16:42.468Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T04:16:42.468Z",
+    "endedAt": "2026-12-07T04:23:48.227Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T04:23:48.227Z",
+    "endedAt": "2026-12-07T04:24:51.394Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-07T04:24:51.394Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [],
+   "relatedTo": [],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "65cea625-552e-4702-8756-42deff849b2d",
+    "body": "Merged by autopilot: https://github.com/prayushkale/general-machines-assignment/pull/57\n\n- When the floor-area cap is over 30,000 m², the Road and frontage card reads \"Road ≥ 18 m, frontage ≥ 12 m\" and cites MR 33 ข้อ 2 para 2 first. Otherwise it reads 10 m and cites para 1 first. Both paragraphs are kept in the rule drawer.\n- Unit tests cover three cases: a 30 m road with a 64,000 m² cap, a 12 m road with a 30,000 m² cap, and a 30 m road on a small plot with a 16,000 m² cap. The e2e tests V1 and V2 in `tests/e2e/rules.spec.ts` are updated.\n- Review Checkpoint (self-approved): `docs/reviews/PK-86.md`\n- Screenshots: `docs/screenshots/PK-86/` (desktop 1440 px, mobile 375 px, and the card on a 30 m and a 12 m road)\n- Nits not fixed, listed in the checkpoint: (1) on a wide road with a small plot, the card's note says \"Road 30 m ≥ 18 m: more than 30,000 m² allowed.\" while the headline asks for only 10 m; (2) the card decides by the floor-area cap, but the checklist decides by the design's own floor area.",
+    "attachments": [],
+    "createdAt": "2026-12-07T04:24:52.847Z",
+    "updatedAt": "2026-12-07T04:24:52.824Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "4885d453-06fc-4b4f-84ac-e23b493d6fdf",
+    "body": "Autopilot started. Branch `feat/pk-86-road-card-18m`, preview http://localhost:5174 (during Stage 8).",
+    "attachments": [],
+    "createdAt": "2026-12-07T04:16:43.760Z",
+    "updatedAt": "2026-12-07T04:16:43.744Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-87",
+  "uuid": "4248fb65-3d6f-4f85-8524-3d957c110a60",
+  "title": "Bug: \"FAR bonus\" card cites only Plan 2556 ข้อ 51; the +20 % cap is ข้อ 57",
+  "description": "The FAR bonus card in \"The cuts\" says \"The plan allows up to +20 % (FAR 12:1)…\" but cites only **Plan 2556 ข้อ 51**. ข้อ 51 only lists the kinds of bonus measures. The +20 % combined cap is in **ข้อ 57** (gazette page 79), which is also what the concept film cites. The checklist row already lists ข้อ 51, 53 and 57.\n\n## Acceptance criteria\n\n* The card's main citation is Plan 2556 ข้อ 57 (page 79). ข้อ 51 may follow as a second link.\n* Unit test on the far-bonus limits row asserts ข้อ 57 is cited first.\n\n>>> Agent notes\n\n* Citations: `src/domain/rules/data/citations.ts:57-80`. The row is in `src/domain/rules/limits.ts`, and the rule is in `src/domain/rules/data/pa5.ts` (far-bonus).\n* Thai text: `docs/research/domain/sources/03-bkk-comprehensive-plan-2556.md:472-533`.\n\n>>>",
+  "priority": {
+   "value": 4,
+   "name": "Low"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-87/bug-far-bonus-card-cites-only-plan-2556-ขอ-51-the-20-percent-cap-is-ขอ",
+  "gitBranchName": "prayushkale/pk-87-bug-far-bonus-card-cites-only-plan-2556",
+  "createdAt": "2026-12-07T02:53:57.699Z",
+  "updatedAt": "2026-12-07T04:57:06.548Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T04:16:07.233Z",
+  "startedAt": "2026-12-07T04:10:37.112Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Bug"
+  ],
+  "attachments": [
+   {
+    "id": "39b69d20-fa4a-4b88-9529-c953c992dde2",
+    "title": "PR #54: FAR bonus card cites Plan 2556 ข้อ 57",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/54"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-07T02:53:57.699Z",
+    "endedAt": "2026-12-07T04:00:14.865Z"
+   },
+   {
+    "state": {
+     "id": "aefbd32c-41f3-4eb8-9035-99ee6ef28932",
+     "name": "Todo",
+     "type": "unstarted"
+    },
+    "startedAt": "2026-12-07T04:00:14.865Z",
+    "endedAt": "2026-12-07T04:10:37.120Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T04:10:37.120Z",
+    "endedAt": "2026-12-07T04:15:03.981Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T04:15:03.981Z",
+    "endedAt": "2026-12-07T04:16:07.239Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-07T04:16:07.239Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [],
+   "relatedTo": [],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "05766d87-89e0-46e8-943e-acc8ab84da67",
+    "body": "Merged (autopilot): https://github.com/prayushkale/general-machines-assignment/pull/54\n\n**What changed:** the FAR bonus card now cites **Plan 2556 ข้อ 57** (page 79), the clause with the combined +20 % cap. The far-bonus rule's citations now come in this order: ข้อ 57, ข้อ 51, ข้อ 53, MR 33 ข้อ 5. No citation was removed. This was a one-line change in `src/domain/rules/data/pa5.ts`. The checklist row and its CSV now also list ข้อ 57 first, because they read the same rule data.\n\n**Acceptance criteria**\n- [x] The card's main citation is Plan 2556 ข้อ 57 (p. 79), and ข้อ 51 is second in the rule drawer.\n- [x] A unit test on the far-bonus limits row checks that ข้อ 57 is cited first (`sources.test.ts`). A UI test checks the card (`CutList.test.tsx`).\n\n**Evidence:** both tests failed before the fix and pass after it. After the rebase onto main, typecheck, lint and all 1439 tests pass. The browser check at 1440 px and 375 px is clean. The code review found 0 Critical and 0 Important issues.\n- Review Checkpoint (self-approved): `docs/reviews/PK-87.md`\n- Screenshots: `docs/screenshots/PK-87/` (card, full page, rule drawer; desktop + mobile)",
+    "attachments": [],
+    "createdAt": "2026-12-07T04:16:08.570Z",
+    "updatedAt": "2026-12-07T04:16:08.545Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-88",
+  "uuid": "16bd994c-bbc0-4416-92dd-340a78135d2a",
+  "title": "Research: does a hotel count as \"residential\" for open space (30 % vs 10 % of land)?",
+  "description": "High-rise buildings must leave part of the plot open: 30 % of the land for residential buildings (อาคารที่อยู่อาศัย), 10 % for commercial and other uses (MR 33 ข้อ 6; BMA 2544 ข้อ 52). The app treats a hotel as \"other\", so 10 %.\n\nWhether a hotel is \"residential\" depends on the legal definition. If it includes temporary stays, a hotel would need 30 %. The definition is not archived in the project.\n\nThere is no effect on the Ratchadamri example at the cap: 30 % of 6,400 m² = 1,920 m², the same as the OSR minimum. Hotels on other plots, or below the cap, could change.\n\n## Acceptance criteria\n\n* Archive the primary definition of อาคารอยู่อาศัย / อาคารที่อยู่อาศัย (Building Control Act 2522 or MR 55 ข้อ 1, and the BMA ordinance if it differs) in `docs/research/domain/sources/`.\n* Decide 30 % or 10 % for hotels. Record the decision and its basis in `docs/ASSUMPTIONS.md`.\n* If the answer is 30 %, change `hasResidential` / `landShare` for `hotel-retail` (and the hotel share of `mixed`). Add a test on a plot where the change matters.\n\n>>> Agent notes\n\n* Code: `src/domain/rules/limits.ts:69-70, 94-111` (`LAND_OPEN_RESIDENTIAL`, `LAND_OPEN_OTHER`, `hasResidential`).\n* Sources already archived: `04-mr33-high-rise.md:71-74` (ข้อ 6 text) and `06-bma-building-control-ordinance-2544.md:104-107` (ข้อ 52 text).\n\n>>>",
+  "priority": {
+   "value": 4,
+   "name": "Low"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-88/research-does-a-hotel-count-as-residential-for-open-space-30-percent",
+  "gitBranchName": "prayushkale/pk-88-research-does-a-hotel-count-as-residential",
+  "createdAt": "2026-12-07T02:54:00.633Z",
+  "updatedAt": "2026-12-07T04:57:07.223Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T04:09:57.652Z",
+  "startedAt": "2026-12-07T03:57:40.225Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Improvement"
+  ],
+  "attachments": [
+   {
+    "id": "3fdef18e-a91f-4f0d-8e90-4f3a765f0d98",
+    "title": "PR #52: hotel needs 10 % open land",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/52"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-07T02:54:00.633Z",
+    "endedAt": "2026-12-07T03:57:40.231Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T03:57:40.231Z",
+    "endedAt": "2026-12-07T04:07:05.825Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T04:07:05.825Z",
+    "endedAt": "2026-12-07T04:09:57.657Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-07T04:09:57.657Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [],
+   "relatedTo": [
+    {
+     "id": "PK-62",
+     "title": "Flat Plan view + Neighbours: Solid / Ghost / Off"
+    },
+    {
+     "id": "PK-94",
+     "title": "Flaky unit test: Stage.test.tsx \"PK-62: a restored Neighbours setting reaches the map when it is created\""
+    }
+   ],
+   "duplicateOf": null
+  },
+  "comments": [
+   {
+    "id": "d436f480-5f77-4936-9a41-3d92fd3a189b",
+    "body": "Merged: https://github.com/prayushkale/general-machines-assignment/pull/52\n\n**Answer: 10 % open land for hotels, not 30 %. No code change.** MR 55 ข้อ 1 and BMA 2544 ข้อ 5(109) both name โรงแรม as an example of a public building (อาคารสาธารณะ). Public buildings are in the 10 % group of MR 33 ข้อ 6(2) and BMA ข้อ 52(2). That specific listing outranks the general residential definition (\"day and night, permanently or temporarily\"). Confidence is medium-high, because no official ruling was found.\n\n* Decision note: `docs/research/domain/hotel-open-space.md`\n* Archived definitions (verbatim Thai, PDF pages): `docs/research/domain/sources/09-residential-vs-public-building-definitions.md`\n* Review Checkpoint (autopilot self-approved): `docs/reviews/PK-88.md`\n* Screenshots: none (no UI change)\n\nPlease decide two things: whether you accept the reasoning, and whether you want a cautious 30 % mode until an official ruling turns up.\n\nA flaky unrelated unit test (Stage.test.tsx, PK-62 Neighbours) failed once in the merge check. It has been filed as a follow-up bug.",
+    "attachments": [],
+    "createdAt": "2026-12-07T04:09:59.028Z",
+    "updatedAt": "2026-12-07T04:09:58.999Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "1dbed236-a011-4de9-938a-d3b5d17c9e2d",
+    "body": "Autopilot started this story. Branch `feat/pk-88-hotel-open-space-research` (research story, no UI; preview port 5174 not needed).",
+    "attachments": [],
+    "createdAt": "2026-12-07T03:57:41.517Z",
+    "updatedAt": "2026-12-07T03:57:41.497Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ }
+]
