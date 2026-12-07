@@ -12,7 +12,7 @@
     "src/ui/SiteStatus.test.tsx"
   ],
   "ui": false,
-  "attempts": 0,
+  "attempts": 1,
   "started": "2026-12-07T07:46:24",
   "history": [
     {
