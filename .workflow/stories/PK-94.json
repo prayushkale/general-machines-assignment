@@ -1,0 +1,22 @@
+{
+  "ticket": "PK-94",
+  "title": "Flaky unit test: Stage.test.tsx restored Neighbours setting",
+  "branch": "feat/pk-94-stage-neighbours-flaky",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5175,
+  "depends_on": [],
+  "touches": [
+    "src/ui/Stage.test.tsx",
+    "src/ui/Stage.tsx"
+  ],
+  "ui": false,
+  "attempts": 0,
+  "started": "2026-12-07T10:28:25",
+  "history": [
+    {
+      "at": "2026-12-07T10:28:25",
+      "event": "start"
+    }
+  ]
+}
