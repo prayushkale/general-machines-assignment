@@ -34,3 +34,4 @@ blob-report/
 .workflow/kit-source.json
 !.workflow/friction.log
 *.pre-upgrade.bak
+.agents/skills/onetake/.venv/

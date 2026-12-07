@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Start AUTOPILOT: preflight checks, then one lane per herdr pane (each lane = autopilot.sh loop).
 # Run this YOURSELF from the project's main checkout, ideally inside herdr:
-#   .workflow/scripts/autopilot-start.sh [--lanes N] [--until HH:MM] [--max-stories N]
+#   .workflow/scripts/autopilot-start.sh [--lanes N] [--until HH:MM] [--max-stories N] [--provider auto|claude|agy] [--agy-model MODEL] [--agy-effort EFFORT]
 # (In Claude Code you can type:  ! .workflow/scripts/autopilot-start.sh --until 07:00 )
 # Stop: /autopilot off   or   touch .workflow/STOP   (each lane finishes its current story, then stops)
 set -uo pipefail
@@ -12,16 +12,40 @@ COMMON="$(git -C "$MAIN" rev-parse --path-format=absolute --git-common-dir)"
 LOCKS="$COMMON/workflow-locks"
 mkdir -p "$LOCKS/lanes" "$MAIN/.workflow/autopilot/logs"
 
+model_cfg() {
+  python3 -c 'import json,sys
+try:
+    v = json.load(open(sys.argv[1])).get("workflow", {}).get(sys.argv[2])
+    print("" if v is None else v)
+except Exception:
+    print("")' "$MAIN/.workflow/models.json" "$1"
+}
+
 LANES=""; UNTIL=""; MAX=""
+PROVIDER="${AUTOPILOT_PROVIDER:-$(model_cfg autopilot_provider)}"
+PROVIDER="${PROVIDER:-auto}"
+AGY_MODEL="${AUTOPILOT_AGY_MODEL:-$(model_cfg autopilot_agy_model)}"
+AGY_MODEL="${AGY_MODEL:-gemini-4-neon-high}"
+AGY_EFFORT="${AUTOPILOT_AGY_EFFORT:-$(model_cfg autopilot_agy_effort)}"
+AGY_EFFORT="${AGY_EFFORT:-high}"
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --lanes) LANES="$2"; shift 2 ;;
     --until) UNTIL="$2"; shift 2 ;;
     --max-stories) MAX="$2"; shift 2 ;;
+    --provider) PROVIDER="$2"; shift 2 ;;
+    --agy-model) AGY_MODEL="$2"; shift 2 ;;
+    --agy-effort) AGY_EFFORT="$2"; shift 2 ;;
     -h|--help) sed -n 2,6p "$0"; exit 0 ;;
     *) echo "Unknown option $1" >&2; exit 1 ;;
   esac
 done
+
+case "$PROVIDER" in
+  auto|claude|agy) ;;
+  *) echo "Invalid --provider '$PROVIDER' (expected: auto, claude, or agy)" >&2; exit 1 ;;
+esac
 
 problems=()
 check() { if eval "$2"; then printf '  \033[32m✓\033[0m %s\n' "$1"; else printf '  \033[31m✗\033[0m %s\n' "$1"; problems+=("$1: $3"); fi; }
@@ -33,7 +57,18 @@ check "private GitHub repo (origin) exists" 'git -C "$MAIN" remote get-url origi
 check "GitHub CLI logged in" 'gh auth status >/dev/null 2>&1' "gh auth login"
 check "Story 0 (foundation) is merged" 'python3 -c "import json,sys; sys.exit(0 if \"06-story-0-foundation\" in json.load(open(\"$MAIN/.workflow/state.json\")).get(\"completed_stages\",[]) else 1)"' "finish Story 0 interactively first (/next in Stage 6, then /advance)"
 check "story backlog exists (.workflow/backlog.json)" '[[ -s "$MAIN/.workflow/backlog.json" ]]' "Stage 5 writes it"
-check "claude CLI available" 'command -v claude >/dev/null' "install Claude Code"
+if [[ "$PROVIDER" == "claude" ]]; then
+  check "claude CLI available" 'command -v claude >/dev/null' "install Claude Code"
+elif [[ "$PROVIDER" == "agy" ]]; then
+  check "agy CLI available ($AGY_MODEL, effort: $AGY_EFFORT)" 'command -v agy >/dev/null' "install Antigravity CLI (agy)"
+else
+  check "agent CLI available (claude or agy)" 'command -v claude >/dev/null || command -v agy >/dev/null' "install Claude Code or Antigravity CLI (agy)"
+  if command -v agy >/dev/null; then
+    printf '  \033[32m✓\033[0m agy CLI available (auto-fallback: %s, effort: %s)\n' "$AGY_MODEL" "$AGY_EFFORT"
+  else
+    printf '  \033[33m!\033[0m agy CLI not found: will wait out Claude limits instead of failing over\n'
+  fi
+fi
 check "herdr available (one pane per lane)" '[[ "${HERDR_ENV:-}" == 1 ]] && command -v herdr >/dev/null' "start herdr and run this from a herdr pane (see .workflow/guides/herdr.md); without it lanes run in the background"
 
 if [[ -n "${ANTHROPIC_API_KEY:-}" ]]; then
@@ -58,18 +93,25 @@ h,m=map(int,sys.argv[1].split(":")); n=datetime.datetime.now(); t=n.replace(hour
 t = t if t>n else t+datetime.timedelta(days=1); print(int(t.timestamp()))' "$UNTIL")"
 fi
 
-python3 - "$LOCKS/autopilot.json" "$LANES" "$UNTIL_EPOCH" "${MAX:-0}" <<'PYEOF'
+python3 - "$LOCKS/autopilot.json" "$LANES" "$UNTIL_EPOCH" "${MAX:-0}" "$PROVIDER" "$AGY_MODEL" "$AGY_EFFORT" <<'PYEOF'
 import json, sys, time
-path, lanes, until, mx = sys.argv[1:5]
-json.dump({"started": int(time.time()), "lanes": int(lanes), "until_epoch": until, "max_stories": int(mx)},
-          open(path, "w"), indent=2)
+path, lanes, until, mx, provider, agy_model, agy_effort = sys.argv[1:8]
+json.dump({
+    "started": int(time.time()),
+    "lanes": int(lanes),
+    "until_epoch": until,
+    "max_stories": int(mx),
+    "provider": provider,
+    "agy_model": agy_model,
+    "agy_effort": agy_effort,
+}, open(path, "w"), indent=2)
 PYEOF
-rm -f "$MAIN/.workflow/STOP" "$LOCKS/autopilot-weekly-limit"
+rm -f "$MAIN/.workflow/STOP" "$LOCKS/autopilot-weekly-limit" "$LOCKS/autopilot-provider"
 echo 0 > "$LOCKS/autopilot-count"
 touch "$LOCKS/autopilot-active"
 
 echo
-echo "Starting $LANES lane(s)${UNTIL:+ until $UNTIL}${MAX:+, max $MAX stories}. Stop anytime: touch .workflow/STOP"
+echo "Starting $LANES lane(s) [provider: $PROVIDER, agy: $AGY_MODEL/$AGY_EFFORT]${UNTIL:+ until $UNTIL}${MAX:+, max $MAX stories}. Stop anytime: touch .workflow/STOP"
 if [[ "${HERDR_ENV:-}" == 1 ]] && command -v herdr >/dev/null; then
   prev=""
   for i in $(seq 1 "$LANES"); do

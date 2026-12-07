@@ -8,6 +8,11 @@
     "merge_lock_stale_minutes": 90,
     "max_fix_attempts": 3,
     "autopilot_max_turns": 300,
+    "autopilot_provider": "auto",
+    "autopilot_fallback_provider": "agy",
+    "autopilot_agy_model": "gemini-4-neon-high",
+    "autopilot_agy_effort": "high",
+    "autopilot_ratelimit_failover_seconds": 60,
     "block_on_shared_files": false
   },
   "stages": {
