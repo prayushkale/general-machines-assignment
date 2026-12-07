@@ -257,4 +257,93 @@ describe("the surrounding city in the app", () => {
     unmount();
     expect(seen?.aborted).toBe(true);
   });
+
+  it("PK-50: lazily loads building tiles only when a plot outside the preset area is shown", async () => {
+    fakeWebGL2();
+    const drawn: (SiteLayerData | null)[] = [];
+    mapChunk.setSite = (s) => drawn.push(s);
+    const farPlot: [number, number][] = [
+      [100.515, 13.715],
+      [100.5155, 13.715],
+      [100.5155, 13.7155],
+      [100.515, 13.7155],
+    ];
+    const tileData: SiteData = {
+      bbox: [100.5, 13.7, 100.56, 13.76],
+      buildings: {
+        type: "FeatureCollection",
+        bbox: [100.5, 13.7, 100.56, 13.76],
+        features: [
+          {
+            type: "Feature",
+            properties: { id: 99, h: 35, hs: "bma" },
+            geometry: {
+              type: "Polygon",
+              coordinates: [
+                [
+                  [100.516, 13.715],
+                  [100.5161, 13.715],
+                  [100.5161, 13.7151],
+                  [100.516, 13.715],
+                ],
+              ],
+            },
+          },
+        ],
+      },
+      roads: DATA.roads,
+    };
+    const loadForKey = vi.fn(() => Promise.resolve<SiteLoad>({ status: "ok", data: tileData }));
+    // Preset bbox covers Ratchadamri only; fullBBox covers farPlot too.
+    const presetOnly: SiteData = {
+      ...DATA,
+      bbox: [100.535, 13.739, 100.547, 13.752],
+      tiles: {
+        fullBBox: [100.5, 13.7, 100.56, 13.76],
+        keyForPlot: (plot) => (plot[0]?.[0] === 100.515 ? "site-buildings-0-0.geojson" : null),
+        loadForKey,
+      },
+    };
+    const store = syncStore();
+    render(
+      <App
+        store={store}
+        loadSite={() => Promise.resolve({ status: "ok", data: presetOnly })}
+        loadPlan={() => Promise.resolve({ status: "unavailable", reason: "test" })}
+      />,
+    );
+    // Preset loads with zero lazy tile requests.
+    expect(
+      await screen.findByText(
+        "Neighbour heights: 2 from map data, 1 estimated (3 storeys × 3.5 m).",
+      ),
+    ).toBeTruthy();
+    expect(loadForKey).not.toHaveBeenCalled();
+
+    // Switching to a plot outside the preset bbox triggers the lazy tile load.
+    act(() => {
+      store.getState().adoptPlot(farPlot);
+    });
+    expect(
+      await screen.findByText(
+        "Neighbour heights: 1 from map data, 0 estimated (3 storeys × 3.5 m).",
+      ),
+    ).toBeTruthy();
+    expect(loadForKey).toHaveBeenCalledTimes(1);
+    expect(loadForKey).toHaveBeenCalledWith("site-buildings-0-0.geojson", expect.any(AbortSignal));
+    await vi.waitFor(() => {
+      expect(drawn.at(-1)?.data).toBe(tileData);
+    });
+
+    // Moving outside fullBBox shows out-of-range without calling loadForKey again.
+    act(() => {
+      store.getState().adoptPlot([
+        [100.8, 13.9],
+        [100.801, 13.9],
+        [100.801, 13.901],
+      ]);
+    });
+    expect(await screen.findByText(CITY_OUT_OF_RANGE)).toBeTruthy();
+    expect(loadForKey).toHaveBeenCalledTimes(1);
+  });
 });

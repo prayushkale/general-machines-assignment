@@ -150,6 +150,177 @@ describe("loadSiteData", () => {
   });
 });
 
+describe("loadSiteData lazy tiles (PK-50 AC2, AC3)", () => {
+  const FULL_BBOX = [100.5, 13.7, 100.56, 13.76] as const;
+  const TILE_00_BBOX = [100.5, 13.7, 100.53, 13.73] as const;
+  const TILE_10_BBOX = [100.53, 13.7, 100.56, 13.73] as const;
+  const TILE_01_BBOX = [100.5, 13.73, 100.53, 13.76] as const;
+  const TILE_11_BBOX = [100.53, 13.73, 100.56, 13.76] as const;
+
+  const tileFc = (
+    bbox: readonly [number, number, number, number],
+    id: number,
+    lng: number,
+    lat: number,
+  ) => ({
+    type: "FeatureCollection",
+    bbox,
+    features: [
+      {
+        type: "Feature",
+        properties: { id, h: 28, hs: "bma" },
+        geometry: {
+          type: "Polygon",
+          coordinates: [
+            [
+              [lng, lat],
+              [lng + 0.0001, lat],
+              [lng + 0.0001, lat + 0.0001],
+              [lng, lat],
+            ],
+          ],
+        },
+      },
+    ],
+  });
+
+  const tiledManifest = {
+    files: [
+      entry("site-buildings.geojson"),
+      entry("site-roads.geojson"),
+      { ...entry("site-buildings-0-0.geojson"), bbox: TILE_00_BBOX },
+      { ...entry("site-buildings-1-0.geojson"), bbox: TILE_10_BBOX },
+      { ...entry("site-buildings-0-1.geojson"), bbox: TILE_01_BBOX },
+      { ...entry("site-buildings-1-1.geojson"), bbox: TILE_11_BBOX },
+    ],
+  };
+  const tiledFiles: Record<string, unknown> = {
+    "manifest.json": tiledManifest,
+    "site-buildings.geojson": buildingsFc,
+    "site-roads.geojson": { ...roadsFc, bbox: FULL_BBOX },
+    "site-buildings-0-0.geojson": tileFc(TILE_00_BBOX, 10, 100.515, 13.715),
+    "site-buildings-1-0.geojson": tileFc(TILE_10_BBOX, 20, 100.545, 13.715),
+    "site-buildings-0-1.geojson": tileFc(TILE_01_BBOX, 30, 100.515, 13.745),
+    "site-buildings-1-1.geojson": tileFc(TILE_11_BBOX, 40, 100.545, 13.745),
+  };
+
+  function spyFetch(files: Record<string, unknown>) {
+    const requested: string[] = [];
+    const base = fakeFetch(files);
+    const fetchFn: typeof fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      requested.push(url.slice(url.lastIndexOf("/") + 1));
+      return base(input, init);
+    };
+    return { fetchFn, requested };
+  }
+
+  // Plot in tile 0-0 (far outside preset BBOX, well inside FULL_BBOX with > 500 m margin).
+  const plotIn00: LngLat[] = [
+    [100.515, 13.715],
+    [100.516, 13.715],
+    [100.516, 13.716],
+  ];
+  // Plot straddling tiles 0-0 and 1-0 (within 500 m of 100.53).
+  const plotOnSeam: LngLat[] = [
+    [100.529, 13.715],
+    [100.531, 13.715],
+    [100.531, 13.716],
+  ];
+  // Plot outside FULL_BBOX.
+  const plotOutside: LngLat[] = [
+    [100.7, 13.9],
+    [100.701, 13.9],
+    [100.701, 13.901],
+  ];
+
+  it("initial load fetches only manifest, preset buildings and roads (zero tile requests)", async () => {
+    const { fetchFn, requested } = spyFetch(tiledFiles);
+    const r = await loadSiteData({ fetchFn, base: "/data/" });
+    expect(r.status).toBe("ok");
+    if (r.status !== "ok") return;
+    expect(requested.sort()).toEqual([
+      "manifest.json",
+      "site-buildings.geojson",
+      "site-roads.geojson",
+    ]);
+    expect(r.data.bbox).toEqual(BBOX);
+    expect(r.data.tiles?.fullBBox).toEqual(FULL_BBOX);
+  });
+
+  it("lazily fetches only the tiles overlapping a plot + 500 m, and caches them", async () => {
+    const { fetchFn, requested } = spyFetch(tiledFiles);
+    const r = await loadSiteData({ fetchFn, base: "/data/" });
+    if (r.status !== "ok" || !r.data.tiles) throw new Error("expected tiled site data");
+
+    const key = r.data.tiles.keyForPlot(plotIn00);
+    expect(key).toBe("site-buildings-0-0.geojson");
+    if (!key) throw new Error("expected tile key");
+    const first = await r.data.tiles.loadForKey(key);
+    expect(first.status).toBe("ok");
+    if (first.status !== "ok") return;
+    expect(first.data.buildings.features.map((f) => f.properties.id)).toEqual([10]);
+    expect(first.data.roads).toBe(r.data.roads);
+    expect(requested.filter((n) => n.startsWith("site-buildings-"))).toEqual([
+      "site-buildings-0-0.geojson",
+    ]);
+
+    // Loading a seam plot reuses cached 0-0 and only fetches 1-0.
+    const seamKey = r.data.tiles.keyForPlot(plotOnSeam);
+    expect(seamKey).toBe("site-buildings-0-0.geojson,site-buildings-1-0.geojson");
+    if (!seamKey) throw new Error("expected seam tile key");
+    const second = await r.data.tiles.loadForKey(seamKey);
+    expect(second.status).toBe("ok");
+    if (second.status !== "ok") return;
+    expect(second.data.buildings.features.map((f) => f.properties.id)).toEqual([10, 20]);
+    expect(requested.filter((n) => n.startsWith("site-buildings-"))).toEqual([
+      "site-buildings-0-0.geojson",
+      "site-buildings-1-0.geojson",
+    ]);
+  });
+
+  it("returns null key for a plot outside fullBBox (or within 500 m of its edge)", async () => {
+    const { fetchFn, requested } = spyFetch(tiledFiles);
+    const r = await loadSiteData({ fetchFn, base: "/data/" });
+    if (r.status !== "ok" || !r.data.tiles) throw new Error("expected tiled site data");
+    expect(r.data.tiles.keyForPlot(plotOutside)).toBeNull();
+    // 200 m from west edge (100.5) -> fails 500 m margin.
+    expect(r.data.tiles.keyForPlot([[100.502, 13.715]])).toBeNull();
+    expect(requested.filter((n) => n.startsWith("site-buildings-"))).toEqual([]);
+  });
+
+  it("reports SITE_DATA_UNAVAILABLE when a lazy tile fails or fails schema check", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const broken = { ...tiledFiles, "site-buildings-0-0.geojson": undefined };
+    const r = await loadSiteData({ fetchFn: fakeFetch(broken), base: "/data/" });
+    if (r.status !== "ok" || !r.data.tiles) throw new Error("expected tiled site data");
+    const key = r.data.tiles.keyForPlot(plotIn00);
+    if (!key) throw new Error("expected tile key");
+    expect(await r.data.tiles.loadForKey(key)).toMatchObject({
+      status: "unavailable",
+      code: "SITE_DATA_UNAVAILABLE",
+    });
+    error.mockRestore();
+  });
+
+  it("rejects a manifest whose building tile entry is missing bbox", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const badManifest = {
+      files: [
+        entry("site-buildings.geojson"),
+        entry("site-roads.geojson"),
+        entry("site-buildings-0-0.geojson"),
+      ],
+    };
+    const r = await loadSiteData({
+      fetchFn: fakeFetch({ ...tiledFiles, "manifest.json": badManifest }),
+      base: "/data/",
+    });
+    expect(r).toMatchObject({ status: "unavailable", code: "SITE_DATA_UNAVAILABLE" });
+    error.mockRestore();
+  });
+});
+
 describe("loadPlanData", () => {
   it("a failure is unavailable, logged with context (Stage 9 nit)", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);

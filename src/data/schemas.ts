@@ -98,6 +98,8 @@ export const ManifestSchema = v.strictObject({
       fetchedAt: v.pipe(v.string(), v.isoTimestamp()),
       licence: v.string(),
       featureCount: v.pipe(v.number(), v.integer(), v.minValue(0)),
+      /** Present on lazily loaded building tiles (PK-50) so the loader picks tiles without fetching them. */
+      bbox: v.optional(BBox),
     }),
   ),
 });

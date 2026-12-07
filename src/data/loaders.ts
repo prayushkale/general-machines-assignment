@@ -19,11 +19,28 @@ import {
   type ZoneCollection,
 } from "./schemas.ts";
 
+/** Filename pattern for lazily loaded building tiles (Story 13 / PK-50). */
+export const BUILDING_TILE_RE = /^site-buildings-\d+-\d+\.geojson$/;
+
+export interface SiteTileLoader {
+  /** Full extent covered by all building tiles overlapped with roads. */
+  readonly fullBBox: SiteBBox;
+  /**
+   * Stable cache key for the tiles intersecting `plot` + 500 m, or `null` when `plot` lies
+   * outside `fullBBox` (with 500 m margin).
+   */
+  keyForPlot: (plot: readonly LngLat[]) => string | null;
+  /** Lazily fetches (and caches) the tiles named in `key`, returning a `SiteLoad` with those tiles. */
+  loadForKey: (key: string, signal?: AbortSignal) => Promise<SiteLoad>;
+}
+
 export interface SiteData {
   buildings: BuildingCollection;
   roads: RoadCollection;
-  /** The extent both files cover (the overlap of their bboxes); a plot outside it gets no city. */
+  /** The extent both loaded files cover (the overlap of their bboxes); a plot outside it gets no city (or loads tiles). */
   bbox: SiteBBox;
+  /** Present when the snapshot was split into tiles to stay within the 2.5 MB gzipped initial budget (PK-50). */
+  tiles?: SiteTileLoader;
 }
 
 /** Why there is no city: the data did not load, or it does not reach this plot. */
@@ -62,6 +79,104 @@ function overlap(a: SiteBBox, b: SiteBBox): SiteBBox {
   return [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
 }
 
+/** Smallest [west, south, east, north] box enclosing both boxes. */
+function unionBox(a: SiteBBox, b: SiteBBox): SiteBBox {
+  return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+}
+
+function boxesIntersect(a: SiteBBox, b: SiteBBox): boolean {
+  return a[2] >= b[0] && a[0] <= b[2] && a[3] >= b[1] && a[1] <= b[3];
+}
+
+const M_PER_DEG_LAT = 111_320;
+
+/** Bounding box around `plot` widened by `marginM` metres on every side. */
+function plotBBox(plot: readonly LngLat[], marginM: number): SiteBBox {
+  let w = Infinity;
+  let s = Infinity;
+  let e = -Infinity;
+  let n = -Infinity;
+  const dLat = marginM / M_PER_DEG_LAT;
+  for (const [lng, lat] of plot) {
+    const dLng = dLat / Math.cos((lat * Math.PI) / 180);
+    if (lng - dLng < w) w = lng - dLng;
+    if (lng + dLng > e) e = lng + dLng;
+    if (lat - dLat < s) s = lat - dLat;
+    if (lat + dLat > n) n = lat + dLat;
+  }
+  return [w, s, e, n];
+}
+
+interface TileEntry {
+  path: string;
+  bbox: SiteBBox;
+}
+
+function createTileLoader(
+  tiles: readonly TileEntry[],
+  roads: RoadCollection,
+  { fetchFn, base, timeoutMs }: { fetchFn: typeof fetch; base: string; timeoutMs: number },
+): SiteTileLoader {
+  const byPath = new Map(tiles.map((t) => [t.path, t]));
+  const tilesUnion = tiles.map((t) => t.bbox).reduce(unionBox);
+  const fullBBox = overlap(tilesUnion, roads.bbox);
+  const tileCache = new Map<string, BuildingCollection>();
+  const mergedCache = new Map<string, SiteData>();
+
+  const keyForPlot = (plot: readonly LngLat[]): string | null => {
+    if (plot.length === 0 || !covers(fullBBox, plot, SITE_MARGIN_M)) return null;
+    const need = plotBBox(plot, SITE_MARGIN_M);
+    const paths = tiles
+      .filter((t) => boxesIntersect(t.bbox, need))
+      .map((t) => t.path)
+      .sort();
+    return paths.length > 0 ? paths.join(",") : null;
+  };
+
+  const loadForKey = async (key: string, signal?: AbortSignal): Promise<SiteLoad> => {
+    const existing = mergedCache.get(key);
+    if (existing) return { status: "ok", data: existing };
+    const paths = key.split(",").filter(Boolean);
+    const entries = paths.map((p) => byPath.get(p)).filter((t): t is TileEntry => t !== undefined);
+    if (entries.length !== paths.length || entries.length === 0) {
+      return unavailable(
+        "The site data does not reach 500 m around this plot.",
+        "SITE_OUT_OF_EXTENT",
+      );
+    }
+    const timeout = AbortSignal.timeout(timeoutMs);
+    const stop = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    try {
+      const missing = entries.filter((t) => !tileCache.has(t.path));
+      const fetched = await Promise.all(
+        missing.map(
+          async (t) =>
+            [
+              t.path,
+              await fetchChecked(fetchFn, `${base}${t.path}`, BuildingsSchema, stop),
+            ] as const,
+        ),
+      );
+      for (const [path, fc] of fetched) tileCache.set(path, fc);
+      const features = entries.flatMap((t) => tileCache.get(t.path)?.features ?? []);
+      const tileBBox = entries.map((t) => t.bbox).reduce(unionBox);
+      const data: SiteData = {
+        buildings: { type: "FeatureCollection", bbox: tileBBox, features },
+        roads,
+        bbox: overlap(tileBBox, roads.bbox),
+      };
+      mergedCache.set(key, data);
+      return { status: "ok", data };
+    } catch (error) {
+      if (signal?.aborted) return unavailable("Cancelled.");
+      console.error(error);
+      return unavailable(error instanceof Error ? error.message : String(error));
+    }
+  };
+
+  return { fullBBox, keyForPlot, loadForKey };
+}
+
 export async function loadSiteData({
   fetchFn = (input, init) => fetch(input, init),
   base = `${import.meta.env.BASE_URL}data/`,
@@ -82,11 +197,29 @@ export async function loadSiteData({
     for (const path of ["site-buildings.geojson", "site-roads.geojson"]) {
       if (!listed.has(path)) throw new Error(`manifest does not list ${path}`);
     }
+    const tileEntries: TileEntry[] = [];
+    for (const f of manifest.files) {
+      if (!BUILDING_TILE_RE.test(f.path)) continue;
+      if (!f.bbox) throw new Error(`manifest tile ${f.path} is missing bbox`);
+      tileEntries.push({ path: f.path, bbox: f.bbox });
+    }
     const [buildings, roads] = await Promise.all([
       fetchChecked(fetchFn, `${base}site-buildings.geojson`, BuildingsSchema, stop),
       fetchChecked(fetchFn, `${base}site-roads.geojson`, RoadsSchema, stop),
     ]);
-    return { status: "ok", data: { buildings, roads, bbox: overlap(buildings.bbox, roads.bbox) } };
+    const tiles =
+      tileEntries.length > 0
+        ? createTileLoader(tileEntries, roads, { fetchFn, base, timeoutMs })
+        : undefined;
+    return {
+      status: "ok",
+      data: {
+        buildings,
+        roads,
+        bbox: overlap(buildings.bbox, roads.bbox),
+        ...(tiles ? { tiles } : {}),
+      },
+    };
   } catch (error) {
     // The caller gave up: nobody will show this result, so there is nothing to report.
     if (signal?.aborted) return unavailable("Cancelled.");
@@ -95,8 +228,6 @@ export async function loadSiteData({
     return unavailable(error instanceof Error ? error.message : String(error));
   }
 }
-
-const M_PER_DEG_LAT = 111_320;
 
 /** Every corner of the plot lies inside the data's extent, with `marginM` metres to spare. */
 export function covers(bbox: readonly number[], plot: readonly LngLat[], marginM = 0): boolean {
