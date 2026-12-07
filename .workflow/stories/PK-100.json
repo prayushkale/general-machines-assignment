@@ -2,8 +2,8 @@
   "ticket": "PK-100",
   "title": "UI redesign & /impeccable polish (floating Plot card, Cuts rail, wider drawers, Compare, Sources, Station provenance)",
   "branch": "feat/pk-100-ui-redesign-impeccable",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5176,
   "depends_on": [],
   "touches": [
@@ -31,6 +31,11 @@
     {
       "at": "2026-12-07T15:13:44",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T15:25:28",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T15:25:28"
 }
