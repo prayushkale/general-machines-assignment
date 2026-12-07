@@ -2,8 +2,8 @@
   "ticket": "PK-46",
   "title": "Gazette evidence crops for the 29 rule citations (cited sentence boxed)",
   "branch": "feat/pk-46-evidence-crops",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5175,
   "depends_on": [],
   "touches": [
@@ -37,6 +37,11 @@
     {
       "at": "2026-12-07T09:05:44",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T09:07:31",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T09:07:31"
 }
