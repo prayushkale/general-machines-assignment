@@ -16,6 +16,7 @@ import type { VacantLotCollection } from "../data/schemas.ts";
 import type { VacantLot } from "../data/vacantLots.ts";
 import type { LngLat } from "../domain/index.ts";
 import { BUILD_MS, orbitBearing, skipCamera, type BuildState } from "./cinematic.ts";
+import { autoCollapseCredits } from "./credits.ts";
 import { createDrawControl, type DrawHandlers, type DrawView } from "./draw.ts";
 import { stagePixelRatio } from "./pixelRatio.ts";
 import {
@@ -335,6 +336,11 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     pixelRatio: ratioFor(),
     attributionControl: { compact: true },
   });
+  // On a phone the credits fold to ⓘ five seconds after they open (PK-53, OSMF §1.5.2).
+  const stopCreditsFold = autoCollapseCredits(
+    opts.container.querySelector(".maplibregl-ctrl-attrib"),
+    () => opts.container.clientWidth,
+  );
 
   const draw = createDrawControl(map, opts.draw);
 
@@ -794,6 +800,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       walkListeners.clear();
       window.clearTimeout(timer);
       ratioWatch.disconnect();
+      stopCreditsFold();
       draw.destroy();
       map.remove();
     },
