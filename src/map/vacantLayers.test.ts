@@ -150,6 +150,29 @@ describe("PK-102: the lots' look over satellite imagery and while drawing", () =
     expect(readVacantLotsLook(map)).toBe("imagery");
   });
 
+  it("reads 'mixed' when the border does not match the fill (a rejected line style)", () => {
+    const { map, paint } = fakeMap();
+    syncVacantLots(map, LOTS, null, undefined, { imagery: true, drawing: false });
+    paint.set(`${VACANT_LINE_LAYER}.line-width`, 1.5);
+    expect(readVacantLotsLook(map)).toBe("mixed");
+    setVacantLotsLook(map, MAP_LOOK);
+    paint.set(`${VACANT_LINE_LAYER}.line-color`, "#f59e0b");
+    expect(readVacantLotsLook(map)).toBe("mixed");
+  });
+
+  it("reads 'mixed' when only some lot layers are hidden, or one is missing", () => {
+    const { map, layout, layers } = fakeMap();
+    syncVacantLots(map, LOTS, null, undefined, MAP_LOOK);
+    layout.set(`${VACANT_SELECTED_LAYER}.visibility`, "none");
+    expect(readVacantLotsLook(map)).toBe("mixed");
+    layout.set(`${VACANT_SELECTED_LAYER}.visibility`, "visible");
+    layers.splice(
+      layers.findIndex((l) => l.spec.id === VACANT_LINE_LAYER),
+      1,
+    );
+    expect(readVacantLotsLook(map)).toBe("mixed");
+  });
+
   it("setVacantLotsLook is a no-op before the lots are on the map", () => {
     const { map, layout, paint } = fakeMap();
     setVacantLotsLook(map, { imagery: true, drawing: true });

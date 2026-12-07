@@ -249,6 +249,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
       }
     } catch (error) {
       console.error(error);
+      opacity = "error";
     }
     opts.container.dataset["neighboursOpacity"] = opacity;
     // The zone intro's place in the layer stack (PK-63), for the same tests.
@@ -312,6 +313,11 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     try {
       syncSatellite(map, opts.satelliteKey, baseLayer, ZONE_INTRO_BOTTOM_LAYER);
       setCityOverImagery(map, readBaseLayer(map) === "satellite");
+    } catch (error) {
+      console.error(error);
+    }
+    // Its own guard: a satellite or city failure must not leave the lots in the old look.
+    try {
       setVacantLotsLook(map, lotsLook());
     } catch (error) {
       console.error(error);

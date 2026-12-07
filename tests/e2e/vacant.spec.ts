@@ -53,3 +53,24 @@ test("AC2: the lots hide while drawing and come back on Cancel", async ({ page }
   // Back as they were before drawing: still over the imagery.
   await expect(mapEl(page)).toHaveAttribute("data-lots-look", "imagery");
 });
+
+test("AC2: the lots come back after a drawn plot is confirmed", async ({ page }) => {
+  await showLots(page);
+  await plotCard(page).getByRole("button", { name: "Draw a plot" }).click();
+  await expect(mapEl(page)).toHaveAttribute("data-lots-look", "hidden");
+  // Three corners around the map's centre (a dashed 4th completes the parallelogram).
+  const box = await stage(page).locator(".maplibregl-canvas").boundingBox();
+  if (!box) throw new Error("no map canvas");
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  for (const [dx, dy] of [
+    [-40, 40],
+    [40, 40],
+    [40, -40],
+  ] as const) {
+    await page.mouse.click(cx + dx, cy + dy);
+  }
+  await expect(plotCard(page).getByText("3 corners")).toBeVisible();
+  await plotCard(page).getByRole("button", { name: "Confirm plot" }).click();
+  await expect(mapEl(page)).toHaveAttribute("data-lots-look", "map");
+});

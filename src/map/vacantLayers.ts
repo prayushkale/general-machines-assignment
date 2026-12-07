@@ -128,17 +128,21 @@ export function setVacantLotsLook(map: MapLibreMap, look: VacantLotsLook): void 
 }
 
 /** How the lots are drawn now, read back from the layers (for tests and devtools): "none"
- * before they are added, "mixed" when the layers match no look. */
+ * before they are added, "mixed" when a layer is missing or the layers match no look (the
+ * fill and the outline are both checked, so a rejected border style does not pass as done). */
 export function readVacantLotsLook(
   map: MapLibreMap,
 ): "hidden" | "imagery" | "map" | "none" | "mixed" {
   if (!map.getLayer(VACANT_FILL_LAYER)) return "none";
+  if (!LOT_LAYERS.every((id) => map.getLayer(id))) return "mixed";
   const on = LOT_LAYERS.map((id) => map.getLayoutProperty(id, "visibility") !== "none");
   if (on.every((v) => !v)) return "hidden";
   if (!on.every(Boolean)) return "mixed";
-  const color: unknown = map.getPaintProperty(VACANT_FILL_LAYER, "fill-color");
-  if (color === AMBER) return "imagery";
-  if (color === SETTLE) return "map";
+  const fill: unknown = map.getPaintProperty(VACANT_FILL_LAYER, "fill-color");
+  const line: unknown = map.getPaintProperty(VACANT_LINE_LAYER, "line-color");
+  const width: unknown = map.getPaintProperty(VACANT_LINE_LAYER, "line-width");
+  if (fill === AMBER && line === AMBER && width === 2.5) return "imagery";
+  if (fill === SETTLE && line === SETTLE && width === 1.5) return "map";
   return "mixed";
 }
 
