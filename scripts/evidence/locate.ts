@@ -1,0 +1,83 @@
+// Finds a cited Thai sentence on a PDF page from pdftotext -bbox-layout word boxes (PK-46).
+// The ASA PDFs' text layer drops some marks and adds stray spaces, so both sides are
+// normalised: no whitespace, quotes or Thai combining marks, Thai digits as Arabic digits.
+
+export interface Word {
+  text: string;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+export interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+  /** False when only the quote's head and tail matched (the middle differed). */
+  exact: boolean;
+}
+
+const THAI_DIGIT_0 = 0x0e50;
+// Mai han-akat, the above/below vowels, and the tone and other marks.
+const MARKS = /[ัิ-ฺ็-๎]/gu;
+
+export function normalize(s: string): string {
+  return s
+    .replace(/[๐-๙]/gu, (d) => String(d.charCodeAt(0) - THAI_DIGIT_0))
+    .replace(/ำ/gu, "า") // sara am → sara aa (its nikhahit is a dropped mark)
+    .replace(MARKS, "")
+    .replace(/[\s​“”"‘’']/gu, "");
+}
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+
+export function parseWords(html: string): Word[] {
+  const re =
+    /<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<\/word>/gu;
+  return [...html.matchAll(re)].map((m) => ({
+    text: (m[5] ?? "").replace(/&(\w+);/gu, (e, name: string) => ENTITIES[name] ?? e),
+    x0: Number(m[1]),
+    y0: Number(m[2]),
+    x1: Number(m[3]),
+    y1: Number(m[4]),
+  }));
+}
+
+const ANCHOR = 20;
+
+/** The box around the words a quote covers, or undefined when it is not on the page. */
+export function locate(words: readonly Word[], quote: string): Box | undefined {
+  let page = "";
+  const owner: number[] = [];
+  words.forEach((word, i) => {
+    const n = normalize(word.text);
+    page += n;
+    for (let k = 0; k < n.length; k++) owner.push(i);
+  });
+  const q = normalize(quote);
+  if (q.length === 0) return undefined;
+
+  let start = page.indexOf(q);
+  let end = start + q.length;
+  let exact = true;
+  if (start < 0) {
+    if (q.length < 3 * ANCHOR) return undefined;
+    exact = false;
+    start = page.indexOf(q.slice(0, ANCHOR));
+    const tail = start < 0 ? -1 : page.indexOf(q.slice(-ANCHOR), start + ANCHOR);
+    end = tail + ANCHOR;
+    const span = end - start;
+    if (start < 0 || tail < 0 || span < 0.8 * q.length || span > 1.25 * q.length) return undefined;
+  }
+
+  const covered = words.slice(owner[start], (owner[end - 1] ?? 0) + 1);
+  return {
+    x0: Math.min(...covered.map((c) => c.x0)),
+    y0: Math.min(...covered.map((c) => c.y0)),
+    x1: Math.max(...covered.map((c) => c.x1)),
+    y1: Math.max(...covered.map((c) => c.y1)),
+    exact,
+  };
+}
