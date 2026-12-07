@@ -12,6 +12,7 @@ import { subtract, totalArea } from "../geometry/clip.ts";
 import { heightAt } from "../geometry/skyPlane.ts";
 import { CITES } from "../rules/data/citations.ts";
 import { RULES } from "../rules/data/pa5.ts";
+import { LARGE_M2_PER_SPACE, OFFICE_M2_PER_SPACE, RETAIL_M2_PER_SPACE } from "../rules/parking.ts";
 import {
   FAR_BONUS_MAX,
   HIGH_RISE_M,
@@ -62,6 +63,8 @@ export interface ChecklistItem {
   gap?: string;
   /** To-settle rows: the two readings of the law. */
   readings?: readonly [string, string];
+  /** How the numbers were reached, one line each (the parking row, PK-89). */
+  breakdown?: readonly string[];
   note?: string;
   /** The rule's source is not archived, so the tool cannot check it at all (FR-035). */
   knownGap?: true;
@@ -218,6 +221,45 @@ function useRows(d: Sized, ctx: ChecklistContext): ChecklistItem[] {
 }
 
 /** BMA ข้อ 84–85 clauses for the uses this design contains. */
+/** The parking count shown step by step (PK-89): spaces per use, the ข้อ 84(16) large-building
+ * minimum and which governs, then the provided spaces by where they sit. */
+function parkingBreakdown(d: Sized): string[] {
+  const p = d.parking;
+  const n = (x: number) => fmt(x, 0);
+  const uses = [
+    p.byUse.retail > 0 &&
+      `retail ${n(p.byUse.retail)} (${n(p.byUseM2.retail)} m² ÷ ${String(RETAIL_M2_PER_SPACE)})`,
+    p.byUse.office > 0 &&
+      `office ${n(p.byUse.office)} (${n(p.byUseM2.office)} m² ÷ ${String(OFFICE_M2_PER_SPACE)})`,
+    p.byUse.hotel > 0 && `hotel ${n(p.byUse.hotel)} (${n(d.rooms ?? 0)} rooms)`,
+    p.byUse.residential > 0 && `condo ${n(p.byUse.residential)} (${n(d.units ?? 0)} units)`,
+  ].filter((t): t is string => Boolean(t));
+  const sum = p.byUse.retail + p.byUse.office + p.byUse.hotel + p.byUse.residential;
+  const large =
+    p.largeBuildingMin === null
+      ? "Not a large building (ข้อ 5(101)), so no 1 per 120 m² minimum"
+      : `Large-building minimum: ${n(p.largeBuildingMin)} (${n(d.totalGfaM2)} m² ÷ ${String(LARGE_M2_PER_SPACE)}); ${
+          p.governs === "large-building"
+            ? "it governs over the per-use total"
+            : "the per-use total governs"
+        }`;
+  return [
+    `By use: ${uses.length > 0 ? uses.join(" + ") : "no use floor area"} = ${n(sum)}`,
+    large,
+    `Provided: ${n(p.basementSpaces)} in the basement + ${n(p.podiumSpaces)} on podium floors = ${n(p.provided)}`,
+  ];
+}
+
+/** The two open readings of ข้อ 84 the count takes, named when they apply (PK-89). */
+function parkingReadings(d: Sized): string | undefined {
+  const used = [
+    d.parking.byUseM2.retail > 0 && "the whole retail floor counts at 1 space per 20 m²",
+    d.parking.byUse.hotel > 0 && "hotel spaces follow ข้อ 84(2)",
+  ].filter((t): t is string => Boolean(t));
+  if (used.length === 0) return undefined;
+  return `Reading${used.length > 1 ? "s" : ""} used: ${used.join(", and ")}.`;
+}
+
 function parkingCites(d: Sized): readonly [Citation, ...Citation[]] {
   const uses = new Set(d.floors.map((f) => f.use));
   uses.delete("parking");
@@ -392,25 +434,26 @@ export function buildChecklist(d: Sized, ctx: ChecklistContext): ChecklistItem[]
         `BMA ข้อ 5(62): parking floors count as floor area: needs ${fmt(d.parking.required)} spaces, ${fmt(d.parking.provided)} placed, and each space added needs more.`,
         `Parking floors left out of the floor area: needs ${fmt(unsettled.withoutParkingFloors)} spaces.`,
       ],
-      note: "The stricter reading applies: the parking count does not settle.",
+      breakdown: parkingBreakdown(d),
+      note: ["The stricter reading applies: the parking count does not settle.", parkingReadings(d)]
+        .filter(Boolean)
+        .join(" "),
       citations: parkingCites(d),
     });
   } else if (d.floors.length > 0) {
-    items.push(
-      measured({
+    items.push({
+      ...measured({
         key: "parking",
         label: "Parking",
         op: "≥",
         permitted: d.parking.required,
         proposed: d.parking.provided,
         unit: "spaces",
-        note:
-          d.parking.governs === "large-building"
-            ? "The large-building minimum (1 space per 120 m²) governs."
-            : "Spaces per use, each use rounded up.",
+        note: parkingReadings(d) ?? "Spaces per use, each use rounded up.",
         citations: parkingCites(d),
       }),
-    );
+      breakdown: parkingBreakdown(d),
+    });
   }
 
   items.push(...useRows(d, ctx));

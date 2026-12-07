@@ -63,6 +63,7 @@ function notes(i: ChecklistItem): string {
   return [
     i.gap,
     ...(i.readings?.map((r, k) => `Reading ${String(k + 1)}: ${r}`) ?? []),
+    ...(i.breakdown ?? []),
     i.note,
     i.knownGap ? "Known gap: source not archived" : undefined,
   ]

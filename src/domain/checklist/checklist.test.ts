@@ -506,3 +506,136 @@ describe("low-rise row says why (US3-2: below 10 m the checklist states why)", (
     );
   });
 });
+
+// PK-89: the parking row shows how the count was reached (per use, the large-building minimum,
+// which governs), the provided spaces split into basement and podium, and the readings used.
+describe("parking row breakdown (PK-89)", () => {
+  /** Ratchadamri B: the podium + tower design, hotel-retail, on its own 30 m road. */
+  const ratchadamriB = () => {
+    const d = run("ratchadamri", 30, "hotel-retail").designs.find(
+      (x) => x.typology === "podium-tower",
+    );
+    if (!d) throw new Error("no Ratchadamri B");
+    return d;
+  };
+  const parkingRow = (d: Design) => {
+    const r = byKey(d, "parking");
+    if (!r) throw new Error("no parking row");
+    return r;
+  };
+  const fmt0 = (n: number) => Math.round(n).toLocaleString("en-US");
+
+  it("AC3/AC4: Ratchadamri B names the readings used (whole retail floor, hotel ข้อ 84(2))", () => {
+    expect(parkingRow(ratchadamriB()).note).toBe(
+      "Readings used: the whole retail floor counts at 1 space per 20 m², and hotel spaces follow ข้อ 84(2).",
+    );
+  });
+
+  it("the summary carries the solver's own per-use counts, m² and large-building minimum", () => {
+    const d = ratchadamriB();
+    const retailM2 = d.floors.filter((f) => f.use === "retail").reduce((s, f) => s + f.areaM2, 0);
+    expect(d.parking.byUseM2.retail).toBeCloseTo(retailM2, 6);
+    expect(d.parking.byUse.retail).toBe(Math.ceil(retailM2 / 20 - 1e-9));
+    expect(d.parking.byUse.hotel).toBeGreaterThan(0);
+    expect(d.parking.largeBuildingMin).toBe(Math.ceil(d.totalGfaM2 / 120 - 1e-9));
+    const sum = Object.values(d.parking.byUse).reduce((s, n) => s + n, 0);
+    expect(d.parking.required).toBe(Math.max(sum, d.parking.largeBuildingMin ?? 0));
+  });
+
+  it("AC1/AC2: Ratchadamri B shows the per-use sum, the minimum, which governs and the split", () => {
+    const d = ratchadamriB();
+    const p = d.parking;
+    const sum = p.byUse.retail + p.byUse.hotel;
+    expect(p.governs).toBe("by-use");
+    expect(parkingRow(d).breakdown).toEqual([
+      `By use: retail ${fmt0(p.byUse.retail)} (${fmt0(p.byUseM2.retail)} m² ÷ 20) + hotel ${fmt0(p.byUse.hotel)} (${fmt0(d.rooms ?? 0)} rooms) = ${fmt0(sum)}`,
+      `Large-building minimum: ${fmt0(p.largeBuildingMin ?? 0)} (${fmt0(d.totalGfaM2)} m² ÷ 120); the per-use total governs`,
+      `Provided: ${fmt0(p.basementSpaces)} in the basement + ${fmt0(p.podiumSpaces)} on podium floors = ${fmt0(p.provided)}`,
+    ]);
+  });
+
+  it("formats the AC's own example exactly (retail 448 + hotel 83 = 531)", () => {
+    const d = ratchadamriB();
+    const example: Design = {
+      ...d,
+      rooms: 690,
+      parking: {
+        ...d.parking,
+        required: 531,
+        provided: 606,
+        basementSpaces: 308,
+        podiumSpaces: 298,
+        byUse: { residential: 0, hotel: 83, retail: 448, office: 0 },
+        byUseM2: { retail: 8_960, office: 0 },
+        largeBuildingMin: 500,
+        governs: "by-use",
+      },
+    };
+    const row = buildChecklist(example, ctxOf("ratchadamri")).find((i) => i.key === "parking");
+    expect(row?.breakdown?.[0]).toBe(
+      "By use: retail 448 (8,960 m² ÷ 20) + hotel 83 (690 rooms) = 531",
+    );
+    expect(row?.breakdown?.[2]).toBe("Provided: 308 in the basement + 298 on podium floors = 606");
+  });
+
+  it("says when the large-building minimum governs (Ratchadamri A, the slab)", () => {
+    const d = run("ratchadamri", 30, "hotel-retail").designs.find((x) => x.typology === "slab");
+    if (!d) throw new Error("no slab");
+    expect(d.parking.governs).toBe("large-building");
+    expect(parkingRow(d).breakdown?.[1]).toBe(
+      `Large-building minimum: ${fmt0(d.parking.largeBuildingMin ?? 0)} (${fmt0(d.totalGfaM2)} m² ÷ 120); it governs over the per-use total`,
+    );
+  });
+
+  it("names condo units and office m², and keeps the plain note when no reading is open", () => {
+    const d = ratchadamriB();
+    const office: Design = {
+      ...d,
+      units: 120,
+      parking: {
+        ...d.parking,
+        byUse: { residential: 120, hotel: 0, retail: 0, office: 50 },
+        byUseM2: { retail: 0, office: 3_000 },
+        largeBuildingMin: null,
+        governs: "by-use",
+      },
+    };
+    const row = buildChecklist(office, ctxOf("ratchadamri")).find((i) => i.key === "parking");
+    expect(row?.breakdown?.[0]).toBe(
+      "By use: office 50 (3,000 m² ÷ 60) + condo 120 (120 units) = 170",
+    );
+    expect(row?.breakdown?.[1]).toBe(
+      "Not a large building (ข้อ 5(101)), so no 1 per 120 m² minimum",
+    );
+    expect(row?.note).toBe("Spaces per use, each use rounded up.");
+  });
+
+  it("a hotel-only design names only the hotel reading", () => {
+    const d = ratchadamriB();
+    const hotelOnly: Design = {
+      ...d,
+      parking: {
+        ...d.parking,
+        byUse: { ...d.parking.byUse, retail: 0 },
+        byUseM2: { retail: 0, office: 0 },
+      },
+    };
+    const row = buildChecklist(hotelOnly, ctxOf("ratchadamri")).find((i) => i.key === "parking");
+    expect(row?.note).toBe("Reading used: hotel spaces follow ข้อ 84(2).");
+  });
+
+  it("the To settle parking row keeps both readings and adds the breakdown", () => {
+    const d = ratchadamriB();
+    const unsettled: Design = {
+      ...d,
+      parking: { ...d.parking, unsettled: { withoutParkingFloors: d.parking.required - 10 } },
+    };
+    const row = buildChecklist(unsettled, ctxOf("ratchadamri")).find((i) => i.key === "parking");
+    expect(row?.verdict).toBe("to-settle");
+    expect(row?.readings).toHaveLength(2);
+    expect(row?.breakdown).toHaveLength(3);
+    expect(row?.note).toBe(
+      "The stricter reading applies: the parking count does not settle. Readings used: the whole retail floor counts at 1 space per 20 m², and hotel spaces follow ข้อ 84(2).",
+    );
+  });
+});

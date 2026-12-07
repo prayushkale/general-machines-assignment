@@ -123,6 +123,19 @@ describe("ChecklistDrawer: default state", () => {
     expect(row.textContent).toContain("To settle");
   });
 
+  it("PK-89: the Parking row lists its breakdown lines and the readings used", () => {
+    render(<ChecklistDrawer design={slab} stale={false} onClose={vi.fn()} />);
+    const row = screen.getByRole("row", { name: /^Parking/ });
+    const parking = slab.checklist.find((i) => i.key === "parking");
+    expect(parking?.breakdown).toHaveLength(3);
+    const lines = within(row)
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    expect(lines).toEqual(parking?.breakdown);
+    expect(row.textContent).toContain("Provided:");
+    expect(row.textContent).toContain(parking?.note ?? "missing note");
+  });
+
   it("AC6: fire, accessibility and energy read On drawings; the EIA is tagged as a known gap", () => {
     render(<ChecklistDrawer design={slab} stale={false} onClose={vi.fn()} />);
     for (const name of [/^Fire safety/, /^Accessibility/, /^Energy code/]) {

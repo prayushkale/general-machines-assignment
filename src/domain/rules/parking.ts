@@ -32,9 +32,10 @@ export interface ParkingRequirement {
 const LARGE_BUILDING_M2 = 2_000;
 const LARGE_TALL_M = 15;
 const LARGE_TALL_M2 = 1_000;
-const LARGE_M2_PER_SPACE = 120;
-const RETAIL_M2_PER_SPACE = 20;
-const OFFICE_M2_PER_SPACE = 60;
+/** m² of floor area per required space: ข้อ 84(16) large building, ข้อ 84(5) retail, office. */
+export const LARGE_M2_PER_SPACE = 120;
+export const RETAIL_M2_PER_SPACE = 20;
+export const OFFICE_M2_PER_SPACE = 60;
 
 /** Round up, ignoring float noise just above a whole number (ข้อ 85). */
 const ceilSpaces = (x: number) => Math.ceil(x - 1e-9);

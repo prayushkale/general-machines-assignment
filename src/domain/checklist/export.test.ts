@@ -162,7 +162,7 @@ describe("checklistTable: one row per rule per design (AC1)", () => {
     expect(first[col("Source")]).toContain("https://example.org/x.pdf#page=1");
   });
 
-  it("puts the gap, both readings, the note and a known gap in the notes column", () => {
+  it("puts the gap, both readings, the breakdown, the note and a known gap in the notes column", () => {
     const item: ChecklistItem = {
       key: "parking",
       label: "Parking",
@@ -173,6 +173,7 @@ describe("checklistTable: one row per rule per design (AC1)", () => {
       unit: "spaces",
       gap: "needs ≥ 72 spaces, have 70 spaces",
       readings: ["Reading one", "Reading two"],
+      breakdown: ["By use: retail 4 (80 m² ÷ 20) = 4", "Provided: 70 in the basement"],
       note: "A note",
       knownGap: true,
       citations: all[0]?.checklist[0]?.citations ?? ([] as never),
@@ -182,6 +183,7 @@ describe("checklistTable: one row per rule per design (AC1)", () => {
     expect(notes).toContain("needs ≥ 72 spaces, have 70 spaces");
     expect(notes).toContain("Reading one");
     expect(notes).toContain("Reading two");
+    expect(notes).toContain("By use: retail 4 (80 m² ÷ 20) = 4\nProvided: 70 in the basement");
     expect(notes).toContain("A note");
     expect(notes).toContain("Known gap");
     expect(row?.[col("Verdict")]).toBe("Fail");
