@@ -1,0 +1,27 @@
+{
+  "ticket": "PK-93",
+  "title": "Perf: a 100-corner jagged plot must not freeze the tab",
+  "branch": "feat/pk-93-jagged-plot-perf",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5173,
+  "depends_on": [],
+  "touches": [
+    "src/domain/geometry/**",
+    "src/domain/evaluate.ts",
+    "src/domain/recommend.ts",
+    "src/domain/evaluate.speed.test.ts",
+    "src/domain/evaluate.bench.ts",
+    "src/state/store.ts",
+    "src/workers/**"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T10:01:13",
+  "history": [
+    {
+      "at": "2026-12-07T10:01:13",
+      "event": "start"
+    }
+  ]
+}
