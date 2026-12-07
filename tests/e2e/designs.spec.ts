@@ -102,6 +102,30 @@ test.describe("three concept designs", () => {
     expect(await scrollY()).toBe(200);
   });
 
+  // PK-76 review: the same load from the rail's own button, with the page scrolled down to it.
+  // There the user is reading the rail, so it keeps its place and the design list grows above
+  // the screen, rather than the rail (and the button just tapped) dropping 460 px.
+  test("375 px: loading the example from the rail keeps the rail still", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.addInitScript(() => {
+      localStorage.clear();
+    });
+    await page.goto("/");
+    await emptyCardSettled(page);
+    const plotCard = page.getByRole("region", { name: "Plot", exact: true });
+    const button = plotCard.getByRole("button", { name: "Try the Ratchadamri example" });
+    await button.scrollIntoViewIfNeeded();
+    await expect(stage(page)).not.toBeInViewport();
+    const before = await plotCard.boundingBox();
+    await button.click();
+    await expect(dock(page).getByRole("button", { name: /^(A|B|C) / })).toHaveCount(3);
+    const after = await plotCard.boundingBox();
+    if (!before || !after) throw new Error("the Plot card has no box");
+    // The design list adds ~460 px above the rail (the bug measured 443). ~19 px is the card's
+    // own reflow ("Try the example" becomes "Clear plot"), the same as before PK-76.
+    expect(Math.abs(after.y - before.y)).toBeLessThan(60);
+  });
+
   // PK-82: the top bar (Sources, Mute, Start over) once made the page 399 px wide at 375 px.
   // Its other states must fit too: muted, and with "Start over" asking its question.
   test("375 px: the top bar fits when muted and when Start over asks", async ({ page }) => {
