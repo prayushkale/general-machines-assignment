@@ -2,8 +2,8 @@
   "ticket": "PK-88",
   "title": "Research: does a hotel count as residential for open space (30 % vs 10 %)?",
   "branch": "feat/pk-88-hotel-open-space-research",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5174,
   "depends_on": [],
   "touches": [
@@ -30,6 +30,11 @@
     {
       "at": "2026-12-07T09:36:19",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T09:39:18",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T09:39:18"
 }
