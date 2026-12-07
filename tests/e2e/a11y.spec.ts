@@ -160,6 +160,8 @@ test.describe("T084: Accessibility (WCAG AA, keyboard paths, drawers, live regio
     const drawBtn = emptyCard(page).getByRole("button", { name: "Draw a plot" });
     await drawBtn.focus();
     await page.keyboard.press("Enter");
+    // Focus stays in the new Drawing card rather than dropping to the page (Stage 9 review).
+    await expect(plotCard(page).getByText(/^Click the map at each corner/)).toBeFocused();
 
     const canvas = stage(page).locator(".maplibregl-canvas");
     await expect(canvas).toHaveAttribute("aria-label", /Enter/i);
@@ -174,7 +176,7 @@ test.describe("T084: Accessibility (WCAG AA, keyboard paths, drawers, live regio
       await expect(stageState).toHaveAttribute("data-camera-idle", "true");
     };
     await page.keyboard.press("Enter");
-    await expect(plotCard(page)).toContainText("1 corner");
+    await expect(plotCard(page)).toContainText(/\b1 corner(?!s)/);
     await pan("ArrowRight");
     await page.keyboard.press("Enter");
     await expect(plotCard(page)).toContainText("2 corners");

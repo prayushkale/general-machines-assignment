@@ -330,8 +330,10 @@ test.describe("V8 break suite (SC-008)", () => {
       "data-status",
       "context-lost",
     );
-    // PK-100: the floating Plot card adds its own status regions to the stage; find the message.
-    await expect(stage(page).getByText("3D view paused; restoring…")).toBeVisible();
+    // A live region, so screen readers announce it (the Plot card has status regions too).
+    await expect(
+      stage(page).getByRole("status").filter({ hasText: "3D view paused; restoring…" }),
+    ).toBeVisible();
     // Results and checklist still work while 3D is lost.
     await expect(result(page)).toContainText("64,000 m²");
     await page.evaluate(() => {

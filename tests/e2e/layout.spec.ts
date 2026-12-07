@@ -124,6 +124,80 @@ test.describe("PK-100 layout", () => {
     expect(style.pad).toEqual(["10px", "14px"]);
   });
 
+  // Stage 9 review: the pressed button goes with its card, and the new card mounts already in its
+  // new state; keyboard focus must land on the card now shown, never on the page (D1, PK-57).
+  test("keyboard focus follows the swap between the No plot yet card and the Plot card", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    await emptyCardSettled(page);
+
+    await emptyCard(page).getByRole("button", { name: "Draw a plot" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(plotCard(page).getByText(/^Click the map at each corner/)).toBeFocused();
+    await plotCard(page).getByRole("button", { name: "Cancel" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(emptyCard(page).getByRole("button", { name: "Draw a plot" })).toBeFocused();
+
+    await emptyCard(page).getByRole("button", { name: "Try the Ratchadamri example" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(plotCard(page).locator("[data-focus-home]")).toBeFocused();
+
+    // Clear plot (keyboard: at once) brings the empty card back, with focus on Draw.
+    await plotCard(page).getByRole("button", { name: "Clear plot" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(emptyCard(page).getByRole("button", { name: "Draw a plot" })).toBeFocused();
+  });
+
+  test("phones: the Plot card sits in the rail, not on the 52svh stage", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    await tryExample(page);
+    await expect(rail(page).getByRole("region", { name: "Plot", exact: true })).toBeVisible();
+    await expect(stage(page).getByRole("region", { name: "Plot", exact: true })).toHaveCount(0);
+  });
+
+  test("AC5: drawers fill a phone, and stop at 720 px on a wide screen", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+    await tryExample(page);
+    const width = (name?: string) =>
+      page
+        .getByRole("dialog", name === undefined ? {} : { name })
+        .evaluate((d) => Math.round(d.getBoundingClientRect().width));
+    await rail(page).getByRole("list", { name: "The cuts" }).getByRole("button").first().click();
+    expect(await width()).toBe(375);
+    await page.keyboard.press("Escape");
+    // Phones keep Sources in the rail (the top bar has no room for it).
+    await rail(page).getByRole("button", { name: "Read the Thai sources" }).click();
+    expect(await width("Sources")).toBe(375);
+    await page.keyboard.press("Escape");
+
+    await page.setViewportSize({ width: 2200, height: 1000 });
+    await page.getByRole("button", { name: "Sources", exact: true }).click();
+    expect(await width("Sources")).toBe(720);
+  });
+
+  test("tablet: Start over with The cuts sheet open leaves no scrim over the empty card", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 820, height: 1180 });
+    await page.goto("/");
+    await tryExample(page);
+    const toggle = page.getByRole("banner").getByRole("button", { name: "The cuts" });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await page.getByRole("button", { name: "Start over" }).click();
+    await page.getByRole("button", { name: "Clear all" }).click();
+    await expect(emptyCard(page)).toBeVisible();
+    await expect(page.locator("[data-rail-scrim]")).toHaveCount(0);
+    await emptyCardSettled(page);
+    // The card is clickable, not covered.
+    await emptyCard(page).getByRole("button", { name: "Draw a plot" }).click();
+    await expect(plotCard(page).getByRole("group", { name: "Drawing" })).toBeVisible();
+  });
+
   // Stage 8: the zoomed-out zone label ran under the Plot card while corners were placed.
   for (const [w, h] of [
     [1440, 900],

@@ -30,12 +30,17 @@ export function EmptyStage({
   // card stays one row (Stage.module.css); everywhere else the field is always open.
   const [searchOpen, setSearchOpen] = useState(false);
   const searchId = useId();
+  const titleId = useId();
   const searchBox = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (searchOpen) searchBox.current?.querySelector("input")?.focus();
   }, [searchOpen]);
   return (
-    <div className={styles["emptyCard"]} role="region" aria-label="No plot yet">
+    <div className={styles["emptyCard"]} role="region" aria-labelledby={titleId}>
+      {/* The page's heading while the rail (and its h1) is hidden on first load (Stage 9 review). */}
+      <h1 id={titleId} className={styles["visuallyHidden"]}>
+        No plot yet
+      </h1>
       {/* #19 Animated empty state: four survey pegs, and the red string line running round them
           (the "String line" signature in miniature). Decoration only. */}
       <svg className={styles["emptyArt"]} viewBox="0 0 120 64" aria-hidden="true">
@@ -64,6 +69,8 @@ export function EmptyStage({
         <button
           type="button"
           className={`${styles["primaryButton"] ?? ""} ${styles["tape"] ?? ""}`}
+          // Where App puts keyboard focus when this card comes back (Clear plot).
+          data-focus-home=""
           onClick={startDrawing}
         >
           Draw a plot

@@ -75,6 +75,8 @@ export function SourcesDrawer({ focusId = null, onClose }: Props) {
               <a
                 className={own["official"]}
                 href={sourcePageUrl(source.id, 1)}
+                // Every header has this link: the document title tells them apart.
+                aria-describedby={`source-${source.id}`}
                 target="_blank"
                 rel="noopener noreferrer"
               >

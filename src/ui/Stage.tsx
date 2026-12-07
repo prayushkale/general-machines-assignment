@@ -87,7 +87,7 @@ function usePlotSlotHeight(
   }, [stage, slot]);
 }
 
-function hasWebGL2(): boolean {
+export function hasWebGL2(): boolean {
   try {
     const gl = document.createElement("canvas").getContext("webgl2");
     // Release the probe context now; browsers cap how many can be alive at once.

@@ -99,3 +99,5 @@
 2026-12-07 | 10-commit-pr-merge PK-100 | PK-100 stage 8: chrome-devtools MCP browser profile already locked by another parallel story session; fell back to Playwright headless scripts
 2026-12-07 | 10-commit-pr-merge PK-100 | PK-100 stage 8: pnpm format:check fails on the git-ignored .impeccable/hook.cache.json (Prettier ignores .git/info/exclude); add it to .prettierignore in the kit
 2026-12-07 | 10-commit-pr-merge PK-100 | PK-100 stage 8: wf.py friction tags entries from a story worktree with main's state.json stage (logged '10-commit-pr-merge' instead of '08-verify-and-browser')
+2026-12-07 | 10-commit-pr-merge PK-100 | PK-100 /advance: commit-state.sh on a story branch committed but did not push (branch left ahead 3); pushed by hand
+2026-12-07 | 10-commit-pr-merge PK-100 | PK-100 stage 9: four review reports plus applying ~20 approved fixes in one session reached 49% context (target 35%); stage 09 could hand the approved fix list to a fork/subagent

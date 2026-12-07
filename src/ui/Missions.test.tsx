@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { emitBuildReady } from "../state/build.ts";
 import { createAppStore } from "../state/store.ts";
 import { createLotFinder } from "./lotFinder.ts";
-import { MISSIONS_KEY, createMissions } from "./missions.ts";
-import { Missions } from "./Missions.tsx";
+import { MISSIONS_KEY, createMissions, type Missions as MissionsStore } from "./missions.ts";
+import { Missions, useMissionTracking } from "./Missions.tsx";
 
 afterEach(() => {
   cleanup();
@@ -16,11 +16,27 @@ const sync = (cb: () => void) => {
   cb();
 };
 
-function setup() {
+/** As App wires it: App tracks the steps; the card, when shown, only displays them. */
+function Tracked({
+  store,
+  finder,
+  missions,
+  card = true,
+}: {
+  store: ReturnType<typeof createAppStore>;
+  finder: ReturnType<typeof createLotFinder>;
+  missions: MissionsStore;
+  card?: boolean;
+}) {
+  useMissionTracking(store, finder, missions);
+  return card ? <Missions missions={missions} /> : null;
+}
+
+function setup(card = true) {
   const store = createAppStore(sync);
   const finder = createLotFinder(() => new Promise(() => undefined));
   const missions = createMissions(localStorage);
-  render(<Missions store={store} finder={finder} missions={missions} />);
+  render(<Tracked store={store} finder={finder} missions={missions} card={card} />);
   return { store, finder, missions };
 }
 
@@ -57,6 +73,21 @@ describe("Missions", () => {
     });
     expect(step("Watch it build")?.getAttribute("data-done")).toBe("true");
     expect(screen.getByText("3 of 4")).toBeTruthy();
+  });
+
+  it("ticks steps off while the card is not shown (PK-100: first load hides the Plot card)", () => {
+    const { store, finder, missions } = setup(false);
+    act(() => {
+      void finder.getState().find([100.54, 13.745]);
+      store.getState().setPreset("ratchadamri");
+      store.getState().setBuildingType("office-retail");
+    });
+    expect(missions.get().done).toEqual(expect.arrayContaining(["find", "type"]));
+  });
+
+  it("is a sub-heading inside the Plot card", () => {
+    render(<Missions missions={createMissions(localStorage)} inline />);
+    expect(screen.getByRole("heading", { name: "First steps", level: 3 })).toBeTruthy();
   });
 
   it("says so when every step is done", () => {

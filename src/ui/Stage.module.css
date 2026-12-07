@@ -425,7 +425,7 @@
 }
 
 .linkish {
-  min-height: 36px;
+  min-height: var(--hit-min);
   padding: 0 var(--s-2);
   border: 0;
   border-radius: var(--r-2);
@@ -694,7 +694,7 @@
    label centres in the room beside it instead of running under it. Phones keep their own rule:
    the Plot card lives in the rail there. */
 @media (width >= 768px) {
-  .stage:has(.plotSlot:not([hidden]), section[aria-label="Empty lots"]) .zoneLabel {
+  .stage:has(.plotSlot:not([hidden]), [data-card="empty-lots"]) .zoneLabel {
     left: calc(50% + (23rem + var(--s-4)) / 2);
     max-width: calc(100% - 23rem - 3 * var(--s-4));
   }
@@ -703,7 +703,7 @@
 /* The short stage (768–1023 px) pins the label to the top edge, where the Map / Satellite toggle
    sits: beside a card it goes right-aligned under the toggle instead. */
 @media (768px <= width < 1024px) {
-  .stage:has(.plotSlot:not([hidden]), section[aria-label="Empty lots"]) .zoneLabel[data-at-top] {
+  .stage:has(.plotSlot:not([hidden]), [data-card="empty-lots"]) .zoneLabel[data-at-top] {
     top: calc(var(--s-4) + var(--hit-min) + var(--s-2));
     right: var(--s-4);
     left: auto;

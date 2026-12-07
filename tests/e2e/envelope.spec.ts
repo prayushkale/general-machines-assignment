@@ -138,8 +138,10 @@ test.describe("envelope in 3D", () => {
       ext.loseContext();
     });
     await expect(status).toHaveAttribute("data-status", "context-lost");
-    // PK-100: the floating Plot card adds its own status regions to the stage; find the message.
-    await expect(stage(page).getByText("3D view paused; restoring…")).toBeVisible();
+    // A live region, so screen readers announce it (the Plot card has status regions too).
+    await expect(
+      stage(page).getByRole("status").filter({ hasText: "3D view paused; restoring…" }),
+    ).toBeVisible();
     await expect(stage(page).getByText(/isn't available in this browser/)).toHaveCount(0);
     await page.getByRole("button", { name: "Narrower road" }).click();
     await expect(page.getByRole("spinbutton", { name: "Road width (m)" })).toHaveValue("29");

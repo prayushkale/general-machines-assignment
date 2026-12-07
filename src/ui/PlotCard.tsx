@@ -34,7 +34,7 @@ import { FindLotButton } from "./LotFinder.tsx";
 import type { LotFinder } from "./lotFinder.ts";
 import { PlaceSearch } from "./PlaceSearch.tsx";
 import styles from "./Rail.module.css";
-import { stationProvenance } from "./stationProvenance.ts";
+import { stationProvenance, type StationRead } from "./stationProvenance.ts";
 
 const BUILDING_TYPES: readonly BuildingType[] = [...RECOMMENDABLE, "recommend"];
 /** How long a field filled from the description stays highlighted (= the CSS animation). */
@@ -76,6 +76,7 @@ export function PlotCard({
   describe,
   headerAction,
   intro,
+  station = null,
 }: {
   store: AppStore;
   search: (query: string, signal: AbortSignal) => Promise<Place[]>;
@@ -87,6 +88,8 @@ export function PlotCard({
   finder?: LotFinder | undefined;
   /** "Describe it in words" (PK-71); absent (field hidden) when the Worker has no Claude key. */
   describe?: Describe | undefined;
+  /** How the station check went for this plot (usePlotAnswers); labels the station answer. */
+  station?: StationRead | undefined;
 }) {
   const presetId = useStore(store, (s) => s.presetId);
   const scenario = useStore(store, (s) => s.scenario);
@@ -232,7 +235,7 @@ export function PlotCard({
         <div className={styles["cardHead"]} data-card-head="">
           <h2 className={styles["cardTitle"]}>Draw your plot</h2>
         </div>
-        <p className={styles["drawHelp"]} ref={instructions} tabIndex={-1}>
+        <p className={styles["drawHelp"]} ref={instructions} tabIndex={-1} data-focus-home="">
           Click the map at each corner of the plot (or focus the map, pan with arrow keys, and press
           Enter).
         </p>
@@ -276,9 +279,10 @@ export function PlotCard({
     );
   }
 
-  const station = stationProvenance({
+  const provenance = stationProvenance({
     presetId,
     stationByUser,
+    station,
     zone,
     corners,
   });
@@ -313,6 +317,8 @@ export function PlotCard({
           <button
             type="button"
             ref={drawButton}
+            // Where App puts keyboard focus when this card replaces the "No plot yet" card.
+            data-focus-home=""
             className={`${styles["secondaryButton"] ?? ""} ${styles["tape"] ?? ""}`}
             onClick={st.startDrawing}
           >
@@ -552,8 +558,8 @@ export function PlotCard({
           </label>
         ))}
         {/* PK-100 AC4: where this answer came from, always shown. */}
-        <p className={styles["provenance"]} data-kind={station.kind}>
-          {station.text}
+        <p className={styles["provenance"]} data-kind={provenance.kind}>
+          {provenance.text}
         </p>
       </fieldset>
 

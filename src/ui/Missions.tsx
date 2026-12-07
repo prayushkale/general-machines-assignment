@@ -20,11 +20,11 @@ export function useMissionTracking(
   store: AppStore,
   finder: LotFinder,
   missions: MissionsStore,
-  on = true,
 ): void {
-  const { dismissed } = useSyncExternalStore(missions.subscribe, missions.get);
+  // Only `dismissed`: a step ticking off must not re-render the caller (App).
+  const dismissed = useSyncExternalStore(missions.subscribe, () => missions.get().dismissed);
   useEffect(() => {
-    if (!on || dismissed) return;
+    if (dismissed) return;
     const offStore = store.subscribe((next, prev) => {
       for (const id of missionsFromStore(prev, next)) missions.complete(id);
     });
@@ -39,26 +39,21 @@ export function useMissionTracking(
       offFinder();
       offBuild();
     };
-  }, [store, finder, missions, dismissed, on]);
+  }, [store, finder, missions, dismissed]);
 }
 
+/** The steps card. It only shows them: whoever renders it runs useMissionTracking (App does). */
 export function Missions({
-  store,
-  finder,
   missions,
-  track = true,
   inline = false,
 }: {
-  store: AppStore;
-  finder: LotFinder;
   missions: MissionsStore;
-  /** False when the caller already runs useMissionTracking. */
-  track?: boolean;
   /** Inside another card (the Plot panel): a flat tinted block, never a card in a card. */
   inline?: boolean;
 }) {
   const { done, dismissed } = useSyncExternalStore(missions.subscribe, missions.get);
-  useMissionTracking(store, finder, missions, track);
+  // Inside the Plot card it is a sub-section of that card's h2.
+  const Title = inline ? "h3" : "h2";
 
   if (dismissed) return null;
   const next = MISSIONS.find((m) => !done.includes(m.id));
@@ -72,9 +67,9 @@ export function Missions({
       data-inline={inline || undefined}
     >
       <div className={styles["head"]}>
-        <h2 id="missions-title" className={styles["title"]}>
+        <Title id="missions-title" className={styles["title"]}>
           First steps
-        </h2>
+        </Title>
         <span className={styles["count"]}>
           {done.length} of {MISSIONS.length}
         </span>

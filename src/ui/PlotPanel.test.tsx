@@ -1,10 +1,8 @@
 // PK-100 AC2 / AC3 / AC4: the floating Plot panel on the stage. It holds the Plot card, folds to
-// a one-line summary pill, gives the top-left slot to the Empty lots card, and turns into a
-// drawing toolbar while corners are placed.
+// a one-line summary pill and turns into a drawing toolbar while corners are placed.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createAppStore, type AppStore } from "../state/store.ts";
-import { createLotFinder } from "./lotFinder.ts";
 import { PlotPanel, plotSummary } from "./PlotPanel.tsx";
 
 afterEach(cleanup);
@@ -44,16 +42,31 @@ describe("PlotPanel (PK-100 AC2)", () => {
     );
   });
 
-  it("expanding the pill closes the Empty lots card (one card per slot)", () => {
+  it("drawing after folding brings the toolbar back; it folds again afterwards", () => {
     const store = example();
-    const finder = createLotFinder(() => new Promise(() => undefined));
-    render(<PlotPanel store={store} search={noSearch} finder={finder} />);
+    render(<PlotPanel store={store} search={noSearch} />);
     fireEvent.click(screen.getByRole("button", { name: "Collapse plot settings" }));
     act(() => {
-      finder.setState({ open: true });
+      store.getState().clearPlot();
+      store.getState().startDrawing();
     });
-    fireEvent.click(screen.getByRole("button", { name: /Edit plot$/ }));
-    expect(finder.getState().open).toBe(false);
+    expect(within(plot()).getByRole("group", { name: "Drawing" })).toBeTruthy();
+    act(() => {
+      store.getState().cancelDrawing();
+    });
+    expect(screen.queryByRole("group", { name: "Drawing" })).toBeNull();
+  });
+
+  it("the pill says what-if when the rules are not the plot's own zone", () => {
+    const store = example();
+    act(() => {
+      store.setState({ zone: { status: "unavailable" }, presetId: null });
+    });
+    render(<PlotPanel store={store} search={noSearch} />);
+    fireEvent.click(screen.getByRole("button", { name: "Collapse plot settings" }));
+    expect(screen.getByRole("button", { name: /Edit plot$/ }).textContent).toMatch(
+      /· พ\.5 what-if ·/,
+    );
   });
 
   it("shows where the station answer came from (AC4)", () => {

@@ -5,6 +5,8 @@ interface Props {
   /** Human name of the panel, shown in the fallback ("Rail could not be shown…"). */
   panel: string;
   children: ReactNode;
+  /** Told once the panel has crashed, so the app can move its controls elsewhere (PK-100). */
+  onError?: (() => void) | undefined;
 }
 
 interface State {
@@ -24,6 +26,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error(`[${this.props.panel}] panel crashed`, error, info.componentStack);
+    this.props.onError?.();
   }
 
   override render(): ReactNode {

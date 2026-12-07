@@ -37,7 +37,7 @@ import { RuleDrawer } from "./RuleDrawer.tsx";
 import { SourcesButton, SourcesDrawer, SourcesLink } from "./SourcesDrawer.tsx";
 import { SiteCounter } from "./SiteStatus.tsx";
 import { LinkNotice, ShareLink } from "./ShareLink.tsx";
-import { Stage, type StageStatus } from "./Stage.tsx";
+import { Stage, hasWebGL2, type StageStatus } from "./Stage.tsx";
 import { StartOver } from "./StartOver.tsx";
 import { useShown } from "./useShown.ts";
 import { usePlotAnswers } from "./usePlotAnswers.ts";
@@ -168,13 +168,20 @@ export function App({
   const [railOpen, setRailOpen] = useState(false);
   const railToggle = useRef<HTMLButtonElement>(null);
   const drawMode = useStore(store, (s) => s.draw.mode);
-  const [stageStatus, setStageStatus] = useState<StageStatus>("loading");
+  // Same check the stage makes, so the first paint without WebGL2 already shows the rail.
+  const [stageStatus, setStageStatus] = useState<StageStatus>(() =>
+    hasWebGL2() ? "loading" : "no-webgl",
+  );
+  /** The stage or the floating Plot card crashed (ErrorBoundary): the rail takes the card back. */
+  const [stageCrashed, setStageCrashed] = useState(false);
+  const [panelCrashed, setPanelCrashed] = useState(false);
   const phone = usePhone();
   // The Empty lots card owns the stage's top-left slot while it is open (PK-100 AC2).
   const findingLots = useStore(finder, (s) => s.open);
   // The 3D view works (or is still loading): the stage carries the welcome card and the panel.
-  const stageWorks = stageStatus !== "no-webgl" && stageStatus !== "load-failed";
-  const floating = stageWorks && !phone;
+  // A paused 3D view (context lost) shows neither, so it counts as not working (Stage 9 review).
+  const stageWorks = !stageCrashed && (stageStatus === "loading" || stageStatus === "ready");
+  const floating = stageWorks && !phone && !panelCrashed;
   // PK-100 AC1: nothing drawn and not drawing: only the "No plot yet" card is shown.
   const blank = noPlot && drawMode === "idle";
   const railShown = !(blank && stageWorks);
@@ -187,7 +194,7 @@ export function App({
   const opener = useRef<HTMLButtonElement | null>(null);
   const checklistDesign = lastValid?.designs.find((d) => d.typology === openChecklist);
   const site = useSite(store, loadSite);
-  usePlotAnswers(store, site, loadPlan);
+  const stationRead = usePlotAnswers(store, site, loadPlan);
   useUndoKeys(store);
   useNarration(store, narrator);
   useStageAnchoring(stageSection, rail);
@@ -217,6 +224,31 @@ export function App({
     setRailOpen(false);
     railToggle.current?.focus();
   }, []);
+
+  // Start over with the tablet sheet open hides the rail: close the sheet (and its scrim) too.
+  // Adjusted while rendering (react.dev "adjusting state when a prop changes"), not in an effect.
+  const [railWasShown, setRailWasShown] = useState(railShown);
+  if (railWasShown !== railShown) {
+    setRailWasShown(railShown);
+    if (!railShown) setRailOpen(false);
+  }
+
+  // PK-100: Draw, the example, Clear plot and Undo swap the "No plot yet" card and the Plot card,
+  // removing the button that was pressed, and the new card mounts already in its new state, so
+  // its own focus effects never see a change. Keep keyboard focus on the card that is now shown
+  // (Stage 9 D1, PK-57), only when focus was actually lost.
+  const wasBlank = useRef(blank);
+  useEffect(() => {
+    if (wasBlank.current === blank) return;
+    wasBlank.current = blank;
+    const active = document.activeElement;
+    if (active !== null && active !== document.body) return;
+    const home = [...document.querySelectorAll<HTMLElement>("[data-focus-home]")].find(
+      (el) => el.closest("[hidden]") === null,
+    );
+    // No scroll: below 768 px the rail sits under the stage, and the plot is meant to be seen.
+    home?.focus({ preventScroll: true });
+  }, [blank]);
 
   // Close the tablet rail sheet when drawing begins so the map is unobstructed, and hand keyboard
   // focus to the map canvas (or toggle button) instead of dropping it to document.body.
@@ -293,7 +325,14 @@ export function App({
         </div>
       </header>
 
-      {railOpen && <div className={styles["railScrim"]} aria-hidden="true" onClick={closeRail} />}
+      {railOpen && railShown && (
+        <div
+          className={styles["railScrim"]}
+          data-rail-scrim=""
+          aria-hidden="true"
+          onClick={closeRail}
+        />
+      )}
       <aside
         id="rail-sheet"
         ref={rail}
@@ -318,12 +357,13 @@ export function App({
           </div>
           {!floating && (
             <>
-              <Missions store={store} finder={finder} missions={missions} track={false} />
+              <Missions missions={missions} />
               <PlotCard
                 store={store}
                 search={search}
                 finder={finder}
                 describe={canAsk ? describe : undefined}
+                station={stationRead}
               />
               <h2 className={styles["sectionTitle"]}>
                 <BlurIn text="The cuts" />
@@ -358,7 +398,12 @@ export function App({
       </aside>
 
       <section ref={stageSection} className={styles["stage"]} aria-label="Map and 3D view">
-        <ErrorBoundary panel="Stage">
+        <ErrorBoundary
+          panel="Stage"
+          onError={() => {
+            setStageCrashed(true);
+          }}
+        >
           <Stage
             store={store}
             site={site}
@@ -369,21 +414,23 @@ export function App({
               floating &&
               !blank &&
               !findingLots && (
-                <PlotPanel
-                  store={store}
-                  search={search}
-                  finder={finder}
-                  describe={canAsk ? describe : undefined}
-                  intro={
-                    <Missions
-                      store={store}
-                      finder={finder}
-                      missions={missions}
-                      track={false}
-                      inline
-                    />
-                  }
-                />
+                // Its own boundary: a Plot card crash must not take the map down (and the rail
+                // then takes the card back).
+                <ErrorBoundary
+                  panel="Plot card"
+                  onError={() => {
+                    setPanelCrashed(true);
+                  }}
+                >
+                  <PlotPanel
+                    store={store}
+                    search={search}
+                    finder={finder}
+                    describe={canAsk ? describe : undefined}
+                    station={stationRead}
+                    intro={<Missions missions={missions} inline />}
+                  />
+                </ErrorBoundary>
               )
             }
           />

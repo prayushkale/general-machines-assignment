@@ -1,7 +1,7 @@
 // PK-100 AC2 (spec 004 §S1): the Plot card, floating at the top-left of the stage. Once there is a
 // plot it folds to a one-line summary pill ("6,400 m² · พ.5 · 30 m road · Edit") so the 3D view
 // stays clear, and expands on click. It shares the top-left slot with the Empty lots card: App
-// hides it while that card is open, and expanding it closes that card.
+// unmounts it while that card is open (the pill cannot be pressed then).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useStore } from "zustand";
 import type { Place } from "../data/photon.ts";
@@ -10,6 +10,7 @@ import type { Describe } from "./describeApi.ts";
 import { fmtNumber } from "./format.ts";
 import type { LotFinder } from "./lotFinder.ts";
 import { PlotCard } from "./PlotCard.tsx";
+import type { StationRead } from "./stationProvenance.ts";
 import styles from "./PlotPanel.module.css";
 
 /** The pill's one line: area · zone · road. Missing parts drop out; a missing road width is said. */
@@ -46,6 +47,7 @@ export function PlotPanel({
   finder,
   describe,
   intro,
+  station,
 }: {
   store: AppStore;
   search: (query: string, signal: AbortSignal) => Promise<Place[]>;
@@ -53,6 +55,8 @@ export function PlotPanel({
   describe?: Describe | undefined;
   /** The first-use steps, shown at the top of the expanded card. */
   intro?: ReactNode;
+  /** How the station check went for this plot (usePlotAnswers). */
+  station?: StationRead | undefined;
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const drawing = useStore(store, (s) => s.draw.mode === "drawing");
@@ -61,7 +65,9 @@ export function PlotPanel({
     // While a drawn plot's zone is read there is no zone to name yet.
     if (s.zone.status === "reading" && s.scenario.zoneOverride === null && s.presetId === null)
       return null;
-    return resolvedZoneOf(s.zone, s.scenario.zoneOverride).code;
+    const resolved = resolvedZoneOf(s.zone, s.scenario.zoneOverride);
+    // Not the plot's own rules (zone unknown, or the user's what-if): say so, as the card does.
+    return resolved.whatIf ? `${resolved.code} what-if` : resolved.code;
   });
   const road = useStore(store, (s) => s.scenario.roadWidthM);
   const pill = useRef<HTMLButtonElement>(null);
@@ -78,7 +84,6 @@ export function PlotPanel({
 
   const toggle = (next: boolean) => {
     toggled.current = true;
-    if (!next) finder?.getState().close();
     setCollapsed(next);
   };
 
@@ -113,6 +118,7 @@ export function PlotPanel({
           finder={finder}
           describe={describe}
           intro={intro}
+          station={station}
           headerAction={
             <button
               ref={collapse}

@@ -282,12 +282,13 @@ test.describe("draw your own plot", () => {
 
   test.describe("PK-51: editing extras", () => {
     /** The L drawn, its road settled, its build landed and the camera still: pegs to grab. */
-    async function editableL(page: Page) {
+    async function editableL(page: Page, size = { width: 1440, height: 900 }) {
       // Drawing, the site reads, the build and a zoom come before any editing.
       test.slow();
       // PK-100: the design target (DESIGN §1). At 1280×720 the zoomed-in L's west corners sit under
-      // the floating Plot panel (the map frames the plot centred, docs/ASSUMPTIONS.md).
-      await page.setViewportSize({ width: 1440, height: 900 });
+      // the floating Plot panel until it is folded (the map frames the plot centred,
+      // docs/ASSUMPTIONS.md); the 1280 test below folds it.
+      await page.setViewportSize(size);
       await stubPhoton(page);
       await page.goto("/");
       await tryExample(page);
@@ -330,6 +331,27 @@ test.describe("draw your own plot", () => {
       await page.mouse.move(to.x, to.y, { steps: 8 });
       await page.mouse.up();
     }
+
+    // Stage 9 review: the 1440 move above must not hide a laptop that cannot edit at all.
+    test("1280×720: folding the Plot card uncovers every corner to grab, and a drag edits", async ({
+      page,
+    }) => {
+      await editableL(page, { width: 1280, height: 720 });
+      await plotCard(page).getByRole("button", { name: "Collapse plot settings" }).click();
+      const uncovered = async (n: number) =>
+        corner(page, n).evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return top !== null && (top === el || el.contains(top));
+        });
+      for (let n = 1; n <= 6; n += 1) expect(await uncovered(n), `corner ${String(n)}`).toBe(true);
+      const pill = stage(page).getByRole("button", { name: /Edit plot$/ });
+      const before = await pill.textContent();
+      const from = await centre(page, "Corner 1");
+      const inner = await centre(page, "Corner 3");
+      await drag(page, from, { x: from.x + (from.x - inner.x) / 4, y: from.y });
+      await expect(pill).not.toHaveText(before ?? "");
+    });
 
     test("AC1/AC3/AC5: add a corner mid-edge, remove corners; mouse and keyboard, one undo step each", async ({
       page,
