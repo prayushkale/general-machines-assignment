@@ -1,0 +1,32 @@
+{
+  "ticket": "PK-44",
+  "title": "Share an exact scenario (Copy link)",
+  "branch": "feat/pk-44-share-link",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5173,
+  "depends_on": [],
+  "touches": [
+    "src/domain/scenario/**",
+    "src/state/session.ts",
+    "src/state/session.test.ts",
+    "src/state/store.ts",
+    "src/state/urlSync.ts",
+    "src/state/urlSync.test.ts",
+    "src/ui/ShareLink.tsx",
+    "src/ui/ShareLink.module.css",
+    "src/ui/ShareLink.test.tsx",
+    "src/ui/App.tsx",
+    "src/main.tsx",
+    "tests/e2e/share.spec.ts"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T08:49:53",
+  "history": [
+    {
+      "at": "2026-12-07T08:49:53",
+      "event": "start"
+    }
+  ]
+}
