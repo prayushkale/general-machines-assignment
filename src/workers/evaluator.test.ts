@@ -12,6 +12,7 @@ function fakePort() {
   const posted: (EvaluationJob & { id: number })[] = [];
   const port: WorkerPort = {
     onmessage: null,
+    onmessageerror: null,
     onerror: null,
     postMessage: (msg) => {
       posted.push(msg);
@@ -91,12 +92,51 @@ describe("workerEvaluator", () => {
     port.onerror?.(new Event("error") as ErrorEvent);
     const expected = (t: EvaluationJob["type"]) =>
       evaluateScenario(example.scenario, example.zone, t);
-    expect(inFlight).toHaveBeenCalledWith(expected("condo"));
+    // The job in flight was already out of date: only the latest one runs.
+    expect(inFlight).not.toHaveBeenCalled();
     expect(waiting).toHaveBeenCalledWith(expected("mixed"));
     ev.evaluate(job("hotel-retail"), later);
     expect(later).toHaveBeenCalledWith(expected("hotel-retail"));
     expect(posted).toHaveLength(1);
     expect(errors).toHaveBeenCalled();
+  });
+
+  it("after the worker fails, an engine error on the main thread is reported as null", () => {
+    const { port } = fakePort();
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const ev = workerEvaluator(port);
+    const broken: EvaluationJob = {
+      ...job(),
+      scenario: { ...example.scenario, plot: null as never },
+    };
+    const [inFlight, later] = [vi.fn(), vi.fn()];
+    ev.evaluate(broken, inFlight);
+    expect(() => port.onerror?.(new Event("error") as ErrorEvent)).not.toThrow();
+    expect(inFlight).toHaveBeenCalledWith(null);
+    ev.evaluate(broken, later);
+    expect(later).toHaveBeenCalledWith(null);
+    expect(errors).toHaveBeenCalledTimes(3);
+  });
+
+  it("an answer that cannot be read ends the job in flight, and the waiting one goes next", () => {
+    const { port, posted } = fakePort();
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const ev = workerEvaluator(port);
+    const [first, second] = [vi.fn(), vi.fn()];
+    ev.evaluate(job("condo"), first);
+    ev.evaluate(job("mixed"), second);
+    port.onmessageerror?.(new MessageEvent("messageerror"));
+    expect(first).toHaveBeenCalledWith(null);
+    expect(posted.map((p) => p.type)).toEqual(["condo", "mixed"]);
+    expect(errors).toHaveBeenCalled();
+  });
+
+  it("an answer for a job no longer in flight is ignored", () => {
+    const { port, reply } = fakePort();
+    const done = vi.fn();
+    workerEvaluator(port).evaluate(job(), done);
+    reply({ id: 999, error: "not mine" });
+    expect(done).not.toHaveBeenCalled();
   });
 });
 

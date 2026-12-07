@@ -79,7 +79,8 @@ test("a saved 100-corner jagged plot opens without freezing the tab", async ({ p
     [KEY, JSON.stringify(star)] as const,
   );
   await page.goto("/");
-  await expect(stage).toHaveAttribute("data-plot-corners", "100");
+  // The stage draws the plot from its result, which the worker sends when all five types are in.
+  await expect(stage).toHaveAttribute("data-plot-corners", "100", { timeout: 30_000 });
   const line = page
     .getByRole("region", { name: "Plot", exact: true })
     .getByRole("status", { name: "Recommendation" });

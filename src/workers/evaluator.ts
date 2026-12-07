@@ -29,18 +29,27 @@ export interface Evaluator {
 export interface WorkerPort {
   postMessage(message: EvaluationJob & { id: number }): void;
   onmessage: ((event: MessageEvent<Reply>) => void) | null;
+  onmessageerror: ((event: MessageEvent) => void) | null;
   onerror: ((event: ErrorEvent) => void) | null;
 }
 
 const LOG = "[evaluator]";
 
-const onMainThread = (job: EvaluationJob) => evaluateScenario(job.scenario, job.zone, job.type);
+/** The job on the main thread, after the worker failed; null (logged) when the engine throws. */
+function onMainThread(job: EvaluationJob): Evaluation | null {
+  try {
+    return evaluateScenario(job.scenario, job.zone, job.type);
+  } catch (error) {
+    console.error(`${LOG} the engine failed on the main thread`, error);
+    return null;
+  }
+}
 
 /**
  * An evaluator over `port`, one job in flight at a time. A newer job replaces the one waiting,
  * so a long drag over a slow plot does not queue up an evaluation per frame. If the worker
- * itself fails (it did not load, or crashed), the jobs in hand and every later one run on the
- * main thread: slower on a jagged plot, but the app keeps working.
+ * itself fails (it did not load, or crashed), the latest job in hand and every later one run on
+ * the main thread: slower on a jagged plot, but the app keeps working.
  */
 export function workerEvaluator(port: WorkerPort): Evaluator {
   type Pending = { job: EvaluationJob; done: (result: Evaluation | null) => void };
@@ -55,27 +64,38 @@ export function workerEvaluator(port: WorkerPort): Evaluator {
     port.postMessage({ ...p.job, id: nextId });
   };
 
-  port.onmessage = ({ data }) => {
+  /** The job in flight is answered: start the waiting one, then hand the answer over. */
+  const answered = (result: Evaluation | null) => {
     const current = inFlight;
-    if (!current || data.id !== current.id) return;
+    if (!current) return;
     inFlight = null;
     if (waiting) {
       const next = waiting;
       waiting = null;
       send(next);
     }
-    if ("error" in data) {
-      console.error(`${LOG} the engine failed in the worker`, data.error);
-      current.done(null);
-    } else current.done(data.result);
+    current.done(result);
+  };
+
+  port.onmessage = ({ data }) => {
+    if (data.id !== inFlight?.id) return;
+    if ("error" in data) console.error(`${LOG} the engine failed in the worker`, data.error);
+    answered("error" in data ? null : data.result);
+  };
+
+  // A reply that cannot be read can only be the one job in flight.
+  port.onmessageerror = (event) => {
+    console.error(`${LOG} the worker's answer could not be read`, event);
+    answered(null);
   };
 
   port.onerror = (event) => {
     console.error(`${LOG} the worker failed; evaluating on the main thread`, event);
     broken = true;
-    const left = [inFlight, waiting].filter((p) => p !== null);
+    // A job waiting means the one in flight is already out of date: only the latest is run.
+    const latest = waiting ?? inFlight;
     [inFlight, waiting] = [null, null];
-    for (const p of left) p.done(onMainThread(p.job));
+    if (latest) latest.done(onMainThread(latest.job));
   };
 
   return {

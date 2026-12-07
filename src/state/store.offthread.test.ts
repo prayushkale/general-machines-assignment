@@ -2,7 +2,7 @@
 // tab at boot (saved session, share link) and for about 0.4 s per building type afterwards. With
 // an off-thread evaluator the store never evaluates on the main thread: it hands each job over
 // and shows the answer when it comes back, ignoring answers for inputs that have since changed.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Evaluation, LngLat } from "../domain/index.ts";
 import type { EvaluationJob, Evaluator } from "../workers/evaluator.ts";
 import { restoredState, snapshot } from "./session.ts";
@@ -105,6 +105,53 @@ describe("off-thread evaluation (PK-93)", { timeout: 60_000 }, () => {
     m.jobs.shift()?.done(null);
     expect(store.getState().comparing).toBe(false);
     expect(store.getState().evaluation).toBe(before);
+  });
+
+  it("a restored plot the engine fails on starts empty, so it is not saved again", () => {
+    const m = manual();
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const store = createAppStore(m.requestFrame, null, restoredOn(star(), "condo"), m.evaluator);
+    m.frames.shift()?.();
+    m.jobs.shift()?.done(null);
+    expect(store.getState().scenario.plot).toEqual([]);
+    expect(store.getState().evaluation).toBeNull();
+    expect(store.getState().comparing).toBe(false);
+    expect(errors).toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it.each(["condo", "recommend"] as const)(
+    "%s: a drawing started while a job is in flight re-evaluates on Cancel",
+    (type) => {
+      const m = manual();
+      const store = createAppStore(m.requestFrame, "ratchadamri", null, m.evaluator);
+      m.drain();
+      store.getState().setBuildingType(type);
+      store.getState().setRoadWidth(18);
+      m.frames.shift()?.();
+      expect(m.jobs).toHaveLength(1);
+      store.getState().startDrawing();
+      // The answer arrives for an input the drawing has since replaced: dropped.
+      const late = m.jobs.shift();
+      late?.done(evaluateScenario(late.job.scenario, late.job.zone, late.job.type));
+      store.getState().cancelDrawing();
+      m.drain();
+      const s = store.getState();
+      expect(s.comparing).toBe(false);
+      expect(s.evaluation).toEqual(evaluateScenario(s.scenario, s.zone));
+      expect(s.scenario.roadWidthM).toBe(18);
+    },
+  );
+
+  it("Start over while a job is in flight: the late answer does not bring the plot back", () => {
+    const m = manual();
+    const store = createAppStore(m.requestFrame, null, restoredOn(star(), "condo"), m.evaluator);
+    m.frames.shift()?.();
+    store.getState().startOver();
+    const late = m.jobs.shift();
+    late?.done(evaluateScenario(late.job.scenario, late.job.zone, late.job.type));
+    expect(store.getState().scenario.plot).toEqual([]);
+    expect(store.getState().evaluation).toBeNull();
   });
 
   it("on the main thread (no worker) boot still evaluates at once, as before", () => {

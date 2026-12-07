@@ -101,8 +101,8 @@ export interface AppState {
   lastValid: OkEvaluation | null;
   /** The input that produced `lastValid`; null exactly when `lastValid` is. */
   lastValidInput: ValidInput | null;
-  /** "Recommend one" is evaluating the five types, one per frame (G11); the previous result
-   * stays on screen meanwhile. */
+  /** "Recommend one" is evaluating the five types, one per frame (G11), or, off the main thread,
+   * any evaluation is still on its way (PK-93); the previous result stays on screen meanwhile. */
   comparing: boolean;
   /** Plan or 3D: drawing, clearing and a searched place switch to Plan, the example to 3D. */
   view: ViewMode;
@@ -819,9 +819,18 @@ export function createAppStore(
     );
   };
 
-  /** The engine failed off the main thread (logged by the evaluator): keep the last result. */
-  const failed = () => {
-    store.setState({ comparing: false });
+  /** The comparison started by an off-thread boot (none: 0 is never a run of its own). */
+  let bootRun = 0;
+  /**
+   * The engine failed off the main thread (logged by the evaluator): keep the last result. When
+   * it fails on the restored place's own first evaluation, start empty instead, as a restore that
+   * throws does on the main thread (PK-58): the bad place is then not saved again.
+   */
+  const failed = (mine: number) => {
+    if (mine === bootRun) {
+      console.error("[store] the restored plot could not be evaluated; starting empty");
+      store.getState().startOver();
+    } else store.setState({ comparing: false });
   };
 
   /** "Recommend one": one type per frame, so a 100-corner plot never blocks a frame for long
@@ -835,7 +844,7 @@ export function createAppStore(
       // An answer for an input that has since changed: the newer comparison shows its own.
       if (mine !== run) return;
       if (result === null) {
-        failed();
+        failed(mine);
         return;
       }
       if (result.status === "invalid") {
@@ -867,16 +876,22 @@ export function createAppStore(
         zone: current.zone,
         type: current.scenario.buildingType,
       };
+      // Off the main thread the answer takes a while: mark it pending, so a drawing started
+      // meanwhile restarts it on Cancel (the Plot card only shows this for "Recommend one").
+      if (evaluator.offThread) store.setState({ comparing: true });
       evaluator.evaluate(job, (result) => {
         if (mine !== run) return;
-        if (result === null) failed();
+        if (result === null) failed(mine);
         else show(result, current);
       });
     }
   }, requestFrame);
 
   // Off the main thread nothing was evaluated at boot: start now.
-  if (hasPlot && evaluator.offThread) schedule();
+  if (hasPlot && evaluator.offThread) {
+    schedule();
+    bootRun = run;
+  }
 
   // A drawing in progress when the session was saved: drawn again over the restored place, so
   // Cancel goes back to it as before the refresh.
