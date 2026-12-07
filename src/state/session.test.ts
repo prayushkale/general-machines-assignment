@@ -344,12 +344,14 @@ describe("booting from a share link (PK-44)", () => {
     stop();
   });
 
-  it("a preset boot (damaged link) loads that preset over the saved session", () => {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(snapshot(customised().getState())));
+  it("a preset boot (damaged link) shows that preset and leaves the saved session alone", () => {
+    const mine = JSON.stringify(snapshot(customised().getState()));
+    localStorage.setItem(SESSION_KEY, mine);
     const { store, stop } = startSession(localStorage, now, { presetId: "ratchadamri" });
     expect(store.getState().presetId).toBe("ratchadamri");
     expect(store.getState().evaluation?.status).toBe("ok");
     stop();
+    expect(localStorage.getItem(SESSION_KEY)).toBe(mine);
   });
 
   it("without storage a link still boots", () => {

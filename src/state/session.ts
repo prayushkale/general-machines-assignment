@@ -12,7 +12,7 @@ import {
   type LngLat,
   type ZoneCode,
 } from "../domain/index.ts";
-import { PRESETS } from "./presets.ts";
+import { EXAMPLE_PRESET_ID, PRESETS } from "./presets.ts";
 import {
   ROAD_MAX_M,
   ROAD_MIN_M,
@@ -299,8 +299,9 @@ export function browserStorage(): Storage | null {
   }
 }
 
-/** What to boot on instead of the saved session: a share link's scenario, or a preset (the
- * example a damaged link falls back to). */
+/** What to boot on instead of the saved session: a share link's scenario (it then replaces the
+ * saved session), or a preset (the example a damaged link falls back to; the saved session is
+ * left as it was until the user changes something). */
 export type SessionBoot = { saved: SavedSession } | { presetId: string };
 
 const bootStore = (frame: RequestFrame, boot: SessionBoot) =>
@@ -308,54 +309,61 @@ const bootStore = (frame: RequestFrame, boot: SessionBoot) =>
     ? createAppStore(frame, null, restoredState(boot.saved))
     : createAppStore(frame, boot.presetId);
 
-/** The app's store, restored from `storage` (or booted on `boot`, which then replaces the saved
- * session) and saved back to it, plus "Start over". With no storage the app works as before,
- * without persistence. `restoreFailed`: the restore threw and the app started empty. */
+/** The store for `boot`, or for the saved session. A restore that throws (valid data the engine
+ * still fails on) starts empty, or on the example for a link, and reports `failed`. */
+function firstStore(
+  frame: RequestFrame,
+  boot: SessionBoot | null,
+  saved: SavedSession | null,
+): { store: AppStore; failed: boolean } {
+  try {
+    return {
+      store: boot
+        ? bootStore(frame, boot)
+        : createAppStore(frame, null, saved ? restoredState(saved) : null),
+      failed: false,
+    };
+  } catch (error) {
+    console.error(`${LOG} could not restore; starting ${boot ? "on the example" : "empty"}`, error);
+    return {
+      store: boot ? createAppStore(frame, EXAMPLE_PRESET_ID) : createAppStore(frame),
+      failed: true,
+    };
+  }
+}
+
+/** The app's store, restored from `storage` (or booted on `boot`) and saved back to it, plus
+ * "Start over". With no storage the app works as before, without persistence.
+ * `restoreFailed`: the restore threw (see `firstStore`). */
 export function startSession(
   storage: Storage | null,
   requestFrame: RequestFrame = browserFrame,
   boot: SessionBoot | null = null,
 ): { store: AppStore; startOver: () => void; stop: () => void; restoreFailed: boolean } {
   if (!storage) {
-    let store: AppStore;
-    let restoreFailed = false;
-    try {
-      store = boot ? bootStore(requestFrame, boot) : createAppStore(requestFrame);
-    } catch (error) {
-      console.error(`${LOG} could not restore; starting empty`, error);
-      store = createAppStore(requestFrame);
-      restoreFailed = true;
-    }
+    const { store, failed } = firstStore(requestFrame, boot, null);
     return {
       store,
       startOver: () => {
         store.getState().startOver();
       },
       stop: () => undefined,
-      restoreFailed,
+      restoreFailed: failed,
     };
   }
-  const saved = boot ? null : loadSession(storage);
-  let store: AppStore;
-  let restoreFailed = false;
-  try {
-    store = boot
-      ? bootStore(requestFrame, boot)
-      : createAppStore(requestFrame, null, saved ? restoredState(saved) : null);
-  } catch (error) {
-    // Valid data the engine still fails on: drop it, or every page load would fail the same way.
-    console.error(`${LOG} could not restore; starting empty`, error);
+  const { store, failed } = firstStore(requestFrame, boot, boot ? null : loadSession(storage));
+  // A saved session that fails at boot would fail every page load the same way: drop it. A link
+  // that fails says nothing about the saved session, so that one is kept.
+  if (failed && !boot) {
     try {
       storage.removeItem(SESSION_KEY);
     } catch (removeError) {
       console.error(`${LOG} could not clear`, removeError);
     }
-    store = createAppStore(requestFrame);
-    restoreFailed = true;
   }
   const saver = persistSession(store, storage);
   // A link replaces the session now, so a later visit without the link opens it too.
-  if (boot && !restoreFailed) saver.saveNow();
+  if (boot && "saved" in boot && !failed) saver.saveNow();
   return {
     store,
     startOver: () => {
@@ -363,6 +371,6 @@ export function startSession(
       saver.clear();
     },
     stop: saver.stop,
-    restoreFailed,
+    restoreFailed: failed,
   };
 }

@@ -22,9 +22,8 @@ const { store, startOver, restoreFailed } = startSession(
       ? { presetId: EXAMPLE_PRESET_ID }
       : null,
 );
-// A link that passed the checks but still failed to restore is damaged too.
+// A link that passed the checks but still failed to restore is damaged too (the example loaded).
 const unreadable = link.status === "unreadable" || (link.status === "ok" && restoreFailed);
-if (link.status === "ok" && restoreFailed) store.getState().setPreset(EXAMPLE_PRESET_ID);
 // The address bar keeps the current scenario's link (a damaged one is replaced at once).
 const url = syncUrl(store, window);
 url.flush();

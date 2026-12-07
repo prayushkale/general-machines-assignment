@@ -12,7 +12,7 @@ import {
 import { searchPlaces, type Place } from "../data/photon.ts";
 import { browserStorage } from "../state/session.ts";
 import type { AppStore } from "../state/store.ts";
-import { shareUrl } from "../state/urlSync.ts";
+import { hasPlotToShare, shareUrl } from "../state/urlSync.ts";
 import { createNarrator, type Narrator } from "../audio/narrator.ts";
 import { createSfx, type Sfx } from "../audio/sfx.ts";
 import styles from "./App.module.css";
@@ -139,6 +139,7 @@ export function App({
   /** Sources drawer (PK-72): null = closed; `focus` = the clause it opened at, if any. */
   const [sources, setSources] = useState<{ focus: string | null } | null>(null);
   const [canAsk, setCanAsk] = useState(false);
+  const nothingToShare = useStore(store, (s) => !hasPlotToShare(s));
   const [openNotice, setOpenNotice] = useState(notice);
   const closeNotice = useCallback(() => {
     setOpenNotice(null);
@@ -186,7 +187,7 @@ export function App({
           />
           <ShareLink
             link={shareLink ?? (() => shareUrl(store.getState(), window.location.href))}
-            disabled={noPlot}
+            disabled={nothingToShare}
           />
           <MuteButton narrator={narrator} />
           <StartOver onStartOver={onStartOver ?? store.getState().startOver} />

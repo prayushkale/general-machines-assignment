@@ -43,6 +43,20 @@ it("says so when the clipboard refuses, and points at the address bar", async ()
   );
 });
 
+it("says Copy failed when there is no clipboard at all (copy throws at once)", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const copy = vi.fn(() => {
+    throw new TypeError("navigator.clipboard is undefined");
+  });
+  render(<ShareLink link={() => "https://x.test/#s=abc"} copy={copy} />);
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(screen.getByRole("button").textContent).toBe("Copy failed");
+});
+
 it("is disabled with no plot to share", () => {
   render(<ShareLink link={() => ""} disabled />);
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Copy link" }).disabled).toBe(true);

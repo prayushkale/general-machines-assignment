@@ -53,10 +53,18 @@ export function readLink(hash: string): LinkRead {
   return session ? { status: "ok", session } : { status: "unreadable" };
 }
 
+/** Is there a plot to share? While a plot is being redrawn, the one it replaces counts (the
+ * session's `snapshot` keeps it), so "Draw a plot" does not drop the link. */
+export const hasPlotToShare = (state: AppState): boolean =>
+  (state.draw.mode === "drawing" && state.drawingOver
+    ? state.drawingOver.scenario.plot
+    : state.scenario.plot
+  ).length > 0;
+
 /** `href` with the state's share link as its fragment; with no plot, the bare page. */
 export function shareUrl(state: AppState, href: string): string {
   const url = new URL(href);
-  url.hash = state.scenario.plot.length > 0 ? linkHash(snapshot(state)) : "";
+  url.hash = hasPlotToShare(state) ? linkHash(snapshot(state)) : "";
   return url.toString().replace(/#$/, "");
 }
 
@@ -78,7 +86,7 @@ export function syncUrl(store: AppStore, win: UrlWindow): { flush: () => void; s
     win.history.replaceState(win.history.state, "", next.pathname + next.search + next.hash);
   };
   const unsubscribe = store.subscribe((s, prev) => {
-    if (s.scenario.plot.length === 0 && prev.scenario.plot.length > 0) {
+    if (!hasPlotToShare(s) && hasPlotToShare(prev)) {
       write();
       return;
     }

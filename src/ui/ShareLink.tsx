@@ -8,7 +8,9 @@ const CONFIRM_MS = 2000;
 /** The damaged-link toast closes itself after this long. */
 const NOTICE_MS = 10_000;
 
-const clipboardCopy = (text: string) => navigator.clipboard.writeText(text);
+// Async, so a missing `navigator.clipboard` (insecure context, some webviews) rejects instead of
+// throwing out of the click handler.
+const clipboardCopy = async (text: string) => navigator.clipboard.writeText(text);
 
 type Result = "idle" | "copied" | "failed";
 const LABEL: Record<Result, string> = {
@@ -60,15 +62,18 @@ export function ShareLink({
         disabled={disabled}
         data-result={result}
         onClick={() => {
-          copy(link()).then(
-            () => {
-              show("copied");
-            },
-            (error: unknown) => {
-              console.error("[link] could not copy", error);
-              show("failed");
-            },
-          );
+          // A copy or link that throws at once is a failed copy too, not an uncaught error.
+          Promise.resolve()
+            .then(() => copy(link()))
+            .then(
+              () => {
+                show("copied");
+              },
+              (error: unknown) => {
+                console.error("[link] could not copy", error);
+                show("failed");
+              },
+            );
         }}
       >
         <svg className={styles["icon"]} viewBox="0 0 20 20" aria-hidden="true">

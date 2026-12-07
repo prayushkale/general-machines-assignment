@@ -10,6 +10,7 @@ import {
   MAX_LINK_CHARS,
   URL_DELAY_MS,
   encodeLink,
+  hasPlotToShare,
   linkHash,
   readLink,
   shareUrl,
@@ -216,6 +217,26 @@ describe("syncUrl (writing rules)", () => {
       status: "ok",
       session: snapshot(store.getState()),
     });
+    sync.stop();
+  });
+
+  it("keeps the link of the plot being redrawn (Draw a plot over an existing plot)", () => {
+    vi.useFakeTimers();
+    const store = createAppStore(now, "ratchadamri");
+    const sync = syncUrl(store, window);
+    sync.flush();
+    const before = window.location.hash;
+    expect(hasPlotToShare(store.getState())).toBe(true);
+    store.getState().startDrawing();
+    vi.advanceTimersByTime(URL_DELAY_MS);
+    expect(hasPlotToShare(store.getState())).toBe(true);
+    expect(readLink(window.location.hash)).toEqual({
+      status: "ok",
+      session: snapshot(store.getState()),
+    });
+    expect(snapshot(store.getState()).plot).toEqual(
+      (readLink(before) as { session: SavedSession }).session.plot,
+    );
     sync.stop();
   });
 
