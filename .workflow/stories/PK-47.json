@@ -2,7 +2,7 @@
   "ticket": "PK-47",
   "title": "Story 11 (stretch): Second zone \u0e22.10",
   "branch": "feat/pk-47-second-zone-y10",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [],
@@ -23,6 +23,10 @@
     {
       "at": "2026-12-07T11:34:40",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T11:37:37",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
