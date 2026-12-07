@@ -124,6 +124,29 @@ test.describe("PK-100 layout", () => {
     expect(style.pad).toEqual(["10px", "14px"]);
   });
 
+  // Stage 8: the zoomed-out zone label ran under the Plot card while corners were placed.
+  for (const [w, h] of [
+    [1440, 900],
+    [1280, 800],
+    [820, 1180],
+  ] as const) {
+    test(`the zone label stays clear of the Plot card while drawing at ${String(w)}×${String(h)}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto("/");
+      await emptyCardSettled(page);
+      await emptyCard(page).getByRole("button", { name: "Draw a plot" }).click();
+      const label = stage(page).getByText("พ.5 Commercial", { exact: true });
+      await expect(label).toBeVisible();
+      const l = await label.locator("..").boundingBox();
+      const c = await plotCard(page).boundingBox();
+      if (!l || !c) throw new Error("no boxes");
+      const apart = l.x >= c.x + c.width || l.y >= c.y + c.height;
+      expect(apart).toBe(true);
+    });
+  }
+
   for (const [w, h] of [
     [1440, 900],
     [1280, 800],

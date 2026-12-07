@@ -13,7 +13,7 @@
     "tests/e2e/**"
   ],
   "ui": true,
-  "attempts": 0,
+  "attempts": 1,
   "started": "2026-12-07T13:47:12",
   "history": [
     {

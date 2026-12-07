@@ -690,6 +690,29 @@
   top: 18%;
 }
 
+/* PK-100: the Plot card (23rem) or the Empty lots card (22rem) takes the stage's top-left, so the
+   label centres in the room beside it instead of running under it. Phones keep their own rule:
+   the Plot card lives in the rail there. */
+@media (width >= 768px) {
+  .stage:has(.plotSlot:not([hidden]), section[aria-label="Empty lots"]) .zoneLabel {
+    left: calc(50% + (23rem + var(--s-4)) / 2);
+    max-width: calc(100% - 23rem - 3 * var(--s-4));
+  }
+}
+
+/* The short stage (768–1023 px) pins the label to the top edge, where the Map / Satellite toggle
+   sits: beside a card it goes right-aligned under the toggle instead. */
+@media (768px <= width < 1024px) {
+  .stage:has(.plotSlot:not([hidden]), section[aria-label="Empty lots"]) .zoneLabel[data-at-top] {
+    top: calc(var(--s-4) + var(--hit-min) + var(--s-2));
+    right: var(--s-4);
+    left: auto;
+    align-items: flex-end;
+    text-align: right;
+    transform: none;
+  }
+}
+
 /* The short single-column stage (52svh below 1024 px, App.module.css): a compact label pinned
    to the top edge, so it is neither clipped nor under the card. */
 @media (width < 1024px) {
