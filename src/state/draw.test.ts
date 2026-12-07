@@ -394,3 +394,141 @@ describe("using an empty lot as the plot (PK-64 §S10 AC2)", () => {
     expect(store.getState().scenario.plot).toEqual(before);
   });
 });
+
+// PK-51: a corner added mid-edge, or removed; the road edge stays the same road edge.
+describe("inserting and removing corners (PK-51)", () => {
+  /** A drawn square with its site answers in and its width confirmed: a valid result. */
+  function evaluated(): AppStore {
+    const store = drawn();
+    store.getState().applySiteAnswers({ ...forPlot(store), ...answers, frontageEdge: 0 });
+    store.getState().confirmRoadWidth();
+    return store;
+  }
+  const circle = (n: number) =>
+    Array.from({ length: n }, (_, i) =>
+      at(30 * Math.cos((2 * Math.PI * i) / n), 30 * Math.sin((2 * Math.PI * i) / n)),
+    );
+
+  it("a corner inserted on an edge goes between that edge's two corners (AC1)", () => {
+    const store = drawn();
+    const mid = at(25, 0);
+    store.getState().insertCorner(1, mid);
+    expect(store.getState().scenario.plot).toEqual([SQUARE[0], SQUARE[1], mid, SQUARE[2], SQUARE[3]]);
+  });
+
+  it("the inserted corner drags like the others (AC1)", () => {
+    const store = drawn();
+    store.getState().insertCorner(1, at(20, 0));
+    store.getState().moveCorner(2, at(30, 0));
+    expect(store.getState().scenario.plot[2]).toEqual(at(30, 0));
+  });
+
+  it("an insert before the road edge keeps it on the same road edge", () => {
+    const store = drawn();
+    store.getState().setFrontageEdge(2);
+    store.getState().insertCorner(0, at(0, -25));
+    expect(store.getState().scenario.frontageEdge).toBe(3);
+    store.getState().insertCorner(4, at(-25, 0));
+    expect(store.getState().scenario.frontageEdge).toBe(3);
+  });
+
+  it("an insert on the road edge keeps its first half as the road edge", () => {
+    const store = drawn();
+    store.getState().setFrontageEdge(2);
+    store.getState().insertCorner(2, at(0, 25));
+    expect(store.getState().scenario.frontageEdge).toBe(2);
+  });
+
+  it(`never makes more than ${String(MAX_CORNERS)} corners (AC1)`, () => {
+    const store = drawn();
+    store.getState().adoptPlot(circle(MAX_CORNERS));
+    store.getState().insertCorner(0, at(0, 0));
+    expect(store.getState().scenario.plot).toHaveLength(MAX_CORNERS);
+  });
+
+  it("inserts and removes only while editing a drawn plot", () => {
+    const store = createAppStore(now, "ratchadamri");
+    const before = store.getState().scenario.plot;
+    store.getState().insertCorner(0, at(0, 0));
+    store.getState().removeCorner(0);
+    expect(store.getState().scenario.plot).toBe(before);
+    store.getState().startDrawing();
+    for (const c of SQUARE) store.getState().addCorner(c);
+    store.getState().removeCorner(0);
+    store.getState().insertCorner(0, at(0, -25));
+    expect(store.getState().draw).toEqual({ mode: "drawing", corners: SQUARE });
+  });
+
+  it("removes a corner, but never below 3 corners (AC3)", () => {
+    const store = drawn();
+    store.getState().removeCorner(1);
+    expect(store.getState().scenario.plot).toEqual([SQUARE[0], SQUARE[2], SQUARE[3]]);
+    store.getState().removeCorner(0);
+    expect(store.getState().scenario.plot).toHaveLength(3);
+    store.getState().removeCorner(7);
+    expect(store.getState().scenario.plot).toHaveLength(3);
+  });
+
+  it("a removal keeps the road edge on the same road edge, or on the merged edge", () => {
+    const after = (edge: number, remove: number) => {
+      const store = drawn();
+      store.getState().setFrontageEdge(edge);
+      store.getState().removeCorner(remove);
+      return store.getState().scenario.frontageEdge;
+    };
+    expect(after(3, 1)).toBe(2); // west edge, after the removed corner
+    expect(after(0, 2)).toBe(0); // south edge, before it
+    expect(after(0, 1)).toBe(0); // south edge ends at corner 1: the merged edge 0→2
+    expect(after(1, 1)).toBe(0); // east edge starts at corner 1: the merged edge 0→2
+    expect(after(3, 0)).toBe(2); // west edge ends at corner 0: the merged edge 3→1
+    expect(after(0, 0)).toBe(2); // south edge starts at corner 0: the merged edge 3→1
+  });
+
+  it("each insert and each removal is one undo step (PK-60)", () => {
+    const store = drawn();
+    store.getState().insertCorner(0, at(0, -25));
+    store.getState().removeCorner(3);
+    store.getState().undo();
+    expect(store.getState().scenario.plot).toHaveLength(5);
+    store.getState().undo();
+    expect(store.getState().scenario.plot).toEqual(SQUARE);
+    store.getState().redo();
+    expect(store.getState().scenario.plot).toHaveLength(5);
+  });
+
+  it("dragging out a mid-edge corner is one undo step: the insert and its moves", () => {
+    const store = drawn();
+    store.getState().beginCornerDrag();
+    store.getState().insertCorner(0, at(0, -20));
+    store.getState().moveCorner(1, at(0, -24));
+    store.getState().moveCorner(1, at(0, -28));
+    store.getState().endCornerDrag();
+    expect(store.getState().scenario.plot[1]).toEqual(at(0, -28));
+    store.getState().undo();
+    expect(store.getState().scenario.plot).toEqual(SQUARE);
+  });
+
+  it("a drag that snaps onto a corner and merges is one undo step (AC2)", () => {
+    const store = drawn();
+    store.getState().beginCornerDrag();
+    store.getState().moveCorner(2, SQUARE[1] as LngLat);
+    store.getState().removeCorner(2);
+    store.getState().endCornerDrag();
+    expect(store.getState().scenario.plot).toEqual([SQUARE[0], SQUARE[1], SQUARE[3]]);
+    store.getState().undo();
+    expect(store.getState().scenario.plot).toEqual(SQUARE);
+  });
+
+  it("an insert that makes edges cross keeps the last valid result (AC4)", () => {
+    const store = evaluated();
+    const valid = store.getState().lastValid;
+    expect(valid).not.toBeNull();
+    store.getState().insertCorner(0, at(0, 30));
+    const s = store.getState();
+    expect(s.evaluation).toMatchObject({
+      status: "invalid",
+      issues: [{ code: "PLOT_SELF_INTERSECTS", message: "Plot edges cross; drag a corner to fix" }],
+    });
+    expect(s.lastValid).toBe(valid);
+  });
+});
