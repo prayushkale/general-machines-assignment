@@ -115,3 +115,54 @@ describe("FAR bonus row cites the +20 % cap first (PK-87)", () => {
     expect(second).toMatchObject({ source: "bkk-plan-2556", clause: "ข้อ 51" });
   });
 });
+
+// PK-86: the Road and frontage card quotes the MR 33 ข้อ 2 paragraph that applies. Over
+// 30,000 m² of floor area that is para 2 (road ≥ 18 m); otherwise para 1 (road ≥ 10 m).
+describe("Road and frontage row follows the floor-area cap (PK-86)", () => {
+  const roadRow = (roadWidthM: number, half = 40) => {
+    const result = evaluate({
+      plotLocal: [
+        [-half, -half],
+        [half, -half],
+        [half, half],
+        [-half, half],
+      ],
+      frontageEdge: 0,
+      roadWidthM,
+      zone: RULESETS["พ.5"],
+      zoneIsWhatIf: false,
+      nearStation: false,
+      buildingType: "hotel-retail",
+      assumptions: DEFAULT_ASSUMPTIONS,
+    });
+    if (result.status !== "ok") throw new Error("expected ok");
+    const cap = result.limits.find((r) => r.key === "floor-area");
+    const row = result.limits.find((r) => r.key === "road-frontage");
+    if (!cap || !row) throw new Error("missing row");
+    return { cap: cap.permitted, row };
+  };
+
+  it("a 30 m road (cap 64,000 m²) needs a road ≥ 18 m and cites ข้อ 2 para 2 first", () => {
+    const { cap, row } = roadRow(30);
+    expect(cap).toBe(64_000);
+    expect(row.permitted).toBe("Road ≥ 18 m, frontage ≥ 12 m");
+    expect(row.citations[0]).toMatchObject({ source: "mr33", clause: "ข้อ 2 para 2" });
+    expect(row.pass).toBe(true);
+  });
+
+  it("a 12 m road (cap 30,000 m²) needs a road ≥ 10 m and cites ข้อ 2 para 1 first", () => {
+    const { cap, row } = roadRow(12);
+    expect(cap).toBe(30_000);
+    expect(row.permitted).toBe("Road ≥ 10 m, frontage ≥ 12 m");
+    expect(row.citations[0]).toMatchObject({ source: "mr33", clause: "ข้อ 2 para 1" });
+    expect(row.pass).toBe(true);
+  });
+
+  it("a 30 m road on a small plot (cap 16,000 m²) still needs only ≥ 10 m, para 1", () => {
+    // The cap decides, not the road: a wide road alone does not bring in the 18 m rule.
+    const { cap, row } = roadRow(30, 20);
+    expect(cap).toBe(16_000);
+    expect(row.permitted).toBe("Road ≥ 10 m, frontage ≥ 12 m");
+    expect(row.citations[0]).toMatchObject({ source: "mr33", clause: "ข้อ 2 para 1" });
+  });
+});

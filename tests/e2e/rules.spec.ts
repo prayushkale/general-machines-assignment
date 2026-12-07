@@ -21,6 +21,10 @@ test.describe("cited rules for the benchmark plot", () => {
     await expect(cuts.getByRole("button", { name: /Setback/ })).toContainText("6 m");
     await expect(cuts.getByRole("button", { name: /Height plane/ })).toContainText("72 m");
     await expect(cuts.getByRole("button", { name: /FAR bonus/ })).toContainText("To settle");
+    // PK-86: 64,000 m² is over 30,000 m², so MR 33 ข้อ 2 para 2 (road ≥ 18 m) applies.
+    const road = cuts.getByRole("button", { name: /Road and frontage/ });
+    await expect(road).toContainText("Road ≥ 18 m, frontage ≥ 12 m");
+    await expect(road).toContainText("MR 33 ข้อ 2 para 2");
     // FR-052: the collapsed bar is always on screen; opening it shows the full list.
     const bar = page.getByText(/^Assumptions \(\d+\)$/);
     await expect(bar).toBeInViewport();
@@ -42,6 +46,12 @@ test.describe("cited rules for the benchmark plot", () => {
     await expect(cap).toContainText("30,000 m²");
     await expect(cap).toContainText("Governs");
     await expect(cap).toContainText("MR 33 ข้อ 2");
+    // PK-86: at 30,000 m² the 10 m rule of ข้อ 2 para 1 applies.
+    const road = page
+      .getByRole("list", { name: "The cuts" })
+      .getByRole("button", { name: /Road and frontage/ });
+    await expect(road).toContainText("Road ≥ 10 m, frontage ≥ 12 m");
+    await expect(road).toContainText("MR 33 ข้อ 2 para 1");
   });
 
   test("the Assumptions bar owns the rail's bottom edge, the Result line sits on it", async ({

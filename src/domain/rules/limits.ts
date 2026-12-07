@@ -1,6 +1,7 @@
 // Legal limits for a plot (US1): one row per rule in DESIGN §7.3 order, strictest value wins
 // (Building Control Act ss. 9–10 policy, FR-010). Pure numbers; no geometry beyond lengths.
 import { hasResidential, type ConcreteBuildingType } from "../scenario/scenario.ts";
+import { CITES } from "./data/citations.ts";
 import { RULES } from "./data/pa5.ts";
 import type { Citation, RuleId, RuleStatus, UseKind, ZoneRules } from "./types.ts";
 
@@ -332,6 +333,8 @@ export function computeLimits(input: LimitInput): LimitRow[] {
   const frontageNote = frontageOk
     ? `Frontage ${fmt(frontageLengthM)} m ≥ ${fmt(MIN_FRONTAGE_M)} m.`
     : `Frontage ${fmt(frontageLengthM)} m is under ${fmt(MIN_FRONTAGE_M)} m: no high-rise or extra-large building.`;
+  // MR 33 ข้อ 2: para 2 (road ≥ 18 m) applies over 30,000 m² of floor area, else para 1 (≥ 10 m).
+  const overRoadCap = floorCap > ROAD_CAP_M2;
   const roadFrontage: LimitRow = {
     key: "road-frontage",
     ruleId: "mr33-road",
@@ -339,12 +342,14 @@ export function computeLimits(input: LimitInput): LimitRow[] {
     label: "Road and frontage",
     meaning: rule("mr33-road").meaning,
     op: "≥",
-    permitted: `Road ≥ ${fmt(MIN_ROAD_M)} m, frontage ≥ ${fmt(MIN_FRONTAGE_M)} m`,
+    permitted: `Road ≥ ${fmt(overRoadCap ? MIN_ROAD_OVER_CAP_M : MIN_ROAD_M)} m, frontage ≥ ${fmt(MIN_FRONTAGE_M)} m`,
     unit: "",
     governing: false,
     pass: roadOk && frontageOk,
     status: "in-force",
-    citations: rule("mr33-road").citations,
+    citations: overRoadCap
+      ? [CITES.mr33Road2, CITES.mr33Road1]
+      : [CITES.mr33Road1, CITES.mr33Road2],
     note: `${roadNote} ${frontageNote}`,
   };
 
