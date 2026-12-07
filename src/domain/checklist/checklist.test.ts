@@ -34,9 +34,10 @@ const readPlots = (path: string) => JSON.parse(readFileSync(path, "utf8")) as Pr
 const PRESETS = [
   ...readPlots("src/data/presets.json"),
   ...readPlots("tests/fixtures/illustrativePlots.json"),
-];
-const preset = (id: string): PresetJson => {
-  const p = PRESETS.find((x) => x.id === id);
+].map((p) => ({ ...p, plotLocal: toLocal(p.plot).local }));
+const PRESETS_BY_ID = new Map(PRESETS.map((p) => [p.id, p]));
+const preset = (id: string) => {
+  const p = PRESETS_BY_ID.get(id);
   if (!p) throw new Error(`no preset ${id}`);
   return p;
 };
@@ -49,10 +50,39 @@ const TYPES: readonly BuildingType[] = [
   "mixed",
 ];
 
-function run(id: string, roadWidthM: number, buildingType: BuildingType, nearStation = false) {
+type OkEvaluation = Extract<ReturnType<typeof evaluate>, { status: "ok" }>;
+const RUN_CACHE = new Map<string, OkEvaluation>();
+
+function freezeDeep<T>(value: T): T {
+  if (
+    value !== null &&
+    typeof value === "object" &&
+    // Populated TypedArrays (EnvelopeMesh buffers) throw on Object.freeze; checklist tests never
+    // read or mutate mesh buffers.
+    !ArrayBuffer.isView(value) &&
+    !Object.isFrozen(value)
+  ) {
+    Object.freeze(value);
+    for (const v of Object.values(value)) freezeDeep(v);
+  }
+  return value;
+}
+
+// Memoized per (preset, road, type, station) so the sweeps and acceptance tests share pure domain
+// evaluations instead of re-evaluating identical inputs across the file (PK-97). Results are
+// frozen so no test can mutate shared fixtures.
+function run(
+  id: string,
+  roadWidthM: number,
+  buildingType: BuildingType,
+  nearStation = false,
+): OkEvaluation {
+  const key = `${id}|${String(roadWidthM)}|${buildingType}|${String(nearStation)}`;
+  const cached = RUN_CACHE.get(key);
+  if (cached) return cached;
   const p = preset(id);
   const input: EvaluationInput = {
-    plotLocal: toLocal(p.plot).local,
+    plotLocal: p.plotLocal,
     frontageEdge: p.frontageEdge,
     roadWidthM,
     zone: PA5,
@@ -63,6 +93,8 @@ function run(id: string, roadWidthM: number, buildingType: BuildingType, nearSta
   };
   const result = evaluate(input);
   if (result.status !== "ok") throw new Error(`${id} ${String(roadWidthM)} m: invalid`);
+  freezeDeep(result);
+  RUN_CACHE.set(key, result);
   return result;
 }
 
@@ -337,8 +369,9 @@ describe("a design that fails always shows a Fail (no all-green failing card)", 
       }
     }
     expect(sawFits).toBe(true);
-    // Sweeps every preset × road × type; ~4 s alone since the parking changes, so 5 s flakes under
-    // parallel load. The slowdown itself is tracked in PK-45 / PK-93.
+    // Sweeps every preset × road × type × station combination (140 cases; earlier tests share
+    // cached results in a full file run). Explicit 30 s timeout prevents flakes under heavy
+    // parallel machine load without dropping coverage (PK-97).
   }, 30_000);
 
   it("the podium case from the review: Ratchadamri, 6 m road, office-retail", () => {
