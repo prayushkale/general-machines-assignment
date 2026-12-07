@@ -1,0 +1,42 @@
+{
+  "ticket": "PK-48",
+  "title": "Checklist export (CSV, Thai + English clauses)",
+  "branch": "feat/pk-48-checklist-csv",
+  "stage": "merged",
+  "status": "done",
+  "port": 5176,
+  "depends_on": [],
+  "touches": [
+    "src/domain/checklist/**",
+    "src/ui/ChecklistDrawer.tsx",
+    "src/ui/ChecklistDrawer.module.css",
+    "src/ui/ChecklistDrawer.test.tsx",
+    "tests/e2e/checklist.spec.ts"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T08:58:12",
+  "history": [
+    {
+      "at": "2026-12-07T08:58:12",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T09:03:36",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T09:05:27",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T09:09:15",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T09:10:31",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T09:10:31"
+}

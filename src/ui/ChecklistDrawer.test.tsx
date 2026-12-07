@@ -1,9 +1,10 @@
 // T052–T053: the Checklist drawer and the dock verdict bar (DESIGN §7.5, §7.6, §8 Checklist drawer
 // row; Story 4 AC1, AC4, AC5, AC6).
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_ASSUMPTIONS,
+  EXPORT_VERDICT_WORD,
   RULESETS,
   evaluate,
   type ChecklistItem,
@@ -11,9 +12,11 @@ import {
   type Vec2,
 } from "../domain/index.ts";
 import type { OkEvaluation } from "../state/store.ts";
+import { CLAUSES, clauseIdFor } from "../data/sources/clauses.ts";
 import { ChecklistDrawer } from "./ChecklistDrawer.tsx";
 import { DesignDock } from "./DesignDock.tsx";
 import { VerdictBar } from "./VerdictBar.tsx";
+import { VERDICT_WORD } from "./verdicts.ts";
 
 afterEach(cleanup);
 
@@ -276,5 +279,124 @@ describe("DesignDock: verdict bar and Checklist button", () => {
     const button = screen.getByRole("button", { name: "Checklist for B Podium + tower" });
     fireEvent.click(button);
     expect(onOpen).toHaveBeenCalledWith("podium-tower", button);
+  });
+});
+
+// PK-48 (Story 12, US7-1): the drawer's Download CSV button exports every design's checklist.
+describe("ChecklistDrawer: CSV export", () => {
+  let blobs: Blob[] = [];
+  let names: string[] = [];
+  const revoke = vi.fn();
+  beforeEach(() => {
+    blobs = [];
+    names = [];
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout"] });
+    vi.setSystemTime(new Date(2026, 11, 7, 10, 30));
+    URL.createObjectURL = vi.fn((b: Blob | MediaSource) => {
+      blobs.push(b as Blob);
+      return "blob:checklist";
+    });
+    revoke.mockClear();
+    URL.revokeObjectURL = revoke;
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      names.push(this.download);
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const download = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Download CSV" }));
+    const blob = blobs[0];
+    if (!blob) throw new Error("no file was made");
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    return { blob, bytes, text: new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes) };
+  };
+
+  it("downloads one file named after the plot and today's date", async () => {
+    render(
+      <ChecklistDrawer
+        design={slab}
+        designs={evaluation.designs}
+        place="ratchadamri"
+        stale={false}
+        onClose={vi.fn()}
+      />,
+    );
+    const { blob } = await download();
+    expect(names).toEqual(["checklist-ratchadamri-2026-12-07.csv"]);
+    expect(blob.type).toBe("text/csv;charset=utf-8");
+    // Safari starts the download after the click returns, so the URL is revoked later.
+    expect(revoke).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(revoke).toHaveBeenCalledWith("blob:checklist");
+    expect(document.querySelector("a[download]")).toBeNull();
+  });
+
+  it("AC1: one row per rule per design, UTF-8 with a BOM, named by card", async () => {
+    render(
+      <ChecklistDrawer
+        design={slab}
+        designs={evaluation.designs}
+        place="ratchadamri"
+        stale={false}
+        onClose={vi.fn()}
+      />,
+    );
+    const { bytes, text } = await download();
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const lines = text
+      .replace(/^\uFEFF/, "")
+      .split("\r\n")
+      .filter(Boolean);
+    const rules = evaluation.designs.reduce((n, d) => n + d.checklist.length, 0);
+    expect(lines).toHaveLength(1 + rules);
+    expect(lines[0]).toMatch(/^Design,Parameter,Verdict,Test,Permitted,Proposed/);
+    for (const name of ["A Slab", "B Podium + tower", "C Stepped terraces"]) {
+      expect(text).toContain(`\r\n${name},`);
+    }
+  });
+
+  it("takes the Thai and English clause text from the Sources data", async () => {
+    render(<ChecklistDrawer design={slab} stale={false} onClose={vi.fn()} />);
+    const { text } = await download();
+    const cited = slab.checklist.flatMap((i) => i.citations);
+    for (const c of cited) {
+      const id = clauseIdFor(c);
+      const clause = CLAUSES.find((x) => x.id === id);
+      if (!clause) throw new Error(`no Sources entry for ${c.clause}`);
+      expect(text).toContain(clause.thai.replace(/"/g, '""'));
+      expect(text).toContain(clause.sourceUrl);
+    }
+  });
+
+  it("without the other designs or a place, exports this design as 'plot'", async () => {
+    render(<ChecklistDrawer design={slab} stale={false} onClose={vi.fn()} />);
+    const { text } = await download();
+    expect(names).toEqual(["checklist-plot-2026-12-07.csv"]);
+    expect(text).not.toContain("\r\nB Podium + tower,");
+  });
+
+  it("names an out-of-date export so it is never shared as current", async () => {
+    render(<ChecklistDrawer design={slab} place="ratchadamri" stale={true} onClose={vi.fn()} />);
+    await download();
+    expect(names).toEqual(["checklist-ratchadamri-2026-12-07-out-of-date.csv"]);
+  });
+
+  it("describes what the button holds to screen readers", () => {
+    render(<ChecklistDrawer design={slab} stale={false} onClose={vi.fn()} />);
+    const button = screen.getByRole("button", { name: "Download CSV" });
+    expect(button.getAttribute("aria-describedby")).toBeTruthy();
+    expect(screen.getByText(/each clause in Thai and English/).id).toBe(
+      button.getAttribute("aria-describedby"),
+    );
+  });
+
+  it("uses the drawer's verdict words", () => {
+    expect(EXPORT_VERDICT_WORD).toEqual(VERDICT_WORD);
   });
 });

@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { offlineBasemap } from "./basemap.ts";
 import { tryExample } from "./example.ts";
@@ -74,5 +75,51 @@ test.describe("a checklist for every design", () => {
     await expect(drawer.getByRole("row", { name: /^Fits inside the allowed space/ })).toContainText(
       "No room is left for hotel rooms above the podium and parking.",
     );
+  });
+
+  // PK-48 (Story 12, US7-1): one CSV with every design's checklist, clauses in Thai and English.
+  test("Download CSV: one row per rule per design, Thai and English clauses, named by plot and date", async ({
+    page,
+  }) => {
+    // Each drawer's own checklist rows, so the CSV row count is checked against the UI.
+    const names = ["A Slab", "B Podium + tower", "C Stepped terraces"];
+    const rowsPerDesign: number[] = [];
+    for (const name of names) {
+      await dock(page)
+        .getByRole("button", { name: `Checklist for ${name}` })
+        .click();
+      const d = page.getByRole("dialog", { name: `Checklist: ${name}` });
+      await expect(d).toBeVisible();
+      rowsPerDesign.push(await d.locator("table[role=table] tbody tr").count());
+      await page.keyboard.press("Escape");
+      await expect(d).toBeHidden();
+    }
+    await dock(page).getByRole("button", { name: "Checklist for A Slab" }).click();
+    const drawer = page.getByRole("dialog", { name: "Checklist: A Slab" });
+
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      drawer.getByRole("button", { name: "Download CSV" }).click(),
+    ]);
+    const today = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const iso = `${String(today.getFullYear())}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+    expect(download.suggestedFilename()).toBe(`checklist-ratchadamri-${iso}.csv`);
+
+    const path = await download.path();
+    const bytes = await readFile(path);
+    expect([...bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    const text = bytes.toString("utf8").replace(/^\uFEFF/, "");
+    expect(text.split("\r\n")[0]).toBe(
+      "Design,Parameter,Verdict,Test,Permitted,Proposed,Unit,Gap or note,Clause,Clause (Thai),Clause (English),Source",
+    );
+    const records = text.split(/\r\n(?=[ABC] )/);
+    names.forEach((name, i) => {
+      expect(records.filter((r) => r.startsWith(`${name},`))).toHaveLength(rowsPerDesign[i] ?? -1);
+    });
+    expect(text).toMatch(/[\u0E00-\u0E7F]/);
+    expect(text).toContain("FAR means the total floor area");
+    expect(text).toMatch(/\r\nA Slab,Road width[^,]*,Pass,≥,\d/);
+    expect(rowsPerDesign.every((n) => n > 0)).toBe(true);
   });
 });
