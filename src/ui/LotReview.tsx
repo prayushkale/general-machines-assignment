@@ -279,64 +279,70 @@ export function LotReview({
       data-card="lot-review"
       data-lot={lot?.properties.id}
     >
-      <div className={styles["head"]}>
-        <h2 className={styles["heading"]}>Empty-lots review</h2>
-        <button
-          type="button"
-          className={styles["undo"]}
-          aria-label="Undo (Backspace)"
-          aria-keyshortcuts="Backspace ArrowLeft"
-          disabled={data.history.length === 0}
-          onClick={() => {
-            act("undo");
-          }}
+      {/* The panel scrolls inside its own box: a scrolling element that also casts the shadow
+          left a grey ghost over the map canvas in Chromium (Stage 8). */}
+      <div className={styles["scroll"]}>
+        <div className={styles["head"]}>
+          <h2 className={styles["heading"]}>Empty-lots review</h2>
+          <button
+            type="button"
+            className={styles["undo"]}
+            aria-label="Undo (Backspace)"
+            aria-keyshortcuts="Backspace ArrowLeft"
+            disabled={data.history.length === 0}
+            onClick={() => {
+              act("undo");
+            }}
+          >
+            ‹ Undo <kbd aria-hidden="true">⌫</kbd>
+          </button>
+        </div>
+        <div
+          className={styles["bar"]}
+          role="progressbar"
+          aria-label="Lots reviewed"
+          aria-valuemin={0}
+          aria-valuemax={counts.total}
+          aria-valuenow={counts.reviewed}
         >
-          ‹ Undo <kbd aria-hidden="true">⌫</kbd>
-        </button>
-      </div>
-      <div
-        className={styles["bar"]}
-        role="progressbar"
-        aria-label="Lots reviewed"
-        aria-valuemin={0}
-        aria-valuemax={counts.total}
-        aria-valuenow={counts.reviewed}
-      >
-        <span style={{ width: `${String(pct)}%` }} />
-      </div>
-      <p className={styles["counts"]}>
-        Reviewed {counts.reviewed} / {counts.total} · {counts.free} free · {counts.notFree} not free
-        · {counts.skipped} skipped
-      </p>
-      <Segmented
-        label="Show lots"
-        value={data.filter}
-        options={FILTERS}
-        onChange={(f) => {
-          setData((d) => setFilter(d, ids, f));
-        }}
-      />
-      {body}
-      <div className={styles["export"]}>
-        <button
-          type="button"
-          className={styles["exportButton"]}
-          disabled={!lots || counts.free === 0}
-          onClick={() => {
-            if (!lots) return;
-            const at = now();
-            const out = exportVerified(lots, data, at);
-            download(
-              `vacant-lots-reviewed-${at.toISOString().slice(0, 10)}.geojson`,
-              JSON.stringify(out),
-            );
-          }}
-        >
-          Export verified lots (GeoJSON)
-        </button>
-        <p className={styles["hint"]}>
-          Free lots only. Then run <code>pnpm lots:apply &lt;file&gt;</code> in the repo.
+          <span style={{ width: `${String(pct)}%` }} />
+        </div>
+        <p className={styles["counts"]}>
+          Reviewed {counts.reviewed} / {counts.total} · {counts.free} free · {counts.notFree} not
+          free · {counts.skipped} skipped
         </p>
+        <div className={styles["filter"]}>
+          <Segmented
+            label="Show lots"
+            value={data.filter}
+            options={FILTERS}
+            onChange={(f) => {
+              setData((d) => setFilter(d, ids, f));
+            }}
+          />
+        </div>
+        {body}
+        <div className={styles["export"]}>
+          <button
+            type="button"
+            className={styles["exportButton"]}
+            disabled={!lots || counts.free === 0}
+            onClick={() => {
+              if (!lots) return;
+              const at = now();
+              const out = exportVerified(lots, data, at);
+              download(
+                `vacant-lots-reviewed-${at.toISOString().slice(0, 10)}.geojson`,
+                JSON.stringify(out),
+              );
+            }}
+          >
+            Export verified lots (GeoJSON)
+          </button>
+          <p className={styles["hint"]}>
+            Free lots only. Then run <code>pnpm lots:apply &lt;file&gt;</code> in the repo.
+          </p>
+        </div>
       </div>
     </section>
   );
