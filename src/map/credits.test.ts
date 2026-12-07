@@ -37,7 +37,7 @@ function openLikeMapLibre(el: HTMLElement): void {
 /** MutationObserver callbacks run as microtasks. */
 const flush = () => Promise.resolve();
 
-describe("map credits fold away after five seconds on a phone (PK-53)", () => {
+describe("map credits fold away after five seconds on a narrow or short map (PK-53, PK-92)", () => {
   let width = 375;
   let height = 812;
   const sizeNow = () => ({ width, height });
@@ -52,9 +52,10 @@ describe("map credits fold away after five seconds on a phone (PK-53)", () => {
     document.body.replaceChildren();
   });
 
-  it("follows the OSMF guideline: five seconds, on maps up to 640 px wide", () => {
+  it("follows the OSMF guideline: five seconds, on maps up to 640 px wide or 480 px tall", () => {
     expect(CREDITS_COLLAPSE_MS).toBe(5_000);
     expect(CREDITS_NARROW_MAX_PX).toBe(640);
+    expect(CREDITS_SHORT_MAX_PX).toBe(480);
   });
 
   it("keeps the credits open for five seconds, then folds them to the ⓘ button", () => {
@@ -88,7 +89,6 @@ describe("map credits fold away after five seconds on a phone (PK-53)", () => {
   // PK-92: a phone held sideways (844×390) has a wide but only ~200 px tall map, and the
   // "No plot yet" card covers the middle of the open credits line.
   it("also folds on a short map, however wide (PK-92)", () => {
-    expect(CREDITS_SHORT_MAX_PX).toBe(320);
     width = 844;
     height = 200;
     const { el } = credits(true);
@@ -99,7 +99,7 @@ describe("map credits fold away after five seconds on a phone (PK-53)", () => {
     expect(el.classList.contains(SHOW)).toBe(false);
   });
 
-  it("collapses a wide map at exactly 320 px tall, not at 321 px (PK-92)", () => {
+  it("collapses a wide map at exactly 480 px tall, not at 481 px (PK-92)", () => {
     width = 1440;
     height = CREDITS_SHORT_MAX_PX;
     const short = credits(true).el;

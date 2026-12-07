@@ -3,23 +3,25 @@
 // first drag. The OSMF Attribution Guidelines §1.3 do not let them start hidden; §1.5.2 allows a
 // collapse "automatically after five seconds" or on map interaction (MapLibre's own first-drag
 // collapse stays). See docs/research/tech/osmf-attribution-autocollapse.md.
-// PK-92: also on maps up to 320 px tall, however wide. On a phone held sideways (844×390) the map
-// is only about 200 px tall and the "No plot yet" card covers the middle of the open credits.
+// PK-92: also on maps up to 480 px tall, however wide. Below 1024 px wide the "No plot yet" card
+// sits at the bottom of the stage and covers the middle of the open credits line on maps up to
+// about 430 px tall (a phone held sideways, 844×390: about 200 px; 1000×820: 426 px).
 
 /** OSMF Attribution Guidelines §1.5.2. */
 export const CREDITS_COLLAPSE_MS = 5_000;
 /** MapLibre's own compact breakpoint (AttributionControl._updateCompact). */
 export const CREDITS_NARROW_MAX_PX = 640;
-/** A map this short or shorter has no room for the open credits line (PK-92). */
-export const CREDITS_SHORT_MAX_PX = 320;
+/** On a map this short or shorter the "No plot yet" card can cover the open credits (PK-92). */
+export const CREDITS_SHORT_MAX_PX = 480;
 
 const SHOW = "maplibregl-compact-show";
 
 /**
  * Fold the credits once, five seconds after MapLibre first opens them (they open only when a
- * source brings attribution text), if the map is then at most 640 px wide or 320 px tall. Folding removes
- * `maplibregl-compact-show`, as MapLibre's first-drag collapse does, so ⓘ shows them again. A tap
- * on ⓘ before then hands the credits to the user and cancels the fold. Returns a dispose function.
+ * source brings attribution text), if the map is then at most 640 px wide or 480 px tall. Folding
+ * removes `maplibregl-compact-show`, as MapLibre's first-drag collapse does, so ⓘ shows them
+ * again. A tap on ⓘ before then hands the credits to the user and cancels the fold. Returns a
+ * dispose function.
  */
 export function autoCollapseCredits(
   credits: Element | null,
