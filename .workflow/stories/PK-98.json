@@ -2,7 +2,7 @@
   "ticket": "PK-98",
   "title": "Mixed: whole office floors overshoot the office share, which can cost a condo floor under the 23 m low-rise cap",
   "branch": "feat/pk-98-mixed-office-floor-overshoot",
-  "stage": "09-review-and-security",
+  "stage": "10-commit-pr-merge",
   "status": "in_progress",
   "port": 5174,
   "depends_on": [
@@ -28,6 +28,10 @@
     {
       "at": "2026-12-07T11:56:16",
       "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T12:10:31",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
     }
   ]
 }
