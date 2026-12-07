@@ -297,6 +297,31 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
       return true;
     };
 
+    /**
+     * The last shop floor of a podium that stops short of the plate, as the Mixed retail share
+     * does (PK-95). Shrunk on its own it would leave the floor above (parking or the first use)
+     * hanging out over it. The shops keep the front of the plate, `retailM2` at most, and the
+     * back goes to the first use above the podium, at the same level; the next floor stands on
+     * both. False when there is no other use, that use cannot take the whole back (its cap, the
+     * budget), or either part is smaller than a floor worth drawing.
+     */
+    const splitPodium = (plate: Rings, retailM2: number, top: number): boolean => {
+      const next = plan.tower[0]?.use;
+      if (next === undefined || next === "retail") return false;
+      const back = sliceToArea(plate, env.plane, totalArea(plate) - retailM2 + SHORT_BY_M2);
+      const front = subtract(plate, back);
+      const backM2 = totalArea(back);
+      const frontM2 = totalArea(front);
+      if (backM2 < MIN_PLATE_M2 || frontM2 < MIN_PLATE_M2) return false;
+      if (backM2 > Math.min(budget - frontM2, useMax[next] - useArea[next])) return false;
+      push("retail", front, frontM2, top);
+      useArea.retail += frontM2;
+      push(next, back, backM2, top);
+      useArea[next] += backM2;
+      carrier = undefined;
+      return true;
+    };
+
     const addFloor = (use: FloorUse, role: Role, limitM2 = Infinity): boolean => {
       if (floors.length >= MAX_FLOORS) return false;
       const top = z + a.f2f[use];
@@ -342,8 +367,19 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
         remaining -= n;
         podiumLevels++;
       } else {
-        const allowed = Math.min(budget, useMax[use] - useArea[use], limitM2);
+        const legal = Math.min(budget, useMax[use] - useArea[use]);
+        let allowed = Math.min(legal, limitM2);
         if (allowed < MIN_PLATE_M2) return false;
+        if (plateArea > allowed && role === "podium") {
+          // The last shop floor (PK-95): shrunk on its own it would leave the floor above
+          // hanging out over it, so it is split, or kept whole when that is legal.
+          if (splitPodium(plate, allowed, top)) {
+            above0++;
+            z = top;
+            return true;
+          }
+          if (plateArea <= legal) allowed = legal;
+        }
         if (plateArea > allowed) {
           plate = shrinkToArea(plate, allowed);
           plateArea = totalArea(plate);
