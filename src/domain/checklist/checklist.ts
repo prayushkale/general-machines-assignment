@@ -323,16 +323,18 @@ const EIA_COUNT = 80;
 const EIA_AREA_M2 = 4000;
 
 /** One size limit of one Annex 4 row: under it (`<`) needs no report, at or over it does. */
+type EiaUnit = "rooms" | "units" | "m²" | "m";
+
 interface EiaTest {
   triggered: boolean;
   permitted: number;
   proposed: number;
-  unit: string;
+  unit: EiaUnit;
   /** "825 rooms, at least 80" or "50 rooms, under 80". */
   text: string;
 }
 
-function eiaTest(limit: number, value: number, unit: string): EiaTest {
+function eiaTest(limit: number, value: number, unit: EiaUnit): EiaTest {
   const triggered = value >= limit - EPS;
   // Heights to 0.1 m; areas and counts whole, rounded down under a limit so they never read as it.
   const n =
@@ -352,7 +354,10 @@ function eiaTest(limit: number, value: number, unit: string): EiaTest {
 interface EiaRow {
   name: string;
   citation: Citation;
-  tests: EiaTest[];
+  /** Count or height first, then floor area. */
+  tests: readonly [EiaTest, EiaTest];
+  /** Rows 30 and 31: the area test reads the whole building's floor area, parking included. */
+  housing: boolean;
 }
 
 /** Rows 30 (hotel) and 31 (residential): the count, then the floor area. The notification's
@@ -361,7 +366,7 @@ function housingRow(
   d: Sized,
   name: string,
   count: number | undefined,
-  unit: string,
+  unit: "rooms" | "units",
   citation: Citation,
 ): EiaRow {
   if (count === undefined)
@@ -370,6 +375,7 @@ function housingRow(
     name,
     citation,
     tests: [eiaTest(EIA_COUNT, count, unit), eiaTest(EIA_AREA_M2, d.totalGfaM2, "m²")],
+    housing: true,
   };
 }
 
@@ -396,6 +402,7 @@ function commercialRow(d: Sized): EiaRow | undefined {
     name,
     citation: CITES.eiaHighRise,
     tests: [eiaTest(HIGH_RISE_M, d.heightM, "m"), eiaTest(EXTRA_LARGE_M2, d.totalGfaM2, "m²")],
+    housing: false,
   };
 }
 
@@ -413,10 +420,10 @@ const rowSentence = (r: EiaRow, tests: readonly EiaTest[]) =>
  * The EIA row (PK-84, MoNRE notification 2566 Annex 4 as amended in 2568). "Report required" is
  * To settle (an approval still to get before the permit); "Not required" (hotel, residential) and
  * "Not triggered by size" (office, retail) are a Pass whose shown test holds. The shown test is
- * the first that triggers, else the first one. No row for a design with no floors.
+ * the first that triggers, else the first one. No row for a design with no hotel, residential,
+ * retail or office floor (no floors at all, or parking only).
  */
 function eiaRow(d: Sized): ChecklistItem | undefined {
-  if (d.floors.length === 0) return undefined;
   const has = (u: FloorUse) => d.floors.some((f) => f.use === u);
   const housing = [
     ...(has("hotel") ? [housingRow(d, "Hotel, row 30", d.rooms, "rooms", CITES.eiaHotel)] : []),
@@ -426,16 +433,20 @@ function eiaRow(d: Sized): ChecklistItem | undefined {
   ];
   const commercial = commercialRow(d);
   const rows = commercial ? [...housing, commercial] : housing;
+  const [firstRow] = rows;
+  if (!firstRow) return undefined;
   const base = { key: "eia" as const, label: EIA_LABEL, op: "<" as const };
 
-  const hits = rows.filter((r) => r.tests.some((t) => t.triggered));
-  const first = hits[0];
+  const hits = rows.flatMap((r) => {
+    const tests = r.tests.filter((t) => t.triggered);
+    const [shown] = tests;
+    return shown ? [{ row: r, tests, shown }] : [];
+  });
+  const [first] = hits;
   if (first) {
-    const shown = first.tests.find((t) => t.triggered) as EiaTest;
-    const parkingNote =
-      shown.unit === "m²" && first !== commercial
-        ? " Floor area of the whole building, parking included."
-        : "";
+    const { shown } = first;
+    const housingArea = hits.some((h) => h.row.housing && h.tests.some((t) => t.unit === "m²"));
+    const parkingNote = housingArea ? " Floor area of the whole building, parking included." : "";
     return {
       ...base,
       verdict: "to-settle",
@@ -443,32 +454,21 @@ function eiaRow(d: Sized): ChecklistItem | undefined {
       permitted: shown.permitted,
       proposed: shown.proposed,
       unit: shown.unit,
-      note: `${hits
-        .map((r) =>
-          rowSentence(
-            r,
-            r.tests.filter((t) => t.triggered),
-          ),
-        )
-        .join(" ")}${parkingNote} ${EIA_STAGE}`,
+      note: `${hits.map((h) => rowSentence(h.row, h.tests)).join(" ")}${parkingNote} ${EIA_STAGE}`,
       citations: cites(
         [CITES.eiaCl3],
-        hits.map((r) => r.citation),
+        hits.map((h) => h.row.citation),
       ),
     };
   }
 
-  // Nothing triggers. Office and retail alone: say why row 27 does not apply.
-  const sizes = rows[0]?.tests ?? [
-    eiaTest(HIGH_RISE_M, d.heightM, "m"),
-    eiaTest(EXTRA_LARGE_M2, d.totalGfaM2, "m²"),
-  ];
-  const shown = sizes[0] as EiaTest;
+  // Nothing triggers, so every test holds. Office and retail alone: say why row 27 does not apply.
+  const shown = firstRow.tests[0];
   const high = d.heightM >= HIGH_RISE_M - EPS || d.totalGfaM2 >= EXTRA_LARGE_M2 - EPS;
   const why =
     housing.length > 0
       ? rows.map((r) => rowSentence(r, r.tests)).join(" ")
-      : `No hotel or residential row applies, and the office and retail row (27) needs 23 m or 10,000 m²: ${sizes.map((t) => t.text).join("; ")}.`;
+      : `No hotel or residential row applies, and the office and retail row (27) needs 23 m or 10,000 m²: ${firstRow.tests.map((t) => t.text).join("; ")}.`;
   return {
     ...base,
     verdict: "pass",
@@ -477,10 +477,7 @@ function eiaRow(d: Sized): ChecklistItem | undefined {
     proposed: shown.proposed,
     unit: shown.unit,
     note: high ? `${why} ${EIA_RIVER}` : why,
-    citations: cites(
-      rows.map((r) => r.citation),
-      housing.length > 0 ? [] : [CITES.eiaHighRise],
-    ),
+    citations: cites(rows.map((r) => r.citation)),
   };
 }
 

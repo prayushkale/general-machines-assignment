@@ -846,6 +846,65 @@ describe("EIA row: says when a report is required (PK-84)", () => {
     expect(eia.note).toMatch(/10,000 m²/);
   });
 
+  it("exactly at each limit the report is required (80 rooms, 80 units, 4,000 m², 23 m, 10,000 m²)", () => {
+    const at80 = shaped(hotelBase(), [floor("hotel", 1000, 0), floor("hotel", 1000, 1)], 7, {
+      rooms: 80,
+    });
+    expect([eiaOf(at80).outcome, eiaOf(at80).proposed, eiaOf(at80).unit]).toEqual([
+      "Report required",
+      80,
+      "rooms",
+    ]);
+    const units80 = shaped(
+      run("ratchadamri", 30, "condo").designs[0],
+      [floor("residential", 1000, 0)],
+      3.5,
+      { units: 80 },
+    );
+    expect(eiaOf(units80).outcome).toBe("Report required");
+    const area4000 = shaped(hotelBase(), [floor("hotel", 2000, 0), floor("hotel", 2000, 1)], 7, {
+      rooms: 79,
+    });
+    expect([eiaOf(area4000).outcome, eiaOf(area4000).proposed, eiaOf(area4000).unit]).toEqual([
+      "Report required",
+      4000,
+      "m²",
+    ]);
+    const office = run("ratchadamri", 30, "office-retail").designs[0];
+    const at23 = shaped(office, [floor("office", 2000, 0)], 23, {});
+    expect([eiaOf(at23).outcome, eiaOf(at23).proposed]).toEqual(["Report required", 23]);
+    const mixed10k = shaped(
+      hotelBase(),
+      [floor("retail", 5000, 0), floor("office", 5000, 1), floor("hotel", 500, 2)],
+      10.5,
+      { rooms: 10 },
+    );
+    expect(eiaOf(mixed10k).outcome).toBe("Report required");
+    expect(clauses(eiaOf(mixed10k))).toContain("monre-eia-2568 Annex 4 row 27");
+  });
+
+  it("a building with both hotel and residential floors lists both rows and the parking note", () => {
+    const d = shaped(
+      hotelBase(),
+      [floor("parking", 2000, -1), floor("hotel", 1000, 0), floor("residential", 1500, 1)],
+      7,
+      { rooms: 100, units: 20 },
+    );
+    const eia = eiaOf(d);
+    expect(eia.outcome).toBe("Report required");
+    expect([eia.proposed, eia.unit]).toEqual([100, "rooms"]);
+    expect(clauses(eia)).toEqual(
+      expect.arrayContaining(["monre-eia-2566 Annex 4 row 30", "monre-eia-2566 Annex 4 row 31"]),
+    );
+    expect(eia.note).toMatch(/Residential, row 31: 4,500 m², at least 4,000 m²/);
+    expect(eia.note).toMatch(/parking included/);
+  });
+
+  it("a parking-only design has no EIA row (no use any row covers)", () => {
+    const d = shaped(hotelBase(), [floor("parking", 5400, -1), floor("parking", 5400, 0)], 27, {});
+    expect(d.checklist.some((i) => i.key === "eia")).toBe(false);
+  });
+
   it("every design of every preset has one EIA row with an outcome", () => {
     for (const { id, road, buildingType } of CASES) {
       const r = run(id, road, buildingType);

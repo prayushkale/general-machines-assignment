@@ -13,6 +13,7 @@ import {
 } from "../domain/index.ts";
 import type { OkEvaluation } from "../state/store.ts";
 import { CLAUSES, clauseIdFor } from "../data/sources/clauses.ts";
+import { buildChecklist } from "../domain/checklist/checklist.ts";
 import { ChecklistDrawer } from "./ChecklistDrawer.tsx";
 import { DesignDock } from "./DesignDock.tsx";
 import { VerdictBar } from "./VerdictBar.tsx";
@@ -160,30 +161,24 @@ describe("ChecklistDrawer: default state", () => {
   });
 
   it("PK-84: a small hotel's EIA row says Not required, in the Pass group", () => {
-    const small: Design = {
+    const hotelFloors = slab.floors.filter((f) => f.use === "hotel").slice(0, 2);
+    const sized = {
       ...slab,
       rooms: 40,
+      heightM: 7,
+      floors: hotelFloors.map((f) => ({ ...f, areaM2: 1200 })),
       totalGfaM2: 2400,
-      heightM: 10,
-      floors: slab.floors
-        .filter((f) => f.use === "hotel")
-        .slice(0, 2)
-        .map((f) => ({ ...f, areaM2: 1200 })),
     };
-    const eiaRow: ChecklistItem = {
-      key: "eia",
-      label: "Environmental impact assessment (EIA)",
-      verdict: "pass",
-      outcome: "Not required",
-      op: "<",
-      permitted: 80,
-      proposed: 40,
-      unit: "rooms",
-      citations: slab.checklist.find((i) => i.key === "eia")?.citations ?? [],
-    } as ChecklistItem;
+    const ctx = {
+      plotAreaM2: 6400,
+      roadWidthM: 30,
+      frontageLengthM: 80,
+      zone: RULESETS["พ.5"],
+      nearStation: false,
+    };
     render(
       <ChecklistDrawer
-        design={{ ...small, checklist: [eiaRow] }}
+        design={{ ...sized, checklist: buildChecklist(sized, ctx) }}
         stale={false}
         onClose={vi.fn()}
       />,
@@ -192,6 +187,8 @@ describe("ChecklistDrawer: default state", () => {
       name: /^Environmental impact/,
     });
     expect(eia.textContent).toContain("Not required");
+    expect(eia.textContent).toContain("< 80 rooms");
+    expect(eia.textContent).toContain("40 rooms");
     expect(eia.textContent).not.toMatch(/✓\s*Pass/);
   });
 
