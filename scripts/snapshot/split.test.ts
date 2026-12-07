@@ -100,6 +100,57 @@ describe("splitBuildings (PK-50 AC2)", () => {
     const n = Math.max(...tiles.map((t) => t.data.bbox[3]));
     expect([w, s, e, n]).toEqual([...fullBox]);
   });
+
+  it("handles empty tiles, empty collections, MultiPolygons, boundary features, and single-point bboxes without dropping features", () => {
+    const empty = splitBuildings(
+      { type: "FeatureCollection", bbox: [...fullBox], features: [] },
+      presetBox,
+      { cols: 2, rows: 2 },
+    );
+    expect(empty.preset.features).toEqual([]);
+    expect(empty.tiles).toHaveLength(4);
+    expect(empty.tiles.every((t) => t.data.features.length === 0)).toBe(true);
+
+    const singlePoint = splitBuildings(
+      {
+        type: "FeatureCollection",
+        bbox: [100.54, 13.745, 100.54, 13.745],
+        features: [boxFeature(7, 100.54, 13.745, 100.54, 13.745)],
+      },
+      [100.53, 13.74, 100.55, 13.75],
+      { cols: 2, rows: 2 },
+    );
+    expect(singlePoint.tiles.flatMap((t) => t.data.features.map((f) => f.properties.id))).toEqual([
+      7,
+    ]);
+    // Preset bbox is clamped to buildings.bbox so it never claims coverage beyond the snapshot.
+    expect(singlePoint.preset.bbox).toEqual([100.54, 13.745, 100.54, 13.745]);
+
+    // Building sitting directly on the outer E/N edge is kept in the top-right tile.
+    const onEdge = splitBuildings(
+      {
+        type: "FeatureCollection",
+        bbox: [...fullBox],
+        features: [boxFeature(8, 100.539, 13.739, 100.54, 13.74)],
+      },
+      presetBox,
+      { cols: 2, rows: 2 },
+    );
+    expect(
+      onEdge.tiles.find((t) => t.path === "site-buildings-1-1.geojson")?.data.features,
+    ).toHaveLength(1);
+  });
+
+  it("throws on invalid grid dimensions, inverted bbox, or empty building geometry", () => {
+    expect(() => splitBuildings(collection, presetBox, { cols: 0, rows: 2 })).toThrow(/grid/);
+    expect(() =>
+      splitBuildings(
+        { type: "FeatureCollection", bbox: [100.6, 13.7, 100.5, 13.8], features: [] },
+        presetBox,
+      ),
+    ).toThrow(/inverted/);
+    expect(() => featureBBox({ type: "Polygon", coordinates: [] })).toThrow(/no coordinates/);
+  });
 });
 
 describe("featureBBox & bboxesIntersect", () => {

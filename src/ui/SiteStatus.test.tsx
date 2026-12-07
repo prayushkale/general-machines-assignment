@@ -301,6 +301,7 @@ describe("the surrounding city in the app", () => {
       tiles: {
         fullBBox: [100.5, 13.7, 100.56, 13.76],
         keyForPlot: (plot) => (plot[0]?.[0] === 100.515 ? "site-buildings-0-0.geojson" : null),
+        peekForKey: () => undefined,
         loadForKey,
       },
     };
@@ -345,5 +346,114 @@ describe("the surrounding city in the app", () => {
     });
     expect(await screen.findByText(CITY_OUT_OF_RANGE)).toBeTruthy();
     expect(loadForKey).toHaveBeenCalledTimes(1);
+  });
+
+  it("PK-50 Stage 9: a failed lazy tile shows 'could not load', clears on leave, and retries cleanly on return", async () => {
+    fakeWebGL2();
+    const farPlot: [number, number][] = [
+      [100.515, 13.715],
+      [100.5155, 13.715],
+      [100.5155, 13.7155],
+      [100.515, 13.7155],
+    ];
+    const tileData: SiteData = {
+      bbox: [100.5, 13.7, 100.56, 13.76],
+      buildings: {
+        type: "FeatureCollection",
+        bbox: [100.5, 13.7, 100.56, 13.76],
+        features: [
+          {
+            type: "Feature",
+            properties: { id: 99, h: 35, hs: "bma" },
+            geometry: {
+              type: "Polygon",
+              coordinates: [
+                [
+                  [100.516, 13.715],
+                  [100.5161, 13.715],
+                  [100.5161, 13.7151],
+                  [100.516, 13.715],
+                ],
+              ],
+            },
+          },
+        ],
+      },
+      roads: DATA.roads,
+    };
+    let resolveRetry: (r: SiteLoad) => void = () => undefined;
+    const retryPending = new Promise<SiteLoad>((r) => {
+      resolveRetry = r;
+    });
+    let calls = 0;
+    const signals: AbortSignal[] = [];
+    const loadForKey = vi.fn((_key: string, signal?: AbortSignal) => {
+      if (signal) signals.push(signal);
+      calls += 1;
+      return calls === 1
+        ? Promise.resolve<SiteLoad>({
+            status: "unavailable",
+            code: "SITE_DATA_UNAVAILABLE",
+            reason: "503",
+          })
+        : retryPending;
+    });
+    const presetOnly: SiteData = {
+      ...DATA,
+      bbox: [100.535, 13.739, 100.547, 13.752],
+      tiles: {
+        fullBBox: [100.5, 13.7, 100.56, 13.76],
+        keyForPlot: (plot) => (plot[0]?.[0] === 100.515 ? "site-buildings-0-0.geojson" : null),
+        peekForKey: () => undefined,
+        loadForKey,
+      },
+    };
+    const store = syncStore();
+    render(
+      <App
+        store={store}
+        loadSite={() => Promise.resolve({ status: "ok", data: presetOnly })}
+        loadPlan={() => Promise.resolve({ status: "unavailable", reason: "test" })}
+      />,
+    );
+    await screen.findByText("Neighbour heights: 2 from map data, 1 estimated (3 storeys × 3.5 m).");
+    await screen.findByRole("button", { name: "Recentre on the plot" });
+    act(() => {
+      mapChunk.opts?.onBasemap("loaded");
+    });
+
+    // First visit to farPlot fails -> shows CITY_FAILED.
+    act(() => {
+      store.getState().adoptPlot(farPlot);
+    });
+    expect(await screen.findByText(CITY_FAILED)).toBeTruthy();
+
+    // Switch back to Ratchadamri -> cleans up previous failed tileLoad & aborts signal.
+    act(() => {
+      store.getState().setPreset("ratchadamri");
+    });
+    expect(
+      await screen.findByText(
+        "Neighbour heights: 2 from map data, 1 estimated (3 storeys × 3.5 m).",
+      ),
+    ).toBeTruthy();
+    expect(signals[0]?.aborted).toBe(true);
+
+    // Return to farPlot -> must show Loading (NOT stale CITY_FAILED) while retry is in flight!
+    act(() => {
+      store.getState().adoptPlot(farPlot);
+    });
+    expect(await screen.findByText("Loading surrounding city…")).toBeTruthy();
+    expect(screen.queryByText(CITY_FAILED)).toBeNull();
+
+    await act(async () => {
+      resolveRetry({ status: "ok", data: tileData });
+      await retryPending;
+    });
+    expect(
+      await screen.findByText(
+        "Neighbour heights: 1 from map data, 0 estimated (3 storeys × 3.5 m).",
+      ),
+    ).toBeTruthy();
   });
 });

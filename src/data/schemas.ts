@@ -27,12 +27,13 @@ const Line = v.variant("type", [
   v.strictObject({ type: v.literal("MultiLineString"), coordinates: v.array(v.array(Position)) }),
 ]);
 /** [west, south, east, north] in degrees: the extent the file covers. */
-const BBox = v.tuple([
-  finiteIn(-180, 180),
-  finiteIn(-90, 90),
-  finiteIn(-180, 180),
-  finiteIn(-90, 90),
-]);
+const BBox = v.pipe(
+  v.tuple([finiteIn(-180, 180), finiteIn(-90, 90), finiteIn(-180, 180), finiteIn(-90, 90)]),
+  v.check(([w, s, e, n]) => w <= e && s <= n, "bbox west/south must not exceed east/north"),
+);
+
+/** Filename pattern for lazily loaded building tiles (Story 13 / PK-50). */
+export const BUILDING_TILE_RE = /^site-buildings-\d+-\d+\.geojson$/;
 
 const Id = v.pipe(v.number(), v.integer(), v.minValue(1));
 

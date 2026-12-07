@@ -1,8 +1,12 @@
 // T059 (tests first): loading the site data. Any failure means "site data unavailable", never a
 // crash (contracts/site-data.md; Story 5 AC4).
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LngLat } from "../domain/index.ts";
 import { covers, loadPlanData, loadSiteData, siteForPlot, type SiteLoad } from "./loaders.ts";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const BBOX = [100.53, 13.74, 100.55, 13.75] as const;
 const buildingsFc = {
@@ -289,10 +293,20 @@ describe("loadSiteData lazy tiles (PK-50 AC2, AC3)", () => {
     expect(requested.filter((n) => n.startsWith("site-buildings-"))).toEqual([]);
   });
 
-  it("reports SITE_DATA_UNAVAILABLE when a lazy tile fails or fails schema check", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const broken = { ...tiledFiles, "site-buildings-0-0.geojson": undefined };
-    const r = await loadSiteData({ fetchFn: fakeFetch(broken), base: "/data/" });
+  it("reports SITE_DATA_UNAVAILABLE on missing tile, schema violation (privacy), or malformed JSON, and retries cleanly after failure", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    // 1. Missing tile (404), then recovers on retry (cache must not be poisoned).
+    let failOnce = true;
+    const baseFetch = fakeFetch(tiledFiles);
+    const flaky: typeof fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.endsWith("site-buildings-0-0.geojson") && failOnce) {
+        failOnce = false;
+        return Promise.resolve(new Response("down", { status: 503 }));
+      }
+      return baseFetch(input, init);
+    };
+    const r = await loadSiteData({ fetchFn: flaky, base: "/data" });
     if (r.status !== "ok" || !r.data.tiles) throw new Error("expected tiled site data");
     const key = r.data.tiles.keyForPlot(plotIn00);
     if (!key) throw new Error("expected tile key");
@@ -300,24 +314,118 @@ describe("loadSiteData lazy tiles (PK-50 AC2, AC3)", () => {
       status: "unavailable",
       code: "SITE_DATA_UNAVAILABLE",
     });
-    error.mockRestore();
+    expect(r.data.tiles.peekForKey(key)).toBeUndefined();
+    const retry = await r.data.tiles.loadForKey(key);
+    expect(retry.status).toBe("ok");
+    if (retry.status === "ok") {
+      expect(r.data.tiles.peekForKey(key)).toBe(retry.data);
+    }
+
+    // 2. Schema violation (extra personal property) and malformed JSON on lazy tiles.
+    const badTile = {
+      ...tileFc(TILE_00_BBOX, 10, 100.515, 13.715),
+      features: [
+        {
+          ...tileFc(TILE_00_BBOX, 10, 100.515, 13.715).features[0],
+          properties: { id: 10, h: 28, hs: "bma", OWNER: "secret" },
+        },
+      ],
+    };
+    for (const override of [badTile, "<html>bad</html>"]) {
+      const broken = await loadSiteData({
+        fetchFn: fakeFetch({ ...tiledFiles, "site-buildings-0-0.geojson": override }),
+        base: "/data/",
+      });
+      if (broken.status !== "ok" || !broken.data.tiles) throw new Error("expected tiled site data");
+      expect(await broken.data.tiles.loadForKey(key)).toMatchObject({
+        status: "unavailable",
+        code: "SITE_DATA_UNAVAILABLE",
+      });
+    }
   });
 
-  it("rejects a manifest whose building tile entry is missing bbox", async () => {
+  it("handles caller abort quietly and times out slow tiles on loadForKey", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const badManifest = {
+    const baseFetch = fakeFetch(tiledFiles);
+    const hangingTile: typeof fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.endsWith("site-buildings-0-0.geojson")) {
+        return new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            reject(init.signal?.reason as Error);
+          });
+        });
+      }
+      return baseFetch(input, init);
+    };
+    const r = await loadSiteData({ fetchFn: hangingTile, base: "/data/", timeoutMs: 25 });
+    if (r.status !== "ok" || !r.data.tiles) throw new Error("expected tiled site data");
+    const ctl = new AbortController();
+    const aborted = r.data.tiles.loadForKey("site-buildings-0-0.geojson", ctl.signal);
+    ctl.abort();
+    expect((await aborted).status).toBe("unavailable");
+    expect(error).not.toHaveBeenCalled();
+
+    // Without caller abort, timeout triggers SITE_DATA_UNAVAILABLE.
+    expect(await r.data.tiles.loadForKey("site-buildings-0-0.geojson")).toMatchObject({
+      status: "unavailable",
+      code: "SITE_DATA_UNAVAILABLE",
+    });
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("[site tiles]"), expect.anything());
+  });
+
+  it("rejects unknown/empty/traversal keys with zero fetches, deduplicates keys, and bounds tile LRU cache", async () => {
+    const { fetchFn, requested } = spyFetch(tiledFiles);
+    const r = await loadSiteData({ fetchFn, base: "/data/", maxCachedTiles: 2 });
+    if (r.status !== "ok" || !r.data.tiles) throw new Error("expected tiled site data");
+
+    for (const badKey of ["", "../../etc/passwd", "site-buildings-99-99.geojson"]) {
+      expect(await r.data.tiles.loadForKey(badKey)).toMatchObject({
+        status: "unavailable",
+        code: "SITE_OUT_OF_EXTENT",
+      });
+    }
+    expect(requested.filter((n) => n.startsWith("site-buildings-"))).toEqual([]);
+
+    // Duplicate path in key is deduplicated (single fetch, single feature).
+    const dup = await r.data.tiles.loadForKey(
+      "site-buildings-0-0.geojson,site-buildings-0-0.geojson",
+    );
+    expect(dup.status === "ok" && dup.data.buildings.features).toHaveLength(1);
+    expect(requested.filter((n) => n === "site-buildings-0-0.geojson")).toHaveLength(1);
+
+    // Loading 3 distinct tiles with maxCachedTiles=2 evicts the oldest tile (0-0) and clears merged cache.
+    await r.data.tiles.loadForKey("site-buildings-1-0.geojson");
+    await r.data.tiles.loadForKey("site-buildings-0-1.geojson");
+    expect(r.data.tiles.peekForKey("site-buildings-0-0.geojson")).toBeUndefined();
+    await r.data.tiles.loadForKey("site-buildings-0-0.geojson");
+    expect(requested.filter((n) => n === "site-buildings-0-0.geojson")).toHaveLength(2);
+  });
+
+  it("rejects a manifest whose building tile entry is missing bbox or duplicates a path", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const missingBBox = {
       files: [
         entry("site-buildings.geojson"),
         entry("site-roads.geojson"),
         entry("site-buildings-0-0.geojson"),
       ],
     };
-    const r = await loadSiteData({
-      fetchFn: fakeFetch({ ...tiledFiles, "manifest.json": badManifest }),
-      base: "/data/",
-    });
-    expect(r).toMatchObject({ status: "unavailable", code: "SITE_DATA_UNAVAILABLE" });
-    error.mockRestore();
+    const duplicateTile = {
+      files: [
+        entry("site-buildings.geojson"),
+        entry("site-roads.geojson"),
+        { ...entry("site-buildings-0-0.geojson"), bbox: TILE_00_BBOX },
+        { ...entry("site-buildings-0-0.geojson"), bbox: TILE_00_BBOX },
+      ],
+    };
+    for (const badManifest of [missingBBox, duplicateTile]) {
+      const r = await loadSiteData({
+        fetchFn: fakeFetch({ ...tiledFiles, "manifest.json": badManifest }),
+        base: "/data/",
+      });
+      expect(r).toMatchObject({ status: "unavailable", code: "SITE_DATA_UNAVAILABLE" });
+    }
   });
 });
 

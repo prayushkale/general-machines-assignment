@@ -183,6 +183,12 @@ describe("snapshot content", () => {
 
   it("PK-50: building tiles and roads cover the whole พ.5 zone with 500 m around it, with unique building ids", () => {
     expect(tileEntries.length).toBeGreaterThan(0);
+    const seenPreset = new Set<number>();
+    for (const f of (json("site-buildings.geojson") as Collection).features) {
+      const id = f.properties["id"] as number;
+      expect(seenPreset.has(id)).toBe(false);
+      seenPreset.add(id);
+    }
     const seenIds = new Set<number>();
     let [tw, ts, te, tn] = [Infinity, Infinity, -Infinity, -Infinity];
     for (const entry of tileEntries) {

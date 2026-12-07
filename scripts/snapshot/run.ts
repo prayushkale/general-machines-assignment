@@ -21,6 +21,7 @@ import {
 } from "../../src/data/schemas.ts";
 import {
   BUILDING_TILE_RE,
+  MAX_STATIC_ASSET_BYTES,
   SITE_BUDGET_GZ_BYTES,
   pruneTileEntries,
   splitBuildings,
@@ -249,8 +250,8 @@ function encode(
   };
 }
 
-/** Encodes `buildings` as either one file (when within 2.5 MB gz with `roadsBytes`) or a preset
- * slice + lazy-loaded tiles (Story 13 AC2). */
+/** Encodes `buildings` as either one file (when within 2.5 MB gz with `roadsBytes` and under
+ * Cloudflare's 25 MiB asset limit) or a preset slice + lazy-loaded tiles (Story 13 AC2). */
 function encodeBuildings(
   buildings: BuildingCollection,
   roadsBytes: Buffer,
@@ -258,13 +259,23 @@ function encodeBuildings(
 ): Written[] {
   const single = encode("site-buildings.geojson", BuildingsSchema, buildings, meta);
   const combinedGz = gzipSync(single.bytes).length + gzipSync(roadsBytes).length;
-  if (combinedGz <= SITE_BUDGET_GZ_BYTES) return [single];
+  if (combinedGz <= SITE_BUDGET_GZ_BYTES && single.bytes.length < MAX_STATIC_ASSET_BYTES) {
+    return [single];
+  }
   log(
-    `Site data is ${(combinedGz / 1e6).toFixed(2)} MB gzipped (> 2.50 MB); splitting buildings into preset + lazy tiles…`,
+    `Site data is ${(combinedGz / 1e6).toFixed(2)} MB gzipped (${(single.bytes.length / 1e6).toFixed(2)} MB raw); splitting buildings into preset + lazy tiles…`,
   );
   const { preset, tiles } = splitBuildings(buildings, presetExtent());
+  requireSome("preset buildings after split", preset.features);
+  const presetWritten = encode("site-buildings.geojson", BuildingsSchema, preset, meta);
+  const splitInitialGz = gzipSync(presetWritten.bytes).length + gzipSync(roadsBytes).length;
+  if (splitInitialGz > SITE_BUDGET_GZ_BYTES) {
+    throw new Error(
+      `Split initial site data is still ${(splitInitialGz / 1e6).toFixed(2)} MB gzipped (> 2.50 MB)`,
+    );
+  }
   return [
-    encode("site-buildings.geojson", BuildingsSchema, preset, meta),
+    presetWritten,
     ...tiles.map((t) => encode(t.path, BuildingsSchema, t.data, { ...meta, recordBBox: true })),
   ];
 }
@@ -290,19 +301,19 @@ async function vacantStep(zones: { properties: { code: string }; geometry: Geome
 }
 
 /** Writes the files and the manifest; entries for files not written this run are kept.
+ * Validates existing `manifest.json` and Cloudflare's 25 MiB per-file limit before mutating disk.
  * When `replaceBuildingTiles` is set (any run writing `site-buildings.geojson`), stale tile
  * files on disk and in `manifest.json` are pruned first. */
 function writeAll(written: Written[], fetchedAt: string, { replaceBuildingTiles = false } = {}) {
-  mkdirSync(OUT, { recursive: true });
-  if (replaceBuildingTiles) {
-    const keep = new Set(written.map((w) => w.path));
-    for (const file of readdirSync(OUT)) {
-      if (BUILDING_TILE_RE.test(file) && !keep.has(file)) rmSync(new URL(file, OUT));
+  for (const w of written) {
+    if (w.bytes.length >= MAX_STATIC_ASSET_BYTES) {
+      throw new Error(
+        `${w.path} is ${(w.bytes.length / 1e6).toFixed(2)} MB raw (Cloudflare asset limit is 25 MiB)`,
+      );
     }
   }
-  for (const w of written) writeFileSync(new URL(w.path, OUT), w.bytes);
-  // Only a missing manifest starts a new one; a broken one stops the run, so a partial run can
-  // never drop the other files' entries (Stage 9).
+  // Only a missing manifest starts a new one; a broken one stops the run BEFORE mutating disk,
+  // so a partial run can never drop entries or leave half-written data behind (Stage 9).
   let existing: Manifest["files"] = [];
   let text: string | null = null;
   try {
@@ -329,6 +340,14 @@ function writeAll(written: Written[], fetchedAt: string, { replaceBuildingTiles 
       })),
     ),
   };
+  mkdirSync(OUT, { recursive: true });
+  if (replaceBuildingTiles) {
+    const keep = new Set(written.map((w) => w.path));
+    for (const file of readdirSync(OUT)) {
+      if (BUILDING_TILE_RE.test(file) && !keep.has(file)) rmSync(new URL(file, OUT));
+    }
+  }
+  for (const w of written) writeFileSync(new URL(w.path, OUT), w.bytes);
   writeFileSync(new URL("manifest.json", OUT), `${JSON.stringify(manifest, null, 2)}\n`);
   log("\nWritten to public/data:");
   for (const w of written) {
@@ -341,8 +360,16 @@ function writeAll(written: Written[], fetchedAt: string, { replaceBuildingTiles 
 async function main() {
   const extentArg =
     process.argv.find((a) => a.startsWith("--extent="))?.split("=")[1] ??
-    process.argv[process.argv.indexOf("--extent") + 1];
-  const extentMode = extentArg === "pa5" ? "pa5" : "presets";
+    (process.argv.includes("--extent")
+      ? process.argv[process.argv.indexOf("--extent") + 1]
+      : undefined);
+  if (process.argv.includes("--extent") && extentArg === undefined) {
+    throw new Error('Missing value for --extent (supported: "presets", "pa5")');
+  }
+  if (extentArg !== undefined && extentArg !== "pa5" && extentArg !== "presets") {
+    throw new Error(`Unknown --extent ${extentArg} (supported: "presets", "pa5")`);
+  }
+  const extentMode = extentArg ?? "presets";
   const fetchedAt = new Date().toISOString().replace(/\.\d+Z$/, "Z");
   const written: Written[] = [];
 

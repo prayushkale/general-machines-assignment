@@ -2,12 +2,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import * as v from "valibot";
 import { describe, expect, it } from "vitest";
-import { BUILDING_TILE_RE } from "./loaders.ts";
 import {
+  BUILDING_TILE_RE,
   BuildingsSchema,
   ManifestSchema,
   RoadsSchema,
   StationsSchema,
+  VacantLotsSchema,
   ZonesSchema,
   toArabicDigits,
 } from "./schemas.ts";
@@ -177,10 +178,13 @@ describe("ManifestSchema", () => {
     featureCount: 1,
   };
 
-  it("accepts a list of file entries, with an optional bbox for tiled building files", () => {
+  it("accepts a list of file entries, with an optional ordered bbox for tiled building files", () => {
     expect(ok(ManifestSchema, { files: [entry] })).toBe(true);
     expect(ok(ManifestSchema, { files: [{ ...entry, bbox: BBOX }] })).toBe(true);
     expect(ok(ManifestSchema, { files: [{ ...entry, bbox: [200, 13.7, 100.6, 13.8] }] })).toBe(
+      false,
+    );
+    expect(ok(ManifestSchema, { files: [{ ...entry, bbox: [100.6, 13.7, 100.5, 13.8] }] })).toBe(
       false,
     );
   });
@@ -208,12 +212,17 @@ describe("committed snapshot files pass their schemas", () => {
     .sort()
     .map((f) => [f, BuildingsSchema] as const);
 
+  it("finds committed building tiles (PK-50)", () => {
+    expect(tiles.length).toBeGreaterThan(0);
+  });
+
   it.each([
     ["manifest.json", ManifestSchema],
     ["site-buildings.geojson", BuildingsSchema],
     ["site-roads.geojson", RoadsSchema],
     ["zones-2556.geojson", ZonesSchema],
     ["stations-500m.geojson", StationsSchema],
+    ["vacant-lots.geojson", VacantLotsSchema],
     ...tiles,
   ] as const)("%s", (name, schema) => {
     const r = v.safeParse(schema, read(name));
