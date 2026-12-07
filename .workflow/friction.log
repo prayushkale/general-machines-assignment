@@ -109,3 +109,4 @@
 2026-12-07 | 10-commit-pr-merge PK-104 | PK-104 autopilot: story port 5173 was already taken by another dev server (pid on [::1]:5173); used 5204 for the Stage 8 preview
 2026-12-07 | 10-commit-pr-merge PK-104 | PK-104: src/ui/Envelope.test.tsx 'shows a loading chip until the basemap and the city arrive' flakes ~1 in 4 full-suite runs (update not yet called when Recentre appears); passes 12/12 in isolation
 2026-12-07 | 10-commit-pr-merge PK-106 | PK-106: pnpm format:check fails on .impeccable/hook.cache.json (git-excluded via .git/info/exclude but not in .prettierignore), so format:check is red in every worktree once the impeccable hook has run
+2026-12-07 | 10-commit-pr-merge PK-106 | PK-106: Vite 8's dev-server command lock allows one dev server per project, so a second server (e.g. to screenshot with a different VITE_ key) means stopping the story's preview server first
