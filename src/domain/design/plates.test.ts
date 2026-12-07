@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { subtract, totalArea } from "../geometry/clip.ts";
 import type { Vec2 } from "../types.ts";
-import { shrinkToArea } from "./plates.ts";
+import { growToArea, shrinkToArea } from "./plates.ts";
 
 const square = (s: number, x0 = 0): Vec2[] => [
   [x0, 0],
@@ -65,5 +65,81 @@ describe("shrinkToArea", () => {
     const out = shrinkToArea(rings, 900);
     expect(totalArea(out)).toBeLessThanOrEqual(900);
     expect(totalArea(out)).toBeGreaterThan(900 - TOLERANCE_M2);
+  });
+});
+
+describe("growToArea (PK-75)", () => {
+  // An 80 m podium with a 30 × 30 tower at its back corner, as in the podium + tower massing.
+  const podium = [square(80)];
+  const corner: Vec2[] = [
+    [50, 50],
+    [80, 50],
+    [80, 80],
+    [50, 80],
+  ];
+  const outside = (a: Vec2[][], b: Vec2[][]) => totalArea(subtract(a, b));
+
+  it("grows the floor above inside the plate until just under each target", () => {
+    for (const core of [[corner], [square(20, 30)], [L_SHAPE]]) {
+      for (const target of [1_500, 3_000, 6_000]) {
+        const out = growToArea(core, podium, target);
+        const area = totalArea(out);
+        expect(area, String(target)).toBeLessThanOrEqual(target);
+        expect(area, String(target)).toBeGreaterThan(target - TOLERANCE_M2);
+        expect(outside(out, podium)).toBeLessThan(1e-6);
+        expect(outside(core, out), "the floor above stands on it").toBeLessThan(1e-6);
+      }
+    }
+  });
+
+  it("keeps the floor above whole when it is already larger than the target", () => {
+    const out = growToArea([corner], podium, 500);
+    expect(totalArea(out)).toBeCloseTo(900, 6);
+    expect(outside([corner], out)).toBeLessThan(1e-6);
+  });
+
+  it("returns the plate when it is not larger than the target", () => {
+    expect(growToArea([corner], podium, 6_400)).toBe(podium);
+  });
+
+  it("only clips the part of the floor above that overhangs the plate", () => {
+    const out = growToArea([square(30, 70)], podium, 2_000);
+    expect(totalArea(out)).toBeLessThanOrEqual(2_000);
+    expect(totalArea(out)).toBeGreaterThan(2_000 - TOLERANCE_M2);
+    expect(outside(out, podium)).toBeLessThan(1e-6);
+  });
+
+  it("reaches the target across a gap in a plate made of parts (review)", () => {
+    // The floor above fills the first part (2,040 m²) long before growth reaches the second, so
+    // the area stays flat over a wide range and an unbounded step overshoots far past the target.
+    const parts: Vec2[][] = [
+      [
+        [0, 0],
+        [37.06, 0],
+        [37.06, 55.06],
+        [0, 55.06],
+      ],
+      [
+        [90, 0],
+        [112.82, 0],
+        [112.82, 15.77],
+        [90, 15.77],
+      ],
+    ];
+    const core: Vec2[] = [
+      [-24.25, -4.21],
+      [11.3, -4.21],
+      [11.3, 21.92],
+      [-24.25, 21.92],
+    ];
+    const out = growToArea([core], parts, 2_124.66);
+    expect(totalArea(out)).toBeLessThanOrEqual(2_124.66);
+    expect(totalArea(out)).toBeGreaterThan(2_124.66 - TOLERANCE_M2);
+  });
+
+  it("shrinks the plate inward when there is no floor above", () => {
+    const out = growToArea([], podium, 2_000);
+    expect(totalArea(out)).toBeGreaterThan(2_000 - TOLERANCE_M2);
+    expect(totalArea(out)).toBeLessThanOrEqual(2_000);
   });
 });

@@ -1,0 +1,40 @@
+{
+  "ticket": "PK-75",
+  "title": "Podium parking floors trimmed to the spaces needed",
+  "branch": "feat/pk-75-podium-parking-trim",
+  "stage": "merged",
+  "status": "done",
+  "port": 5173,
+  "depends_on": [
+    "PK-74"
+  ],
+  "touches": [
+    "src/domain/**"
+  ],
+  "ui": false,
+  "attempts": 0,
+  "started": "2026-12-07T08:15:53",
+  "history": [
+    {
+      "at": "2026-12-07T08:15:53",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T08:19:54",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T08:24:08",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T08:32:25",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T08:48:51",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T08:48:51"
+}
