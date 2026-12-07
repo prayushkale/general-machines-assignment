@@ -905,6 +905,25 @@
       ],
       "ui": true,
       "wave": 29
+    },
+    {
+      "ticket": "PK-113",
+      "title": "Plot card spacing & alignment pass (one left edge, fixed rhythm, 2-column plot buttons)",
+      "slug": "plot-card-alignment",
+      "spec": "specs/005-plot-card-alignment/spec.md",
+      "depends_on": [
+        "PK-100"
+      ],
+      "touches": [
+        "src/ui/PlotCard.tsx",
+        "src/ui/DescribeField.tsx",
+        "src/ui/PlaceSearch.tsx",
+        "src/ui/Rail.module.css",
+        "src/ui/PlotPanel.module.css",
+        "tests/e2e/plot-card-layout.spec.ts"
+      ],
+      "ui": true,
+      "wave": 27
     }
   ]
 }
