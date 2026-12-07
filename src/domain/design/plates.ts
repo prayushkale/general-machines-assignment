@@ -182,11 +182,13 @@ export function shrinkToArea(rings: Rings, maxM2: number): Rings {
  * [maxM2 − 0.25, maxM2] (PK-75): a floor that holds no more than it needs and still carries the
  * floor above. `core` inside `container` alone when that is already larger; `container` when it is
  * not larger than `maxM2`; a plain `shrinkToArea` when `core` misses `container`. Area rises with
- * the growth distance: a secant between the samples either side of the target, else from the last
- * two below it (Newton on the perimeter for the first step), bisecting when a step hugs one end.
+ * the growth distance: each step extrapolates from the last two samples below the target (Newton
+ * on the perimeter for the first); once one overshoots, or the area stays flat, a secant inside
+ * the bracket, bisecting when it hugs one end or two steps in a row overshoot.
  */
 export function growToArea(core: Rings, container: Rings, maxM2: number): Rings {
-  if (totalArea(container) <= maxM2) return container;
+  const full = totalArea(container);
+  if (full <= maxM2) return container;
   const base = intersect(core, container);
   const baseArea = totalArea(base);
   if (baseArea === 0) return shrinkToArea(container, maxM2);
@@ -196,24 +198,29 @@ export function growToArea(core: Rings, container: Rings, maxM2: number): Rings 
     const rings = intersect(offset(base, -d), container);
     return { d, area: totalArea(rings), rings };
   };
+  // Grown by the container's diagonal, `base` (inside it) covers all of it: a finite bracket, so a
+  // container in parts, where the area stays flat while the growth crosses the gap, still ends.
+  const xs = container.flat().map((v) => v[0]);
+  const ys = container.flat().map((v) => v[1]);
+  const span = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
   const aim = maxM2 - AIM_UNDER_M2;
   let lo: At = { d: 0, area: baseArea, rings: base };
   let prev: At | undefined;
-  let hi: At | undefined;
+  let hi: At = { d: span + 1, area: full, rings: container };
+  let overs = 0; // steps in a row that overshot: a secant pinned at one end, so bisect
   for (let step = 0; step < MAX_STEPS; step++) {
     if (maxM2 - lo.area <= SHORT_BY_M2) return lo.rings;
-    let d: number;
-    if (hi) {
+    const rate = prev ? (lo.area - prev.area) / (lo.d - prev.d) : perimeter(lo.rings);
+    // NaN on a flat stretch (the growth crossing a gap): the bracket's secant then.
+    let d = rate > 0 ? lo.d + (aim - lo.area) / rate : NaN;
+    if (overs > 0 || !(d < hi.d)) {
       d = lo.d + ((hi.d - lo.d) * (aim - lo.area)) / (hi.area - lo.area);
       const t = (d - lo.d) / (hi.d - lo.d);
-      if (!(t > 0.02 && t < 0.98)) d = (lo.d + hi.d) / 2;
-    } else {
-      const rate = prev ? (lo.area - prev.area) / (lo.d - prev.d) : perimeter(lo.rings);
-      d = lo.d + (aim - lo.area) / (rate > 0 ? rate : perimeter(lo.rings));
+      if (!(t > 0.02 && t < 0.98) || overs >= 2) d = (lo.d + hi.d) / 2;
     }
     const s = take(d);
-    if (s.area > maxM2) hi = s;
-    else [prev, lo] = [lo, s];
+    if (s.area > maxM2) [hi, overs] = [s, overs + 1];
+    else [prev, lo, overs] = [lo, s, 0];
   }
   return lo.rings;
 }

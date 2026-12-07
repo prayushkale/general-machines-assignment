@@ -248,7 +248,8 @@ describe("Story 3 acceptance examples", () => {
     for (const type of TYPES) {
       for (const d of solved(input(SQUARE_80, 3, 30, type)).designs) {
         // A parking floor under a larger floor above stays whole (PK-75): giving one back to a use
-        // frees its spaces and adds that floor's own requirement (retail: 1 per 20 m² vs 30 m² per space), so allow 2.5 floors.
+        // frees its spaces and adds that floor's own requirement (retail: 1 per 20 m² vs 30 m² per
+        // space), so allow 2.5 floors.
         const perFloor =
           d.floors.filter((f) => f.use === "parking").reduce((m, f) => Math.max(m, f.areaM2), 0) /
           30;
@@ -258,8 +259,18 @@ describe("Story 3 acceptance examples", () => {
   });
 
   it("PK-75: the floor above a podium parking floor stands on it (review: no floating tower)", () => {
-    for (const { name, plot, edge } of PRESETS) {
-      for (const road of [12, 20, 30]) {
+    const SQUARE_60: Vec2[] = [
+      [0, 0],
+      [60, 0],
+      [60, 60],
+      [0, 60],
+    ];
+    // Roads of 6–8 m reach the floor-area budget at the trimmed floor (review: 60 m square, hotel).
+    for (const { name, plot, edge } of [
+      ...PRESETS,
+      { name: "60 m square", plot: SQUARE_60, edge: 0 },
+    ]) {
+      for (const road of [6, 8, 12, 20, 30]) {
         for (const type of TYPES) {
           for (const d of solved(input(plot, edge, road, type)).designs) {
             const above = d.floors.filter((f) => f.level >= 0);

@@ -109,6 +109,34 @@ describe("growToArea (PK-75)", () => {
     expect(outside(out, podium)).toBeLessThan(1e-6);
   });
 
+  it("reaches the target across a gap in a plate made of parts (review)", () => {
+    // The floor above fills the first part (2,040 m²) long before growth reaches the second, so
+    // the area stays flat over a wide range and an unbounded step overshoots far past the target.
+    const parts: Vec2[][] = [
+      [
+        [0, 0],
+        [37.06, 0],
+        [37.06, 55.06],
+        [0, 55.06],
+      ],
+      [
+        [90, 0],
+        [112.82, 0],
+        [112.82, 15.77],
+        [90, 15.77],
+      ],
+    ];
+    const core: Vec2[] = [
+      [-24.25, -4.21],
+      [11.3, -4.21],
+      [11.3, 21.92],
+      [-24.25, 21.92],
+    ];
+    const out = growToArea([core], parts, 2_124.66);
+    expect(totalArea(out)).toBeLessThanOrEqual(2_124.66);
+    expect(totalArea(out)).toBeGreaterThan(2_124.66 - TOLERANCE_M2);
+  });
+
   it("shrinks the plate inward when there is no floor above", () => {
     const out = growToArea([], podium, 2_000);
     expect(totalArea(out)).toBeGreaterThan(2_000 - TOLERANCE_M2);
