@@ -24,4 +24,7 @@ export function applyFcSeed(raw: string | undefined): number | undefined {
   return seed;
 }
 
-applyFcSeed(process.env["FC_SEED"]);
+const pinned = applyFcSeed(process.env["FC_SEED"]);
+// A seed left set in a shell or CI would quietly drop random coverage: say so.
+if (pinned !== undefined)
+  process.stderr.write(`fast-check: every property runs on FC_SEED=${String(pinned)}\n`);

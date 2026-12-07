@@ -160,7 +160,7 @@ function clipperAreaTolerance(plot: readonly Vec2[]): number {
 
 /**
  * PK-74 counterexample (seed 942239845): edge 0's setback grows by 4.5e-7 m, under Clipper's
- * 1e-6 m grid, and the rounded inset comes out 5.6e-6 m² larger. Rounding noise, not a
+ * 1e-6 m grid, and the rounded inset comes out 6.6e-6 m² larger. Rounding noise, not a
  * geometry bug: the old fixed 1e-6 m² tolerance was tighter than the grid allows.
  */
 const PK74_SUB_PRECISION_EXTRA: [Vec2[], number[], number[]] = [
