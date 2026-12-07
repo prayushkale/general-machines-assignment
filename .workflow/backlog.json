@@ -433,6 +433,23 @@
       "wave": 23
     },
     {
+      "ticket": "PK-46",
+      "title": "Gazette evidence crops for the 29 rule citations (cited sentence boxed)",
+      "slug": "evidence-crops",
+      "depends_on": [
+        "PK-44"
+      ],
+      "touches": [
+        "scripts/evidence/**",
+        "public/evidence/**",
+        "src/domain/rules/**",
+        "src/ui/**",
+        "tests/e2e/**"
+      ],
+      "ui": true,
+      "wave": 24
+    },
+    {
       "ticket": "PK-48",
       "title": "Checklist export (CSV, Thai + English clauses)",
       "slug": "checklist-csv",
@@ -445,7 +462,7 @@
         "tests/e2e/**"
       ],
       "ui": true,
-      "wave": 24
+      "wave": 25
     },
     {
       "ticket": "PK-51",
@@ -462,7 +479,7 @@
         "tests/e2e/**"
       ],
       "ui": true,
-      "wave": 25
+      "wave": 26
     },
     {
       "ticket": "PK-45",
@@ -487,24 +504,6 @@
         "docs/research/**",
         "package.json",
         "pnpm-lock.yaml"
-      ],
-      "ui": true,
-      "wave": 26
-    },
-    {
-      "ticket": "PK-46",
-      "title": "Gazette evidence crops in the rule drawer (cited sentence boxed)",
-      "slug": "evidence-crops",
-      "depends_on": [
-        "PK-48"
-      ],
-      "touches": [
-        "scripts/evidence/**",
-        "public/evidence/**",
-        "src/domain/rules/**",
-        "src/ui/**",
-        "tests/e2e/**",
-        "package.json"
       ],
       "ui": true,
       "wave": 27
