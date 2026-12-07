@@ -1,0 +1,24 @@
+{
+  "ticket": "PK-49",
+  "title": "Out-of-date Cut List keeps WCAG AA contrast",
+  "branch": "feat/pk-49-cutlist-stale-contrast",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5175,
+  "depends_on": [],
+  "touches": [
+    "src/ui/Rail.module.css",
+    "src/ui/CutList.tsx",
+    "src/ui/CutList.test.tsx",
+    "tests/e2e/cutlist-stale.spec.ts"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T08:41:36",
+  "history": [
+    {
+      "at": "2026-12-07T08:41:36",
+      "event": "start"
+    }
+  ]
+}
