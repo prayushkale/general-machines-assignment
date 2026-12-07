@@ -684,32 +684,36 @@
       "wave": 32
     },
     {
+      "ticket": "PK-95",
+      "title": "Mixed: the last retail podium floor must not leave the floor above overhanging",
+      "slug": "retail-podium-overhang",
+      "depends_on": [],
+      "touches": [
+        "src/domain/design/**",
+        "src/domain/evaluate.test.ts",
+        "src/domain/evaluate.mixed.test.ts",
+        "src/map/massing.ts"
+      ],
+      "ui": false,
+      "wave": 33
+    },
+    {
+      "ticket": "PK-94",
+      "title": "Flaky unit test: Stage.test.tsx restored Neighbours setting",
+      "slug": "stage-neighbours-flaky",
+      "depends_on": [],
+      "touches": [
+        "src/ui/Stage.test.tsx",
+        "src/ui/Stage.tsx"
+      ],
+      "ui": false,
+      "wave": 34
+    },
+    {
       "ticket": "PK-45",
       "title": "Break suite, accessibility and performance (release gate)",
       "slug": "break-a11y-perf",
-      "depends_on": [
-        "PK-44",
-        "PK-46",
-        "PK-48",
-        "PK-49",
-        "PK-51",
-        "PK-53",
-        "PK-75",
-        "PK-76",
-        "PK-78",
-        "PK-81",
-        "PK-83",
-        "PK-84",
-        "PK-85",
-        "PK-86",
-        "PK-87",
-        "PK-88",
-        "PK-89",
-        "PK-90",
-        "PK-91",
-        "PK-92",
-        "PK-93"
-      ],
+      "depends_on": [],
       "touches": [
         "tests/e2e/**",
         "src/ui/**",
