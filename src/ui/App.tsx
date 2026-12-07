@@ -138,6 +138,10 @@ export function App({
   const [asking, setAsking] = useState(false);
   /** Sources drawer (PK-72): null = closed; `focus` = the clause it opened at, if any. */
   const [sources, setSources] = useState<{ focus: string | null } | null>(null);
+  /** Tablet (768–1023 px, DESIGN §6): the rail is a collapsible left sheet. */
+  const [railOpen, setRailOpen] = useState(false);
+  const railToggle = useRef<HTMLButtonElement>(null);
+  const drawMode = useStore(store, (s) => s.draw.mode);
   const [canAsk, setCanAsk] = useState(false);
   const nothingToShare = useStore(store, (s) => !hasPlotToShare(s));
   const [openNotice, setOpenNotice] = useState(notice);
@@ -171,13 +175,53 @@ export function App({
     opener.current?.focus();
   }, []);
 
+  const closeRail = useCallback(() => {
+    setRailOpen(false);
+    railToggle.current?.focus();
+  }, []);
+
+  // Close the tablet rail sheet when drawing begins so the map is unobstructed.
+  const prevDrawMode = useRef(drawMode);
+  useEffect(() => {
+    const started = drawMode === "drawing" && prevDrawMode.current !== "drawing";
+    prevDrawMode.current = drawMode;
+    if (started) setRailOpen(false);
+  }, [drawMode]);
+
+  // Esc closes the tablet rail sheet when no modal right drawer is open on top of it.
+  const anyDrawerOpen = Boolean(openRow || checklistDesign || asking || sources);
+  useEffect(() => {
+    if (!railOpen || anyDrawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeRail();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [railOpen, anyDrawerOpen, closeRail]);
+
   return (
     <div className={styles["app"]}>
       <header className={styles["topbar"]}>
-        <p className={styles["wordmark"]}>
-          <SetSquareMark />
-          Buildable Bangkok <span className={styles["byline"]}>· GM assignment</span>
-        </p>
+        <div className={styles["topLeft"]}>
+          <button
+            ref={railToggle}
+            type="button"
+            className={styles["railToggle"]}
+            aria-expanded={railOpen}
+            aria-controls="rail-sheet"
+            onClick={() => {
+              setRailOpen((open) => !open);
+            }}
+          >
+            Plot & cuts
+          </button>
+          <p className={styles["wordmark"]}>
+            <SetSquareMark />
+            Buildable Bangkok <span className={styles["byline"]}>· GM assignment</span>
+          </p>
+        </div>
         <div className={styles["actions"]}>
           <SourcesButton
             onOpen={(button) => {
@@ -194,11 +238,28 @@ export function App({
         </div>
       </header>
 
-      <aside ref={rail} className={styles["rail"]} aria-label="Plot and rules">
+      {railOpen && <div className={styles["railScrim"]} aria-hidden="true" onClick={closeRail} />}
+      <aside
+        id="rail-sheet"
+        ref={rail}
+        className={styles["rail"]}
+        data-sheet-open={railOpen}
+        aria-label="Plot and rules"
+      >
         <ErrorBoundary panel="Rail">
-          <h1 className={styles["title"]}>
-            <BlurIn text="Your plot" />
-          </h1>
+          <div className={styles["railHead"]}>
+            <h1 className={styles["title"]}>
+              <BlurIn text="Your plot" />
+            </h1>
+            <button
+              type="button"
+              className={styles["railClose"]}
+              aria-label="Close plot and cuts"
+              onClick={closeRail}
+            >
+              Close
+            </button>
+          </div>
           <Missions store={store} finder={finder} missions={missions} />
           <PlotCard
             store={store}

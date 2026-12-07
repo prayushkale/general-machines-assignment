@@ -4,15 +4,27 @@ import "./styles/global.css";
 import { EXAMPLE_PRESET_ID } from "./state/presets.ts";
 import { browserFrame } from "./state/scheduler.ts";
 import { browserStorage, startSession } from "./state/session.ts";
-import { LINK_UNREADABLE, readLink, shareUrl, syncUrl } from "./state/urlSync.ts";
+import { LINK_UNREADABLE, consumeStaleHash, readLink, shareUrl, syncUrl } from "./state/urlSync.ts";
 import { App } from "./ui/App.tsx";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html is missing #root");
 
+function browserSessionStorage(): Storage | null {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
 // A share link (PK-44) replaces the saved session; a damaged one loads the Ratchadamri example
 // with a notice. Otherwise the last session (plot, settings, view) is restored (PK-58).
-const link = readLink(window.location.hash);
+// If the hash was an un-flushed fragment from this tab before a reload, prefer the flushed
+// localStorage session instead of rolling back the user's last edit.
+const link = consumeStaleHash(window.location.hash, browserSessionStorage())
+  ? { status: "none" as const }
+  : readLink(window.location.hash);
 const { store, startOver, restoreFailed } = startSession(
   browserStorage(),
   browserFrame,

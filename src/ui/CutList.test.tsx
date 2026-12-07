@@ -208,3 +208,19 @@ describe("out-of-date Cut List (PK-49)", () => {
     }
   });
 });
+
+describe("polite live region on Result line (T084, CHK031)", () => {
+  it("marks the Result line aria-live='polite' and aria-atomic='true'", () => {
+    renderCuts(
+      evaluated([
+        [-40, -40],
+        [40, -40],
+        [40, 40],
+        [-40, 40],
+      ]),
+    );
+    const status = screen.getByRole("status", { name: "Result" });
+    expect(status.getAttribute("aria-live")).toBe("polite");
+    expect(status.getAttribute("aria-atomic")).toBe("true");
+  });
+});

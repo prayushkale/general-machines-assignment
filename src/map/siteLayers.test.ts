@@ -23,6 +23,8 @@ function fakeMap({ glyphs = true } = {}) {
   const filters = new Map<string, unknown>();
   const layout = new Map<string, unknown>();
   const paint = new Map<string, unknown>();
+  let sky: unknown = null;
+  let light: unknown = null;
   const map = {
     getStyle: () => (glyphs ? { glyphs: "https://example.test/{fontstack}/{range}.pbf" } : {}),
     getSource: (id: string) => {
@@ -51,8 +53,23 @@ function fakeMap({ glyphs = true } = {}) {
       layout.set(`${id}.${prop}`, value),
     getLayoutProperty: (id: string, prop: string) => layout.get(`${id}.${prop}`),
     getPaintProperty: (id: string, prop: string) => paint.get(`${id}.${prop}`),
+    setSky: (spec: unknown) => {
+      sky = spec;
+    },
+    setLight: (spec: unknown) => {
+      light = spec;
+    },
   };
-  return { map: map as unknown as MapLibreMap, sources, layers, filters, layout, paint };
+  return {
+    map: map as unknown as MapLibreMap,
+    sources,
+    layers,
+    filters,
+    layout,
+    paint,
+    getSky: () => sky,
+    getLight: () => light,
+  };
 }
 
 const fc = {
@@ -238,5 +255,20 @@ describe("PK-62: the neighbours' look", () => {
     setCityOverImagery(map, false);
     expect(paint.get("site-footprints.fill-opacity")).toBe(1);
     expect(paint.get("site-roads.line-opacity")).toBe(1);
+  });
+
+  it("T093: sets monsoon haze into --bg-stage and uses --city-top roofs with vertical wall shading", () => {
+    const { map, layers, getSky, getLight } = fakeMap();
+    syncSiteLayers(map, { data: DATA, hidden: new Set() }, OPTS);
+    expect(getSky()).toMatchObject({
+      "fog-color": "#E6EAE8",
+      "horizon-color": "#E6EAE8",
+    });
+    expect(getLight()).toBeTruthy();
+    const buildings = layers.find((l) => l.spec.id === "site-buildings")?.spec as unknown as {
+      paint: Record<string, unknown>;
+    };
+    expect(buildings.paint["fill-extrusion-color"]).toBe("#ECEFED");
+    expect(buildings.paint["fill-extrusion-vertical-gradient"]).toBe(true);
   });
 });

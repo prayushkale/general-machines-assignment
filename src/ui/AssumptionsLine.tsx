@@ -20,7 +20,7 @@ const FIXED = [
   "strictest rule wins",
   "FAR bonus off",
   "parking counts as floor area",
-  "one road only",
+  "one road only (corner and two-road rules are not applied)",
   "site assumed cleared",
   "road assumed straight",
   "neighbour openings assumed on all sides (3 m side setback)",

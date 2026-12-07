@@ -37,8 +37,16 @@ export interface EvaluationInput {
   assumptions: Assumptions;
 }
 
+/** Plots larger than 10 ha (100,000 m²) raise LARGE_PLOT_PARTIAL (spec Edge Cases, CHK008). */
+export const LARGE_PLOT_AREA_M2 = 100_000;
+
 export type NoticeCode =
-  "ZONE_WHATIF" | "OUTSIDE_PLAN_AREA" | "ONE_ROAD_ONLY" | "FAR_BONUS_OFF" | "NO_BUILDABLE_AREA";
+  | "ZONE_WHATIF"
+  | "OUTSIDE_PLAN_AREA"
+  | "ONE_ROAD_ONLY"
+  | "LARGE_PLOT_PARTIAL"
+  | "FAR_BONUS_OFF"
+  | "NO_BUILDABLE_AREA";
 
 export interface PlotMetrics {
   areaM2: number;
@@ -198,6 +206,7 @@ function evaluateType(input: EvaluationInput & { buildingType: ConcreteBuildingT
   });
 
   const notices: NoticeCode[] = ["FAR_BONUS_OFF", "ONE_ROAD_ONLY"];
+  if (areaM2 > LARGE_PLOT_AREA_M2) notices.unshift("LARGE_PLOT_PARTIAL");
   if (input.outsidePlanArea) notices.unshift("OUTSIDE_PLAN_AREA");
   else if (input.zoneIsWhatIf) notices.unshift("ZONE_WHATIF");
   if (envelope.insetPolygon.length === 0) notices.unshift("NO_BUILDABLE_AREA");

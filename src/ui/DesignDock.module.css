@@ -36,17 +36,48 @@
   gap: var(--s-2);
 }
 
-/* A card and its Checklist button (a button cannot hold another button). */
+/* A card, its verdict strip and its Checklist button (a button cannot hold another button or
+   mismatched visible counts, WCAG 2.5.3). */
 .slot {
   display: grid;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: 1fr auto auto;
   min-width: 0;
 }
 
-/* PK-54 impeccable pass: card and Checklist read as one unit, the checklist as its footer. */
+/* PK-54 impeccable pass: card, verdict strip and Checklist read as one unit. */
 .slot > .card {
+  border-bottom: 0;
   border-bottom-right-radius: 0;
   border-bottom-left-radius: 0;
+}
+
+.verdictRow {
+  padding: 0 var(--s-2) var(--s-2);
+  border: 1px solid var(--line);
+  border-top: 0;
+  background: var(--surface);
+}
+
+.slot:has(.card[aria-pressed="true"]) > .verdictRow {
+  border-color: var(--ink);
+  box-shadow:
+    inset 1px 0 0 var(--ink),
+    inset -1px 0 0 var(--ink);
+}
+
+.slot:has(.card[data-feasible="false"]) > .verdictRow {
+  border-style: dashed;
+}
+
+.slot:not(:has(.checklistButton)) > .verdictRow {
+  border-radius: 0 0 var(--r-2) var(--r-2);
+}
+
+.slot:has(.card[aria-pressed="true"]):not(:has(.checklistButton)) > .verdictRow {
+  box-shadow:
+    inset 1px 0 0 var(--ink),
+    inset -1px 0 0 var(--ink),
+    inset 0 -1px 0 var(--ink);
 }
 
 .checklistButton {
@@ -237,6 +268,14 @@
   from {
     opacity: 0;
     transform: translateY(8px);
+  }
+}
+
+/* DESIGN §6 (1024–1279 px): dock cards shrink to name + verdict so all three stay clear over the stage. */
+@media (1024px <= width < 1280px) {
+  .glyph,
+  .figure {
+    display: none;
   }
 }
 

@@ -559,3 +559,33 @@ describe("Story 11 (US6-1, PK-47): second zone ย.10 (Bangkok Plan ข้อ 17
     }
   });
 });
+
+describe("T083: LARGE_PLOT_PARTIAL and ONE_ROAD_ONLY notices", () => {
+  const rect = (w: number, h: number): Vec2[] => [
+    [-w / 2, -h / 2],
+    [w / 2, -h / 2],
+    [w / 2, h / 2],
+    [-w / 2, h / 2],
+  ];
+
+  it("does not raise LARGE_PLOT_PARTIAL at or below 10 ha (100,000 m²)", () => {
+    const exact = evaluate(ratchadamri({ plotLocal: rect(400, 250) }));
+    expect(exact.status).toBe("ok");
+    if (exact.status === "ok") {
+      expect(exact.plot.areaM2).toBeCloseTo(100_000, 6);
+      expect(exact.notices).not.toContain("LARGE_PLOT_PARTIAL");
+      expect(exact.notices).toContain("ONE_ROAD_ONLY");
+    }
+  });
+
+  it("raises LARGE_PLOT_PARTIAL above 10 ha and still computes designs", () => {
+    const huge = evaluate(ratchadamri({ plotLocal: rect(400, 300) }));
+    expect(huge.status).toBe("ok");
+    if (huge.status === "ok") {
+      expect(huge.plot.areaM2).toBeCloseTo(120_000, 6);
+      expect(huge.notices).toContain("LARGE_PLOT_PARTIAL");
+      expect(huge.notices).toContain("ONE_ROAD_ONLY");
+      expect(huge.designs).toHaveLength(3);
+    }
+  });
+});

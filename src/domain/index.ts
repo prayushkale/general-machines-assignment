@@ -9,7 +9,13 @@ export const DOMAIN_API_VERSION = 2;
 
 export const RULESETS: Readonly<Record<ZoneCode, ZoneRules>> = { "พ.5": PA5, "ย.10": YA10 };
 
-export { evaluate, validatePlot, viewFor, withRecommendation } from "./evaluate.ts";
+export {
+  LARGE_PLOT_AREA_M2,
+  evaluate,
+  validatePlot,
+  viewFor,
+  withRecommendation,
+} from "./evaluate.ts";
 export { RECOMMENDABLE } from "./recommend.ts";
 export type { Recommendation } from "./recommend.ts";
 export type {

@@ -403,13 +403,10 @@
   }
 }
 
-/* PK-81: a phone held sideways. Below 1024 px the stage is 52svh, so a short viewport leaves it
-   about 200 px tall, with the design dock floating over its bottom from 768 px (--dock-lift is 0
-   below that, where the dock is a list under the map). A compact card, without the peg art and
-   wide enough for its buttons to share one row, sits on the dock, and the zone label above it
-   keeps to one line. From 768 px the full card needs about 780 px of viewport height to clear both
-   the label and the floating dock; below 768 px the dock is not over the stage, so 640 px is enough. */
-@media (width < 768px) and (height < 640px), (768px <= width < 1024px) and (height < 780px) {
+/* PK-81 / PK-45: a phone held sideways. Below 768 px the stage is 52svh; at 768–1023 px the rail is
+   a collapsible sheet so the stage fills 1fr and only viewports under 520 px tall (landscape phones
+   such as 844×390 and 932×430) need the compact card. */
+@media (width < 768px) and (height < 640px), (768px <= width < 1024px) and (height < 520px) {
   .emptyCard {
     top: auto;
     bottom: calc(var(--dock-lift, 0px) + var(--s-2));

@@ -198,7 +198,13 @@ export function CutList({
       </ol>
       {result && (
         <div className={styles["result"]}>
-          <div className={styles["resultFigures"]} role="status" aria-label="Result">
+          <div
+            className={styles["resultFigures"]}
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            aria-label="Result"
+          >
             <NumberFlow className={styles["resultFigure"]} value={result.figure} />
             <span className={styles["resultDetail"]}>{result.detail}</span>
           </div>
