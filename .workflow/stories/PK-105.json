@@ -2,8 +2,8 @@
   "ticket": "PK-105",
   "title": "In-app Google Maps & Street View floating preview card (Maps Embed API + keyless fallback)",
   "branch": "feat/pk-105-google-maps-embed-card",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5174,
   "depends_on": [
     "PK-100"
@@ -38,6 +38,11 @@
     {
       "at": "2026-12-07T15:57:00",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T15:58:30",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T15:58:30"
 }
