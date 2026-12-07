@@ -12,9 +12,9 @@
 - [ ] T009 [PK-100] Update `DESIGN.md`, unit/E2E tests, 1440 / 375 px screenshots, and `docs/reviews/PK-100.md`
 
 ## Story PK-101: Default to "Recommend one" (S2 · High)
-- [ ] T010 [PK-101] Set default `buildingType: "recommend"` in `EMPTY_SCENARIO` (`src/state/store.ts`) and `src/data/presets.json`
-- [ ] T011 [PK-101] Auto-select highest-floor-area feasible design typology on initial plot evaluation while keeping manual user typology picks sticky on the same plot
-- [ ] T012 [PK-101] Update unit & Playwright tests (`store.test.ts`, `presets.test.ts`, `tests/e2e/**`)
+- [x] T010 [PK-101] Set default `buildingType: "recommend"` in `EMPTY_SCENARIO` (`src/state/store.ts`) and `src/data/presets.json`
+- [x] T011 [PK-101] Auto-select highest-floor-area feasible design typology on initial plot evaluation while keeping manual user typology picks sticky on the same plot
+- [x] T012 [PK-101] Update unit & Playwright tests (`store.test.ts`, `presets.test.ts`, `tests/e2e/**`)
 
 ## Story PK-102: Map & 3D visibility fixes (S3 · High)
 - [ ] T013 [PK-102] Boost vacant-lot fill opacity & contrast over Satellite imagery (`src/map/vacantLayers.ts`)

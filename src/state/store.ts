@@ -407,16 +407,36 @@ export function createAppStore(
     restored && restored.presetId === null && restored.scenario.plot.length > 0 ? 1 : 0;
   const keyOf = (presetId: string | null) => presetId ?? `drawn-${String(drawnCount)}`;
   /** The place the user last clicked a design card on (PK-101): until then each result shows its
-   * best design. A restored session keeps the card it was saved with. */
-  let designPickedOn: string | null = restored ? keyOf(restored.presetId) : null;
-  /** The design card to show for a result: the user's pick on this place, else the best one. */
-  const designFor = (result: Evaluation, from: Pick<AppState, "scenario" | "presetId">) => {
-    if (result.status !== "ok" || designPickedOn === keyOf(from.presetId))
-      return from.scenario.selectedDesign;
-    return bestDesign(result.designs)?.typology ?? from.scenario.selectedDesign;
+   * best design. Cleared whenever the plot changes, so a new plot never inherits a pick. */
+  let designPickedOn: string | null = null;
+  /** A restored session's saved card, until its first result: a card other than that result's
+   * best design was the user's pick; the best one keeps following (the format has no flag). */
+  let restoredCard: TypologyId | null = restored ? restored.scenario.selectedDesign : null;
+  const forgetPick = () => {
+    designPickedOn = null;
+    restoredCard = null;
+  };
+  /** The design card to show for a result: the card shown now (`shown`) when the user picked it on
+   * this place, or no design is feasible; else the best one. */
+  const designFor = (
+    result: Evaluation,
+    from: Pick<AppState, "presetId">,
+    shown: TypologyId,
+  ): TypologyId => {
+    if (result.status !== "ok") return shown;
+    const best = bestDesign(result.designs)?.typology ?? null;
+    if (restoredCard !== null) {
+      if (best !== null && best !== restoredCard) designPickedOn = keyOf(from.presetId);
+      restoredCard = null;
+    }
+    if (designPickedOn === keyOf(from.presetId)) return shown;
+    return best ?? shown;
   };
   if (evaluation)
-    place.scenario = { ...place.scenario, selectedDesign: designFor(evaluation, place) };
+    place.scenario = {
+      ...place.scenario,
+      selectedDesign: designFor(evaluation, place, place.scenario.selectedDesign),
+    };
   /** The place before "Draw a plot", restored by Cancel. */
   let beforeDraw: AppState | null = null;
   /** Shape steps to undo / redo (PK-60). */
@@ -480,6 +500,7 @@ export function createAppStore(
         plotKey(to.presetId, to.plot, to.drawnCount) ===
         plotKey(st.presetId, st.scenario.plot, drawnCount);
       const keep = samePlot ? st : null;
+      if (!samePlot) forgetPick();
       beforeDraw = to.beforeDraw;
       drawnCount = to.drawnCount;
       drag = "none";
@@ -535,7 +556,7 @@ export function createAppStore(
           ? {
               plot: place.scenario.plot,
               presetId: place.presetId,
-              placeKey: place.presetId ?? `drawn-${String(drawnCount)}`,
+              placeKey: keyOf(place.presetId),
               roadName: place.roadName ?? "Road",
             }
           : null,
@@ -544,7 +565,7 @@ export function createAppStore(
       canRedo: false,
       setPreset: (id) => {
         beforeDraw = null;
-        designPickedOn = null;
+        forgetPick();
         resetHistory();
         set({ ...presetPlace(presetById(id)), view: "3d", drawingOver: null, ...flags() });
         schedule();
@@ -579,6 +600,7 @@ export function createAppStore(
       },
       setSelectedDesign: (typology) => {
         designPickedOn = keyOf(get().presetId);
+        restoredCard = null;
         set((st) => ({ scenario: { ...st.scenario, selectedDesign: typology } }));
       },
       startDrawing: () => {
@@ -662,6 +684,7 @@ export function createAppStore(
         step();
         beforeDraw = null;
         drawnCount += 1;
+        forgetPick();
         set((st) => ({
           stationByUser: false,
           drawingOver: null,
@@ -687,6 +710,7 @@ export function createAppStore(
         step();
         beforeDraw = null;
         drawnCount += 1;
+        forgetPick();
         emptyPlot({ mode: "editing" });
         set((st) => ({
           stationByUser: false,
@@ -804,7 +828,7 @@ export function createAppStore(
       startOver: () => {
         run += 1;
         beforeDraw = null;
-        designPickedOn = null;
+        forgetPick();
         resetHistory();
         set({
           ...EMPTY_PLACE,
@@ -830,8 +854,12 @@ export function createAppStore(
               placeKey: keyOf(from.presetId),
               roadName: from.roadName ?? "Road",
             },
-            // In the same update, so the stage never draws the new result with the old card.
-            scenario: { ...store.getState().scenario, selectedDesign: designFor(result, from) },
+            // In the same update, so the stage never draws the new result with the old card. The
+            // card shown now, not `from`'s: a click while this was evaluating stays.
+            scenario: {
+              ...store.getState().scenario,
+              selectedDesign: designFor(result, from, store.getState().scenario.selectedDesign),
+            },
             comparing: false,
           }
         : { evaluation: result, comparing: false },
