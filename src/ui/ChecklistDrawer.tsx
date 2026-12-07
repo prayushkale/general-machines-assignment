@@ -57,7 +57,7 @@ function today(): string {
 }
 
 /** Every design's checklist as one CSV download (PK-48, US7-1). */
-function downloadCsv(designs: readonly Design[], place: string) {
+function downloadCsv(designs: readonly Design[], place: string, stale: boolean) {
   const csv = checklistCsv(
     designs.map((d) => {
       const { letter, name } = TYPOLOGY_NAMES[d.typology];
@@ -68,9 +68,15 @@ function downloadCsv(designs: readonly Design[], place: string) {
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = checklistFileName(place, today());
+  a.download = checklistFileName(place, today(), stale);
+  a.hidden = true;
+  document.body.append(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  // Safari starts the download after click() returns; revoking now can fail it.
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 10_000);
 }
 
 const withUnit = (text: string, unit?: string) => (unit ? `${text} ${unit}` : text);
@@ -201,13 +207,14 @@ export function ChecklistDrawer({ design, designs, place = "plot", stale, onClos
             <button
               type="button"
               className={rail["closeButton"]}
+              aria-describedby={`${titleId}-export`}
               onClick={() => {
-                downloadCsv(designs ?? [design], place);
+                downloadCsv(designs ?? [design], place, stale);
               }}
             >
               Download CSV
             </button>
-            <span className={styles["exportNote"]}>
+            <span id={`${titleId}-export`} className={styles["exportNote"]}>
               Every design&rsquo;s checklist, each clause in Thai and English
             </span>
           </div>

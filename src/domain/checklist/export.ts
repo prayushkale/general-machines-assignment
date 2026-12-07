@@ -44,12 +44,19 @@ export const EXPORT_VERDICT_WORD: Record<Verdict, string> = {
 
 const ownText: ClauseLookup = (c) => ({ thai: c.thai, english: c.english });
 
-/** Two decimals, no thousands separator, so a spreadsheet reads it as a number. An under-limit
- * value rounds down, so 22.999 m never reads as "23" against "< 23" (as in the drawer). */
-function num(n: number | undefined, down = false): string {
-  if (n === undefined) return "";
-  const r = down ? Math.floor(n * 100 + 1e-9) / 100 : Math.round(n * 100) / 100;
-  return String(r);
+/** No thousands separator, so a spreadsheet reads it as a number. An under-limit value rounds
+ * down, so 22.999 m never reads as "23" against "< 23" (as in the drawer). */
+function num(n: number, digits: number, down = false): string {
+  const k = 10 ** digits;
+  return String(down ? Math.floor(n * k + 1e-9) / k : Math.round(n * k) / k);
+}
+
+/** Permitted and proposed at two decimals, or four when two would show different values as
+ * equal (a Fail reading "≤ 10, 10"). */
+function numPair(permitted: number, proposed: number, down: boolean): [string, string] {
+  const two: [string, string] = [num(permitted, 2), num(proposed, 2, down)];
+  if (two[0] !== two[1] || Math.abs(permitted - proposed) < 1e-6) return two;
+  return [num(permitted, 4), num(proposed, 4, down)];
 }
 
 function notes(i: ChecklistItem): string {
@@ -64,7 +71,10 @@ function notes(i: ChecklistItem): string {
 }
 
 function row(design: string, i: ChecklistItem, lookup: ClauseLookup): string[] {
-  const measured = i.op !== undefined && i.permitted !== undefined;
+  const measured =
+    i.op !== undefined && i.permitted !== undefined && i.proposed !== undefined
+      ? numPair(i.permitted, i.proposed, i.op === "<")
+      : null;
   const texts = i.citations.map((c) => ({ c, t: lookup(c) }));
   const lines = (f: (x: (typeof texts)[number]) => string) => texts.map(f).join("\n");
   return [
@@ -72,8 +82,8 @@ function row(design: string, i: ChecklistItem, lookup: ClauseLookup): string[] {
     i.label,
     EXPORT_VERDICT_WORD[i.verdict],
     measured ? (i.op ?? "") : "",
-    measured ? num(i.permitted) : "",
-    measured ? num(i.proposed, i.op === "<") : "",
+    measured?.[0] ?? "",
+    measured?.[1] ?? "",
     measured ? (i.unit ?? "") : "",
     notes(i),
     lines(({ c }) => citationLabel(c)),
@@ -94,10 +104,10 @@ export function checklistTable(
   ];
 }
 
-/** A cell a spreadsheet would run as a formula gets a leading apostrophe. A leading "-" stays,
- * so negative numbers remain numbers. */
+/** A cell a spreadsheet would run as a formula gets a leading apostrophe (OWASP CSV injection).
+ * A leading "-" stays, so negative numbers remain numbers; every cell is app data today. */
 function cell(s: string): string {
-  const safe = /^[=+@]/.test(s) ? `'${s}` : s;
+  const safe = /^[=+@\t\r]/.test(s) ? `'${s}` : s;
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
@@ -110,11 +120,12 @@ export function checklistCsv(designs: readonly ExportDesign[], lookup?: ClauseLo
   return toCsv(checklistTable(designs, lookup));
 }
 
-/** "checklist-ratchadamri-2026-12-07.csv": the plot's preset id or road name, slugged. */
-export function checklistFileName(place: string, isoDate: string): string {
+/** "checklist-ratchadamri-2026-12-07.csv": the plot's preset id or road name, slugged. An
+ * out-of-date result (the input is invalid) says so, so it is never shared as current. */
+export function checklistFileName(place: string, isoDate: string, stale = false): string {
   const slug = place
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return `checklist-${slug || "plot"}-${isoDate}.csv`;
+  return `checklist-${slug || "plot"}-${isoDate}${stale ? "-out-of-date" : ""}.csv`;
 }

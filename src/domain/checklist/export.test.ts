@@ -203,6 +203,24 @@ describe("checklistTable: one row per rule per design (AC1)", () => {
   });
 });
 
+describe("checklistTable: numbers never read equal on a fail (Stage 9 review)", () => {
+  it("widens the decimals when two decimals would show a failing pair as equal", () => {
+    const item: ChecklistItem = {
+      key: "floor-area",
+      label: "FAR",
+      verdict: "fail",
+      op: "≤",
+      permitted: 10,
+      proposed: 10.004,
+      unit: "",
+      citations: designs()[0]?.checklist[0]?.citations ?? ([] as never),
+    };
+    const [, row] = checklistTable([{ name: "A", checklist: [item] }]);
+    expect(row?.[col("Permitted")]).toBe("10");
+    expect(row?.[col("Proposed")]).toBe("10.004");
+  });
+});
+
 describe("toCsv: RFC 4180, UTF-8 BOM for Excel", () => {
   it("starts with a BOM and ends rows with CRLF", () => {
     const csv = toCsv([
@@ -221,6 +239,7 @@ describe("toCsv: RFC 4180, UTF-8 BOM for Excel", () => {
 
   it("defuses a cell a spreadsheet would read as a formula", () => {
     expect(toCsv([["=1+1", "+a", "@b", "-3"]])).toBe("\uFEFF'=1+1,'+a,'@b,-3\r\n");
+    expect(toCsv([["\tx", "\ry", ""]])).toBe("\uFEFF'\tx,\"'\ry\",\r\n");
   });
 
   it("round-trips through parseCsv, Thai included", () => {
@@ -233,6 +252,12 @@ describe("checklistFileName: after the plot and the date", () => {
   it("names the file after the plot and the ISO date", () => {
     expect(checklistFileName("ratchadamri", "2026-12-07")).toBe(
       "checklist-ratchadamri-2026-12-07.csv",
+    );
+  });
+
+  it("marks an out-of-date export in its name", () => {
+    expect(checklistFileName("ratchadamri", "2026-12-07", true)).toBe(
+      "checklist-ratchadamri-2026-12-07-out-of-date.csv",
     );
   });
 

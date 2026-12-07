@@ -290,7 +290,7 @@ describe("ChecklistDrawer: CSV export", () => {
   beforeEach(() => {
     blobs = [];
     names = [];
-    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout"] });
     vi.setSystemTime(new Date(2026, 11, 7, 10, 30));
     URL.createObjectURL = vi.fn((b: Blob | MediaSource) => {
       blobs.push(b as Blob);
@@ -330,7 +330,11 @@ describe("ChecklistDrawer: CSV export", () => {
     const { blob } = await download();
     expect(names).toEqual(["checklist-ratchadamri-2026-12-07.csv"]);
     expect(blob.type).toBe("text/csv;charset=utf-8");
+    // Safari starts the download after the click returns, so the URL is revoked later.
+    expect(revoke).not.toHaveBeenCalled();
+    vi.runAllTimers();
     expect(revoke).toHaveBeenCalledWith("blob:checklist");
+    expect(document.querySelector("a[download]")).toBeNull();
   });
 
   it("AC1: one row per rule per design, UTF-8 with a BOM, named by card", async () => {
@@ -375,6 +379,21 @@ describe("ChecklistDrawer: CSV export", () => {
     const { text } = await download();
     expect(names).toEqual(["checklist-plot-2026-12-07.csv"]);
     expect(text).not.toContain("\r\nB Podium + tower,");
+  });
+
+  it("names an out-of-date export so it is never shared as current", async () => {
+    render(<ChecklistDrawer design={slab} place="ratchadamri" stale={true} onClose={vi.fn()} />);
+    await download();
+    expect(names).toEqual(["checklist-ratchadamri-2026-12-07-out-of-date.csv"]);
+  });
+
+  it("describes what the button holds to screen readers", () => {
+    render(<ChecklistDrawer design={slab} stale={false} onClose={vi.fn()} />);
+    const button = screen.getByRole("button", { name: "Download CSV" });
+    expect(button.getAttribute("aria-describedby")).toBeTruthy();
+    expect(screen.getByText(/each clause in Thai and English/).id).toBe(
+      button.getAttribute("aria-describedby"),
+    );
   });
 
   it("uses the drawer's verdict words", () => {
