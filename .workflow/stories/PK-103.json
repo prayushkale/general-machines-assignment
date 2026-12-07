@@ -2,7 +2,7 @@
   "ticket": "PK-103",
   "title": "Street-level walk: 3\u00d7 faster movement (with Shift sprint) and click-and-drag mouse look (yaw & pitch)",
   "branch": "feat/pk-103-walk-speed-mouse-look",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5174,
   "depends_on": [],
@@ -15,7 +15,7 @@
     "tests/e2e/walk.spec.ts"
   ],
   "ui": true,
-  "attempts": 0,
+  "attempts": 1,
   "started": "2026-12-07T13:47:08",
   "history": [
     {
@@ -25,6 +25,10 @@
     {
       "at": "2026-12-07T13:55:43",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T14:14:10",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
