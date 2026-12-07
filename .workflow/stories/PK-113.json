@@ -2,7 +2,7 @@
   "ticket": "PK-113",
   "title": "Plot card spacing & alignment pass (one left edge, fixed rhythm, 2-column plot buttons)",
   "branch": "feat/pk-113-plot-card-alignment",
-  "stage": "07-implement-story",
+  "stage": "10-commit-pr-merge",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [
@@ -23,6 +23,18 @@
     {
       "at": "2026-12-07T17:54:44",
       "event": "start"
+    },
+    {
+      "at": "2026-12-07T18:12:53",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T18:12:53",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T18:12:53",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
     }
   ]
 }
