@@ -337,7 +337,9 @@ describe("a design that fails always shows a Fail (no all-green failing card)", 
       }
     }
     expect(sawFits).toBe(true);
-  });
+    // Sweeps every preset × road × type; ~4 s alone since the parking changes, so 5 s flakes under
+    // parallel load. The slowdown itself is tracked in PK-45 / PK-93.
+  }, 30_000);
 
   it("the podium case from the review: Ratchadamri, 6 m road, office-retail", () => {
     const podium = run("ratchadamri", 6, "office-retail").designs[1];
