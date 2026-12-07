@@ -2,7 +2,7 @@
   "ticket": "PK-75",
   "title": "Podium parking floors trimmed to the spaces needed",
   "branch": "feat/pk-75-podium-parking-trim",
-  "stage": "07-implement-story",
+  "stage": "08-verify-and-browser",
   "status": "in_progress",
   "port": 5173,
   "depends_on": [
@@ -18,6 +18,10 @@
     {
       "at": "2026-12-07T08:15:53",
       "event": "start"
+    },
+    {
+      "at": "2026-12-07T08:19:54",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
     }
   ]
 }
