@@ -28,15 +28,16 @@ import { Disclaimer } from "./Disclaimer.tsx";
 import { ErrorBoundary } from "./ErrorBoundary.tsx";
 import { Juice } from "./Juice.tsx";
 import { createMissions, type Missions as MissionsStore } from "./missions.ts";
-import { Missions } from "./Missions.tsx";
+import { Missions, useMissionTracking } from "./Missions.tsx";
 import { Captions, MuteButton } from "./Narration.tsx";
 import { createLotFinder } from "./lotFinder.ts";
 import { PlotCard } from "./PlotCard.tsx";
+import { PlotPanel } from "./PlotPanel.tsx";
 import { RuleDrawer } from "./RuleDrawer.tsx";
 import { SourcesButton, SourcesDrawer, SourcesLink } from "./SourcesDrawer.tsx";
 import { SiteCounter } from "./SiteStatus.tsx";
 import { LinkNotice, ShareLink } from "./ShareLink.tsx";
-import { Stage } from "./Stage.tsx";
+import { Stage, type StageStatus } from "./Stage.tsx";
 import { StartOver } from "./StartOver.tsx";
 import { useShown } from "./useShown.ts";
 import { usePlotAnswers } from "./usePlotAnswers.ts";
@@ -69,9 +70,32 @@ const browserSfx = (narrator: Narrator) =>
     muted: () => narrator.get().muted,
   });
 
+/** Phones (DESIGN §6, < 768 px): the stage is a 52svh strip, too short for a floating card. */
+const PHONE = "(width < 768px)";
+function usePhone(): boolean {
+  const [phone, setPhone] = useState(
+    () => typeof window.matchMedia === "function" && window.matchMedia(PHONE).matches,
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia(PHONE);
+    const onChange = () => {
+      setPhone(query.matches);
+    };
+    query.addEventListener("change", onChange);
+    return () => {
+      query.removeEventListener("change", onChange);
+    };
+  }, []);
+  return phone;
+}
+
 /**
- * App shell (DESIGN.md §6). The rail holds the Plot card, The Cuts and the assumptions; the
- * stage loads the map chunk after the rail has rendered (results first, SC-007).
+ * App shell (DESIGN.md §6, PK-100). The rail holds The Cuts, the Result line and the assumptions;
+ * the Plot card floats at the stage's top-left (PlotPanel). Without a working 3D view, and on
+ * phones, the Plot card goes back to the top of the rail so the tool stays usable. On a first
+ * load with nothing drawn, the stage's "No plot yet" card is the only thing to act on. The stage
+ * loads the map chunk after the rail has rendered (results first, SC-007).
  */
 export function App({
   store,
@@ -144,6 +168,16 @@ export function App({
   const [railOpen, setRailOpen] = useState(false);
   const railToggle = useRef<HTMLButtonElement>(null);
   const drawMode = useStore(store, (s) => s.draw.mode);
+  const [stageStatus, setStageStatus] = useState<StageStatus>("loading");
+  const phone = usePhone();
+  // The Empty lots card owns the stage's top-left slot while it is open (PK-100 AC2).
+  const findingLots = useStore(finder, (s) => s.open);
+  // The 3D view works (or is still loading): the stage carries the welcome card and the panel.
+  const stageWorks = stageStatus !== "no-webgl" && stageStatus !== "load-failed";
+  const floating = stageWorks && !phone;
+  // PK-100 AC1: nothing drawn and not drawing: only the "No plot yet" card is shown.
+  const blank = noPlot && drawMode === "idle";
+  const railShown = !(blank && stageWorks);
   const [canAsk, setCanAsk] = useState(false);
   const nothingToShare = useStore(store, (s) => !hasPlotToShare(s));
   const [openNotice, setOpenNotice] = useState(notice);
@@ -157,6 +191,7 @@ export function App({
   useUndoKeys(store);
   useNarration(store, narrator);
   useStageAnchoring(stageSection, rail);
+  useMissionTracking(store, finder, missions);
 
   useEffect(() => {
     let live = true;
@@ -222,7 +257,7 @@ export function App({
   }, [railOpen, anyDrawerOpen, closeRail]);
 
   return (
-    <div className={styles["app"]}>
+    <div className={styles["app"]} data-rail={railShown ? "shown" : "hidden"}>
       <header className={styles["topbar"]}>
         <div className={styles["topLeft"]}>
           <button
@@ -235,7 +270,7 @@ export function App({
               setRailOpen((open) => !open);
             }}
           >
-            Plot & cuts
+            The cuts
           </button>
           <p className={styles["wordmark"]}>
             <SetSquareMark />
@@ -264,32 +299,37 @@ export function App({
         ref={rail}
         className={styles["rail"]}
         data-sheet-open={railOpen}
-        aria-label="Plot and rules"
+        hidden={!railShown}
+        aria-label="The cuts"
       >
         <ErrorBoundary panel="Rail">
           <div className={styles["railHead"]}>
             <h1 className={styles["title"]}>
-              <BlurIn text="Your plot" />
+              <BlurIn text={floating ? "The cuts" : "Your plot"} />
             </h1>
             <button
               type="button"
               className={styles["railClose"]}
-              aria-label="Close plot and cuts"
+              aria-label="Close the cuts"
               onClick={closeRail}
             >
               Close
             </button>
           </div>
-          <Missions store={store} finder={finder} missions={missions} />
-          <PlotCard
-            store={store}
-            search={search}
-            finder={finder}
-            describe={canAsk ? describe : undefined}
-          />
-          <h2 className={styles["sectionTitle"]}>
-            <BlurIn text="The cuts" />
-          </h2>
+          {!floating && (
+            <>
+              <Missions store={store} finder={finder} missions={missions} track={false} />
+              <PlotCard
+                store={store}
+                search={search}
+                finder={finder}
+                describe={canAsk ? describe : undefined}
+              />
+              <h2 className={styles["sectionTitle"]}>
+                <BlurIn text="The cuts" />
+              </h2>
+            </>
+          )}
           <SourcesLink
             onOpen={(button) => {
               opener.current = button;
@@ -319,7 +359,34 @@ export function App({
 
       <section ref={stageSection} className={styles["stage"]} aria-label="Map and 3D view">
         <ErrorBoundary panel="Stage">
-          <Stage store={store} site={site} finder={finder} />
+          <Stage
+            store={store}
+            site={site}
+            finder={finder}
+            search={search}
+            onStatus={setStageStatus}
+            plotPanel={
+              floating &&
+              !blank &&
+              !findingLots && (
+                <PlotPanel
+                  store={store}
+                  search={search}
+                  finder={finder}
+                  describe={canAsk ? describe : undefined}
+                  intro={
+                    <Missions
+                      store={store}
+                      finder={finder}
+                      missions={missions}
+                      track={false}
+                      inline
+                    />
+                  }
+                />
+              )
+            }
+          />
         </ErrorBoundary>
         <ErrorBoundary panel="Design dock">
           <DesignDock

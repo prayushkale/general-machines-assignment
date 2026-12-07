@@ -4,7 +4,25 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
+  /* PK-100: a size container, so the floating Plot panel can cap its height to the stage's. */
+  container-type: size;
   background: var(--bg-stage);
+}
+
+/* PK-100 AC2: the floating Plot panel's slot, top-left over the map. Above the top bar (its
+   status column starts under the panel, --plot-slot-h) and under the Empty lots card. The slot
+   lets map drags through; only the panel takes pointer events. */
+.plotSlot {
+  position: absolute;
+  top: var(--s-4);
+  left: var(--s-4);
+  z-index: 2;
+  max-width: calc(100% - 2 * var(--s-4));
+  pointer-events: none;
+}
+
+.plotSlot[hidden] {
+  display: none;
 }
 
 /* Below 768 px the stage section grows with the dock list under it (DESIGN.md §6). */
@@ -101,7 +119,8 @@
   pointer-events: auto;
 }
 
-/* The status column: the loading / could-not-load chip, then the selected design's note. */
+/* The status column: the loading / could-not-load chip, then the selected design's note. It
+   starts under the floating Plot panel when there is one (PK-100, --plot-slot-h). */
 .topLeft {
   display: flex;
   flex-direction: column;
@@ -109,6 +128,13 @@
   gap: var(--s-2);
   min-width: 0;
   max-width: 26rem;
+  padding-top: var(--plot-slot-h, 0px);
+  /* The padding lies under the Plot panel: let drags through to the map there. */
+  pointer-events: none;
+}
+
+.topLeft > * {
+  pointer-events: auto;
 }
 
 /* Plan|3D and recentre on the first row; in 3D, Neighbours Solid / Ghost / Off below (PK-62). */
@@ -355,6 +381,18 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--s-2);
+}
+
+/* PK-100 AC1: Place search, the fourth way in, under a hairline. Left-aligned like every field. */
+.emptySearch {
+  margin-top: var(--s-4);
+  padding-top: var(--s-1);
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.emptySearch > div {
+  margin-top: var(--s-3);
 }
 
 .primaryButton {

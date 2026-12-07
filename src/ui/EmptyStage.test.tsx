@@ -1,5 +1,5 @@
 // DESIGN §8 Stage Empty (CHK010): shown when there is no plot.
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { createAppStore } from "../state/store.ts";
 import { EmptyStage } from "./EmptyStage.tsx";
@@ -20,4 +20,13 @@ it("on first load asks for corners and offers one Ratchadamri example; it loads 
   store.getState().clearPlot();
   fireEvent.click(screen.getByRole("button", { name: "Draw a plot" }));
   expect(store.getState().draw.mode).toBe("drawing");
+});
+
+it("is the only place first-load actions live: Draw, Example, Find a lot and Search (PK-100 AC1)", () => {
+  const store = createAppStore((cb) => {
+    cb();
+  });
+  render(<EmptyStage store={store} search={() => Promise.resolve([])} />);
+  const card = screen.getByRole("region", { name: "No plot yet" });
+  expect(within(card).getByRole("combobox", { name: "Search a place" })).toBeTruthy();
 });

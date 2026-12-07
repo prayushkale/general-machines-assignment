@@ -1,13 +1,26 @@
 // Stage Empty state (DESIGN §8, CHK010): no plot yet, also the first load (PK-57). A raised
-// card over the top-down map: draw a plot, or try the one example.
+// card over the top-down map: draw a plot, try the one example, find an empty lot, or search a
+// place. PK-100 AC1: with the 3D view working these are the ONLY first-load actions; the Plot
+// panel and the cuts rail wait until there is a plot or drawing starts.
+import type { Place } from "../data/photon.ts";
 import { EXAMPLE_LABEL, EXAMPLE_PRESET_ID } from "../state/presets.ts";
 import type { AppStore } from "../state/store.ts";
 import { FindLotButton } from "./LotFinder.tsx";
 import type { LotFinder } from "./lotFinder.ts";
+import { PlaceSearch } from "./PlaceSearch.tsx";
 import styles from "./Stage.module.css";
 
-export function EmptyStage({ store, finder }: { store: AppStore; finder?: LotFinder | undefined }) {
-  const { startDrawing, setPreset } = store.getState();
+export function EmptyStage({
+  store,
+  finder,
+  search,
+}: {
+  store: AppStore;
+  finder?: LotFinder | undefined;
+  /** Place search (Photon); absent in tests that do not need it. */
+  search?: ((query: string, signal: AbortSignal) => Promise<Place[]>) | undefined;
+}) {
+  const { startDrawing, setPreset, goTo } = store.getState();
   return (
     <div className={styles["emptyCard"]} role="region" aria-label="No plot yet">
       {/* #19 Animated empty state: four survey pegs, and the red string line running round them
@@ -54,6 +67,16 @@ export function EmptyStage({ store, finder }: { store: AppStore; finder?: LotFin
           <FindLotButton store={store} finder={finder} className={styles["messageButton"]} />
         )}
       </div>
+      {search && (
+        <div className={styles["emptySearch"]}>
+          <PlaceSearch
+            search={search}
+            onPick={(place) => {
+              goTo(place.lngLat);
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 /* Gazette evidence crop in the Rule drawer (PK-46; DESIGN §7.6, §8). */
+/* PK-100 AC5: the wider drawer gives the crop its full width; a little more air above it. */
 .evidence {
-  margin: var(--s-3) 0 0;
+  margin: var(--s-4) 0 var(--s-1);
 }
 
 .link {

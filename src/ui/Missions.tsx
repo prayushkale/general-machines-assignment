@@ -14,19 +14,17 @@ import {
 } from "./missions.ts";
 import styles from "./Missions.module.css";
 
-export function Missions({
-  store,
-  finder,
-  missions,
-}: {
-  store: AppStore;
-  finder: LotFinder;
-  missions: MissionsStore;
-}) {
-  const { done, dismissed } = useSyncExternalStore(missions.subscribe, missions.get);
-
+/** Ticks the steps off as they happen. PK-100: App runs it all the time, because the card itself
+ * now sits in the Plot panel, which is hidden on first load while the first step happens. */
+export function useMissionTracking(
+  store: AppStore,
+  finder: LotFinder,
+  missions: MissionsStore,
+  on = true,
+): void {
+  const { dismissed } = useSyncExternalStore(missions.subscribe, missions.get);
   useEffect(() => {
-    if (dismissed) return;
+    if (!on || dismissed) return;
     const offStore = store.subscribe((next, prev) => {
       for (const id of missionsFromStore(prev, next)) missions.complete(id);
     });
@@ -41,14 +39,38 @@ export function Missions({
       offFinder();
       offBuild();
     };
-  }, [store, finder, missions, dismissed]);
+  }, [store, finder, missions, dismissed, on]);
+}
+
+export function Missions({
+  store,
+  finder,
+  missions,
+  track = true,
+  inline = false,
+}: {
+  store: AppStore;
+  finder: LotFinder;
+  missions: MissionsStore;
+  /** False when the caller already runs useMissionTracking. */
+  track?: boolean;
+  /** Inside another card (the Plot panel): a flat tinted block, never a card in a card. */
+  inline?: boolean;
+}) {
+  const { done, dismissed } = useSyncExternalStore(missions.subscribe, missions.get);
+  useMissionTracking(store, finder, missions, track);
 
   if (dismissed) return null;
   const next = MISSIONS.find((m) => !done.includes(m.id));
   const allDone = next === undefined;
 
   return (
-    <section className={styles["card"]} aria-labelledby="missions-title" data-all-done={allDone}>
+    <section
+      className={styles["card"]}
+      aria-labelledby="missions-title"
+      data-all-done={allDone}
+      data-inline={inline || undefined}
+    >
       <div className={styles["head"]}>
         <h2 id="missions-title" className={styles["title"]}>
           First steps

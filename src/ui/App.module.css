@@ -9,6 +9,16 @@
   height: 100%;
 }
 
+/* PK-100 AC1: first load with the 3D view working: no rail, the stage takes the whole width and
+   its "No plot yet" card is the only thing to act on. */
+.app[data-rail="hidden"] {
+  grid-template:
+    "top" var(--topbar-h)
+    "stage" 1fr
+    "footer" auto
+    / minmax(0, 1fr);
+}
+
 .topbar {
   grid-area: top;
   display: flex;
@@ -149,6 +159,10 @@
     font-size: var(--text-caption);
     font-weight: var(--weight-semibold);
     cursor: pointer;
+  }
+
+  .app[data-rail="hidden"] .railToggle {
+    display: none;
   }
 
   .railToggle:focus-visible,

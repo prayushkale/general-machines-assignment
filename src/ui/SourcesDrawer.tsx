@@ -66,9 +66,21 @@ export function SourcesDrawer({ focusId = null, onClose }: Props) {
 
         {GROUPS.map(({ source, clauses }) => (
           <section key={source.id} aria-labelledby={`source-${source.id}`}>
-            <h3 id={`source-${source.id}`} className={own["docTitle"]}>
-              <span className={own["docShort"]}>{source.short}</span> {source.title}
-            </h3>
+            {/* PK-100 AC6: the official copy once per document, opening at page 1; each clause
+                keeps only its own page link. */}
+            <header className={own["docHead"]}>
+              <h3 id={`source-${source.id}`} className={own["docTitle"]}>
+                <span className={own["docShort"]}>{source.short}</span> {source.title}
+              </h3>
+              <a
+                className={own["official"]}
+                href={sourcePageUrl(source.id, 1)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Official copy ↗
+              </a>
+            </header>
             <ol className={styles["citations"]}>
               {clauses.map((c) => (
                 <li
@@ -83,7 +95,7 @@ export function SourcesDrawer({ focusId = null, onClose }: Props) {
                   <blockquote lang="th" className={styles["thai"]}>
                     {c.thai}
                   </blockquote>
-                  <p>{c.english}</p>
+                  <p className={styles["english"]}>{c.english}</p>
                   <p className={styles["translationNote"]}>{TRANSLATION_NOTE}</p>
                   <p className={own["links"]}>
                     <a
@@ -92,9 +104,6 @@ export function SourcesDrawer({ focusId = null, onClose }: Props) {
                       rel="noopener noreferrer"
                     >
                       Open source document, page {c.page} ↗
-                    </a>
-                    <a href={c.sourceUrl} target="_blank" rel="noopener noreferrer">
-                      Official copy ↗
                     </a>
                   </p>
                 </li>

@@ -2,8 +2,17 @@
 // map chunk (MapLibre + Three) with import() from an effect, i.e. after the rail has rendered
 // (AC7). Without WebGL2, if the chunk fails to load, or while the 3D context is lost, it shows a
 // message and the rail keeps working.
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { useStore } from "zustand";
+import type { Place } from "../data/photon.ts";
 import { toLocal, validatePlot } from "../domain/index.ts";
 import type { StageMap } from "../map/maplibre.ts";
 import { esriKey, type BaseLayer } from "../map/satellite.ts";
@@ -25,7 +34,8 @@ import { StageOverlays } from "./StageOverlays.tsx";
 import { ZoneIntro } from "./ZoneIntro.tsx";
 import type { SiteView } from "./useSite.ts";
 
-type Status = "loading" | "ready" | "no-webgl" | "load-failed" | "context-lost";
+export type StageStatus = "loading" | "ready" | "no-webgl" | "load-failed" | "context-lost";
+type Status = StageStatus;
 
 const NO_3D = "3D isn't available in this browser. Results are still shown.";
 const LOAD_FAILED = "The 3D view could not load. Results are still shown.";
@@ -54,6 +64,29 @@ function useFinderOpen(finder: LotFinder | undefined): boolean {
   return useSyncExternalStore(subscribe, () => finder?.getState().open ?? false);
 }
 
+/** PK-100: sets --plot-slot-h on the stage (the Plot panel's height plus a gap, 0 when empty), so
+ * the status column starts under the panel. A CSS variable, so nothing re-renders as it resizes. */
+function usePlotSlotHeight(
+  stage: React.RefObject<HTMLElement | null>,
+  slot: React.RefObject<HTMLElement | null>,
+): void {
+  useEffect(() => {
+    const el = stage.current;
+    const box = slot.current;
+    if (!el || !box || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const h = Math.round(box.getBoundingClientRect().height);
+      el.style.setProperty("--plot-slot-h", h > 0 ? `${String(h + 8)}px` : "0px");
+    };
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(box);
+    measure();
+    return () => {
+      sizes.disconnect();
+    };
+  }, [stage, slot]);
+}
+
 function hasWebGL2(): boolean {
   try {
     const gl = document.createElement("canvas").getContext("webgl2");
@@ -69,19 +102,33 @@ export function Stage({
   store,
   site,
   finder,
+  search,
+  plotPanel,
+  onStatus,
 }: {
   store: AppStore;
   site: SiteView;
   /** "Find an empty lot" (PK-64); absent in tests that do not need it. */
   finder?: LotFinder | undefined;
+  /** Place search for the "No plot yet" card (PK-100 AC1). */
+  search?: ((query: string, signal: AbortSignal) => Promise<Place[]>) | undefined;
+  /** PK-100 AC2: the floating Plot panel, first in the top-left column (App decides when). */
+  plotPanel?: ReactNode;
+  /** Tells App whether the 3D view works, so the Plot card can fall back into the rail. */
+  onStatus?: ((status: StageStatus) => void) | undefined;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const stageEl = useRef<HTMLDivElement>(null);
   useDockLift(stageEl);
+  const plotSlot = useRef<HTMLDivElement>(null);
+  usePlotSlotHeight(stageEl, plotSlot);
   const [stageMap, setStageMap] = useState<StageMap | null>(null);
   // Checked once at mount; jsdom and old browsers have no WebGL2.
   const [webgl2] = useState(hasWebGL2);
   const [status, setStatus] = useState<Status>(webgl2 ? "loading" : "no-webgl");
+  useEffect(() => {
+    onStatus?.(status);
+  }, [onStatus, status]);
   const [basemap, setBasemap] = useState<"loading" | "loaded" | "fallback">("loading");
   // Plan or 3D lives in the store, so it is saved with the session (PK-58).
   const mode = useStore(store, (s) => s.view);
@@ -435,9 +482,14 @@ export function Stage({
       )}
       {/* Not over a "could not load" message: the Plot card offers the same choices. */}
       {empty && !findingLots && (status === "loading" || status === "ready") && (
-        <EmptyStage store={store} finder={finder} />
+        <EmptyStage store={store} finder={finder} search={search} />
       )}
       {finder && <LotFinderCard store={store} finder={finder} />}
+      {/* PK-100 AC2: one stable slot for the Plot panel, so it never remounts (and drops focus)
+          when the overlays below swap; the status column moves down by its height. */}
+      <div ref={plotSlot} className={styles["plotSlot"]} hidden={!plotPanel}>
+        {plotPanel}
+      </div>
       {status === "ready" && stageMap && shown ? (
         <StageOverlays
           stageMap={stageMap}

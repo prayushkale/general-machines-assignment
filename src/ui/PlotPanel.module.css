@@ -1,0 +1,132 @@
+/* PK-100 AC2: the Plot card floating at the stage's top-left (DESIGN §6, §7.2). A raised surface
+   over the stage: one shadow, no border (DESIGN §5). It never runs under the design dock: the
+   stage is a size container (Stage.module.css) and --dock-lift is how far the dock reaches up. */
+.panel {
+  width: min(23rem, 100%);
+  pointer-events: auto;
+}
+
+.panel > section {
+  max-height: calc(100cqh - var(--dock-lift, 0px) - 2 * var(--s-4) - var(--s-2));
+  margin: 0;
+  padding-top: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  box-shadow: var(--shadow-float);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* The title row stays put while the fields scroll, so Collapse is always one click away. */
+.panel [data-card-head] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0 calc(-1 * var(--s-4));
+  padding: var(--s-3) var(--s-2) var(--s-2) var(--s-4);
+  background: var(--surface-raised);
+}
+
+.panel[data-drawing="true"] [data-card-head] {
+  padding-right: var(--s-4);
+}
+
+.collapse {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--hit-min);
+  height: var(--hit-min);
+  border: 0;
+  border-radius: var(--r-2);
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background-color var(--dur-ui) var(--ease-out);
+}
+
+.collapse:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.collapse:focus-visible,
+.pill:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* The folded card: one scannable line (area · zone · road), then Edit. Square-shouldered like
+   every other control (DESIGN §5: no pills), a raised chip over the stage. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-3);
+  max-width: 100%;
+  min-height: var(--hit-min);
+  padding: 0 var(--s-2) 0 var(--s-4);
+  border: 0;
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-row);
+  line-height: var(--lh-row);
+  text-align: left;
+  cursor: pointer;
+  animation: pillIn var(--dur-ui) var(--ease-out);
+}
+
+.summary {
+  min-width: 0;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.edit {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s-1);
+  min-height: 32px;
+  padding: 0 var(--s-2);
+  border-radius: var(--r-2);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  transition:
+    background-color var(--dur-ui) var(--ease-out),
+    color var(--dur-ui) var(--ease-out);
+}
+
+.pill:hover .edit {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* The expanded card opens from where the pill was. */
+.panel > section {
+  animation: cardIn var(--dur-ui) var(--ease-out);
+}
+
+@keyframes pillIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill,
+  .panel > section {
+    animation: none;
+  }
+}
