@@ -1,0 +1,24 @@
+{
+  "ticket": "PK-74",
+  "title": "Flaky property test: print fast-check seeds, fix 'larger setbacks never add area'",
+  "branch": "feat/pk-74-property-seed",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5174,
+  "depends_on": [
+    "PK-77"
+  ],
+  "touches": [
+    "src/domain/**",
+    "vitest.config.ts"
+  ],
+  "ui": false,
+  "attempts": 0,
+  "started": "2026-12-07T07:47:01",
+  "history": [
+    {
+      "at": "2026-12-07T07:47:01",
+      "event": "start"
+    }
+  ]
+}
