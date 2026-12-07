@@ -207,7 +207,9 @@ export function scenarioFromPreset(p: Preset): Scenario {
     roadWidthM: p.roadWidthM,
     roadWidthSource: "preset",
     zoneOverride: p.zone,
-    nearStation: false,
+    // Stored in the preset and checked against the station data (PK-85): presets skip the site
+    // queries that answer this for drawn plots.
+    nearStation: p.nearStation,
     buildingType: p.buildingType,
     assumptions: {},
     selectedDesign: "podium-tower",

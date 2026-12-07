@@ -12,6 +12,11 @@ export interface Preset {
   roadWidthNote: string;
   buildingType: BuildingType;
   zone: ZoneCode;
+  /** Whole plot inside a 500 m station buffer: the answer drawn plots get from the station data
+   * (FR-008). presets.test.ts checks it against that data (PK-85). */
+  nearStation: boolean;
+  /** Which station, for people reading presets.json. */
+  stationNote: string;
 }
 
 // A Record, so adding a BuildingType without listing it here fails the typecheck.
@@ -39,11 +44,22 @@ export function parsePresets(data: unknown): Preset[] {
     const id = isObject(p) && isText(p["id"]) ? p["id"] : `#${String(i)}`;
     const fail = (why: string) => new Error(`presets.json: preset "${id}" ${why}`);
     if (!isObject(p)) throw fail("is not an object");
-    const { label, roadName, plot, frontageEdge, roadWidthM, roadWidthNote, buildingType, zone } =
-      p;
-    if (!isText(label) || !isText(roadName) || !isText(roadWidthNote)) {
-      throw fail("needs text label, roadName and roadWidthNote");
+    const {
+      label,
+      roadName,
+      plot,
+      frontageEdge,
+      roadWidthM,
+      roadWidthNote,
+      buildingType,
+      zone,
+      nearStation,
+      stationNote,
+    } = p;
+    if (!isText(label) || !isText(roadName) || !isText(roadWidthNote) || !isText(stationNote)) {
+      throw fail("needs text label, roadName, roadWidthNote and stationNote");
     }
+    if (typeof nearStation !== "boolean") throw fail("needs a true/false nearStation");
     if (!Array.isArray(plot) || plot.length < 3 || !plot.every(isLngLat)) {
       throw fail("needs at least 3 [lng, lat] corners");
     }
@@ -74,6 +90,8 @@ export function parsePresets(data: unknown): Preset[] {
       roadWidthNote,
       buildingType: buildingType as BuildingType,
       zone: zone as ZoneCode,
+      nearStation,
+      stationNote,
     };
   });
 }

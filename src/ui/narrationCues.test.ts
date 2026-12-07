@@ -185,7 +185,8 @@ describe("plotCues", () => {
     await settle();
     store.getState().setRoadWidth(20);
     await settle();
-    store.getState().setNearStation(true);
+    // The example starts with a station within 500 m (PK-85), so the what-if answers No.
+    store.getState().setNearStation(false);
     flush();
     store.getState().moveCorner(0, at(-30, -30));
     await settle();
