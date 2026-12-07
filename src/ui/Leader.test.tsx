@@ -76,6 +76,77 @@ describe("Leader", () => {
     expect(svg()?.style.visibility).toBe("hidden");
   });
 
+  it("redraws from the row's new place when the page or rail scrolls", () => {
+    const { stageMap, frame } = fakeMap();
+    const row = rowAt(300, 100, 20);
+    render(<Leader stageMap={stageMap} hovered={{ key: "setback", row }} />);
+    frame();
+    row.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        right: 300,
+        top: 40,
+        bottom: 60,
+        width: 300,
+        height: 20,
+        x: 0,
+        y: 40,
+      }) as DOMRect;
+    act(() => {
+      document.dispatchEvent(new Event("scroll"));
+    });
+    expect(svg()?.querySelector("line")?.getAttribute("y1")).toBe("50");
+  });
+
+  it("hides the line when the face lands outside the visible stage (phone: stage scrolled away)", () => {
+    const { stageMap, frame } = fakeMap();
+    const stage = document.createElement("div");
+    document.body.append(stage);
+    stage.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        right: 375,
+        top: -600,
+        bottom: -100,
+        width: 375,
+        height: 500,
+        x: 0,
+        y: -600,
+      }) as DOMRect;
+    render(
+      <Leader
+        stageMap={stageMap}
+        hovered={{ key: "setback", row: rowAt(300, 100, 20) }}
+        origin={{ current: stage }}
+      />,
+    );
+    frame(() => ({ x: 200, y: 250 }));
+    expect(svg()?.style.visibility).toBe("hidden");
+  });
+
+  it("AC5: draws in with motion, but appears at once with reduced motion", () => {
+    const animate = vi.fn();
+    Object.defineProperty(SVGElement.prototype, "animate", { value: animate, configurable: true });
+    const matchMedia = vi.fn();
+    Object.defineProperty(window, "matchMedia", { value: matchMedia, configurable: true });
+    const media = (reduce: boolean) => matchMedia.mockReturnValue({ matches: reduce });
+    try {
+      const { stageMap } = fakeMap();
+      media(false);
+      const first = render(
+        <Leader stageMap={stageMap} hovered={{ key: "setback", row: rowAt(300, 0, 20) }} />,
+      );
+      expect(animate).toHaveBeenCalledTimes(1);
+      first.unmount();
+      media(true);
+      render(<Leader stageMap={stageMap} hovered={{ key: "setback", row: rowAt(300, 0, 20) }} />);
+      expect(animate).toHaveBeenCalledTimes(1);
+    } finally {
+      Reflect.deleteProperty(window, "matchMedia");
+      Reflect.deleteProperty(SVGElement.prototype, "animate");
+    }
+  });
+
   it("AC5: nothing hovered clears the highlight and draws no line", () => {
     const { map, stageMap, frame } = fakeMap();
     const row = rowAt(300, 0, 20);

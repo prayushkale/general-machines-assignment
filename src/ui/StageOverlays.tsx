@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { heightAt, type Design, type Vec2 } from "../domain/index.ts";
 import type { HighlightKey } from "../map/highlight.ts";
 import type { StageMap, ViewMode } from "../map/maplibre.ts";
+import type { Projector } from "../map/threeLayer.ts";
 import type { NeighboursMode, OkEvaluation } from "../state/store.ts";
 import { layoutChips, type ChipRequest, type Rect } from "./chipLayout.ts";
 import { fmtFloors, fmtHeight, fmtNumber } from "./format.ts";
@@ -142,19 +143,34 @@ export function Leader({
         easing: "cubic-bezier(0.2, 0, 0, 1)",
       });
     }
-    return stageMap.onFrame((project) => {
+    let last: Projector | null = null;
+    const draw = (project: Projector) => {
+      last = project;
       const box = svg.current;
       if (!box) return;
       const at = stageMap.highlightAnchor();
       const end = at ? project(at) : null;
       const r = hovered.row.getBoundingClientRect();
-      if (!end || r.width === 0 || !hovered.row.isConnected) {
+      const o = origin?.current?.getBoundingClientRect();
+      const [x1, y1] = [r.right, r.top + r.height / 2];
+      const [x2, y2] = end ? [(o?.left ?? 0) + end.x, (o?.top ?? 0) + end.y] : [0, 0];
+      // Both ends must be on screen, and the far end on the visible stage: on a phone the
+      // rail and stage stack, so the stage can be scrolled away while a row is focused.
+      const [vw, vh] = [window.innerWidth, window.innerHeight];
+      const onScreen = (x: number, y: number) => x >= 0 && y >= 0 && x <= vw && y <= vh;
+      const onStage =
+        !o || (x2 >= o.left && x2 <= o.left + o.width && y2 >= o.top && y2 <= o.top + o.height);
+      if (
+        !end ||
+        r.width === 0 ||
+        !hovered.row.isConnected ||
+        !onStage ||
+        !onScreen(x1, y1) ||
+        !onScreen(x2, y2)
+      ) {
         box.style.visibility = "hidden";
         return;
       }
-      const o = origin?.current?.getBoundingClientRect();
-      const [x1, y1] = [r.right, r.top + r.height / 2];
-      const [x2, y2] = [(o?.left ?? 0) + end.x, (o?.top ?? 0) + end.y];
       line.current?.setAttribute("x1", round(x1));
       line.current?.setAttribute("y1", round(y1));
       line.current?.setAttribute("x2", round(x2));
@@ -164,7 +180,19 @@ export function Leader({
       to.current?.setAttribute("cx", round(x2));
       to.current?.setAttribute("cy", round(y2));
       box.style.visibility = "visible";
-    });
+    };
+    // The row moves without a map frame when the rail or page scrolls, or the window resizes.
+    const redraw = () => {
+      if (last) draw(last);
+    };
+    document.addEventListener("scroll", redraw, { capture: true, passive: true });
+    window.addEventListener("resize", redraw);
+    const off = stageMap.onFrame(draw);
+    return () => {
+      off();
+      document.removeEventListener("scroll", redraw, { capture: true });
+      window.removeEventListener("resize", redraw);
+    };
   }, [stageMap, hovered, origin]);
 
   if (!hovered) return null;
