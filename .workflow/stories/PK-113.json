@@ -1,0 +1,45 @@
+{
+  "ticket": "PK-113",
+  "title": "Plot card spacing & alignment pass (one left edge, fixed rhythm, 2-column plot buttons)",
+  "branch": "feat/pk-113-plot-card-alignment",
+  "stage": "merged",
+  "status": "done",
+  "port": 5173,
+  "depends_on": [
+    "PK-100"
+  ],
+  "touches": [
+    "src/ui/PlotCard.tsx",
+    "src/ui/DescribeField.tsx",
+    "src/ui/PlaceSearch.tsx",
+    "src/ui/Rail.module.css",
+    "src/ui/PlotPanel.module.css",
+    "tests/e2e/plot-card-layout.spec.ts"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T17:54:44",
+  "history": [
+    {
+      "at": "2026-12-07T17:54:44",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T18:12:53",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T18:12:53",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T18:12:53",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T18:13:51",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T18:13:51"
+}
