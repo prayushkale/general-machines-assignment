@@ -299,6 +299,197 @@
       ],
       "ui": true,
       "wave": 17
+    },
+    {
+      "ticket": "PK-77",
+      "title": "Make CI green on main: G11 speed gate (PK-77) + 375 px sideways scroll (PK-82)",
+      "slug": "ci-green-main",
+      "depends_on": [],
+      "touches": [
+        "src/domain/**",
+        "src/ui/**",
+        "src/styles/**",
+        "tests/e2e/**",
+        "vitest.config.ts",
+        "package.json"
+      ],
+      "ui": true,
+      "wave": 18
+    },
+    {
+      "ticket": "PK-78",
+      "title": "Flaky test: SiteStatus 'could not load' chip races the map mock",
+      "slug": "sitestatus-flaky",
+      "depends_on": [
+        "PK-77"
+      ],
+      "touches": [
+        "src/ui/SiteStatus.test.tsx"
+      ],
+      "ui": false,
+      "wave": 19
+    },
+    {
+      "ticket": "PK-76",
+      "title": "Phone width: loading the example scrolls the page down",
+      "slug": "phone-example-scroll",
+      "depends_on": [
+        "PK-77"
+      ],
+      "touches": [
+        "src/ui/**",
+        "src/styles/**",
+        "tests/e2e/**"
+      ],
+      "ui": true,
+      "wave": 20
+    },
+    {
+      "ticket": "PK-74",
+      "title": "Flaky property test: print fast-check seeds, fix 'larger setbacks never add area'",
+      "slug": "property-seed",
+      "depends_on": [
+        "PK-77"
+      ],
+      "touches": [
+        "src/domain/**",
+        "vitest.config.ts"
+      ],
+      "ui": false,
+      "wave": 19
+    },
+    {
+      "ticket": "PK-53",
+      "title": "Map credits collapse after 5 s on phones",
+      "slug": "credits-autocollapse",
+      "depends_on": [
+        "PK-77"
+      ],
+      "touches": [
+        "src/map/maplibre.ts",
+        "src/map/**",
+        "tests/e2e/**",
+        "docs/research/**"
+      ],
+      "ui": true,
+      "wave": 19
+    },
+    {
+      "ticket": "PK-44",
+      "title": "Share an exact scenario (Copy link)",
+      "slug": "share-link",
+      "depends_on": [
+        "PK-77"
+      ],
+      "touches": [
+        "src/domain/scenario/**",
+        "src/state/**",
+        "src/ui/**",
+        "tests/e2e/**"
+      ],
+      "ui": true,
+      "wave": 21
+    },
+    {
+      "ticket": "PK-75",
+      "title": "Podium parking floors trimmed to the spaces needed",
+      "slug": "podium-parking-trim",
+      "depends_on": [
+        "PK-74"
+      ],
+      "touches": [
+        "src/domain/**"
+      ],
+      "ui": false,
+      "wave": 20
+    },
+    {
+      "ticket": "PK-49",
+      "title": "Out-of-date Cut List keeps WCAG AA contrast",
+      "slug": "cutlist-stale-contrast",
+      "depends_on": [
+        "PK-76"
+      ],
+      "touches": [
+        "src/ui/**",
+        "tests/e2e/**"
+      ],
+      "ui": true,
+      "wave": 22
+    },
+    {
+      "ticket": "PK-81",
+      "title": "Short landscape phone: 'No plot yet' card fits the stage",
+      "slug": "landscape-empty-card",
+      "depends_on": [
+        "PK-76"
+      ],
+      "touches": [
+        "src/ui/**",
+        "src/styles/**",
+        "tests/e2e/**"
+      ],
+      "ui": true,
+      "wave": 23
+    },
+    {
+      "ticket": "PK-48",
+      "title": "Checklist export (CSV, Thai + English clauses)",
+      "slug": "checklist-csv",
+      "depends_on": [
+        "PK-75"
+      ],
+      "touches": [
+        "src/domain/checklist/**",
+        "src/ui/**",
+        "tests/e2e/**"
+      ],
+      "ui": true,
+      "wave": 24
+    },
+    {
+      "ticket": "PK-51",
+      "title": "Plot editing extras: mid-edge corners, snapping, remove a corner",
+      "slug": "edit-extras",
+      "depends_on": [
+        "PK-44"
+      ],
+      "touches": [
+        "src/map/draw.ts",
+        "src/map/**",
+        "src/state/**",
+        "src/ui/**",
+        "tests/e2e/**"
+      ],
+      "ui": true,
+      "wave": 25
+    },
+    {
+      "ticket": "PK-45",
+      "title": "Break suite, accessibility and performance (release gate)",
+      "slug": "break-a11y-perf",
+      "depends_on": [
+        "PK-44",
+        "PK-48",
+        "PK-49",
+        "PK-51",
+        "PK-53",
+        "PK-75",
+        "PK-78",
+        "PK-81"
+      ],
+      "touches": [
+        "tests/e2e/**",
+        "src/ui/**",
+        "src/map/**",
+        "src/domain/evaluate.ts",
+        "src/domain/**",
+        "docs/research/**",
+        "package.json",
+        "pnpm-lock.yaml"
+      ],
+      "ui": true,
+      "wave": 26
     }
   ]
 }
