@@ -58,7 +58,8 @@ const MIN_PLATE_M2 = 30;
 /** Safety stop; the plane and the floor-area cap end every stack long before this. */
 const MAX_FLOORS = 200;
 /** Search rounds for the parking count (research R8): at least every other round halves the
- * bracket, so 32 rounds cover 2^16 spaces, far beyond any plot. */
+ * bracket, so 32 rounds cover 2^16 spaces, far beyond any plot. The climb to an upper bound has
+ * as many again; running out of those reports the count as not settling (PK-83). */
 const MAX_ROUNDS = 32;
 /** Low class: every floor top stays under 23 m (MR 33 ข้อ 1). */
 const LOW_CAP_M = HIGH_RISE_M - 1e-3;
@@ -377,7 +378,8 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
 
   const { best, settled } = settleParking(
     build,
-    (b) => b.basementSpaces + b.podiumSpaces - b.parking.required,
+    (b) => b.basementSpaces + b.podiumSpaces,
+    (b) => b.parking.required,
     (b) => b.shortfall,
   );
   return finish(base, input, best, settled);
@@ -385,14 +387,16 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
 
 /**
  * Parking ↔ floor area fixed point (R8): the smallest space count whose build places at least
- * the spaces it requires. `slack` is spaces placed minus spaces required; `short` says the build
- * ran out of room before placing every requested space.
+ * the spaces it requires. `placed` and `required` count a build's spaces; `short` says it ran out
+ * of room before placing every requested space.
  *
  * More parking leaves less floor area for uses, so the per-use requirement falls as the count
  * rises; but parking floors are floor area too, so the large-building minimum (1 per 120 m²) can
  * rise with them (PK-83). The upper bound therefore starts at the requirement with no parking
- * and climbs to each build's own requirement until one works or runs out of room. A count that
- * keeps chasing its own floor area for MAX_ROUNDS has no fixed point: `settled` is false.
+ * and climbs to each build's own requirement until one works or runs out of room. `settled` is false when
+ * the count is still chasing its own floor area as it stops: the last climb raised the
+ * requirement again and then ran out of room, or MAX_ROUNDS of climbing never caught up. A
+ * plain shortfall (the plot cannot hold a requirement that has stopped rising) stays settled.
  *
  * Inside the bracket the slack grows almost linearly with the count, so each round tries where it
  * crosses zero, which usually ends the search in two or three builds instead of eight to ten
@@ -402,24 +406,28 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
  */
 export function settleParking<B>(
   build: (spaces: number) => B,
-  slack: (b: B) => number,
+  placed: (b: B) => number,
+  required: (b: B) => number,
   short: (b: B) => boolean,
 ): { best: B; settled: boolean } {
+  const slack = (b: B) => placed(b) - required(b);
   const works = (b: B) => slack(b) >= 0;
   const none = build(0);
   if (works(none)) return { best: none, settled: true };
   let [lo, under] = [0, none];
-  // A build that placed every space it was asked for and still falls short requires more than
-  // that count (slack < 0 with placed ≥ asked), so each step strictly raises the bound.
-  let hi = -slack(none);
+  // A build that is not short placed at least the count it was asked for (a whole podium parking
+  // floor can place more), so it requires more than that count. Climbing straight to its own
+  // requirement skips only counts that rebuild the same failing floors (review: PK-83 C1).
+  let hi = required(none);
   let best = build(hi);
   for (let round = 0; !works(best) && !short(best); round++) {
     if (round >= MAX_ROUNDS) return { best, settled: false };
     [lo, under] = [hi, best];
-    hi += Math.max(1, Math.ceil(-slack(best)));
+    hi = Math.max(hi + 1, required(best));
     best = build(hi);
   }
-  if (!works(best)) return { best, settled: true };
+  // Out of room: still chasing if a climb ran and its last step raised the requirement again.
+  if (!works(best)) return { best, settled: !(lo > 0 && required(best) > required(under)) };
   let interpolate = true;
   for (let round = 0; round < MAX_ROUNDS && hi - lo > 1; round++) {
     const width = hi - lo;
@@ -457,7 +465,8 @@ function finish(base: DesignBase, input: SolveInput, b: Built, settled: boolean)
   const usesArea = b.useArea.retail + b.useArea.office + b.useArea.residential + b.useArea.hotel;
   const parkingArea = totalGfaM2 - usesArea;
   const heightM = above.reduce((h, f) => Math.max(h, f.topM), 0);
-  // No fixed point: the other reading, parking floors left out of the floor area (PK-83).
+  // No fixed point (PK-83): the other reading leaves the parking floors out of the floor area.
+  // To settle only when that reading is met; when both fail it is a plain shortfall.
   const withoutParkingFloors = settled
     ? undefined
     : requiredParking({
@@ -468,6 +477,10 @@ function finish(base: DesignBase, input: SolveInput, b: Built, settled: boolean)
         totalFloorAreaM2: usesArea,
         heightM,
       }).required;
+  const unsettled =
+    withoutParkingFloors !== undefined && provided >= withoutParkingFloors
+      ? { withoutParkingFloors }
+      : undefined;
 
   let failReason: string | undefined;
   if (above.length === 0) failReason = "No floor fits inside the allowed space.";
@@ -475,7 +488,7 @@ function finish(base: DesignBase, input: SolveInput, b: Built, settled: boolean)
     failReason = "Parking fills the allowed space; no room is left for the building's uses.";
   else if (b.primary.every((u) => b.useArea[u] === 0))
     failReason = `No room is left for ${PRIMARY_LABEL[b.primary[0] ?? "retail"]} above the podium and parking.`;
-  else if (!settled)
+  else if (unsettled)
     failReason = `Parking does not settle: each space added adds floor area that needs more (${String(b.parking.required)} needed, ${String(provided)} placed).`;
   else if (provided < b.parking.required)
     failReason = `Needs ${String(b.parking.required)} parking spaces, but only ${String(provided)} fit.`;
@@ -507,7 +520,7 @@ function finish(base: DesignBase, input: SolveInput, b: Built, settled: boolean)
       levels: b.levels,
       podiumLevels: b.podiumLevels,
       governs: b.parking.governs,
-      ...(withoutParkingFloors === undefined ? {} : { unsettled: { withoutParkingFloors } }),
+      ...(unsettled ? { unsettled } : {}),
     },
     openSpace: {
       m2: openM2,

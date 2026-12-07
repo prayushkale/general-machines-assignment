@@ -504,11 +504,17 @@ describe("PK-83: the parking count settles when parking floors count as floor ar
     };
   type Fake = ReturnType<ReturnType<typeof fake>>;
   const slack = (b: Fake) => b.placed - b.required;
-  const short = (b: Fake) => b.short;
+  const settle = (f: (n: number) => Fake) =>
+    settleParking(
+      f,
+      (b) => b.placed,
+      (b) => b.required,
+      (b) => b.short,
+    );
 
   it("climbs past the no-parking requirement to the smallest count that covers itself", () => {
     // 60,000 m² of uses → 500; 500 spaces × 30 m² add 15,000 m² → 625; the fixed point is 667.
-    const { best, settled } = settleParking(fake(60_000, 0, 30), slack, short);
+    const { best, settled } = settle(fake(60_000, 0, 30));
     expect(settled).toBe(true);
     expect(best.required).toBe(667);
     expect(best.placed).toBeGreaterThanOrEqual(best.required);
@@ -517,15 +523,86 @@ describe("PK-83: the parking count settles when parking floors count as floor ar
     expect(slack(below)).toBeLessThan(0);
   });
 
-  it("stops as a plain shortfall when the plot runs out of room", () => {
-    const { best, settled } = settleParking(fake(60_000, 0, 30, 550), slack, short);
+  it("stops as a plain shortfall when the plot cannot hold even the no-parking requirement", () => {
+    const { best, settled } = settle(fake(60_000, 0, 30, 450));
     expect(settled).toBe(true);
     expect(best.placed).toBeLessThan(best.required);
   });
 
+  it("is still chasing (not settled) when room runs out while the requirement keeps rising", () => {
+    // 500 fits, but 500 spaces need 625, and 625 would need 657: the room (550) runs out first.
+    const { best, settled } = settle(fake(60_000, 0, 30, 550));
+    expect(settled).toBe(false);
+    expect(best.placed).toBeLessThan(best.required);
+  });
+
+  it("a requirement that has stopped rising and does not fit is a plain shortfall", () => {
+    /** The floor-area cap binds: total floor area is 64,000 m² whatever the parking (534). */
+    const capped = (n: number) => {
+      const placed = Math.min(n, 500);
+      return { n, placed, required: n === 0 ? 423 : 534, short: placed < n };
+    };
+    const { best, settled } = settleParking(
+      capped,
+      (b) => b.placed,
+      (b) => b.required,
+      (b) => b.short,
+    );
+    expect(settled).toBe(true);
+    expect(best.required).toBe(534);
+    expect(best.placed).toBe(500);
+  });
+
+  it("climbs past a whole parking floor that places more spaces than asked (review: PK-83 C1)", () => {
+    // Whole floors of 36 spaces (1,800 m² at 50 m²): asking for 285 places 288 and requires 289,
+    // and every count up to 288 builds the same floor. 336 spaces (10 floors) work.
+    const floors = (n: number) => {
+      const levels = Math.ceil(n / 36);
+      return {
+        n,
+        placed: levels * 36,
+        required: Math.ceil((20_259 + levels * 1_800) / 120 - 1e-9),
+        short: false,
+      };
+    };
+    const { best, settled } = settleParking(
+      floors,
+      (b) => b.placed,
+      (b) => b.required,
+      (b) => b.short,
+    );
+    expect(settled).toBe(true);
+    expect(best.placed).toBeGreaterThanOrEqual(best.required);
+    expect(floors(best.n - 1).placed - floors(best.n - 1).required).toBeLessThan(0);
+  });
+
+  it("a slab whose whole parking floor places extra spaces keeps its high-rise design (review C1)", () => {
+    // 90 × 55 m on an 18 m road, 20 m² a space: the climb used to creep up one space a round
+    // past a whole podium floor, give up after 32 rounds and fall back to a 9,999 m² low-rise.
+    const rect: Vec2[] = [
+      [0, 0],
+      [90, 0],
+      [90, 55],
+      [0, 55],
+    ];
+    const a = { ...DEFAULT_ASSUMPTIONS, parkingM2PerSpace: 20 };
+    const slab = solved(input(rect, 0, 18, "hotel-retail", a)).designs[0];
+    expect(slab.class).toBe("high");
+    expect(slab.feasible).toBe(true);
+    expect(slab.parking.unsettled).toBeUndefined();
+    expect(slab.totalGfaM2).toBeGreaterThan(40_000);
+  });
+
+  it("converges at the largest space size the inputs allow (50 m²)", () => {
+    const { best, settled } = settle(fake(60_000, 0, 50));
+    expect(settled).toBe(true);
+    expect(slack(best)).toBeGreaterThanOrEqual(0);
+    expect(slack(fake(60_000, 0, 50)(best.n - 1))).toBeLessThan(0);
+  });
+
   it("reports no fixed point when every space adds more floor area than it covers", () => {
     // 130 m² per space > 120 m² per required space: the requirement outruns the count.
-    const { best, settled } = settleParking(fake(60_000, 0, 130), slack, short);
+    const { best, settled } = settle(fake(60_000, 0, 130));
     expect(settled).toBe(false);
     expect(best.placed).toBeLessThan(best.required);
   });
