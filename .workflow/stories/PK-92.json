@@ -1,0 +1,26 @@
+{
+  "ticket": "PK-92",
+  "title": "Bug: short landscape phone: No plot yet card covers the map credits",
+  "branch": "feat/pk-92-landscape-card-credits",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5176,
+  "depends_on": [],
+  "touches": [
+    "src/ui/EmptyStage.tsx",
+    "src/ui/EmptyStage.test.tsx",
+    "src/ui/Stage.module.css",
+    "src/map/credits.ts",
+    "src/map/credits.test.ts",
+    "tests/e2e/landscape.spec.ts"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T09:41:13",
+  "history": [
+    {
+      "at": "2026-12-07T09:41:13",
+      "event": "start"
+    }
+  ]
+}
