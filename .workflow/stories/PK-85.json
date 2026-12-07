@@ -2,7 +2,7 @@
   "ticket": "PK-85",
   "title": "Bug: Ratchadamri example must say a rail station is within 500 m (BTS Chit Lom)",
   "branch": "feat/pk-85-example-near-station",
-  "stage": "07-implement-story",
+  "stage": "08-verify-and-browser",
   "status": "in_progress",
   "port": 5175,
   "depends_on": [],
@@ -25,6 +25,10 @@
     {
       "at": "2026-12-07T10:08:30",
       "event": "start"
+    },
+    {
+      "at": "2026-12-07T10:12:07",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
     }
   ]
 }
