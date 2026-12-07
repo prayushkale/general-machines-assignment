@@ -8,7 +8,7 @@ export type FloorUse = "parking" | "retail" | "office" | "residential" | "hotel"
 
 export interface Floor {
   /** 0 = ground floor; negative = basement. A level may hold two floors side by side: the last
-   * podium parking floor split with the use above it (PK-90). */
+   * podium parking floor (PK-90) or last retail podium floor (PK-95) split with the use above it. */
   level: number;
   use: FloorUse;
   footprint: Vec2[][];

@@ -4,7 +4,7 @@
 // it needs and the rest of the plate goes to the building's use, at the same level.
 import { describe, expect, it } from "vitest";
 import { evaluate, type EvaluationInput } from "../evaluate.ts";
-import { intersect, subtract, totalArea, union } from "../geometry/clip.ts";
+import { intersect, totalArea } from "../geometry/clip.ts";
 import { PA5 } from "../rules/data/pa5.ts";
 import { DEFAULT_ASSUMPTIONS } from "../scenario/assumptions.ts";
 import type { BuildingType } from "../scenario/scenario.ts";
@@ -43,10 +43,7 @@ function solved(buildingType: BuildingType, road = 30, plot = SQUARE_80, edge = 
   return r.designs;
 }
 
-const outside = (rings: Vec2[][], container: Vec2[][]) => totalArea(subtract(rings, container));
 const usesM2 = (d: Design) => d.totalGfaM2 - d.parking.areaM2;
-/** Every floor at a level, as one footprint. */
-const levelFootprint = (fs: Floor[]) => union(fs.flatMap((f) => f.footprint));
 function byLevel(d: Design): Map<number, Floor[]> {
   const m = new Map<number, Floor[]>();
   for (const f of d.floors) m.set(f.level, [...(m.get(f.level) ?? []), f]);
@@ -98,21 +95,8 @@ describe("PK-90: the last podium parking floor is split, not left whole", () => 
     expect(parking.areaM2).toBeLessThan((spacesOnTop + 1) * M2_PER_SPACE);
   });
 
-  it("nothing overhangs: the level above a parking level stands on the whole of it", () => {
-    for (const type of TYPES) {
-      for (const road of [12, 20, 30]) {
-        for (const d of solved(type, road)) {
-          const levels = byLevel(d);
-          for (const [level, fs] of levels) {
-            const next = levels.get(level + 1);
-            if (level < 0 || next === undefined || !fs.some((f) => f.use === "parking")) continue;
-            const where = `${type} ${String(road)} m ${d.typology} level ${String(level)}`;
-            expect(outside(levelFootprint(next), levelFootprint(fs)), where).toBeLessThan(TOL_M2);
-          }
-        }
-      }
-    }
-  });
+  // "Nothing overhangs" covers every level above ground, not just parking ones, since PK-95
+  // fixed the last shop floor: noOverhang.test.ts.
 
   it("counts a split level once in the floors above ground", () => {
     for (const d of hotel) {
