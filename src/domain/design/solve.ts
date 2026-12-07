@@ -267,8 +267,9 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
     };
 
     /**
-     * The last parking floor when even trimmed it holds more spaces than are left (PK-90): the
-     * floor above takes the whole plate (Slab, Stepped). Parking keeps the back of the plate, just
+     * The last parking floor when even trimmed it holds more spaces than are left (PK-90): mostly
+     * Slab and Stepped, whose floor above takes the whole plate, but also a Podium + tower whose
+     * tower is larger than the parking still needed. Parking keeps the back of the plate, just
      * large enough for its spaces, and the front goes to `use` (the next one up), as large as its
      * cap and the budget allow; the next floor stands on both. False when the front would be
      * smaller than a floor worth drawing: the floor then stays whole.
@@ -277,6 +278,7 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
       const parking = sliceToArea(plate, env.plane, remaining * m2 + SHORT_BY_M2 + 1e-6);
       const parkingM2 = totalArea(parking);
       const n = Math.floor(parkingM2 / m2);
+      if (n < remaining) return false;
       const allowed = Math.min(budget - parkingM2, useMax[use] - useArea[use]);
       const whole =
         totalArea(plate) - parkingM2 <= allowed
@@ -284,7 +286,7 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
           : sliceToArea(plate, env.plane, parkingM2 + allowed);
       const front = subtract(whole, parking);
       const frontM2 = totalArea(front);
-      if (n < remaining || frontM2 < MIN_PLATE_M2) return false;
+      if (frontM2 < MIN_PLATE_M2) return false;
       push("parking", parking, parkingM2, top);
       push(use, front, frontM2, top);
       useArea[use] += frontM2;
@@ -310,9 +312,10 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
       if (use === "parking") {
         // The last parking floor only as large as its spaces need, like the last basement level
         // (PK-75), but still under the whole floor above it: that floor grows outward inside the
-        // plate until it holds the spaces, so nothing above overhangs. A floor above that takes
-        // the whole plate (Slab, Stepped) leaves it whole, so it is split instead (PK-90). When that is over the floor-area budget,
-        // the floor above can only be what is left of the budget, so grow from that instead.
+        // plate until it holds the spaces, so nothing above overhangs. When the grown floor is
+        // over the floor-area budget, the floor above can only be what is left of the budget, so
+        // grow from that instead. A floor above that takes the whole plate (Slab, Stepped) leaves
+        // the trimmed floor whole, with spaces to spare: it is then split (PK-90, `split`).
         if (Math.floor(plateArea / m2) > remaining) {
           const need = (remaining + 1) * m2 - 1e-6;
           const next = plan.tower[0]?.use;

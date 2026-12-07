@@ -7,7 +7,8 @@ import type { Vec2 } from "../types.ts";
 export type FloorUse = "parking" | "retail" | "office" | "residential" | "hotel";
 
 export interface Floor {
-  /** 0 = ground floor; negative = basement. */
+  /** 0 = ground floor; negative = basement. A level may hold two floors side by side: the last
+   * podium parking floor split with the use above it (PK-90). */
   level: number;
   use: FloorUse;
   footprint: Vec2[][];
