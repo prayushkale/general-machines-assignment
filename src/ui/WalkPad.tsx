@@ -1,6 +1,7 @@
 // Street-level walk mode (PK-66, spec 002 S12): the "Street level" button and, while walking,
-// the controls: WASD / arrows walk and turn, Shift goes faster, a drag on the map looks around
-// (PK-103), Esc or "Exit street level" goes back, and the same moves as on-screen buttons for touch.
+// the controls: WASD / arrows walk and turn, Shift goes faster, a drag on the map (or R / F, or the
+// look buttons) looks around (PK-103), Esc or "Exit street level" goes back, and the same moves as
+// on-screen buttons for touch.
 import { useCallback, useEffect, useRef } from "react";
 import { walkControlFor, type WalkControl } from "../map/walk.ts";
 import styles from "./WalkPad.module.css";
@@ -14,6 +15,12 @@ const BUTTONS: readonly { control: WalkControl; label: string; glyph: string }[]
   { control: "forward", label: "Walk forward", glyph: "↑" },
   { control: "right", label: "Turn right", glyph: "↷" },
   { control: "back", label: "Walk back", glyph: "↓" },
+];
+
+/** Look up and down without dragging (WCAG 2.5.7, PK-103), stacked beside the arrows. */
+const LOOK_BUTTONS: readonly { control: WalkControl; label: string; glyph: string }[] = [
+  { control: "lookUp", label: "Look up", glyph: "⌃" },
+  { control: "lookDown", label: "Look down", glyph: "⌄" },
 ];
 
 /** Typing in a field (place search, a number box) is not walking. */
@@ -95,6 +102,12 @@ export function WalkPad({
       e.preventDefault();
       if (control === "exit") exit.current();
       else press(control);
+      // Shift already down when the walk began (modifiers do not repeat), or let go of one of two:
+      // every walk key, repeats included, says whether Shift is down.
+      if (control !== "exit" && control !== "sprint") {
+        if (e.shiftKey) press("sprint");
+        else release("sprint");
+      }
     };
     const keyUp = (e: KeyboardEvent) => {
       const control = walkControlFor(e.code);
@@ -119,57 +132,60 @@ export function WalkPad({
     };
   }, [press, release]);
 
+  const padButton = ({ control, label, glyph }: (typeof BUTTONS)[number]) => (
+    <button
+      key={control}
+      type="button"
+      className={styles["padButton"]}
+      data-control={control}
+      aria-label={label}
+      title={label}
+      onPointerDown={(e) => {
+        // Capture, so the release counts even off the button.
+        if (typeof e.currentTarget.setPointerCapture === "function") {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
+        press(control);
+      }}
+      onPointerUp={() => {
+        release(control);
+      }}
+      onPointerCancel={() => {
+        release(control);
+      }}
+      onLostPointerCapture={() => {
+        release(control);
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+      }}
+      onClick={(e) => {
+        // A keyboard press (detail 0) takes a short step; a pointer already walked.
+        if (e.detail !== 0) return;
+        press(control);
+        const id = window.setTimeout(() => {
+          pulses.current.delete(id);
+          release(control);
+        }, PULSE_MS);
+        pulses.current.add(id);
+      }}
+    >
+      <span aria-hidden="true">{glyph}</span>
+    </button>
+  );
+
   return (
     <div className={styles["pad"]} role="group" aria-label="Street level controls">
       <p className={styles["hint"]}>
         <span className={styles["keys"]}>
-          W A S D or arrows to walk · Shift to go faster · drag to look around · Esc to exit
+          W A S D or arrows to walk · Shift to go faster · drag or R / F to look around · Esc to
+          exit
         </span>
         <span className={styles["touch"]}>Hold the arrows to walk · drag to look around</span>
       </p>
       <div className={styles["row"]}>
-        <div className={styles["dpad"]}>
-          {BUTTONS.map(({ control, label, glyph }) => (
-            <button
-              key={control}
-              type="button"
-              className={styles["padButton"]}
-              data-control={control}
-              aria-label={label}
-              onPointerDown={(e) => {
-                // Capture, so the release counts even off the button.
-                if (typeof e.currentTarget.setPointerCapture === "function") {
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                }
-                press(control);
-              }}
-              onPointerUp={() => {
-                release(control);
-              }}
-              onPointerCancel={() => {
-                release(control);
-              }}
-              onLostPointerCapture={() => {
-                release(control);
-              }}
-              onContextMenu={(e) => {
-                e.preventDefault();
-              }}
-              onClick={(e) => {
-                // A keyboard press (detail 0) takes a short step; a pointer already walked.
-                if (e.detail !== 0) return;
-                press(control);
-                const id = window.setTimeout(() => {
-                  pulses.current.delete(id);
-                  release(control);
-                }, PULSE_MS);
-                pulses.current.add(id);
-              }}
-            >
-              <span aria-hidden="true">{glyph}</span>
-            </button>
-          ))}
-        </div>
+        <div className={styles["dpad"]}>{BUTTONS.map(padButton)}</div>
+        <div className={styles["look"]}>{LOOK_BUTTONS.map(padButton)}</div>
         <button
           ref={exitButton}
           type="button"

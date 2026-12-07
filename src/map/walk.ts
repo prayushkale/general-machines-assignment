@@ -18,12 +18,15 @@ export const WALK = {
   maxStepS: 0.1,
   /** Mouse look: degrees turned per pixel dragged (PK-103 AC3). */
   lookDegPerPx: 0.25,
+  /** Look up / down without dragging (R / F, PageUp / PageDown, the look buttons), degrees per
+   *  second: WCAG 2.5.7 (PK-103). */
+  tiltDegPerS: 45,
   /** How far the walker looks down at the road and up at the towers (PK-103 AC2). */
   minPitchDeg: -35,
   maxPitchDeg: 75,
 } as const;
 
-export type WalkControl = "forward" | "back" | "left" | "right" | "sprint";
+export type WalkControl = "forward" | "back" | "left" | "right" | "sprint" | "lookUp" | "lookDown";
 
 export interface WalkPose {
   /** Where the walker stands. */
@@ -70,21 +73,26 @@ export function stepWalk(pose: WalkPose, held: ReadonlySet<WalkControl>, dt: num
   const s = Math.min(Math.max(dt, 0), WALK.maxStepS);
   const turn = (held.has("right") ? 1 : 0) - (held.has("left") ? 1 : 0);
   const walk = (held.has("forward") ? 1 : 0) - (held.has("back") ? 1 : 0);
-  if (turn === 0 && walk === 0) return pose;
+  const tilt = (held.has("lookUp") ? 1 : 0) - (held.has("lookDown") ? 1 : 0);
+  if (turn === 0 && walk === 0 && tilt === 0) return pose;
   const heading = wrap(pose.heading + turn * WALK.turnDegPerS * s);
-  if (walk === 0) return { ...pose, heading };
+  const pitchDeg = clampPitch(pose.pitchDeg + tilt * WALK.tiltDegPerS * s);
+  if (walk === 0) return { ...pose, heading, pitchDeg };
   const d = walk * (held.has("sprint") ? WALK.sprintMps : WALK.speedMps) * s;
   const at = toLngLat(pose.at, [Math.sin(heading * RAD) * d, Math.cos(heading * RAD) * d]);
-  return { ...pose, at: clampToZone(at), heading };
+  return { at: clampToZone(at), heading, pitchDeg };
+}
+
+function clampPitch(deg: number): number {
+  return Math.min(Math.max(deg, WALK.minPitchDeg), WALK.maxPitchDeg);
 }
 
 /** The pose after dragging `dx`, `dy` pixels: right turns right, up looks up (PK-103 AC3). */
 export function lookWalk(pose: WalkPose, dx: number, dy: number): WalkPose {
-  const pitchDeg = pose.pitchDeg - dy * WALK.lookDegPerPx;
   return {
     ...pose,
     heading: wrap(pose.heading + dx * WALK.lookDegPerPx),
-    pitchDeg: Math.min(Math.max(pitchDeg, WALK.minPitchDeg), WALK.maxPitchDeg),
+    pitchDeg: clampPitch(pose.pitchDeg - dy * WALK.lookDegPerPx),
   };
 }
 
@@ -104,6 +112,10 @@ const KEYS: Readonly<Record<string, WalkControl | "exit">> = {
   ArrowRight: "right",
   ShiftLeft: "sprint",
   ShiftRight: "sprint",
+  KeyR: "lookUp",
+  PageUp: "lookUp",
+  KeyF: "lookDown",
+  PageDown: "lookDown",
   Escape: "exit",
 };
 

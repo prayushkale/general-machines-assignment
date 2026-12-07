@@ -103,6 +103,14 @@
   gap: var(--s-1);
 }
 
+/* Look up over look down, the height of the arrows (PK-103). */
+.look {
+  display: grid;
+  grid-template-columns: 44px;
+  grid-auto-rows: 44px;
+  gap: var(--s-1);
+}
+
 .padButton {
   display: grid;
   place-items: center;

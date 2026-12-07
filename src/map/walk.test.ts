@@ -116,6 +116,24 @@ describe("walk look (PK-103 AC2 + AC3)", () => {
     expect(dy).toBeCloseTo(WALK.speedMps * 0.05, 3);
   });
 
+  it("turning on the spot keeps the look", () => {
+    const up: WalkPose = { at: ORIGIN, heading: 0, pitchDeg: 40 };
+    expect(stepWalk(up, held("left"), 0.05).pitchDeg).toBe(40);
+  });
+
+  it("R / F (or the look buttons) tilt up and down at a steady rate, within the clamp", () => {
+    expect(stepWalk(pose, held("lookUp"), 0.05).pitchDeg).toBeCloseTo(WALK.tiltDegPerS * 0.05, 6);
+    expect(stepWalk(pose, held("lookDown"), 0.05).pitchDeg).toBeCloseTo(
+      -WALK.tiltDegPerS * 0.05,
+      6,
+    );
+    expect(stepWalk(pose, held("lookUp", "lookDown"), 0.05)).toEqual(pose);
+    let walker = pose;
+    for (let i = 0; i < 100; i += 1) walker = stepWalk(walker, held("lookUp"), 0.05);
+    expect(walker.pitchDeg).toBe(WALK.maxPitchDeg);
+    expect(walker.at).toEqual(ORIGIN);
+  });
+
   it("the camera faces the heading, level at pitch 90 and up to 165 looking up", () => {
     expect(walkCameraRotation({ ...pose, heading: 30 })).toEqual({ bearing: 30, pitch: 90 });
     expect(walkCameraRotation({ ...pose, pitchDeg: 75 }).pitch).toBe(165);
@@ -186,6 +204,10 @@ describe("walkControlFor (AC2)", () => {
     ["Escape", "exit"],
     ["ShiftLeft", "sprint"],
     ["ShiftRight", "sprint"],
+    ["KeyR", "lookUp"],
+    ["PageUp", "lookUp"],
+    ["KeyF", "lookDown"],
+    ["PageDown", "lookDown"],
   ])("%s → %s", (code, control) => {
     expect(walkControlFor(code)).toBe(control);
   });

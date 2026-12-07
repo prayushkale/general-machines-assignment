@@ -111,15 +111,17 @@ function inRing(p: Pos, ring: readonly Pos[]): boolean {
 /**
  * Whether a click on a lot should open it. Not while drawing (the click places a corner), not on
  * a corner peg or a plot edge (they drag or pick the road edge), and not inside the plot being
- * edited (the user is working on their plot, not looking for another).
+ * edited (the user is working on their plot, not looking for another), and not at street level.
  */
 export function lotClickOpens(click: {
   drawMode: "idle" | "drawing" | "editing";
   onPeg: boolean;
   onEdge: boolean;
+  /** At street level a press on the map looks around (PK-103): it never opens a lot. */
+  walking: boolean;
   at: Pos;
   plot: readonly Pos[];
 }): boolean {
-  if (click.drawMode === "drawing" || click.onPeg || click.onEdge) return false;
+  if (click.walking || click.drawMode === "drawing" || click.onPeg || click.onEdge) return false;
   return !(click.drawMode === "editing" && click.plot.length >= 3 && inRing(click.at, click.plot));
 }

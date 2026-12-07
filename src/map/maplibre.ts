@@ -84,13 +84,9 @@ export type ViewMode = "plan" | "3d";
 
 /** Near road level everywhere but street level (PK-61). */
 const MAX_PITCH = 85;
-/** Street level looks ahead (PK-66) and up at the towers (PK-103: past 90, into the sky); from
- *  1.6 m the camera is zoomed far in. */
-const WALK_MAX_PITCH = walkCameraRotation({
-  at: [0, 0],
-  heading: 0,
-  pitchDeg: WALK.maxPitchDeg,
-}).pitch;
+/** Street level looks ahead (PK-66) and up at the towers (PK-103: past 90, into the sky; MapLibre's
+ *  pitch is 90 looking level, see `walkCameraRotation`); from 1.6 m the camera is zoomed far in. */
+const WALK_MAX_PITCH = 90 + WALK.maxPitchDeg;
 const WALK_MAX_ZOOM = 24;
 
 const CAMERA: Record<ViewMode, { pitch: number; bearing: number }> = {
@@ -374,6 +370,7 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     const opens = lotClickOpens({
       drawMode,
       onPeg: target instanceof Element && target.closest(".survey-peg") !== null,
+      walking: walk !== null,
       onEdge:
         map.getLayer("draw-edge-hit") !== undefined &&
         map.queryRenderedFeatures(e.point, { layers: ["draw-edge-hit"] }).length > 0,
@@ -385,11 +382,12 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     if (typeof id !== "number") return;
     for (const listener of lotListeners) listener(id);
   });
+  // At street level the cursor is the look-around hand (writeWalk), not a lot's pointer.
   map.on("mouseenter", VACANT_FILL_LAYER, () => {
-    if (drawMode !== "drawing") map.getCanvas().style.cursor = "pointer";
+    if (!walk && drawMode !== "drawing") map.getCanvas().style.cursor = "pointer";
   });
   map.on("mouseleave", VACANT_FILL_LAYER, () => {
-    map.getCanvas().style.cursor = drawMode === "drawing" ? "crosshair" : "";
+    if (!walk) map.getCanvas().style.cursor = drawMode === "drawing" ? "crosshair" : "";
   });
 
   map.on("resize", () => {
@@ -482,9 +480,9 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     opts.onContextRestored();
   });
 
-  // Street level (PK-66). The camera stands at eye height and looks at a point ahead at the same
-  // height (MapLibre's first-person example); `centerClampedToGround: false` keeps that point off
-  // the ground. A frame loop runs only while a control is held.
+  // Street level (PK-66). The camera stands at eye height, turned and tilted by the walker's pose
+  // (PK-103); `centerClampedToGround: false` lets the map's centre leave the ground, which looking
+  // level or up needs. A frame loop runs only while a control is held.
   const cameraNow = (): CameraView => {
     // Wrapped to ±180°: a pan across the antimeridian must not make the saved camera invalid.
     const { lng, lat } = map.getCenter().wrap();
@@ -566,10 +564,14 @@ export function createStageMap(opts: StageMapOptions): StageMap {
   writeWalk();
   const walkFrame = (now: number) => {
     if (!walk) return;
-    walk.pose = stepWalk(walk.pose, walk.held, (now - walk.last) / 1000);
+    const next = stepWalk(walk.pose, walk.held, (now - walk.last) / 1000);
     walk.last = now;
-    map.jumpTo(walkCamera(walk.pose));
-    writeWalk();
+    // Shift alone moves nothing: no jump, so it does not cut the entry ease short either.
+    if (next !== walk.pose) {
+      walk.pose = next;
+      map.jumpTo(walkCamera(walk.pose));
+      writeWalk();
+    }
     walk.frame = walk.held.size > 0 ? requestAnimationFrame(walkFrame) : null;
   };
   const baseMaxZoom = map.getMaxZoom();
