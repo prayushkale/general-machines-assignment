@@ -511,11 +511,11 @@
         "tests/e2e/muted.spec.ts"
       ],
       "ui": true,
-      "wave": 23
+      "wave": 19
     },
     {
       "ticket": "PK-83",
-      "title": "Bug: 1 space per 120 m² parking minimum must count the parking floors",
+      "title": "Bug: 1 space per 120 m\u00b2 parking minimum must count the parking floors",
       "slug": "parking-gfa",
       "depends_on": [],
       "touches": [
@@ -527,7 +527,7 @@
         "src/domain/recommend.test.ts"
       ],
       "ui": false,
-      "wave": 23
+      "wave": 3
     },
     {
       "ticket": "PK-85",
@@ -547,7 +547,7 @@
         "tests/e2e/designs.spec.ts"
       ],
       "ui": true,
-      "wave": 24
+      "wave": 23
     },
     {
       "ticket": "PK-84",
@@ -568,11 +568,11 @@
         "tests/e2e/checklist.spec.ts"
       ],
       "ui": true,
-      "wave": 25
+      "wave": 22
     },
     {
       "ticket": "PK-86",
-      "title": "Bug: Road and frontage card must show the 18 m rule (MR 33 ข้อ 2 para 2) for large buildings",
+      "title": "Bug: Road and frontage card must show the 18 m rule (MR 33 \u0e02\u0e49\u0e2d 2 para 2) for large buildings",
       "slug": "road-card-18m",
       "depends_on": [],
       "touches": [
@@ -584,7 +584,7 @@
         "tests/e2e/rules.spec.ts"
       ],
       "ui": true,
-      "wave": 26
+      "wave": 21
     },
     {
       "ticket": "PK-92",
@@ -600,7 +600,7 @@
         "tests/e2e/landscape.spec.ts"
       ],
       "ui": true,
-      "wave": 27
+      "wave": 21
     },
     {
       "ticket": "PK-88",
@@ -613,7 +613,7 @@
         "docs/research/domain/sources/hotel-open-space/**"
       ],
       "ui": false,
-      "wave": 28
+      "wave": 1
     },
     {
       "ticket": "PK-90",
@@ -628,11 +628,11 @@
         "src/domain/design/types.ts"
       ],
       "ui": false,
-      "wave": 29
+      "wave": 4
     },
     {
       "ticket": "PK-87",
-      "title": "Bug: FAR bonus card must cite Plan 2556 ข้อ 57 for the +20 % cap",
+      "title": "Bug: FAR bonus card must cite Plan 2556 \u0e02\u0e49\u0e2d 57 for the +20 % cap",
       "slug": "far-bonus-citation",
       "depends_on": [],
       "touches": [
@@ -644,7 +644,7 @@
         "src/domain/rules/data/pa5.ts"
       ],
       "ui": true,
-      "wave": 30
+      "wave": 20
     },
     {
       "ticket": "PK-89",
@@ -664,7 +664,7 @@
         "src/domain/design/types.ts"
       ],
       "ui": true,
-      "wave": 31
+      "wave": 23
     },
     {
       "ticket": "PK-93",
@@ -681,7 +681,7 @@
         "src/workers/**"
       ],
       "ui": true,
-      "wave": 32
+      "wave": 6
     },
     {
       "ticket": "PK-95",
@@ -695,7 +695,7 @@
         "src/map/massing.ts"
       ],
       "ui": false,
-      "wave": 33
+      "wave": 5
     },
     {
       "ticket": "PK-94",
@@ -707,7 +707,7 @@
         "src/ui/Stage.tsx"
       ],
       "ui": false,
-      "wave": 34
+      "wave": 19
     },
     {
       "ticket": "PK-45",
@@ -725,7 +725,186 @@
         "pnpm-lock.yaml"
       ],
       "ui": true,
-      "wave": 40
+      "wave": 24
+    },
+    {
+      "ticket": "PK-97",
+      "title": "Flaky unit test: checklist.test.ts \"!feasible \u21d4 at least one Fail\" sweep times out (5 s) under load",
+      "slug": "checklist-sweep-timeout",
+      "depends_on": [],
+      "touches": [
+        "src/domain/checklist/checklist.test.ts"
+      ],
+      "ui": false,
+      "wave": 3
+    },
+    {
+      "ticket": "PK-47",
+      "title": "Story 11 (stretch): Second zone \u0e22.10",
+      "slug": "second-zone-y10",
+      "depends_on": [],
+      "touches": [
+        "src/domain/rules/**",
+        "src/domain/types.ts",
+        "src/data/**",
+        "src/ui/**"
+      ],
+      "ui": true,
+      "wave": 25
+    },
+    {
+      "ticket": "PK-98",
+      "title": "Mixed: whole office floors overshoot the office share, which can cost a condo floor under the 23 m low-rise cap",
+      "slug": "mixed-office-floor-overshoot",
+      "depends_on": [
+        "PK-95"
+      ],
+      "touches": [
+        "src/domain/design/**",
+        "src/domain/evaluate.test.ts",
+        "src/domain/evaluate.mixed.test.ts"
+      ],
+      "ui": false,
+      "wave": 6
+    },
+    {
+      "ticket": "PK-50",
+      "title": "Story 13 (stretch): Surrounding city for the whole \u0e1e.5 zone",
+      "slug": "surrounding-city-whole-pa5",
+      "depends_on": [],
+      "touches": [
+        "scripts/snapshot/**",
+        "public/data/**",
+        "src/data/**",
+        "src/map/**"
+      ],
+      "ui": true,
+      "wave": 1
+    },
+    {
+      "ticket": "PK-100",
+      "title": "UI redesign & /impeccable polish (floating Plot card, Cuts rail, wider drawers, Compare, Sources, Station provenance)",
+      "slug": "ui-redesign-impeccable",
+      "depends_on": [],
+      "touches": [
+        "src/ui/**",
+        "src/styles/**",
+        "DESIGN.md",
+        "tests/e2e/**"
+      ],
+      "ui": true,
+      "wave": 26
+    },
+    {
+      "ticket": "PK-101",
+      "title": "Default to \"Recommend one\" (building type and highest-floor-area feasible design card)",
+      "slug": "default-recommend-one",
+      "depends_on": [],
+      "touches": [
+        "src/state/store.ts",
+        "src/data/presets.json",
+        "src/state/*.test.ts",
+        "src/data/presets.test.ts",
+        "tests/e2e/designs.spec.ts",
+        "tests/e2e/example.ts"
+      ],
+      "ui": false,
+      "wave": 7
+    },
+    {
+      "ticket": "PK-102",
+      "title": "Map & 3D visibility fixes: opaque Satellite lots, hide lots on Draw, Neighbours Solid 100% / Ghost 50%",
+      "slug": "map-visibility-fixes",
+      "depends_on": [],
+      "touches": [
+        "src/map/siteLayers.ts",
+        "src/map/vacantLayers.ts",
+        "src/map/maplibre.ts",
+        "src/map/*.test.ts",
+        "src/ui/Stage.tsx",
+        "tests/e2e/neighbours.spec.ts",
+        "tests/e2e/vacant.spec.ts"
+      ],
+      "ui": true,
+      "wave": 23
+    },
+    {
+      "ticket": "PK-103",
+      "title": "Street-level walk: 3\u00d7 faster movement (with Shift sprint) and click-and-drag mouse look (yaw & pitch)",
+      "slug": "walk-speed-mouse-look",
+      "depends_on": [],
+      "touches": [
+        "src/map/walk.ts",
+        "src/map/walk.test.ts",
+        "src/map/maplibre.ts",
+        "src/ui/WalkPad.tsx",
+        "src/ui/WalkPad.module.css",
+        "tests/e2e/walk.spec.ts"
+      ],
+      "ui": true,
+      "wave": 19
+    },
+    {
+      "ticket": "PK-104",
+      "title": "Cut-row hover leader line and 3D envelope face highlight (DESIGN.md \u00a72)",
+      "slug": "cut-hover-leader-line",
+      "depends_on": [
+        "PK-100"
+      ],
+      "touches": [
+        "src/ui/CutList.tsx",
+        "src/ui/Stage.tsx",
+        "src/ui/StageOverlays.tsx",
+        "src/map/threeLayer.ts",
+        "src/map/maplibre.ts",
+        "src/ui/App.tsx",
+        "tests/e2e/leader.spec.ts"
+      ],
+      "ui": true,
+      "wave": 27
+    },
+    {
+      "ticket": "PK-105",
+      "title": "In-app Google Maps & Street View floating preview card (Maps Embed API + keyless fallback)",
+      "slug": "google-maps-embed-card",
+      "depends_on": [
+        "PK-100"
+      ],
+      "touches": [
+        "src/ui/MapLinks.tsx",
+        "src/map/googleLinks.ts",
+        "src/ui/Stage.tsx",
+        "src/ui/Stage.module.css",
+        "public/_headers",
+        ".env.example",
+        "docs/adr/**",
+        "docs/guides/google-maps-embed-key.md",
+        "tests/e2e/map-links.spec.ts"
+      ],
+      "ui": true,
+      "wave": 28
+    },
+    {
+      "ticket": "PK-106",
+      "title": "Manual Empty-Lots Review & Curation Flow (?review-lots=1, triage, export & repo apply script)",
+      "slug": "empty-lots-review-flow",
+      "depends_on": [
+        "PK-102",
+        "PK-105"
+      ],
+      "touches": [
+        "src/ui/LotReview.tsx",
+        "src/ui/LotReview.module.css",
+        "src/ui/LotFinder.tsx",
+        "src/ui/Stage.tsx",
+        "src/data/vacantLots.ts",
+        "scripts/snapshot/**",
+        "package.json",
+        "public/data/**",
+        "tests/e2e/lot-review.spec.ts"
+      ],
+      "ui": true,
+      "wave": 29
     }
   ]
 }
