@@ -118,9 +118,9 @@ const LIMIT = "#c0182a"; // --limit
 const INK = "#14181b"; // --ink
 const PEG_CLASS = "survey-peg";
 
-/** A corner's survey peg. Only corner 1 while drawing does anything from the keyboard (it closes
- * the plot), so only it is a tab stop, drawn larger with a gentle pulse; the rest are mouse
- * handles. */
+/** A corner's survey peg. While drawing only corner 1 does anything from the keyboard (it closes
+ * the plot), so only it is a tab stop, drawn larger with a gentle pulse. While editing every peg
+ * is a tab stop: arrow keys move it, Delete removes it (PK-51). */
 export function peg(
   index: number,
   mode: "drawing" | "editing",
@@ -206,8 +206,10 @@ interface Gesture {
   others: readonly LngLat[];
   /** `others` index of the moved corner itself (never a snap target); −1 for a handle. */
   skip: number;
-  /** It sits snapped onto another corner: on release the two merge. */
-  snapped: boolean;
+  /** The `others` index it sits snapped onto, or null: on release the two merge. */
+  target: number | null;
+  /** Held arrow keys: a merge on release moves the focus to the corner merged into. */
+  keyboard: boolean;
 }
 
 export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): DrawControl {
@@ -236,47 +238,61 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
     return [q.x, q.y];
   };
 
-  const begin = (marker: Marker, corner: number) => {
-    gesture = {
-      marker,
-      corner,
-      others: view.corners,
-      skip: corner,
-      snapped: false,
-    };
+  const live = (m: Marker) => pegs.includes(m) || mids.some((h) => h.m === m);
+  /** Starts a gesture on `marker`; false when ending one left open rebuilt the markers (the
+   * marker is gone, its corner index stale). */
+  const begin = (marker: Marker, corner: number, keyboard = false): boolean => {
+    // A drag left open (released over a map control, so MapLibre sent no dragend) ends first.
+    end();
+    if (!live(marker)) return false;
+    gesture = { marker, corner, others: view.corners, skip: corner, target: null, keyboard };
     handlers.onDragStart();
+    return true;
   };
-  /** Moves the gesture's corner to `p`, or onto a corner within SNAP_PX of it. A handle's first
-   * move inserts its corner on `edge`. */
-  const moveTo = (g: Gesture, p: LngLat, edge = -1) => {
+  /** Moves the gesture's corner to `p`, or onto a corner within SNAP_PX of it, and returns where
+   * it went. A handle's first move inserts its corner on `edge`. */
+  const moveTo = (g: Gesture, p: LngLat, edge = -1): LngLat => {
     const hit = snapIndex(px(p), g.others.map(px), g.skip);
     const at = hit === null ? p : (g.others[hit] as LngLat);
-    g.snapped = hit !== null;
+    g.target = hit;
     g.marker.setLngLat([at[0], at[1]]);
     if (g.corner < 0) {
       g.corner = edge + 1;
       handlers.onInsertCorner(edge, at);
     } else handlers.onMoveCorner(g.corner, at);
+    return at;
   };
-  const end = () => {
+  /** Ends the gesture, if any; true when it merged two corners (a corner was removed). */
+  const end = (): boolean => {
     const g = gesture;
-    if (!g) return;
+    if (!g) return false;
     gesture = null;
     // Released onto another corner: the two merge into one, never below 3 corners (AC2, AC3).
     const count = g.others.length + (g.skip < 0 ? 1 : 0);
-    if (g.snapped && g.corner >= 0 && count > 3) handlers.onRemoveCorner(g.corner);
+    const merge = g.target !== null && g.corner >= 0 && count > 3;
+    if (merge) {
+      // The target's index once the moved corner is gone (a handle's corner was inserted after
+      // `others` was taken, and is the one removed, so the target keeps its index).
+      const t = g.target as number;
+      if (g.keyboard) focusAfter = g.skip >= 0 && t > g.corner ? t - 1 : t;
+      handlers.onRemoveCorner(g.corner);
+    }
     handlers.onDragEnd();
     if (rebuildLater) syncMarkers();
+    return merge;
   };
   const remove = (index: number) => {
     if (view.mode !== "editing" || view.corners.length <= 3) return;
-    end();
+    // A held arrow key that merged on the way out already removed a corner: indices shifted.
+    if (end()) return;
     focusAfter = Math.max(0, index - 1);
     handlers.onRemoveCorner(index);
   };
 
-  /** Moves every marker to the current corners, except the one a gesture is moving. */
+  /** Moves every marker to the current corners, except the one a gesture is moving. Not while
+   * the corner count and the markers disagree (a handle drag's inserted corner, rebuilt later). */
   const place = () => {
+    if (rebuildLater || pegs.length !== view.corners.length) return;
     const at = (m: Marker | undefined, p: LngLat) => {
       if (m && m !== gesture?.marker) m.setLngLat([p[0], p[1]]);
     };
@@ -301,18 +317,21 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
   };
 
   const editingPeg = (el: HTMLButtonElement, m: Marker, i: number) => {
+    /** Arrow keys move this unsnapped spot (the corner shows snapped when near another), so a held
+     * key passes through a corner and a few presses move a snapped corner back out. Valid while
+     * the peg still sits where the last nudge put it. */
+    let free: { at: LngLat; shown: LngLat } | null = null;
     // MapLibre marks no marker as being dragged; the peg grows while it is (PK-59 AC1).
     m.on("dragstart", () => {
-      el.classList.add(`${PEG_CLASS}--dragging`);
-      begin(m, i);
+      if (begin(m, i)) el.classList.add(`${PEG_CLASS}--dragging`);
     });
     m.on("dragend", () => {
       el.classList.remove(`${PEG_CLASS}--dragging`);
-      end();
+      if (gesture?.marker === m) end();
     });
     m.on("drag", () => {
       const p = m.getLngLat();
-      if (gesture) moveTo(gesture, [p.lng, p.lat]);
+      if (gesture?.marker === m) moveTo(gesture, [p.lng, p.lat]);
     });
     el.addEventListener("contextmenu", (e) => {
       e.preventDefault();
@@ -329,16 +348,15 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
       // The map pans on arrow keys; here they move the corner.
       e.preventDefault();
       e.stopPropagation();
-      // A drag left open (released over a map control, so MapLibre sent no dragend) ends first.
-      if (gesture?.marker !== m) {
-        end();
-        begin(m, i);
-      }
+      if (gesture?.marker !== m && !begin(m, i, true)) return;
       const step = e.shiftKey ? NUDGE_FAR_PX : NUDGE_PX;
-      const from = m.getLngLat();
-      const [x, y] = px([from.lng, from.lat]);
-      const to = map.unproject([x + dir[0] * step, y + dir[1] * step]);
-      if (gesture) moveTo(gesture, [to.lng, to.lat]);
+      const p = m.getLngLat();
+      const here: LngLat = [p.lng, p.lat];
+      const from = free && free.shown[0] === here[0] && free.shown[1] === here[1] ? free.at : here;
+      const [x, y] = px(from);
+      const q = map.unproject([x + dir[0] * step, y + dir[1] * step]);
+      const to: LngLat = [q.lng, q.lat];
+      if (gesture) free = { at: to, shown: moveTo(gesture, to) };
     });
     el.addEventListener("keyup", (e) => {
       if (ARROWS[e.key] && gesture?.marker === m) end();
@@ -355,16 +373,15 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
     let dragged = false;
     m.on("dragstart", () => {
       dragged = true;
-      el.classList.add(`${PEG_CLASS}--dragging`);
-      begin(m, -1);
+      if (begin(m, -1)) el.classList.add(`${PEG_CLASS}--dragging`);
     });
     m.on("drag", () => {
       const p = m.getLngLat();
-      if (gesture) moveTo(gesture, [p.lng, p.lat], edge);
+      if (gesture?.marker === m) moveTo(gesture, [p.lng, p.lat], edge);
     });
     m.on("dragend", () => {
       el.classList.remove(`${PEG_CLASS}--dragging`);
-      end();
+      if (gesture?.marker === m) end();
       // The click (if any) comes right after this mouseup, before the timer.
       setTimeout(() => {
         dragged = false;
@@ -374,9 +391,12 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
     el.addEventListener("click", (e) => {
       e.stopPropagation();
       if (dragged) return;
-      end();
+      // Ending a drag left open may merge corners or rebuild the handles: this one is then stale.
+      if (end() || !live(m)) return;
+      // Where the handle is now: place() moves it when its corners move.
+      const p = m.getLngLat();
       focusAfter = edge + 1;
-      handlers.onInsertCorner(edge, at);
+      handlers.onInsertCorner(edge, [p.lng, p.lat]);
     });
     return { m, el };
   };
@@ -574,6 +594,11 @@ export function createDrawControl(map: MapLibreMap, handlers: DrawHandlers): Dra
     destroy() {
       map.off("click", onClick);
       map.off("move", fitHandles);
+      // A drag cut short by the teardown would leave undo blocked.
+      if (gesture) {
+        gesture = null;
+        handlers.onDragEnd();
+      }
       map.off("mouseenter", "draw-edge-hit", onEdgeEnter);
       map.off("mouseleave", "draw-edge-hit", onEdgeLeave);
       for (const m of [...pegs, ...mids.map((h) => h.m)]) m.remove();

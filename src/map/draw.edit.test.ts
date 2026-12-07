@@ -350,6 +350,103 @@ describe("moving a corner from the keyboard (AC5)", () => {
   });
 });
 
+describe("Stage 9 review fixes", () => {
+  it("a handle click after a corner moved inserts at the handle's current middle", () => {
+    const { control, handlers, view } = setup();
+    const moved: LngLat[] = C.map((c, i) => (i === 1 ? [c[0] + 2e-4, c[1]] : c));
+    control.set({ ...view, corners: moved });
+    (mids()[0] as FakeMarker).element.click();
+    expect(handlers.onInsertCorner).toHaveBeenCalledExactlyOnceWith(0, [
+      expect.closeTo(100.5406, 9),
+      expect.closeTo(13.74, 9),
+    ]);
+  });
+
+  it("the pegs stay put while a handle drag's inserted corner moves", () => {
+    const { control, view } = setup();
+    const h = mids()[0] as FakeMarker;
+    h.fire("dragstart");
+    dragTo(h, [100.5405, 13.7397]);
+    control.set({ ...view, corners: [C[0], [100.5405, 13.7397], ...C.slice(1)] as LngLat[] });
+    dragTo(h, [100.5405, 13.7395]);
+    control.set({ ...view, corners: [C[0], [100.5405, 13.7395], ...C.slice(1)] as LngLat[] });
+    expect(pegs().map((m) => m.lngLat)).toEqual(C);
+  });
+
+  it("a new drag first ends one left open; the old marker's drags then move nothing", () => {
+    const { handlers } = setup();
+    const left = pegs()[1] as FakeMarker;
+    left.fire("dragstart");
+    const next = pegs()[3] as FakeMarker;
+    next.fire("dragstart");
+    expect(handlers.onDragEnd).toHaveBeenCalledTimes(1);
+    expect(handlers.onDragStart).toHaveBeenCalledTimes(2);
+    dragTo(left, [100.5412, 13.7398]);
+    expect(handlers.onMoveCorner).not.toHaveBeenCalled();
+    dragTo(next, [100.5398, 13.7412]);
+    expect(handlers.onMoveCorner).toHaveBeenCalledExactlyOnceWith(3, [100.5398, 13.7412]);
+  });
+
+  it("a new drag after a handle drag left open (pegs rebuilt) starts nothing on the stale peg", () => {
+    const { control, handlers, view } = setup();
+    const h = mids()[0] as FakeMarker;
+    h.fire("dragstart");
+    dragTo(h, [100.5405, 13.7397]);
+    control.set({ ...view, corners: [C[0], [100.5405, 13.7397], ...C.slice(1)] as LngLat[] });
+    const stale = pegs()[2] as FakeMarker;
+    stale.fire("dragstart");
+    expect(handlers.onDragEnd).toHaveBeenCalledTimes(1);
+    expect(handlers.onDragStart).toHaveBeenCalledTimes(1);
+    dragTo(stale, [100.5412, 13.7412]);
+    expect(handlers.onMoveCorner).not.toHaveBeenCalled();
+    expect(pegs()).toHaveLength(5);
+  });
+
+  it("a keyboard merge focuses the corner it merged into", () => {
+    const { control, handlers, view } = setup();
+    const p = pegs()[2] as FakeMarker;
+    p.setLngLat([100.54103, 13.74006]);
+    p.element.focus();
+    key(p.element, "keydown", "ArrowDown");
+    key(p.element, "keyup", "ArrowDown");
+    expect(handlers.onRemoveCorner).toHaveBeenCalledExactlyOnceWith(2);
+    control.set({ ...view, corners: [C[0], C[1], C[3]] as LngLat[] });
+    expect(document.activeElement).toBe(pegs()[1]?.element);
+  });
+
+  it("a snapped corner nudges back out with plain arrow keys", () => {
+    const { handlers } = setup(C.slice(0, 3));
+    const p = pegs()[2] as FakeMarker;
+    p.setLngLat([100.54103, 13.74006]);
+    key(p.element, "keydown", "ArrowDown");
+    key(p.element, "keyup", "ArrowDown");
+    expect(handlers.onMoveCorner).toHaveBeenLastCalledWith(2, C[1]);
+    // 6.7 px from corner 2 (still snapped), then 8.5 px (free).
+    key(p.element, "keydown", "ArrowUp");
+    key(p.element, "keyup", "ArrowUp");
+    expect(handlers.onMoveCorner).toHaveBeenLastCalledWith(2, C[1]);
+    key(p.element, "keydown", "ArrowUp");
+    const [, last] = handlers.onMoveCorner.mock.lastCall as [number, LngLat];
+    expect(last).not.toEqual(C[1]);
+  });
+
+  it("Delete during a snapped nudge removes one corner, not two", () => {
+    const { handlers } = setup();
+    const p = pegs()[2] as FakeMarker;
+    p.setLngLat([100.54103, 13.74006]);
+    key(p.element, "keydown", "ArrowDown");
+    key(p.element, "keydown", "Delete");
+    expect(handlers.onRemoveCorner).toHaveBeenCalledExactlyOnceWith(2);
+  });
+
+  it("destroy mid-drag ends the drag, so undo is not left blocked", () => {
+    const { control, handlers } = setup();
+    (pegs()[1] as FakeMarker).fire("dragstart");
+    control.destroy();
+    expect(handlers.onDragEnd).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("re-placing markers", () => {
   it("moved corners (undo, a nudge) re-place the markers without rebuilding them", () => {
     const { control, view } = setup();
