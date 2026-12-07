@@ -727,6 +727,10 @@ describe("EIA row: says when a report is required (PK-84)", () => {
       expect(clauses(eia)).toContain("monre-eia-2566 Annex 4 row 30");
       expect(eia.note).toMatch(/at least 80 rooms/);
       expect(eia.note).toMatch(/building permit/);
+      // Floor areas read as whole m²: 64,000 m², never 63,999.9 m² (float noise).
+      expect(eia.note).toContain(
+        `${Math.round(d.totalGfaM2).toLocaleString("en-US")} m², at least`,
+      );
     }
   });
 
@@ -791,6 +795,15 @@ describe("EIA row: says when a report is required (PK-84)", () => {
       expect(clauses(eia)).toContain("monre-eia-2568 Annex 4 row 27");
       expect(eia.note).toMatch(/office/i);
     }
+  });
+
+  it("an area just under a limit never reads as the limit (3,999.6 m² is not '4,000 m², under')", () => {
+    const d = shaped(hotelBase(), [floor("hotel", 1999.8, 0), floor("hotel", 1999.8, 1)], 7, {
+      rooms: 30,
+    });
+    const eia = eiaOf(d);
+    expect(eia.outcome).toBe("Not required");
+    expect(eia.note).toContain("3,999 m², under 4,000 m²");
   });
 
   it("a low-rise office under 10,000 m²: Not triggered by size", () => {

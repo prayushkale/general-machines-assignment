@@ -334,7 +334,14 @@ interface EiaTest {
 
 function eiaTest(limit: number, value: number, unit: string): EiaTest {
   const triggered = value >= limit - EPS;
-  const v = `${fmt(value)} ${unit}`;
+  // Heights to 0.1 m; areas and counts whole, rounded down under a limit so they never read as it.
+  const n =
+    unit === "m"
+      ? triggered
+        ? fmt(value)
+        : fmtUnder(value, limit)
+      : fmt(triggered ? Math.round(value) : Math.floor(value), 0);
+  const v = `${n} ${unit}`;
   const text = triggered
     ? `${v}, at least ${fmt(limit)} ${unit}`
     : `${v}, under ${fmt(limit)} ${unit}`;
