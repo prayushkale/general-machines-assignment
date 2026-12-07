@@ -6,7 +6,8 @@ name: Deploy to Cloudflare
 # before merge (CI in ci.yml stays disabled). "Run workflow" in the Actions tab redeploys main.
 #
 # Secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID live in the "production" GitHub
-# Environment (deployment branches: main only); VITE_ESRI_KEY is a repository secret.
+# Environment (deployment branches: main only); VITE_ESRI_KEY and
+# VITE_GOOGLE_MAPS_KEY are repository secrets.
 # ANTHROPIC_API_KEY is a Cloudflare Worker secret and persists across `wrangler deploy`.
 
 on:
@@ -48,6 +49,8 @@ jobs:
           # PK-65 / ADR-007: the public, referrer-locked Esri key, baked into the build. Unset →
           # the Satellite toggle is simply hidden.
           VITE_ESRI_KEY: ${{ secrets.VITE_ESRI_KEY }}
+          # PK-105: the public, referrer-locked Maps Embed API key. Unset → new-tab links only.
+          VITE_GOOGLE_MAPS_KEY: ${{ secrets.VITE_GOOGLE_MAPS_KEY }}
         run: pnpm exec vite build
 
       - name: Deploy with Wrangler

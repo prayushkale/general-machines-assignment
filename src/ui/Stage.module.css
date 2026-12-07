@@ -282,34 +282,154 @@
   white-space: nowrap;
 }
 
-/* Google Maps / Street View link-outs (PK-65): small raised text links, one row. */
+/* Google Maps / Street View link-outs (PK-65): small raised text links, one row. With a Maps
+   Embed key (PK-105) they are buttons that open the preview card, styled the same. */
 .mapLinks {
   display: flex;
   gap: var(--s-1);
 }
 
-.mapLinks a {
+.mapLinks a,
+.mapLinks button {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   min-height: 32px;
   padding: 0 var(--s-2);
+  border: 0;
   border-radius: var(--r-2);
   background: var(--surface-raised);
   box-shadow: var(--shadow-float);
   color: var(--ink);
+  font: inherit;
   font-size: var(--text-caption);
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
 }
 
 .mapLinks a:hover {
   text-decoration: underline;
 }
 
-.mapLinks a:focus-visible {
+.mapLinks button:hover {
+  background: var(--surface);
+}
+
+.mapLinks button[aria-expanded="true"] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.mapLinks a:focus-visible,
+.mapLinks button:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+/* PK-105: the Google Maps / Street View preview card, floating at the stage's bottom-right above
+   the map credit and the design dock. Compact 360×280, expanded 560×420, never past the stage. */
+.mapPreview {
+  position: absolute;
+  right: var(--s-4);
+  bottom: calc(var(--dock-lift, 0px) + var(--s-6));
+  /* Over the build narration (4) and the pass celebration (5): it was opened on purpose. */
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 100% - 2 * var(--s-4));
+  height: min(280px, 100% - var(--dock-lift, 0px) - var(--s-6) - var(--s-4));
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--r-2);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+  transition:
+    width 180ms cubic-bezier(0.2, 0, 0, 1),
+    height 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.mapPreview[data-size="expanded"] {
+  width: min(560px, 100% - 2 * var(--s-4));
+  height: min(420px, 100% - var(--dock-lift, 0px) - var(--s-6) - var(--s-4));
+}
+
+.mapPreview:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.mapPreviewBar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s-1);
+  padding: var(--s-1) var(--s-1) var(--s-1) var(--s-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.mapPreviewBar > :first-child {
+  margin-right: auto;
+}
+
+.mapPreviewIcon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--r-2);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--text-h2);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mapPreviewIcon:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.mapPreviewIcon:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.mapPreviewFrame {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: var(--bg-stage);
+}
+
+.mapPreviewOut {
+  flex: none;
+  align-self: flex-end;
+  padding: var(--s-1) var(--s-2);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  text-decoration: none;
+}
+
+.mapPreviewOut:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+
+.mapPreviewOut:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mapPreview {
+    transition: none;
+  }
 }
 
 .chip {
