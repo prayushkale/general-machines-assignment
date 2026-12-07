@@ -2,7 +2,7 @@
   "ticket": "PK-74",
   "title": "Flaky property test: print fast-check seeds, fix 'larger setbacks never add area'",
   "branch": "feat/pk-74-property-seed",
-  "stage": "08-verify-and-browser",
+  "stage": "09-review-and-security",
   "status": "in_progress",
   "port": 5174,
   "depends_on": [
@@ -23,6 +23,10 @@
     {
       "at": "2026-12-07T07:52:59",
       "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T07:53:41",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
     }
   ]
 }
