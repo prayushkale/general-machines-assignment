@@ -56,8 +56,9 @@ const MASSINGS: Record<TypologyId, (ctx: MassingContext) => Massing> = {
 const MIN_PLATE_M2 = 30;
 /** Safety stop; the plane and the floor-area cap end every stack long before this. */
 const MAX_FLOORS = 200;
-/** Bisection rounds for the parking count (research R8): 2^16 spaces is far beyond any plot. */
-const MAX_ROUNDS = 16;
+/** Search rounds for the parking count (research R8): at least every other round halves the
+ * bracket, so 32 rounds cover 2^16 spaces, far beyond any plot. */
+const MAX_ROUNDS = 32;
 /** Low class: every floor top stays under 23 m (MR 33 ข้อ 1). */
 const LOW_CAP_M = HIGH_RISE_M - 1e-3;
 
@@ -348,20 +349,31 @@ function solveStack(typology: TypologyId, env: Envelope, input: SolveInput): Siz
   };
 
   // Parking ↔ floor area fixed point (R8). More parking leaves less floor area for uses, so the
-  // requirement only falls as the space count rises: bisect for the smallest count that works.
+  // requirement only falls as the space count rises: search for the smallest count that works.
   // A build that could not place every requested space still works if what it placed suffices.
-  const works = (b: Built) => b.basementSpaces + b.podiumSpaces >= b.parking.required;
+  // The slack (spaces placed minus spaces required) grows almost linearly with the count, so each
+  // round tries where it crosses zero, which usually ends the search in two or three builds
+  // instead of eight to ten (contract G11, PK-77). Podium parking comes in whole floors, so the
+  // slack jumps; a round that does not halve the bracket is followed by a plain halving one.
+  const slack = (b: Built) => b.basementSpaces + b.podiumSpaces - b.parking.required;
+  const works = (b: Built) => slack(b) >= 0;
   const none = build(0);
   if (works(none)) return finish(base, input, none);
-  let lo = 0;
+  let [lo, under] = [0, none];
   let hi = none.parking.required;
   let best = build(hi);
   if (!works(best)) return finish(base, input, best);
+  let interpolate = true;
   for (let round = 0; round < MAX_ROUNDS && hi - lo > 1; round++) {
-    const mid = Math.floor((lo + hi) / 2);
+    const width = hi - lo;
+    const crossing = Math.ceil(lo + (width * -slack(under)) / (slack(best) - slack(under)));
+    const mid = interpolate
+      ? Math.min(hi - 1, Math.max(lo + 1, crossing))
+      : Math.floor((lo + hi) / 2);
     const b = build(mid);
     if (works(b)) [hi, best] = [mid, b];
-    else lo = mid;
+    else [lo, under] = [mid, b];
+    interpolate = !interpolate || hi - lo <= width / 2;
   }
   return finish(base, input, best);
 }
