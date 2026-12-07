@@ -2,8 +2,8 @@
   "ticket": "PK-111",
   "title": "Keep the reviewed empty-lots export in the repo",
   "branch": "chore/pk-111-keep-reviewed-lots-export",
-  "stage": "07-implement-story",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5173,
   "depends_on": [],
   "touches": [],
@@ -14,6 +14,11 @@
     {
       "at": "2026-12-07T17:15:09",
       "event": "start"
+    },
+    {
+      "at": "2026-12-07T17:16:12",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T17:16:12"
 }
