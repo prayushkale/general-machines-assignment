@@ -2,7 +2,7 @@
   "ticket": "PK-91",
   "title": "Narration and sound effects start muted; unmuting is remembered",
   "branch": "feat/pk-91-muted-by-default",
-  "stage": "07-implement-story",
+  "stage": "08-verify-and-browser",
   "status": "in_progress",
   "port": 5176,
   "depends_on": [
@@ -24,6 +24,10 @@
     {
       "at": "2026-12-07T09:29:21",
       "event": "start"
+    },
+    {
+      "at": "2026-12-07T09:33:25",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
     }
   ]
 }
