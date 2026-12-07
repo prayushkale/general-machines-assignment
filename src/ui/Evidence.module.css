@@ -1,0 +1,31 @@
+/* Gazette evidence crop in the Rule drawer (PK-46; DESIGN §7.6, §8). */
+.evidence {
+  margin: var(--s-3) 0 0;
+}
+
+.link {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: var(--r-1);
+  overflow: hidden;
+}
+
+.link:hover {
+  border-color: var(--line-strong);
+}
+
+/* Loading state: width and height attributes give the box the crop's aspect ratio. */
+.image {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--bg-stage);
+}
+
+.caption,
+.failed {
+  margin-top: var(--s-1);
+  color: var(--ink-2);
+  font-size: var(--text-caption);
+  line-height: var(--lh-caption);
+}

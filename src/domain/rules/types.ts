@@ -85,3 +85,14 @@ export interface ZoneRules {
   permeableCitations: readonly [Citation, ...Citation[]];
   citations: readonly [Citation, ...Citation[]];
 }
+
+/** A crop of a citation's source page with the cited sentence boxed (US5, PK-46). */
+export interface Evidence {
+  /** Path the app serves the crop at (public/evidence/…). */
+  src: string;
+  /** Crop size in pixels, so the drawer can reserve the box before the image loads. */
+  width: number;
+  height: number;
+  /** True when the box was placed by hand because the text layer did not match the quote. */
+  manual: boolean;
+}
