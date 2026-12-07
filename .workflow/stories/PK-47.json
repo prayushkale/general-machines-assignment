@@ -1,0 +1,24 @@
+{
+  "ticket": "PK-47",
+  "title": "Story 11 (stretch): Second zone \u0e22.10",
+  "branch": "feat/pk-47-second-zone-y10",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5173,
+  "depends_on": [],
+  "touches": [
+    "src/domain/rules/**",
+    "src/domain/types.ts",
+    "src/data/**",
+    "src/ui/**"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T11:23:51",
+  "history": [
+    {
+      "at": "2026-12-07T11:23:51",
+      "event": "start"
+    }
+  ]
+}
