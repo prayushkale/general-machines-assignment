@@ -2,7 +2,7 @@
   "ticket": "PK-76",
   "title": "Phone width: loading the example scrolls the page down",
   "branch": "feat/pk-76-phone-example-scroll",
-  "stage": "07-implement-story",
+  "stage": "08-verify-and-browser",
   "status": "in_progress",
   "port": 5174,
   "depends_on": [
@@ -20,6 +20,10 @@
     {
       "at": "2026-12-07T08:31:38",
       "event": "start"
+    },
+    {
+      "at": "2026-12-07T08:40:30",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
     }
   ]
 }
