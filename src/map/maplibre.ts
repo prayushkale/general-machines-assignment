@@ -336,10 +336,11 @@ export function createStageMap(opts: StageMapOptions): StageMap {
     pixelRatio: ratioFor(),
     attributionControl: { compact: true },
   });
-  // On a phone the credits fold to ⓘ five seconds after they open (PK-53, OSMF §1.5.2).
+  // On a narrow or short map the credits fold to ⓘ five seconds after they open (PK-53, PK-92,
+  // OSMF §1.5.2).
   const stopCreditsFold = autoCollapseCredits(
     opts.container.querySelector(".maplibregl-ctrl-attrib"),
-    () => opts.container.clientWidth,
+    () => ({ width: opts.container.clientWidth, height: opts.container.clientHeight }),
   );
 
   const draw = createDrawControl(map, opts.draw);

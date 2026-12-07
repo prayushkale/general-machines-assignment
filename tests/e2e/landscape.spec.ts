@@ -77,3 +77,36 @@ for (const [width, height] of [
     await expect(card(page)).toBeHidden();
   });
 }
+
+// PK-92: on a phone held sideways the stage is wide (844 px) but only about 200 px tall, and the
+// map credits line runs just above the dock, behind the middle of the "No plot yet" card. PK-53
+// only folded them on maps up to 640 px wide; they now also fold on maps up to 320 px tall, five
+// seconds after they open (OSMF Attribution Guidelines §1.5.2), leaving the ⓘ button clear.
+for (const [width, height] of [
+  [844, 390],
+  [932, 430],
+] as const) {
+  test(`${String(width)}×${String(height)}: the map credits fold to ⓘ, clear of the "No plot yet" card`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await offlineBasemap(page);
+    await page.goto("/");
+    await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-status", "ready");
+    const credits = stage(page).locator(".maplibregl-ctrl-attrib");
+    await expect(credits).toHaveClass(/maplibregl-compact-show/);
+    await expect(credits).not.toHaveClass(/maplibregl-compact-show/, { timeout: 8_000 });
+    await expect(credits.locator(".maplibregl-ctrl-attrib-inner")).toBeHidden();
+
+    // The folded ⓘ is clear of the card and takes a tap, which shows the credits again.
+    const info = credits.locator(".maplibregl-ctrl-attrib-button");
+    const i = await box(info);
+    const c = await box(card(page));
+    expect(i.right <= c.left || i.left >= c.right || i.bottom <= c.top || i.top >= c.bottom).toBe(
+      true,
+    );
+    expect(await tappable(info)).toBe(true);
+    await info.click();
+    await expect(credits).toHaveClass(/maplibregl-compact-show/);
+  });
+}
