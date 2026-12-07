@@ -52,4 +52,5 @@
 - **Unit/property tests:** `pnpm test` (Vitest projects: `domain` = node, `ui` = jsdom, `tooling`) · **G11 speed gate (runs alone):** `pnpm test:speed` · **Bench:** `pnpm bench`
 - **E2E tests:** `pnpm e2e` (Playwright, builds then serves `vite preview` on :4173; first run `pnpm exec playwright install chromium`)
 - **Build:** `pnpm build` · **Local Cloudflare preview:** `pnpm preview:cf` (`wrangler dev`, serves `dist/`, unknown path → 404)
+- **Parallel run 2026-12-07 (user decision; CI disabled):** before `story.sh merge`, the merge check is `--test-cmd "pnpm typecheck && pnpm lint && pnpm test"` (no full e2e). In Stage 8 run only this story's own e2e spec files (`pnpm exec playwright test <files>`). The full `pnpm e2e` + `pnpm test:speed` run for everything together happens once, in PK-45, which fixes what it finds.
 - **Deploy (manual confirmation required):** `pnpm run deploy` (asks you to type DEPLOY; note `pnpm deploy` is pnpm's own built-in, NOT this) or GitHub Actions → "Deploy to Cloudflare (manual approval)".
