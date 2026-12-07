@@ -301,7 +301,8 @@ describe("Start over (AC3)", () => {
     startOver();
     const s = store.getState();
     expect(s.scenario.plot).toEqual([]);
-    expect(s.scenario.buildingType).toBe("hotel-retail");
+    // PK-101: a first visit's default.
+    expect(s.scenario.buildingType).toBe("recommend");
     expect(s.scenario.assumptions).toEqual({});
     expect(s.scenario.roadWidthM).toBeNull();
     expect(s.presetId).toBeNull();

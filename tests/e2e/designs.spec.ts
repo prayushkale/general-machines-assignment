@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { offlineBasemap } from "./basemap.ts";
-import { emptyCard, emptyCardSettled, tryExample } from "./example.ts";
+import { EXAMPLE_RESULT_MS, emptyCard, emptyCardSettled, tryExample } from "./example.ts";
 
 // Story 3 (PK-39): quickstart V1 (three designs + figures), AC7 (select a design → 3D) and AC6
 // (a failing card stays visible, with its reason, on the small preset).
@@ -49,7 +49,8 @@ test.describe("three concept designs", () => {
   test("AC7: selecting a design card draws that design in 3D, labelled", async ({ page }) => {
     await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-status", "ready");
     const view = stage(page).locator("[data-design]");
-    await expect(view).toHaveAttribute("data-design", "podium-tower");
+    // PK-101: the example opens on the design with the most floor area (Stepped, by use area).
+    await expect(view).toHaveAttribute("data-design", "stepped");
 
     const slab = dock(page).getByRole("button", { name: /^A / });
     await slab.click();
@@ -118,7 +119,9 @@ test.describe("three concept designs", () => {
     await expect(stage(page)).not.toBeInViewport();
     const before = await plotCard.boundingBox();
     await button.click();
-    await expect(dock(page).getByRole("button", { name: /^(A|B|C) / })).toHaveCount(3);
+    await expect(dock(page).getByRole("button", { name: /^(A|B|C) / })).toHaveCount(3, {
+      timeout: EXAMPLE_RESULT_MS,
+    });
     const after = await plotCard.boundingBox();
     if (!before || !after) throw new Error("the Plot card has no box");
     // The design list adds ~460 px above the rail (the bug measured 443). ~19 px is the card's
@@ -146,6 +149,11 @@ test.describe("three concept designs", () => {
   test("PK-85: the example says a rail station is within 500 m, so a 10 m road keeps the hotel", async ({
     page,
   }) => {
+    // The hotel's 80-room test: on the hotel itself, not whichever type Recommend one picks.
+    await page
+      .getByRole("group", { name: "Building type" })
+      .getByRole("radio", { name: "Hotel with retail below" })
+      .check();
     const station = page.getByRole("group", { name: "Rail station within 500 m" });
     await expect(station.getByRole("radio", { name: "Yes" })).toBeChecked();
     await expect(station.getByRole("radio", { name: "No" })).not.toBeChecked();
@@ -158,6 +166,33 @@ test.describe("three concept designs", () => {
     // Answering No brings the cap back: the station answer is what lifted it.
     await station.getByRole("radio", { name: "No" }).check();
     await expect(dock(page)).toContainText("over 80 hotel rooms needs a 12 m road");
+  });
+
+  test("PK-101: the example opens on Recommend one and its best design; a clicked card stays", async ({
+    page,
+  }) => {
+    const types = page.getByRole("group", { name: "Building type" });
+    await expect(types.getByRole("radio", { name: "Recommend one" })).toBeChecked();
+    // All three reach 64,000 m² at 30 m; Stepped leaves the most for uses after parking.
+    const stepped = dock(page).getByRole("button", { name: /^C / });
+    await expect(stepped).toHaveAttribute("aria-pressed", "true");
+    const view = stage(page).locator("[data-design]");
+    await expect(view).toHaveAttribute("data-design", "stepped");
+
+    // Until a card is clicked, a what-if follows the winner: at 12 m the Slab allows the most.
+    const width = page.getByRole("spinbutton", { name: "Road width (m)" });
+    await width.fill("12");
+    await expect(view).toHaveAttribute("data-design", "slab");
+
+    // A clicked card stays through later what-ifs on the same plot.
+    const podium = dock(page).getByRole("button", { name: /^B / });
+    await podium.click();
+    await expect(view).toHaveAttribute("data-design", "podium-tower");
+    await width.fill("30");
+    await expect(width).toHaveValue("30");
+    await expect(view).toHaveAttribute("data-design", /.+/);
+    await expect(podium).toHaveAttribute("aria-pressed", "true");
+    await expect(view).toHaveAttribute("data-design", "podium-tower");
   });
 
   test("AC6: a failing design stays listed with its reason (the example on an 8 m road)", async ({

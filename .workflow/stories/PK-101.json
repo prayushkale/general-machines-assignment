@@ -1,0 +1,43 @@
+{
+  "ticket": "PK-101",
+  "title": "Default to \"Recommend one\" (building type and highest-floor-area feasible design card)",
+  "branch": "feat/pk-101-default-recommend-one",
+  "stage": "merged",
+  "status": "done",
+  "port": "5180",
+  "depends_on": [],
+  "touches": [
+    "src/state/store.ts",
+    "src/data/presets.json",
+    "src/state/*.test.ts",
+    "src/data/presets.test.ts",
+    "tests/e2e/designs.spec.ts",
+    "tests/e2e/example.ts"
+  ],
+  "ui": false,
+  "attempts": 0,
+  "started": "2026-12-07T13:47:05",
+  "history": [
+    {
+      "at": "2026-12-07T13:47:05",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T14:03:34",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T14:26:52",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T14:37:19",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T14:42:43",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T14:42:43"
+}

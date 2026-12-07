@@ -1,8 +1,9 @@
 // Store + frame scheduler (research R10): one evaluate() per frame, lastValid kept on invalid.
 import { describe, expect, it } from "vitest";
-import { createAppStore } from "./store.ts";
+import { createAppStore, evaluateScenario, type AppState } from "./store.ts";
 import { PRESETS, parsePresets } from "./presets.ts";
-import type { LimitRow } from "../domain/index.ts";
+import { bestDesign, type Evaluation, type LimitRow } from "../domain/index.ts";
+import type { EvaluationJob, Evaluator } from "../workers/evaluator.ts";
 
 /** A manual frame clock: callbacks run only when the test calls flush(). */
 function manualFrames() {
@@ -22,6 +23,11 @@ function manualFrames() {
       return queue.length;
     },
   };
+}
+
+/** Runs frames until none is left: "Recommend one" (the example's type) takes five. */
+function settle(frames: ReturnType<typeof manualFrames>) {
+  while (frames.pending > 0) frames.flush();
 }
 
 const floorArea = (limits: readonly LimitRow[]) => limits.find((r) => r.key === "floor-area");
@@ -44,11 +50,11 @@ describe("app store", () => {
     const frames = manualFrames();
     const store = createAppStore(frames.request);
     store.getState().setPreset("ratchadamri");
-    frames.flush();
+    settle(frames);
     const s = store.getState();
     expect(s.presetId).toBe("ratchadamri");
     expect(s.scenario.roadWidthM).toBe(30);
-    expect(s.scenario.buildingType).toBe("hotel-retail");
+    expect(s.scenario.buildingType).toBe("recommend");
     expect(s.lastValidInput?.presetId).toBe("ratchadamri");
     expect(s.lastValid && floorArea(s.lastValid.limits)?.permitted).toBe(64_000);
   });
@@ -66,7 +72,7 @@ describe("app store", () => {
     expect(store.getState().comparing).toBe(false);
     // The kept settings apply to the next plot.
     store.getState().setPreset("ratchadamri");
-    frames.flush();
+    settle(frames);
     expect(store.getState().evaluation?.status).toBe("ok");
   });
 
@@ -81,6 +87,8 @@ describe("app store", () => {
   it("coalesces several edits into one evaluation on the next frame", () => {
     const frames = manualFrames();
     const store = createAppStore(frames.request, "ratchadamri");
+    // One type, so one frame evaluates it ("Recommend one" takes a frame per type).
+    store.getState().setBuildingType("hotel-retail");
     store.getState().setRoadWidth(20);
     store.getState().setRoadWidth(15);
     store.getState().setRoadWidth(12);
@@ -120,7 +128,7 @@ describe("app store", () => {
     // The scenario has moved; the shown result and its place have not, until the frame runs.
     expect(store.getState().scenario.plot.length).toBe(4);
     expect(store.getState().lastValidInput).toBeNull();
-    frames.flush();
+    settle(frames);
     const s = store.getState();
     const shown = s.lastValidInput;
     expect(shown?.presetId).toBe("ratchadamri");
@@ -360,5 +368,219 @@ describe("Plan / 3D lives in the store (PK-58: persisted with the session)", () 
     store.getState().setCamera(camera);
     expect(store.getState().neighbours).toBe("off");
     expect(store.getState().camera).toEqual(camera);
+  });
+});
+
+// PK-101 (spec 004 §S2): "Recommend one" is the default, and the design card shown is the one with
+// the most legal floor area (ties: most use area after parking, as recommend.ts), until the user
+// picks a card on this plot. On the example at 30 m all three designs reach 64,000 m² and Stepped
+// leaves the most for uses; at 12 m the Slab allows the most floor area.
+describe('"Recommend one" by default, with the winning design card (PK-101)', () => {
+  const example = () => PRESETS.find((p) => p.id === "ratchadamri");
+
+  it("AC1: a first visit starts on Recommend one, so drawn and adopted plots get it", () => {
+    expect(createAppStore(manualFrames().request).getState().scenario.buildingType).toBe(
+      "recommend",
+    );
+  });
+
+  it("AC1: the Ratchadamri example is Recommend one", () => {
+    expect(example()?.buildingType).toBe("recommend");
+    const frames = manualFrames();
+    const store = createAppStore(frames.request);
+    store.getState().setPreset("ratchadamri");
+    settle(frames);
+    const e = store.getState().evaluation;
+    expect(store.getState().scenario.buildingType).toBe("recommend");
+    expect(e?.status === "ok" && e.recommendation?.type).toBeTruthy();
+  });
+
+  it("AC2: loading the example selects the design with the most floor area (tie → use area)", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request);
+    store.getState().setPreset("ratchadamri");
+    settle(frames);
+    expect(store.getState().scenario.selectedDesign).toBe("stepped");
+  });
+
+  it("AC2: booting on the example selects it too", () => {
+    const store = createAppStore(manualFrames().request, "ratchadamri");
+    expect(store.getState().scenario.selectedDesign).toBe("stepped");
+  });
+
+  it("AC2: until the user picks a card, a what-if follows the winning design", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request, "ratchadamri");
+    store.getState().setRoadWidth(12);
+    settle(frames);
+    expect(store.getState().scenario.selectedDesign).toBe("slab");
+  });
+
+  it("AC2: a single building type also gets its own winning design", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request, "ratchadamri");
+    store.getState().setBuildingType("condo");
+    store.getState().setRoadWidth(12);
+    settle(frames);
+    expect(store.getState().scenario.selectedDesign).toBe("slab");
+  });
+
+  it("AC3: a card the user clicked stays through road-width and assumption what-ifs", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request, "ratchadamri");
+    store.getState().setSelectedDesign("podium-tower");
+    store.getState().setRoadWidth(12);
+    settle(frames);
+    expect(store.getState().scenario.selectedDesign).toBe("podium-tower");
+    expect(store.getState().setAssumptions({ efficiency: 0.7 })).toEqual([]);
+    store.getState().setBuildingType("condo");
+    settle(frames);
+    expect(store.getState().scenario.selectedDesign).toBe("podium-tower");
+  });
+
+  it("AC3: the pick belongs to its plot: an adopted plot gets its own winning design", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request, "ratchadamri");
+    store.getState().setSelectedDesign("podium-tower");
+    store.getState().adoptPlot(example()?.plot ?? []);
+    const plot = store.getState().scenario.plot;
+    store.getState().applySiteAnswers({
+      plot,
+      zone: { status: "known", code: "พ.5" },
+      frontageEdge: 3,
+      prefill: { roadWidthM: 12, source: "user", note: "" },
+    });
+    settle(frames);
+    expect(store.getState().evaluation?.status).toBe("ok");
+    expect(store.getState().scenario.selectedDesign).toBe("slab");
+  });
+
+  it("AC3: loading the example again starts from its winning design", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request, "ratchadamri");
+    store.getState().setSelectedDesign("slab");
+    store.getState().setPreset("ratchadamri");
+    settle(frames);
+    expect(store.getState().scenario.selectedDesign).toBe("stepped");
+  });
+
+  it("a restored session keeps the card it was saved with", () => {
+    const saved = createAppStore(manualFrames().request, "ratchadamri").getState();
+    const store = createAppStore(manualFrames().request, null, {
+      drawing: null,
+      presetId: saved.presetId,
+      scenario: { ...saved.scenario, selectedDesign: "slab" },
+      zone: saved.zone,
+      draw: saved.draw,
+      roadName: saved.roadName,
+      roadNote: saved.roadNote,
+      view: saved.view,
+      neighbours: saved.neighbours,
+      camera: saved.camera,
+      stationByUser: saved.stationByUser,
+    });
+    expect(store.getState().scenario.selectedDesign).toBe("slab");
+  });
+
+  it("C1 (Stage 9): a card clicked while Recommend one is comparing stays when it finishes", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request, "ratchadamri");
+    store.getState().setRoadWidth(20);
+    frames.flush(); // one of five types evaluated: the comparison is still running
+    store.getState().setSelectedDesign("podium-tower");
+    settle(frames);
+    expect(store.getState().scenario.selectedDesign).toBe("podium-tower");
+  });
+
+  it("C1 (Stage 9): a card clicked while a worker evaluates one type stays when it answers", () => {
+    const jobs: { job: EvaluationJob; done: (e: Evaluation | null) => void }[] = [];
+    const evaluator: Evaluator = {
+      offThread: true,
+      evaluate: (job, done) => {
+        jobs.push({ job, done });
+      },
+    };
+    const frames = manualFrames();
+    const store = createAppStore(frames.request, "ratchadamri", null, evaluator);
+    store.getState().setBuildingType("condo");
+    store.getState().setRoadWidth(12);
+    settle(frames);
+    // The boot comparison was dropped by the edits; the condo job is the one that counts.
+    // Not the best (Slab at 12 m), and not the card shown before (no result yet off-thread).
+    store.getState().setSelectedDesign("stepped");
+    for (const { job, done } of jobs.splice(0))
+      done(evaluateScenario(job.scenario, job.zone, job.type));
+    settle(frames);
+    expect(store.getState().evaluation?.status).toBe("ok");
+    expect(store.getState().scenario.selectedDesign).toBe("stepped");
+  });
+
+  const restoredFrom = (
+    saved: AppState,
+    selectedDesign: AppState["scenario"]["selectedDesign"],
+  ) => ({
+    drawing: null,
+    presetId: saved.presetId,
+    scenario: { ...saved.scenario, selectedDesign },
+    zone: saved.zone,
+    draw: saved.draw,
+    roadName: saved.roadName,
+    roadNote: saved.roadNote,
+    view: saved.view,
+    neighbours: saved.neighbours,
+    camera: saved.camera,
+    stationByUser: saved.stationByUser,
+  });
+
+  it("I1 (Stage 9): a restored session on its best design keeps following it", () => {
+    const saved = createAppStore(manualFrames().request, "ratchadamri").getState();
+    const frames = manualFrames();
+    const store = createAppStore(frames.request, null, restoredFrom(saved, "stepped"));
+    expect(store.getState().scenario.selectedDesign).toBe("stepped");
+    store.getState().setRoadWidth(12);
+    settle(frames);
+    expect(store.getState().scenario.selectedDesign).toBe("slab");
+  });
+
+  it("I1 (Stage 9): a restored session on another card treats it as the user's pick", () => {
+    const saved = createAppStore(manualFrames().request, "ratchadamri").getState();
+    const frames = manualFrames();
+    const store = createAppStore(frames.request, null, restoredFrom(saved, "podium-tower"));
+    store.getState().setRoadWidth(12);
+    settle(frames);
+    expect(store.getState().scenario.selectedDesign).toBe("podium-tower");
+  });
+
+  it("I2 (Stage 9): a new plot after an undo does not inherit an older plot's pick", () => {
+    const frames = manualFrames();
+    const store = createAppStore(frames.request, "ratchadamri");
+    const adopt = () => {
+      store.getState().adoptPlot(example()?.plot ?? []);
+      store.getState().applySiteAnswers({
+        plot: store.getState().scenario.plot,
+        zone: { status: "known", code: "พ.5" },
+        frontageEdge: 3,
+        prefill: { roadWidthM: 12, source: "user", note: "" },
+      });
+      settle(frames);
+    };
+    adopt(); // drawn-1
+    adopt(); // drawn-2
+    store.getState().setSelectedDesign("podium-tower");
+    store.getState().undo(); // back to drawn-1
+    store.getState().setRoadWidth(30);
+    settle(frames);
+    expect(store.getState().lastValidInput?.placeKey).toBe("drawn-1");
+    expect(store.getState().scenario.selectedDesign).toBe("stepped");
+    adopt(); // a new plot, numbered drawn-2 again: its own best design, not the old pick
+    expect(store.getState().scenario.selectedDesign).toBe("slab");
+  });
+
+  it("bestDesign: none feasible → null; a floor-area tie goes to the most use area", () => {
+    const e = createAppStore(manualFrames().request, "ratchadamri").getState().evaluation;
+    if (e?.status !== "ok") throw new Error("the example did not evaluate");
+    expect(bestDesign(e.designs)?.typology).toBe("stepped");
+    expect(bestDesign(e.designs.map((d) => ({ ...d, feasible: false })))).toBeNull();
+    expect(bestDesign([])).toBeNull();
   });
 });

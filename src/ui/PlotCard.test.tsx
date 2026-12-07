@@ -457,7 +457,10 @@ describe("building type and Recommend one (US3-3, US3-4)", () => {
       queue.push(cb);
     }, "ratchadamri");
     render(<PlotCard store={store} search={() => Promise.resolve([])} />);
-    fireEvent.click(card().getByRole("radio", { name: "Recommend one" }));
+    // The example is already on "Recommend one" (PK-101): a what-if starts a new comparison.
+    act(() => {
+      store.getState().setRoadWidth(20);
+    });
     act(() => {
       queue.shift()?.();
     });
@@ -515,6 +518,7 @@ describe("building type and Recommend one (US3-3, US3-4)", () => {
 
   it("shows no recommendation line for a single type", () => {
     setup();
+    fireEvent.click(card().getByRole("radio", { name: "Hotel with retail below" }));
     expect(card().queryByRole("status", { name: "Recommendation" })).toBeNull();
   });
 
