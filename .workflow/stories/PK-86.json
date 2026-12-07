@@ -2,7 +2,7 @@
   "ticket": "PK-86",
   "title": "Bug: Road and frontage card must show the 18 m rule (MR 33 \u0e02\u0e49\u0e2d 2 para 2) for large buildings",
   "branch": "feat/pk-86-road-card-18m",
-  "stage": "07-implement-story",
+  "stage": "08-verify-and-browser",
   "status": "in_progress",
   "port": 5174,
   "depends_on": [],
@@ -21,6 +21,10 @@
     {
       "at": "2026-12-07T09:46:23",
       "event": "start"
+    },
+    {
+      "at": "2026-12-07T09:48:59",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
     }
   ]
 }
