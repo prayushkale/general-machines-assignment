@@ -16,7 +16,7 @@ export {
   viewFor,
   withRecommendation,
 } from "./evaluate.ts";
-export { RECOMMENDABLE } from "./recommend.ts";
+export { RECOMMENDABLE, bestDesign } from "./recommend.ts";
 export type { Recommendation } from "./recommend.ts";
 export type {
   Evaluation,

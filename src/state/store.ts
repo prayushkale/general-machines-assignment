@@ -7,6 +7,7 @@ import {
   MAX_CORNERS,
   RECOMMENDABLE,
   assumptionIssues,
+  bestDesign,
   withRecommendation,
   type Assumptions,
   type LngLat,
@@ -279,7 +280,8 @@ const EMPTY_SCENARIO: Scenario = {
   roadWidthSource: "unset",
   zoneOverride: null,
   nearStation: false,
-  buildingType: "hotel-retail",
+  // PK-101: drawn and adopted plots start on "Recommend one".
+  buildingType: "recommend",
   assumptions: {},
   selectedDesign: "podium-tower",
   showRemoved: true,
@@ -403,6 +405,18 @@ export function createAppStore(
   /** Counts drawn plots, so each new one gets its own place key (the carve re-runs). */
   let drawnCount =
     restored && restored.presetId === null && restored.scenario.plot.length > 0 ? 1 : 0;
+  const keyOf = (presetId: string | null) => presetId ?? `drawn-${String(drawnCount)}`;
+  /** The place the user last clicked a design card on (PK-101): until then each result shows its
+   * best design. A restored session keeps the card it was saved with. */
+  let designPickedOn: string | null = restored ? keyOf(restored.presetId) : null;
+  /** The design card to show for a result: the user's pick on this place, else the best one. */
+  const designFor = (result: Evaluation, from: Pick<AppState, "scenario" | "presetId">) => {
+    if (result.status !== "ok" || designPickedOn === keyOf(from.presetId))
+      return from.scenario.selectedDesign;
+    return bestDesign(result.designs)?.typology ?? from.scenario.selectedDesign;
+  };
+  if (evaluation)
+    place.scenario = { ...place.scenario, selectedDesign: designFor(evaluation, place) };
   /** The place before "Draw a plot", restored by Cancel. */
   let beforeDraw: AppState | null = null;
   /** Shape steps to undo / redo (PK-60). */
@@ -530,6 +544,7 @@ export function createAppStore(
       canRedo: false,
       setPreset: (id) => {
         beforeDraw = null;
+        designPickedOn = null;
         resetHistory();
         set({ ...presetPlace(presetById(id)), view: "3d", drawingOver: null, ...flags() });
         schedule();
@@ -563,6 +578,7 @@ export function createAppStore(
         set((st) => ({ scenario: { ...st.scenario, showRemoved: show } }));
       },
       setSelectedDesign: (typology) => {
+        designPickedOn = keyOf(get().presetId);
         set((st) => ({ scenario: { ...st.scenario, selectedDesign: typology } }));
       },
       startDrawing: () => {
@@ -788,6 +804,7 @@ export function createAppStore(
       startOver: () => {
         run += 1;
         beforeDraw = null;
+        designPickedOn = null;
         resetHistory();
         set({
           ...EMPTY_PLACE,
@@ -810,9 +827,11 @@ export function createAppStore(
             lastValidInput: {
               plot: from.scenario.plot,
               presetId: from.presetId,
-              placeKey: from.presetId ?? `drawn-${String(drawnCount)}`,
+              placeKey: keyOf(from.presetId),
               roadName: from.roadName ?? "Road",
             },
+            // In the same update, so the stage never draws the new result with the old card.
+            scenario: { ...store.getState().scenario, selectedDesign: designFor(result, from) },
             comparing: false,
           }
         : { evaluation: result, comparing: false },

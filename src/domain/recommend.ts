@@ -31,12 +31,11 @@ const SAME_M2 = 1;
 
 const useArea = (d: Design) => d.totalGfaM2 - d.parking.areaM2;
 
-export function outcomeOf(
-  type: ConcreteBuildingType,
-  e: { designs: readonly Design[] },
-): TypeOutcome {
+/** The feasible design with the most floor area (ties: the most use area, then the first);
+ * null when none is feasible. The design card shown by default (PK-101). */
+export function bestDesign(designs: readonly Design[]): Design | null {
   let best: Design | null = null;
-  for (const d of e.designs) {
+  for (const d of designs) {
     if (!d.feasible) continue;
     if (
       !best ||
@@ -45,6 +44,14 @@ export function outcomeOf(
     )
       best = d;
   }
+  return best;
+}
+
+export function outcomeOf(
+  type: ConcreteBuildingType,
+  e: { designs: readonly Design[] },
+): TypeOutcome {
+  const best = bestDesign(e.designs);
   return best
     ? { type, floorAreaM2: best.totalGfaM2, useAreaM2: useArea(best) }
     : { type, floorAreaM2: 0, useAreaM2: 0 };

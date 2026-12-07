@@ -80,3 +80,4 @@
 2026-12-07 | 10-commit-pr-merge PK-103 | Stage 8 PK-103: wf.py friction labelled the entry '10-commit-pr-merge' while the story was in 08-verify-and-browser (stage detection reads the wrong source in a Story Session)
 2026-12-07 | 10-commit-pr-merge PK-103 | PK-103 stage 9: pnpm format:check fails on .impeccable/hook.cache.json (a tool cache, not project code), so the format gate is red for reasons unrelated to the story; it should be in .prettierignore
 2026-12-07 | 10-commit-pr-merge PK-103 | PK-103 stage 9: context reached 38% (target <35%) even with both reviews delegated to subagents; applying the approved fixes and re-verifying in the same stage pushes past the cap
+2026-12-07 | 10-commit-pr-merge PK-101 | PK-101: story touches omitted src/domain/recommend.ts (needed to share the best-design tie-break) and UI tests that pin the example's defaults (PlotCard/Rules/narrationCues); default-changing stories should list tests that assert on presets

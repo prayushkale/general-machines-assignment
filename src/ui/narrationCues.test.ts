@@ -35,7 +35,11 @@ function setup() {
     },
   );
   const said = () => cues.map(captionOf);
-  return { store, flush, said, hushes: () => hushes };
+  /** Every frame until none is left: "Recommend one" (the example's type) takes five. */
+  const flushAll = () => {
+    while (queue.length > 0) flush();
+  };
+  return { store, flush, flushAll, said, hushes: () => hushes };
 }
 
 /** Lets the batched cue check (a microtask) run. */
@@ -201,11 +205,11 @@ describe("buildCue", () => {
   });
 
   it("describes the selected design: type, floors, total, share of the cap, limiting rule", () => {
-    const { store, flush } = setup();
+    const { store, flushAll } = setup();
     const preset = PRESETS[0];
     if (!preset) throw new Error("no preset");
     store.getState().setPreset(preset.id);
-    flush();
+    flushAll();
     const line = buildCue(store.getState());
     if (!line) throw new Error("no line");
     const text = captionOf(line);

@@ -62,10 +62,8 @@ describe("Plot card (DESIGN §7.2)", () => {
         name: /Office over retail|Residential condominium|Hotel with retail below|Retail and leisure|Mixed use|Recommend one/,
       }),
     ).toHaveLength(6);
-    expect(screen.getByRole("radio", { name: "Hotel with retail below" })).toHaveProperty(
-      "checked",
-      true,
-    );
+    // The example starts on "Recommend one" (PK-101).
+    expect(screen.getByRole("radio", { name: "Recommend one" })).toHaveProperty("checked", true);
     expect(screen.getByRole("group", { name: "Rail station within 500 m" })).toBeTruthy();
   });
 });

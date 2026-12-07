@@ -51,7 +51,8 @@ test("a refresh restores the plot, settings, view and camera; Start over clears 
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), KEY)).toBeNull();
   await page.reload();
   await expect(page.getByRole("region", { name: "No plot yet" })).toBeVisible();
-  await expect(plot.getByRole("radio", { name: "Hotel with retail below" })).toBeChecked();
+  // PK-101: a first visit starts on "Recommend one".
+  await expect(plot.getByRole("radio", { name: "Recommend one" })).toBeChecked();
 });
 
 test("a corrupted saved session is ignored: the app starts empty", async ({ page }) => {
