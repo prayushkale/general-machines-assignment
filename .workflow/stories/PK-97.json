@@ -1,0 +1,21 @@
+{
+  "ticket": "PK-97",
+  "title": "Flaky unit test: checklist.test.ts \"!feasible \u21d4 at least one Fail\" sweep times out (5 s) under load",
+  "branch": "feat/pk-97-checklist-sweep-timeout",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5175,
+  "depends_on": [],
+  "touches": [
+    "src/domain/checklist/checklist.test.ts"
+  ],
+  "ui": false,
+  "attempts": 0,
+  "started": "2026-12-07T11:17:42",
+  "history": [
+    {
+      "at": "2026-12-07T11:17:42",
+      "event": "start"
+    }
+  ]
+}
