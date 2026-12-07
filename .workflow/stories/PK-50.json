@@ -3,7 +3,7 @@
   "title": "Story 13 (stretch): Surrounding city for the whole \u0e1e.5 zone",
   "branch": "feat/pk-50-surrounding-city-whole-pa5",
   "stage": "07-implement-story",
-  "status": "in_progress",
+  "status": "parked",
   "port": 5173,
   "depends_on": [],
   "touches": [
@@ -19,6 +19,12 @@
     {
       "at": "2026-12-07T11:17:35",
       "event": "start"
+    },
+    {
+      "at": "2026-12-07T11:23:15",
+      "event": "parked: Needs Thai-IP VPN for BMA CityPlan GIS: connect a Thai VPN, run 'pnpm snapshot -- --extent pa5' in the PK-50 worktree (branch feat/pk-50-surrounding-city-whole-pa5), commit public/data/, then resume PK-50 (split + lazy-load only if gzipped site data > 2.5 MB)."
     }
-  ]
+  ],
+  "parked_reason": "Needs Thai-IP VPN for BMA CityPlan GIS: connect a Thai VPN, run 'pnpm snapshot -- --extent pa5' in the PK-50 worktree (branch feat/pk-50-surrounding-city-whole-pa5), commit public/data/, then resume PK-50 (split + lazy-load only if gzipped site data > 2.5 MB).",
+  "parked_at": "2026-12-07T11:23:15"
 }
