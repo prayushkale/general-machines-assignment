@@ -1,0 +1,31 @@
+{
+  "ticket": "PK-105",
+  "title": "In-app Google Maps & Street View floating preview card (Maps Embed API + keyless fallback)",
+  "branch": "feat/pk-105-google-maps-embed-card",
+  "stage": "07-implement-story",
+  "status": "in_progress",
+  "port": 5174,
+  "depends_on": [
+    "PK-100"
+  ],
+  "touches": [
+    "src/ui/MapLinks.tsx",
+    "src/map/googleLinks.ts",
+    "src/ui/Stage.tsx",
+    "src/ui/Stage.module.css",
+    "public/_headers",
+    ".env.example",
+    "docs/adr/**",
+    "docs/guides/google-maps-embed-key.md",
+    "tests/e2e/map-links.spec.ts"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T15:39:20",
+  "history": [
+    {
+      "at": "2026-12-07T15:39:20",
+      "event": "start"
+    }
+  ]
+}
