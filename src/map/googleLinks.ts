@@ -1,8 +1,11 @@
 // "Open in Google Maps ↗" and "Street View ↗" (PK-65 AC2): Google Maps URLs, opened in a new tab.
 // No key, no charge, and nothing from Google is drawn inside our map (MAP_VIEWS_RESEARCH §3, §6.1).
+// PK-105: with a VITE_GOOGLE_MAPS_KEY the same two views also show in an in-app card, through
+// Google's Maps Embed API (an iframe beside our map, never inside it; ADR-001 amendment).
 import { toLngLat, type LngLat, type Vec2 } from "../domain/index.ts";
 
 const MAPS = "https://www.google.com/maps/@?api=1";
+const EMBED = "https://www.google.com/maps/embed/v1";
 
 /** Google wants "lat,lng"; 6 decimals is about 0.1 m. */
 const latLng = ([lng, lat]: LngLat) => `${lat.toFixed(6)},${lng.toFixed(6)}`;
@@ -51,4 +54,23 @@ export function streetViewSpot(
   const my = (a[1] + b[1]) / 2 - ny * half;
   const deg = Math.round((Math.atan2(nx, ny) * 180) / Math.PI);
   return { viewpoint: toLngLat(origin, [mx, my]), heading: ((deg % 360) + 360) % 360 };
+}
+
+/**
+ * The public, referrer-restricted Maps Embed API key (docs/guides/google-maps-embed-key.md), or
+ * null when unset: then there is no preview card, only the new-tab links.
+ */
+export function googleMapsKey(env: Record<string, unknown> = import.meta.env): string | null {
+  const key = env["VITE_GOOGLE_MAPS_KEY"];
+  return typeof key === "string" && key.trim() !== "" ? key.trim() : null;
+}
+
+/** The Embed API's satellite map at the plot, close in (same view as `googleMapsUrl`). */
+export function embedViewUrl(key: string, center: LngLat): string {
+  return `${EMBED}/view?key=${encodeURIComponent(key)}&center=${latLng(center)}&zoom=19&maptype=satellite`;
+}
+
+/** The Embed API's Street View panorama nearest the viewpoint, facing `heading`. */
+export function embedStreetViewUrl(key: string, { viewpoint, heading }: StreetViewSpot): string {
+  return `${EMBED}/streetview?key=${encodeURIComponent(key)}&location=${latLng(viewpoint)}&heading=${String(heading)}&pitch=0&fov=90`;
 }

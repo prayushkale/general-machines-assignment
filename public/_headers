@@ -5,13 +5,16 @@
 # place search goes to Photon (src/data/photon.ts, Story 6).
 # ibasemaps-api.arcgis.com: Esri satellite imagery tiles (src/map/satellite.ts, PK-65, ADR-007), in
 # connect-src (MapLibre fetches tiles) and img-src (decoded tile images).
+# frame-src https://www.google.com: the Google Maps / Street View preview card (PK-105) embeds
+# Google's Maps Embed API (/maps/embed/v1/…) in an iframe, only when VITE_GOOGLE_MAPS_KEY is set.
+# frame-ancestors 'none' still stops anyone framing this app.
 # worker-src 'self': the MapLibre worker is a bundled same-origin file (setWorkerUrl), not a blob.
 # style-src 'unsafe-inline': React and MapLibre set element style attributes.
 # font-src data:: Vite inlines small font subsets into the CSS as data: URLs.
 /
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ibasemaps-api.arcgis.com; font-src 'self' data:; connect-src 'self' https://tiles.openfreemap.org https://photon.komoot.io https://ibasemaps-api.arcgis.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ibasemaps-api.arcgis.com; font-src 'self' data:; connect-src 'self' https://tiles.openfreemap.org https://photon.komoot.io https://ibasemaps-api.arcgis.com; worker-src 'self'; frame-src https://www.google.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 /index.html
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ibasemaps-api.arcgis.com; font-src 'self' data:; connect-src 'self' https://tiles.openfreemap.org https://photon.komoot.io https://ibasemaps-api.arcgis.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://ibasemaps-api.arcgis.com; font-src 'self' data:; connect-src 'self' https://tiles.openfreemap.org https://photon.komoot.io https://ibasemaps-api.arcgis.com; worker-src 'self'; frame-src https://www.google.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

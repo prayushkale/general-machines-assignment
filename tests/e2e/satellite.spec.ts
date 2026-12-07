@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { offlineBasemap } from "./basemap.ts";
 import { tryExample } from "./example.ts";
+import { withoutGoogleKey } from "./googleMaps.ts";
 
 // PK-65: Map / Satellite (Esri World Imagery) and the Google Maps / Street View link-outs. The
 // build has a dummy key (playwright.config.ts); Esri's host is served here, never reached.
@@ -73,6 +74,7 @@ test("AC1: a refused key goes back to the map and says so; the basemap is not bl
 test("AC2: Google Maps and Street View open the plot in a new tab, with no key", async ({
   page,
 }) => {
+  await withoutGoogleKey(page); // PK-105: with a Maps Embed key they open the preview card instead
   await page.goto("/");
   await tryExample(page);
   const maps = stage(page).getByRole("link", { name: "Open in Google Maps (opens in a new tab)" });

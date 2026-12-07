@@ -24,6 +24,8 @@ export default defineConfig({
     timeout: 120_000,
     // PK-65: a dummy Esri key, so the Map / Satellite toggle is built in every run (CI has no key)
     // and a real one in .env.local is never used. satellite.spec.ts serves the imagery tiles.
-    env: { VITE_ESRI_KEY: "e2e-dummy-esri-key" },
+    // PK-105: likewise a dummy Maps Embed key; tests/e2e/googleMaps.ts stubs the embed host and can
+    // blank the key to run the keyless fallback on the same build.
+    env: { VITE_ESRI_KEY: "e2e-dummy-esri-key", VITE_GOOGLE_MAPS_KEY: "e2e-dummy-google-maps-key" },
   },
 });

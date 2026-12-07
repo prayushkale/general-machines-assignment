@@ -2,7 +2,14 @@
 // Street View stands on the road in front of the plot and looks at it.
 import { describe, expect, it } from "vitest";
 import { toLocal, type LngLat, type Vec2 } from "../domain/index.ts";
-import { googleMapsUrl, streetViewSpot, streetViewUrl } from "./googleLinks.ts";
+import {
+  embedStreetViewUrl,
+  embedViewUrl,
+  googleMapsKey,
+  googleMapsUrl,
+  streetViewSpot,
+  streetViewUrl,
+} from "./googleLinks.ts";
 
 const ORIGIN: LngLat = [100.5408, 13.7453];
 // A 20 m square, counter-clockwise, in metres east / north of ORIGIN's corner.
@@ -73,5 +80,38 @@ describe("streetViewSpot", () => {
     const back = toLocal([ORIGIN, spot.viewpoint]).local;
     expect((back[1]?.[0] ?? 0) - (back[0]?.[0] ?? 0)).toBeCloseTo(10, 1);
     expect((back[1]?.[1] ?? 0) - (back[0]?.[1] ?? 0)).toBeCloseTo(10, 1);
+  });
+});
+
+// PK-105 AC3: the in-app preview uses Google's Maps Embed API when a key is configured.
+describe("googleMapsKey", () => {
+  it("reads VITE_GOOGLE_MAPS_KEY, trimmed", () => {
+    expect(googleMapsKey({ VITE_GOOGLE_MAPS_KEY: "  AIzaKey  " })).toBe("AIzaKey");
+  });
+
+  it("is null when unset or blank, so the app falls back to new-tab links", () => {
+    expect(googleMapsKey({})).toBeNull();
+    expect(googleMapsKey({ VITE_GOOGLE_MAPS_KEY: "   " })).toBeNull();
+    expect(googleMapsKey({ VITE_GOOGLE_MAPS_KEY: 42 })).toBeNull();
+  });
+});
+
+describe("embedViewUrl", () => {
+  it("embeds Google's satellite map at the plot, close in", () => {
+    expect(embedViewUrl("AIzaKey", [100.5408123456, 13.7453987654])).toBe(
+      "https://www.google.com/maps/embed/v1/view?key=AIzaKey&center=13.745399,100.540812&zoom=19&maptype=satellite",
+    );
+  });
+
+  it("escapes the key", () => {
+    expect(embedViewUrl("a&b=c", [100.54, 13.745])).toContain("key=a%26b%3Dc&");
+  });
+});
+
+describe("embedStreetViewUrl", () => {
+  it("embeds the panorama nearest the viewpoint, facing the heading", () => {
+    expect(embedStreetViewUrl("AIzaKey", { viewpoint: [100.54, 13.745], heading: 270 })).toBe(
+      "https://www.google.com/maps/embed/v1/streetview?key=AIzaKey&location=13.745000,100.540000&heading=270&pitch=0&fov=90",
+    );
   });
 });

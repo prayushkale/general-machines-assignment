@@ -411,6 +411,32 @@ it("PK-65 Stage 9: the link-outs say they open a new tab", async () => {
   expect(screen.getByRole("link", { name: "Street View (opens in a new tab)" })).toBeTruthy();
 });
 
+it("PK-105: with a Google Maps key, Street View opens the preview card on the stage", async () => {
+  vi.stubEnv("VITE_GOOGLE_MAPS_KEY", "AIzaTEST");
+  await mount();
+  expect(screen.queryByRole("region", { name: "Map preview" })).toBeNull();
+  act(() => {
+    screen.getByRole("button", { name: "Street View" }).click();
+  });
+  const card = screen.getByRole("region", { name: "Map preview" });
+  expect(card.closest("[data-status]")).toBeTruthy();
+  expect(card.querySelector("iframe")?.getAttribute("src")).toMatch(
+    /^https:\/\/www\.google\.com\/maps\/embed\/v1\/streetview\?key=AIzaTEST&location=13\.\d+,100\.\d+&heading=\d+&pitch=0&fov=90$/,
+  );
+  act(() => {
+    screen.getByRole("button", { name: "Close map preview" }).click();
+  });
+  expect(screen.queryByRole("region", { name: "Map preview" })).toBeNull();
+});
+
+it("PK-105: with no Google Maps key there is no preview card, only the new-tab links", async () => {
+  vi.stubEnv("VITE_GOOGLE_MAPS_KEY", "");
+  await mount();
+  expect(screen.queryByRole("button", { name: "Street View" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Street View (opens in a new tab)" })).toBeTruthy();
+  expect(document.querySelector("iframe")).toBeNull();
+});
+
 // PK-67 cinematic build.
 it('"Replay build" replays the build in 3D (AC1)', async () => {
   const { store } = await mount();

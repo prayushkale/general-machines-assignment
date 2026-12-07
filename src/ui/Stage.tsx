@@ -15,6 +15,7 @@ import { useStore } from "zustand";
 import type { Place } from "../data/photon.ts";
 import { toLocal, validatePlot } from "../domain/index.ts";
 import type { StageMap } from "../map/maplibre.ts";
+import { googleMapsKey } from "../map/googleLinks.ts";
 import { esriKey, type BaseLayer } from "../map/satellite.ts";
 import { walkStart, type WalkControl } from "../map/walk.ts";
 import { buildProgress, emitBuildReady } from "../state/build.ts";
@@ -23,7 +24,7 @@ import { drawingIssues, type AppStore } from "../state/store.ts";
 import { Segmented } from "./craft/primitives.tsx";
 import { EmptyStage } from "./EmptyStage.tsx";
 import { LotFinderCard } from "./LotFinder.tsx";
-import { MapLinks } from "./MapLinks.tsx";
+import { MapLinks, MapPreviewCard, type PreviewTab } from "./MapLinks.tsx";
 import { selectedLot, type LotFinder, type LotFinderState } from "./lotFinder.ts";
 import styles from "./Stage.module.css";
 import { useDockLift } from "./useDockLift.ts";
@@ -136,6 +137,12 @@ export function Stage({
   const neighbours = useStore(store, (s) => s.neighbours);
   // Map / Satellite (PK-65): only with an Esri key in the build. Not saved with the session.
   const [satelliteKey] = useState(() => esriKey());
+  // PK-105: the Google Maps / Street View preview card, closed until a link-out is clicked.
+  const [mapsKey] = useState(() => googleMapsKey());
+  const [preview, setPreview] = useState<PreviewTab | null>(null);
+  const closePreview = useCallback(() => {
+    setPreview(null);
+  }, []);
   const [baseLayer, setBaseLayer] = useState<BaseLayer>("map");
   const [satelliteFailed, setSatelliteFailed] = useState(false);
   // Street level (PK-66): the map says when it starts and ends (a new place or view ends it too).
@@ -541,6 +548,9 @@ export function Stage({
                 plot={shown.plot.ccwLocal}
                 frontageEdge={shown.plot.frontageEdge}
                 roadWidthM={roadWidthM ?? 0}
+                apiKey={mapsKey}
+                preview={preview}
+                onPreview={setPreview}
               />
             )
           }
@@ -554,6 +564,19 @@ export function Stage({
             )}
           </div>
         )
+      )}
+      {/* PK-105: follows the plot shown; gone with it (or with the 3D view's overlays). */}
+      {mapsKey && preview && origin && shown && status === "ready" && (
+        <MapPreviewCard
+          apiKey={mapsKey}
+          origin={origin}
+          plot={shown.plot.ccwLocal}
+          frontageEdge={shown.plot.frontageEdge}
+          roadWidthM={roadWidthM ?? 0}
+          tab={preview}
+          onTab={setPreview}
+          onClose={closePreview}
+        />
       )}
       {/* Not while the 3D view is paused (lost context): there is nothing to walk in. */}
       {walking && stageMap && status === "ready" && <WalkPad onHold={holdWalk} onExit={exitWalk} />}
