@@ -1,0 +1,1658 @@
+[
+ {
+  "id": "PK-44",
+  "uuid": "ed69f912-39a1-4a28-8d94-278eeb2ba655",
+  "title": "Story 8: Share an exact scenario",
+  "description": "\"Copy link\" makes a URL that reproduces the exact plot, road, type, assumptions, selected design and ghost toggle; a damaged link falls back to the default preset with a message.\n\n**Depends on:** Story 7 (<issue id=\"ea6c8c99-b8bb-4c0f-bb2c-5e007878eaf8\" label=\"PK-43\" href=\"https://linear.app/pk-projects/issue/PK-43/story-7-live-what-if-assumptions-and-recommend-one\" />)\n**UI states (DESIGN §8):** Shared link *Default* (loads the scenario), *Error* (toast \"This link could not be read. Showing the Ratchadamri example instead.\").\n**Covers:** US4-1, US4-2; FR-051; contracts/scenario-link.md; research R2. Quickstart V6, V7.\n**Domain citations:** none (no rules).\n\n## Acceptance criteria\n\n1. Copying the link of any scenario and opening it in a fresh browser window shows the same plot, road, type, assumptions and results.\n2. A damaged or tampered link shows \"This link could not be read. Showing the Ratchadamri example instead.\" and loads the default preset instead of failing.\n3. The encode → decode round trip is exact for every preset and for random valid scenarios.\n\n>>> Agent notes\n\nTasks T078–T081 in `specs/001-plot-feasibility-tool/tasks.md` (Story 8). RED test T078 first.\n\n>>>\n\n**Autopilot note (2026-12-07):** since Story 7, <issue id=\"0047a2e3-d67e-41ab-8df6-887bf0f62848\" label=\"PK-58\" href=\"https://linear.app/pk-projects/issue/PK-58/session-persistence-refresh-keeps-your-plot-and-settings-plus-start\" /> added session persistence (it restores the plot, settings, view and camera) and <issue id=\"277b5451-137d-4a9d-8bdc-8ce10fed917e\" label=\"PK-57\" href=\"https://linear.app/pk-projects/issue/PK-57/start-empty-one-try-the-ratchadamri-example-button-remove-narrow-road\" /> made the app start empty. Reuse the <issue id=\"0047a2e3-d67e-41ab-8df6-887bf0f62848\" label=\"PK-58\" href=\"https://linear.app/pk-projects/issue/PK-58/session-persistence-refresh-keeps-your-plot-and-settings-plus-start\" /> saved-scenario shape and its schema for the link codec rather than writing a second one. Opening a link replaces the restored session. A damaged link still loads the Ratchadamri example and shows the toast in AC2. The toolbar button is \"Copy link\". After a copy, it shows a short \"Copied\" confirmation.",
+  "projectMilestone": {
+   "id": "1f589db8-9aa7-46c8-8045-21e97db90b25",
+   "name": "Phase 2: Implementation"
+  },
+  "priority": {
+   "value": 2,
+   "name": "High"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-44/story-8-share-an-exact-scenario",
+  "gitBranchName": "prayushkale/pk-44-story-8-share-an-exact-scenario",
+  "createdAt": "2026-12-06T02:22:47.127Z",
+  "updatedAt": "2026-12-07T03:45:02.857Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T03:45:02.845Z",
+  "startedAt": "2026-12-07T03:20:18.090Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Feature"
+  ],
+  "attachments": [
+   {
+    "id": "1cd7a65b-6dc6-4a4d-8ea6-f517d815a508",
+    "title": "PR #50: Copy link shares the exact scenario",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/50"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T02:22:47.127Z",
+    "endedAt": "2026-12-07T03:20:18.120Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T03:20:18.120Z",
+    "endedAt": "2026-12-07T03:44:04.637Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T03:44:04.637Z",
+    "endedAt": "2026-12-07T03:45:02.854Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-07T03:45:02.854Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [
+    "PK-51",
+    "PK-45"
+   ],
+   "blockedBy": [
+    "PK-77",
+    "PK-43"
+   ],
+   "relatedTo": [
+    "PK-57",
+    "PK-58",
+    "PK-111",
+    "PK-93",
+    "PK-35"
+   ]
+  },
+  "comments": [
+   {
+    "id": "3cb07b5c-88c2-430d-8d16-e22d4da2763d",
+    "body": "Merged via autopilot: https://github.com/prayushkale/general-machines-assignment/pull/50\n\n- **Copy link** is in the top bar. It copies a `#s=` link carrying the PK-58 saved session: plot, road, zone, station answer, type, assumptions, selected design, the \"Show what the law removes\" toggle, and the view and camera. It shows \"✓ Copied\". On phones it is icon-only.\n- Opening a link replaces the saved session. A damaged link loads the Ratchadamri example with the AC2 toast, and the user's own saved session is kept.\n- AC1: e2e V6 plus a fresh-context browser check. AC2: e2e V7 plus 14 damaged-link unit cases. AC3: a property test over every preset and 200 random scenarios.\n- Stage 9 had no Critical findings. All 4 Important ones were fixed, including a security one: a crafted giant plot froze the tab, so linked and saved plots are now capped at a 0.1° span. Follow-up: PK-93.\n\nReview Checkpoint: `docs/reviews/PK-44.md` (self-approved). Screenshots: `docs/screenshots/PK-44/` (desktop, mobile, error, empty, link opened in a fresh browser). Decisions: the PK-44 rows in `docs/ASSUMPTIONS.md`.",
+    "attachments": [],
+    "createdAt": "2026-12-07T03:45:04.532Z",
+    "updatedAt": "2026-12-07T03:45:04.462Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-45",
+  "uuid": "926a1a80-6a43-4c7e-ba83-f1cfacbd9fa4",
+  "title": "Story 9: Break suite, accessibility and performance",
+  "description": "Prove the tool never crashes or goes blank, is usable by keyboard and screen reader, and meets the speed targets, before the release gate.\n\n**Depends on:** Stories 1–8 (<issue id=\"2c38a92f-6195-41de-8720-eac711ecb4ca\" label=\"PK-37\" href=\"https://linear.app/pk-projects/issue/PK-37/story-1-cited-rules-for-the-benchmark-plot\" /> to <issue id=\"ed69f912-39a1-4a28-8d94-278eeb2ba655\" label=\"PK-44\" href=\"https://linear.app/pk-projects/issue/PK-44/story-8-share-an-exact-scenario\" />)\n**UI states (DESIGN §8):** every *Error* state in the table, responsive breakpoints (DESIGN §6).\n**Covers:** SC-005, SC-006, SC-007, SC-008, SC-010; FR-054; remaining edge cases (very large plot `LARGE_PLOT_PARTIAL`, corner plot `ONE_ROAD_ONLY`, 3D lost); readiness checklist CHK026–CHK031. Quickstart V8, V9, V10.\n**Domain citations:** none new.\n\n## Acceptance criteria\n\n1. Every edge case in spec.md produces its stated message, with zero crashes or blank screens, in one end-to-end run (V8).\n2. Orbiting the 3D scene with the real site loaded for 10 s gives p95 frame time ≤ 33.3 ms (≥ 30 fps) on a laptop with integrated graphics; the renderer string is recorded (V9).\n3. A cold load on a preview deployment at 10 Mbit/s + 40 ms shows the default results within 5 s (median of 5 runs) (V10).\n4. All text meets WCAG AA contrast; every action has a keyboard path; drawers trap focus, close on Esc and return focus; results changes are announced politely; nothing relies on colour alone.\n5. At 1440, 1280, 1024, 768 and 390 px widths the layout follows DESIGN §6 with no horizontal overflow.\n6. A first-time user goes from opening the link to seeing three designs for a plot they drew in under 3 minutes, without instructions (manual walkthrough, recorded in the PR).\n\n>>> Agent notes\n\nTasks T082–T087 in `specs/001-plot-feasibility-tool/tasks.md` (Story 9). V10 needs a preview deployment: ask the user before any deploy.\n\n>>>\n\n**Autopilot note (2026-12-07): no deploys.**\n\n* **AC3 (V10):** measure against a local production build (`pnpm preview:cf`, or `pnpm build` + `vite preview`), with Chrome DevTools network throttling at 10 Mbit/s and 40 ms. Record that it was not a preview deployment, as a `limitation` row. The real check on the deployed site is left to the human.\n* **AC2 (V9):** record the renderer string and the p95 frame time from a headless or local Chrome trace. Note that a laptop with integrated graphics was not used.\n* **AC6 (first-use walkthrough):** only a person can do this. Run a scripted Playwright walkthrough as the closest substitute: draw a plot, then wait for the three designs, and time it. Leave the human walkthrough as an open item in the Review Checkpoint.\n* T093 (city polish: haze and roof colour) is optional. Drop it if time runs short.\n* Earlier stories already cover parts of this: <issue id=\"6d382c8b-1d5b-480f-92b2-2f47e660f3e1\" label=\"PK-73\" href=\"https://linear.app/pk-projects/issue/PK-73/impeccable-check-of-the-new-ui-last\" /> (44 px targets, no overflow at 375), <issue id=\"9589074e-2daa-487b-88c5-5a568df79569\" label=\"PK-49\" href=\"https://linear.app/pk-projects/issue/PK-49/bug-out-of-date-cut-list-is-dimmed-below-wcag-aa-contrast\" /> (contrast) and <issue id=\"7e369f78-d20b-418f-b24d-d96f5f729519\" label=\"PK-81\" href=\"https://linear.app/pk-projects/issue/PK-81/bug-short-landscape-phone-844390-no-plot-yet-card-taller-than-the\" /> (landscape). Verify them and don't redo them.\n\n**Final integration pass (user decision, 2026-12-07 08:40 IST).** CI is disabled for today's parallel run. Every other story merged on typecheck + lint + unit tests only. This story runs last, after every other queued story. It runs the **full** `pnpm e2e` and `pnpm test:speed` on the combined `main`, and fixes every failure it finds in one pass, whichever story caused it. You may edit any file a failure needs; log those edits as `limitation` rows. In the PR, list each failure with the story that caused it and the fix.",
+  "projectMilestone": {
+   "id": "1f589db8-9aa7-46c8-8045-21e97db90b25",
+   "name": "Phase 2: Implementation"
+  },
+  "priority": {
+   "value": 2,
+   "name": "High"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-45/story-9-break-suite-accessibility-and-performance",
+  "gitBranchName": "prayushkale/pk-45-story-9-break-suite-accessibility-and",
+  "createdAt": "2026-12-06T02:22:57.548Z",
+  "updatedAt": "2026-12-07T08:05:20.653Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T08:05:20.629Z",
+  "startedAt": "2026-12-07T04:58:56.425Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude"
+  ],
+  "attachments": [
+   {
+    "id": "215c22ed-93d7-48a6-8b28-5681235b5333",
+    "title": "PR #70: feat(PK-45): break suite, WCAG AA accessibility, responsive breakpoints, city polish, and performance release gate",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/70"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T02:22:57.548Z",
+    "endedAt": "2026-12-07T03:59:55.066Z"
+   },
+   {
+    "state": {
+     "id": "aefbd32c-41f3-4eb8-9035-99ee6ef28932",
+     "name": "Todo",
+     "type": "unstarted"
+    },
+    "startedAt": "2026-12-07T03:59:55.066Z",
+    "endedAt": "2026-12-07T04:58:56.439Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T04:58:56.439Z",
+    "endedAt": "2026-12-07T08:05:20.643Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-07T08:05:20.643Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [
+    "PK-46",
+    "PK-76",
+    "PK-81",
+    "PK-48",
+    "PK-78",
+    "PK-53",
+    "PK-75",
+    "PK-49",
+    "PK-42",
+    "PK-44"
+   ],
+   "relatedTo": [
+    "PK-83",
+    "PK-90",
+    "PK-84",
+    "PK-93",
+    "PK-95",
+    "PK-94",
+    "PK-73",
+    "PK-41",
+    "PK-37",
+    "PK-100",
+    "PK-97",
+    "PK-35"
+   ]
+  },
+  "comments": [
+   {
+    "id": "88db4226-0ecf-4ec8-81bf-da77448ea8ae",
+    "body": "Merged PK-45 into `main` (commit `22bb581`, 2026-12-07 11:57 IST).\n\n- **PR:** https://github.com/prayushkale/general-machines-assignment/pull/70\n- **Review Checkpoint:** `docs/reviews/PK-45.md` (self-approved in autopilot)\n- **Screenshots:** `docs/screenshots/PK-45/desktop.png`, `docs/screenshots/PK-45/tablet-768.png`, `docs/screenshots/PK-45/mobile.png`\n- **Reports:** `docs/research/tech/PERF_RESULTS.md`, `docs/research/ux/FIRST_USE.md`\n- **Summary:**\n  - **V8 break suite (`tests/e2e/break.spec.ts`):** 12/12 covering all `spec.md` edge cases, `LARGE_PLOT_PARTIAL` (> 10 ha), corner/one-road-only notice, no-WebGL2 + `WEBGL_lose_context`, blocked site data, and fuzzed share links with zero page errors or blank screens.\n  - **WCAG AA & keyboard (`tests/e2e/a11y.spec.ts`):** 13/13 with `@axe-core/playwright` (zero WCAG 2 A/AA violations), fixed Design Dock `label-content-name-mismatch`, added `aria-live=\"polite\"` result announcements, hardened `useDrawerKeys`, and added keyboard-only plot drawing.\n  - **DESIGN §6 breakpoints:** 1440 / 1280 / 1024 / 768 (collapsible \"Plot & cuts\" left sheet) / 390 / 375 px verified with zero horizontal overflow.\n  - **City polish:** monsoon haze (`setSky`) and `--city-top` neighbour roofs in `src/map/siteLayers.ts`.\n  - **Release-gate fix:** resolved reload-vs-share-link race in `src/state/urlSync.ts` + `src/main.tsx` (`neighbours.spec.ts`).\n  - **Performance & first-use:** V9 3D orbit 60.0 fps / p95 16.7 ms (Apple M4 Metal); V10 local `vite preview` 10 Mbit/s + 40 ms cold load median 421 ms; G11 speed gate 6/6 (benchmark recommend p95 20.4 ms); automated SC-010 walkthrough 4.9 s (~50 s human pace).\n- **Verification:** `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm build` clean; `pnpm test` 103 files / 1,590 tests; `pnpm test:speed` 6/6; full `pnpm e2e` 129/129 across all 26 specs.\n- **Open human-only items:** visual/taste check (haze, 768 px rail sheet, dock card cohesion, 375 px mobile), manual SC-010 walkthrough, and live Cloudflare preview V10 measurement after deploy.\n\n*(Linear status updated post-merge because the Antigravity CLI failover session that merged PR #70 did not have Linear MCP configured.)*",
+    "attachments": [],
+    "createdAt": "2026-12-07T08:05:17.605Z",
+    "updatedAt": "2026-12-07T08:05:17.577Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "70b7d273-3272-46b6-81af-5469f7fc066b",
+    "body": "**More evidence of the evaluation slowdown:** the unit test `checklist.test.ts` \"!feasible ⇔ at least one Fail…\" (a preset × road × type sweep) now takes about 4.2 s **alone** on main + PK-84, close to Vitest's 5 s default. With four lanes testing at once (load average ~48), it timed out and failed PK-84's merge check. PK-84 gave that one test a 30 s timeout so it can merge. The slowdown itself still needs a fix (PK-93, or here): compare `pnpm bench` against an older main, from before PK-83, PK-90 and PK-75.",
+    "attachments": [],
+    "createdAt": "2026-12-07T05:06:32.574Z",
+    "updatedAt": "2026-12-07T05:06:32.536Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "a9c8a75d-2e46-452a-a002-837a1802bfb0",
+    "body": "**Found while unparking PK-84 (for the full e2e pass):** `tests/e2e/checklist.spec.ts` \"Ratchadamri, 12 m road: each checklist opens…\" times out on current main plus PK-84. It clicks \"Narrower road\" 18 times. Each click re-runs the evaluation, and the 18 clicks no longer fit in the 30 s test timeout (the road reached 16 m, not 12 m). PK-84's own EIA tests in that file pass.\n\nLikely cause: evaluation got slower after the parking changes (PK-83 counts parking floors in the 1 per 120 m² minimum; PK-90 splits the last podium floor). PK-93 (evaluation speed) may fix it. If it doesn't, find the slowdown, or set the road width in one step (type 12 into the spinbutton) rather than clicking 18 times. Also check the G11 speed gate (`pnpm test:speed`).",
+    "attachments": [],
+    "createdAt": "2026-12-07T05:02:30.886Z",
+    "updatedAt": "2026-12-07T05:02:30.849Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "c8cac502-e97e-47ae-9421-2c4cc5ab26d5",
+    "body": "Autopilot started PK-45 on branch `feat/pk-45-break-a11y-perf`. Preview (while the run is active): http://localhost:5176",
+    "attachments": [],
+    "createdAt": "2026-12-07T04:58:57.896Z",
+    "updatedAt": "2026-12-07T04:58:57.828Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "24a5b988-ad7c-49a0-8473-85abd183f5f8",
+    "body": "**Starts now (user decision, 2026-12-07: no lane waits).** PK-45 no longer waits for the last stories (PK-84, PK-93, PK-94, PK-95). Do the break-suite, accessibility and performance work on the current main.\n\n**Before merging:** rebase onto the latest `origin/main`, then run the **full** `pnpm e2e` and `pnpm test:speed` on that combined code, and fix what fails, whichever story caused it. If one of those four stories is still open when PK-45 is ready, merge anyway. In the PR, list which stories the full run covered.",
+    "attachments": [],
+    "createdAt": "2026-12-07T04:57:08.906Z",
+    "updatedAt": "2026-12-07T04:57:08.862Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "d0d16991-e1dc-420d-9143-3a50f24d3863",
+    "body": "Added from Story 5 (PK-41) review, user decision 2026-12-06: **T093 city polish** (looks only; drop first if the deadline is tight).\n\n- Haze that fades neighbour buildings into the stage background from about 350 m (DESIGN §10).\n- A lighter `--city-top` roof colour on neighbours (DESIGN §10).\n\nBoth go in `src/map/siteLayers.ts`. Check MapLibre's sky/fog options in the docs first; they may need 3D terrain.",
+    "attachments": [],
+    "createdAt": "2026-12-06T09:10:44.660Z",
+    "updatedAt": "2026-12-06T09:10:44.622Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-51",
+  "uuid": "b05bd35e-45ce-4e20-abd6-df4819ffc3eb",
+  "title": "Story 14 (stretch): Plot editing extras: snapping and mid-edge corners",
+  "description": "Story 6 builds plot drawing in-house on MapLibre instead of Terra Draw (user decision, 2026-12-06), so two editing extras Terra Draw had built in are missing. This story adds them. Build it only after the core stories and only if time remains before the deadline.\n\n**Depends on:** Story 6 (<issue id=\"7f599823-5d32-4f5d-b56b-b8cee8cfae70\" label=\"PK-42\" href=\"https://linear.app/pk-projects/issue/PK-42/story-6-draw-your-own-plot\" />).\n**Covers:** FR-001 (nicer editing, not required).\n\n## Acceptance criteria\n\n1. Dragging the middle of an edge in edit mode adds a corner there, and the new corner can be dragged like the others. The plot stays at most 100 corners (\"Use at most 100 corners\").\n2. While drawing or dragging, a corner within about 8 px of another corner of the plot, or of the plot's first corner, snaps onto it.\n3. A corner can be removed (for example right-click or Delete on a focused peg), but never below 3 corners.\n4. A snapped or inserted corner that makes edges cross still shows the red dash and \"Plot edges cross; drag a corner to fix\", and the last valid result stays, marked out of date (as in Story 6 AC4).\n5. Each action has a keyboard path, consistent with Story 9's accessibility pass (T084).\n\n>>> Agent notes\n\nExtend `src/map/draw.ts`: add midpoint handles (one per edge, from `drawFeatures`), a snap check in screen pixels with `map.project`, and store actions `insertCorner(edge, lngLat)` and `removeCorner(index)` in `src/state/store.ts` (RED tests first in `src/state/draw.test.ts` and `src/map/draw.test.ts`). Keep `frontageEdge` pointing at the same road edge when a corner is inserted or removed before it. E2E in `tests/e2e/draw.spec.ts`.\n\n>>>\n\n**Autopilot note (2026-12-07):** <issue id=\"c48936f8-4fa3-4e36-b65d-edfad48091b6\" label=\"PK-59\" href=\"https://linear.app/pk-projects/issue/PK-59/drawing-circle-corner-markers-three-points-make-a-parallelogram\" /> made the corner markers round and <issue id=\"4e70cbdc-e1d1-4683-bfeb-70cc6b0542bc\" label=\"PK-60\" href=\"https://linear.app/pk-projects/issue/PK-60/drawing-undo-redo-for-the-plot-shape-buttons-z-z\" /> added undo/redo. Each insert, snap-drag and removal must be one undo step. The three-click parallelogram from <issue id=\"c48936f8-4fa3-4e36-b65d-edfad48091b6\" label=\"PK-59\" href=\"https://linear.app/pk-projects/issue/PK-59/drawing-circle-corner-markers-three-points-make-a-parallelogram\" /> must keep working.",
+  "projectMilestone": {
+   "id": "1f589db8-9aa7-46c8-8045-21e97db90b25",
+   "name": "Phase 2: Implementation"
+  },
+  "priority": {
+   "value": 3,
+   "name": "Medium"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-51/story-14-stretch-plot-editing-extras-snapping-and-mid-edge-corners",
+  "gitBranchName": "prayushkale/pk-51-story-14-stretch-plot-editing-extras",
+  "createdAt": "2026-12-06T10:32:18.270Z",
+  "updatedAt": "2026-12-07T04:57:06.746Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T04:30:53.622Z",
+  "startedAt": "2026-12-07T03:45:37.078Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Feature"
+  ],
+  "attachments": [
+   {
+    "id": "e96fad5e-bdee-4569-a6d4-05d601302f98",
+    "title": "PR #58: plot editing extras",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/58"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T10:32:18.270Z",
+    "endedAt": "2026-12-07T03:45:37.164Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T03:45:37.164Z",
+    "endedAt": "2026-12-07T04:29:54.345Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T04:29:54.345Z",
+    "endedAt": "2026-12-07T04:30:53.650Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-07T04:30:53.650Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [
+    "PK-44"
+   ],
+   "relatedTo": [
+    "PK-60",
+    "PK-59",
+    "PK-42",
+    "PK-100"
+   ]
+  },
+  "comments": [
+   {
+    "id": "0448d1f1-2dd4-4194-87b0-fe0dd18b5838",
+    "body": "Merged by autopilot: https://github.com/prayushkale/general-machines-assignment/pull/58\n\n**What shipped:** while editing a drawn plot, each edge has a mid-edge handle. Drag it, click it or press Enter on it to add a corner, up to 100 corners. A corner dropped within 8 px of another snaps onto it and the two merge on release, never below 3 corners. Right-click, Delete or Backspace removes a corner, never below 3. Arrow keys move the focused corner. The road edge stays on the same road edge, each action is one undo step, and the 3-click parallelogram still works.\n\n**Evidence:** `pnpm test` 1,503 passed after rebasing onto main. Typecheck, lint and build are clean. E2E draw + undo passed 22/22 on a private port. Browser walk-through at 1440 px and 375 px. Stage 9 review: 0 Critical; 3 Important, all fixed with tests.\n\n- Review Checkpoint (self-approved): `docs/reviews/PK-51.md`\n- Screenshots: `docs/screenshots/PK-51/` (desktop.png, mobile.png, crossing.png)\n- Autopilot decisions to look at (`docs/ASSUMPTIONS.md`): a snap merges the two corners on release; the keyboard paths; handles hide on edges under 48 px on screen.",
+    "attachments": [],
+    "createdAt": "2026-12-07T04:30:55.134Z",
+    "updatedAt": "2026-12-07T04:30:55.000Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-63",
+  "uuid": "1bc91589-382b-4678-82e2-a6efe7c5af61",
+  "title": "Zone intro: tinted zone, dimmed city and centred label when zoomed out",
+  "description": "## Acceptance criteria\n\n* Zoom ≤ \\~14: พ.5 filled with a soft tint, everything outside dimmed, large centred label \"พ.5 Commercial · Central Bangkok (Silom · Sathorn · Ratchaprasong)\".\n* Zooming in fades fill + label smoothly; only the outline and empty-lot highlights remain.\n* Label is real text, AA-readable on the basemap.\n\nSpec: `specs/002-overnight-improvements/spec.md` § S9\n\n>>> Agent notes\n\nTouches: `src/map/**`, `src/ui/**`.\n\n>>>",
+  "priority": {
+   "value": 2,
+   "name": "High"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-63/zone-intro-tinted-zone-dimmed-city-and-centred-label-when-zoomed-out",
+  "gitBranchName": "prayushkale/pk-63-zone-intro-tinted-zone-dimmed-city-and",
+  "createdAt": "2026-12-06T14:42:37.055Z",
+  "updatedAt": "2026-12-07T08:44:27.565Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-06T19:05:58.148Z",
+  "startedAt": "2026-12-06T18:40:29.155Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "completed",
+  "labels": [
+   "agent: claude",
+   "Feature"
+  ],
+  "attachments": [
+   {
+    "id": "bfc01db0-6a77-4025-8217-4de11867941a",
+    "title": "PR #24: zone intro",
+    "subtitle": null,
+    "url": "https://github.com/prayushkale/general-machines-assignment/pull/24"
+   }
+  ],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-06T14:42:37.055Z",
+    "endedAt": "2026-12-06T18:40:29.169Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-06T18:40:29.169Z",
+    "endedAt": "2026-12-06T18:51:33.210Z"
+   },
+   {
+    "state": {
+     "id": "47d157ef-fd5a-4d88-8a1d-b90f67cd9c56",
+     "name": "In Review",
+     "type": "started"
+    },
+    "startedAt": "2026-12-06T18:51:33.210Z",
+    "endedAt": "2026-12-06T19:05:58.161Z"
+   },
+   {
+    "state": {
+     "id": "4b47ce75-7510-4a71-a4c5-32023b12320a",
+     "name": "Done",
+     "type": "completed"
+    },
+    "startedAt": "2026-12-06T19:05:58.161Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [
+    "PK-64"
+   ],
+   "blockedBy": [
+    "PK-61"
+   ],
+   "relatedTo": [
+    "PK-76",
+    "PK-103",
+    "PK-81"
+   ]
+  },
+  "comments": [
+   {
+    "id": "7c6c2763-be0d-4d87-90ac-0230e6b497fa",
+    "body": "Merged: https://github.com/prayushkale/general-machines-assignment/pull/24\n\n- Review Checkpoint (autopilot self-approved): `docs/reviews/PK-63.md`\n- Screenshots: `docs/screenshots/PK-63/` (desktop 1440, mobile 375, zoomed in, landscape 844×390)\n- Stage 9: 4 Important findings, all fixed (city drawn over the dim, a one-frame flash on restore, the label jumping to the centre while drawing, clipping from 768 to 1023 px).\n- Follow-up filed: PK-81 (an older short-landscape layout problem).\n- Heads-up: GitHub's \"CI\" workflow is disabled manually and `main` has no branch protection, so this merge relied on local tests (985/985 after the rebase, plus E2E 58/59 with the known PK-76 flake). It is logged in `docs/ASSUMPTIONS.md`.",
+    "attachments": [],
+    "createdAt": "2026-12-06T19:05:59.506Z",
+    "updatedAt": "2026-12-06T19:05:59.476Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "a9ec9e22-d0cc-4f30-bf19-49300df444fa",
+    "body": "Autopilot checkpoint: the zone intro is built and verified, and PR #24 is open: https://github.com/prayushkale/general-machines-assignment/pull/24\n\n- Unit tests 981/981 and E2E 57/57 (2 new zone-intro tests). Typecheck, lint and build are clean.\n- Checked in the browser at 1440 px and 375 px. The phone overlap with the \"No plot yet\" card was fixed during the check.\n- Review Checkpoint: `docs/reviews/PK-63.md` · screenshots: `docs/screenshots/PK-63/`\n- The Stage 9 code review is running. Its fixes will land on the PR before merge.",
+    "attachments": [],
+    "createdAt": "2026-12-06T18:51:38.842Z",
+    "updatedAt": "2026-12-06T18:51:38.825Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   }
+  ]
+ },
+ {
+  "id": "PK-99",
+  "uuid": "cbcba287-a7fa-4436-8d4d-ae5308bfb042",
+  "title": "First submission: deploy to Cloudflare, assemble submission doc, and submit via MCP",
+  "description": "> [!IMPORTANT]\n> **Deadline:** `2026-12-07T13:43:07Z` (**19:13 IST today**).\n> **Resubmissions allowed:** Yes — you can call `submit_application` again as many times as you like before the deadline; General Machines reads the **latest** submission.\n> **Authorship rule:** Per the brief (`docs/research/domain/sources/01-assignment-brief.md` §6), the write-up must be written by you (the agent can guide, verify, and submit — not author the prose).\n\nThis is a guided, step-by-step checklist to ship **Buildable Bangkok** to Cloudflare Workers and complete your **first submission** (leaving room to redeploy and resubmit once `PK-45` and any final polish land).\n\n---\n\n## Step 1 — Pre-flight check on `main` and GitHub visibility\n\n- [ ] On the `main` checkout, verify everything builds cleanly:\n\n  ```bash\n  pnpm typecheck && pnpm lint && pnpm test && pnpm build\n  ```\n- [ ] Run a quick leak scan to ensure no keys are tracked in git:\n\n  ```bash\n  gitleaks dir --redact\n  ```\n- [ ] Confirm the GitHub repository (`https://github.com/prayushkale/general-machines-assignment`) is **Public** and opens in an incognito browser window without asking to sign in.\n\n---\n\n## Step 2 — Deploy to Cloudflare Workers (`buildable-bangkok`)\n\n`wrangler.jsonc` is already configured for static assets (`./dist`) + the `/api/ai` Worker + rate limiters. Local keys (`VITE_ESRI_KEY` in `.env.local` and `ANTHROPIC_API_KEY` in `.dev.vars`) are already present on this machine.\n\n### Option A — Fastest for first submission (local Wrangler deploy)\n\n- [ ] Log in to Cloudflare from Terminal (opens browser for OAuth):\n\n  ```bash\n  pnpm exec wrangler login\n  ```\n- [ ] Deploy from the project root (builds `dist/` with `.env.local`'s `VITE_ESRI_KEY` baked in, then deploys the Worker + assets):\n\n  ```bash\n  pnpm run deploy\n  ```\n\n  Type `DEPLOY` when prompted. Copy the live URL printed at the end (e.g. `https://buildable-bangkok.<your-subdomain>.workers.dev`).\n- [ ] Set the production Claude API key on the Worker so **Ask ✦** and **Describe it in words** work live (never paste the key in chat):\n\n  ```bash\n  pnpm exec wrangler secret put ANTHROPIC_API_KEY\n  ```\n- [ ] Add your live URL (`https://buildable-bangkok.<your-subdomain>.workers.dev/*`) to your Esri API key's **Referrer restrictions** in ArcGIS Location Platform so the **Satellite** toggle tiles load without 403 (`docs/guides/esri-api-key.md`).\n\n### Option B — Optional: wire up GitHub Actions manual-approval deploys\n\n- [ ] Follow `.workflow/guides/github-production-environment.md` and `.workflow/guides/cloudflare-api-token.md` to add `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, and `VITE_ESRI_KEY` to the `production` environment, then run **Actions → Deploy to Cloudflare (manual approval)** (`DEPLOY`).\n\n### Live smoke test (Incognito window)\n\n- [ ] Open the live Cloudflare URL in an **incognito** window (no login wall, no console errors).\n- [ ] Load the **Ratchadamri example**, draw a custom polygon, change road width & building type → 3D envelope and designs update live with no reload.\n- [ ] Toggle **Satellite** imagery (verifies Esri referrer).\n- [ ] Open **Ask ✦** and ask a question (verifies `ANTHROPIC_API_KEY` Worker secret).\n- [ ] Check mobile width (\\~375 px) looks clean.\n\n---\n\n## Step 3 — Assemble the Submission Doc (7 parts, exact order)\n\nCreate one Google Doc, Notion page, or public doc with **Anyone with the link can view**. Include all 7 parts in this exact order:\n\n- [ ] **1. Live link** — your Cloudflare Workers URL (`https://buildable-bangkok.<subdomain>.workers.dev`).\n- [ ] **2. Repo** — `https://github.com/prayushkale/general-machines-assignment` (public).\n- [ ] **3. One-pager** (1 page, written by you, with these 4 exact headings):\n  - [ ] *What you understood.*\n  - [ ] *What you did, and why.*\n  - [ ] *Technical decisions, and why.* (stack, allowed-space math, site data source, how you kept it smooth)\n  - [ ] *What's still wrong, and what you'd do next.*\n- [ ] **4. Transcripts**\n  - [ ] Short note **above** the links: what the AI missed, how you knew it was missing, what made you catch it, and how you researched it.\n  - [ ] Links to 2–3 **raw, unedited** transcripts from your very first sessions (connecting to the hiring MCP → research → planning; not summaries, not coding sessions). Verify each link is publicly viewable.\n- [ ] **5. Your setup** (6 short answers, real tools & real numbers):\n  - [ ] 1\\. Tools, models, and agents used day to day, and for what.\n  - [ ] 2\\. How you run them (parallel sessions, rules files, skills, MCP servers, automations).\n  - [ ] 3\\. Roughly how many tokens / dollars spent per month.\n  - [ ] 4\\. Most ambitious thing built mostly with AI (+ link + where the AI broke).\n  - [ ] 5\\. How you get up to speed on an unfamiliar codebase or domain.\n  - [ ] 6\\. Experience with 3D, vision, diffusion, local or open-source models.\n- [ ] **6. Your best project** — 1 link to the most complete project you've owned end to end + 1 line on which parts were yours.\n- [ ] **7. About you** — short intro, links (résumé, LinkedIn, GitHub, portfolio/personal site), other projects, optional anything else.\n\n---\n\n## Step 4 — Incognito link audit (all 4 links checked by the MCP server)\n\n`submit_application` fetches these 4 URLs and **rejects** if any require sign-in or return 404:\n\n- [ ] Submission doc link opens in incognito (no sign-in).\n- [ ] Live Cloudflare app link opens in incognito.\n- [ ] GitHub repo link opens in incognito (exact same URL as in the doc).\n- [ ] Résumé link opens in incognito (direct public PDF/page, no sign-in).\n- [ ] All transcript links inside the doc open in incognito.\n\n---\n\n## Step 5 — Submit via the General Machines Hiring MCP\n\nServer: `https://generalmachines.ai/hiring/mcp/` · Email: `contact@prayush.dev` · Access key: your private 32-char key from `start_assignment`.\n\n- [ ] Call `time_left` to confirm remaining time on the 48-hour clock.\n- [ ] Call `submit_application` with:\n  * `email`: `contact@prayush.dev`\n  * `access_key`: your 32-char key\n  * your details\n  * submission doc URL\n  * live link (must match the doc)\n  * repo link (must match the doc)\n  * résumé link\n- [ ] Save the returned **receipt ID** in a comment on this ticket (never paste your access key).\n- [ ] Call `check_submission` to verify what is stored on record.\n\n---\n\n## Step 6 — (Optional) Final resubmission before 19:13 IST\n\n- [ ] Once `PK-45` (release gate) and any last fixes merge to `main`, re-run `pnpm run deploy`.\n- [ ] Update the doc if anything changed (e.g., \"What's still wrong\").\n- [ ] Re-run `submit_application` + `check_submission` before `19:13 IST` and record the new receipt ID.",
+  "priority": {
+   "name": "Urgent"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-99/first-submission-deploy-to-cloudflare-assemble-submission-doc-and",
+  "gitBranchName": "prayushkale/pk-99-first-submission-deploy-to-cloudflare",
+  "createdAt": "2026-12-07T06:56:12.982Z",
+  "updatedAt": "2026-12-07T07:47:50.665Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T09:44:21.557Z",
+  "startedAt": "2026-12-07T07:47:50.652Z",
+  "canceledAt": null,
+  "dueDate": "2026-12-07",
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "started",
+  "labels": [
+   "needs-human"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "8f10f482-3cde-4478-8a15-4c5c2b92b5ab",
+     "name": "Backlog",
+     "type": "backlog"
+    },
+    "startedAt": "2026-12-07T06:56:12.982Z",
+    "endedAt": "2026-12-07T07:47:50.661Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T07:47:50.661Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [],
+   "relatedTo": []
+  },
+  "comments": [
+   {
+    "createdAt": "2026-12-07T09:44:19.132Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "## First submission confirmed on record ✅\n\n- **Receipt ID:** `GM-E6XMTHUV`\n- **Submitted:** `2026-12-07T09:42:08.861Z` (15:12 IST — 43h 59m elapsed, ~4h 01m remaining before `19:13 IST` deadline)\n- **Verified via `check_submission`:** On record as latest submission\n\n### Submitted & verified public links\n- **Submission Doc:** https://docs.google.com/document/d/1sQ-QiChjv2NQkP5mRbvhyqm94X-cO-gcAp5LIoZTvd0/edit?usp=sharing\n- **Live App (Cloudflare Workers, AI + Satellite verified):** https://buildable-bangkok.prayushkale.workers.dev\n- **Public Repo (with README + metadata):** https://github.com/prayushkale/general-machines-assignment\n- **Résumé PDF:** https://prayush.dev/resume/Prayush_Kale_Resume.pdf\n- **Public Read-Only Linear Kanban & Flow Board (78 tickets, 205 comments):** https://buildable-bangkok-board.prayushkale.workers.dev\n- **Raw First-Session Transcripts (Cloudflare-hosted so Indian ISPs don't NXDOMAIN `gist.github.com`):**\n  - Session 1: https://buildable-bangkok-board.prayushkale.workers.dev/transcripts/session-1\n  - Session 2: https://buildable-bangkok-board.prayushkale.workers.dev/transcripts/session-2\n  - Session 3: https://buildable-bangkok-board.prayushkale.workers.dev/transcripts/session-3\n\n*Resubmissions remain open until `2026-12-07T13:43:07Z` (19:13 IST) once `PK-100`–`PK-106` land.*"
+   }
+  ]
+ },
+ {
+  "id": "PK-100",
+  "uuid": "8595eabc-9773-4cbc-a88c-c3d80a5883ff",
+  "title": "UI redesign & /impeccable polish (floating Plot card, Cuts rail, wider drawers, Compare, Sources, Station provenance)",
+  "description": "Spec: `specs/004-post-review-polish/spec.md` §S1\n\n**Mandatory skill:** Load and follow `.gemini/skills/impeccable/SKILL.md` (`impeccable context`, `reference/layout.md`, `reference/polish.md`, `reference/typeset.md`, and `reference/craft-floor.md` before any UI edit, plus visual screenshot verification). Preserve the \"Carved Air\" palette, IBM Plex + Thai Looped typography, and red `--limit` law line.\n\n### Acceptance Criteria\n\n* **AC1 (No duplicate first-load actions):** On initial empty load (WebGL2 available), Draw / Try Ratchadamri example / Find an empty lot / Place Search appear ONLY inside the centered welcome card; hide the left Cuts sidebar and top-left Plot Controls card until a plot exists or drawing starts (keep fallback accessible without WebGL2).\n* **AC2 (Layout overhaul — Cuts visible without scrolling):** Dedicate the Left Sidebar exclusively to The Cuts, sticky Result line (\"Show what the law removes\"), and Assumptions. Move Plot controls (Describe, Search, Draw/Edit, Area, Zone & Zone rules, Road edge/width, Station 500 m, Building type) into a collapsible top-left floating card on the map that collapses to a compact summary pill once confirmed. Share the top-left slot exclusively with `LotFinderCard` (opening one collapses the other).\n* **AC3 (Drawing toolbar):** Clean, well-spaced top-left Drawing toolbar separating primary `Confirm plot`, grouped `Undo`/`Redo`, and subtle `Cancel` with corner count & parallelogram hint.\n* **AC4 (Station 500 m provenance):** Explicitly show whether `Rail station within 500 m` was Auto-detected from the BMA 500 m station map (naming station when known), Estimate (station map unavailable — verify on map), or Set by you.\n* **AC5 (Wider right drawers & clearer translations):** Expand all right drawers (`RuleDrawer`, `SourcesDrawer`, `ChecklistDrawer`, `AssumptionsDrawer`, `AskDrawer`) from `440px` to `clamp(500px, 38vw, 720px)` on desktop (100% on mobile). Upgrade English translations in Rule & Sources drawers to crisp 16 px body text (`var(--text-body)`) and let Evidence crops breathe.\n* **AC6 (Sources links deduplication):** Show ONE `Official copy ↗` link (archived PDF starting at page 1) at the top of each source document section header; keep `Open source document, page N ↗` on each individual clause.\n* **AC7 (Readable Compare table):** Upgrade `CompareTable` typography (`15–16 px`), generous padding (`10px 14px`), clear hierarchy & winning-value emphasis, and comfortable height (`max-height: 55vh`).\n* **AC8 (Docs & responsive verification):** Update `DESIGN.md`; verify 1440×900, 1280×800, tablet, and 375×812 with zero horizontal overflow; screenshots in `docs/screenshots/<TICKET>/` and Review Checkpoint in `docs/reviews/<TICKET>.md`.\n\n### Touches\n\n`src/ui/**`, `src/styles/**`, `DESIGN.md`, `tests/e2e/**`",
+  "priority": {
+   "name": "Urgent"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-100/ui-redesign-and-impeccable-polish-floating-plot-card-cuts-rail-wider",
+  "gitBranchName": "prayushkale/pk-100-ui-redesign-impeccable-polish-floating",
+  "createdAt": "2026-12-07T08:04:41.270Z",
+  "updatedAt": "2026-12-07T08:17:31.399Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T09:55:47.321Z",
+  "startedAt": "2026-12-07T08:17:31.384Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "started",
+  "labels": [
+   "agent: claude",
+   "Improvement"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "aefbd32c-41f3-4eb8-9035-99ee6ef28932",
+     "name": "Todo",
+     "type": "unstarted"
+    },
+    "startedAt": "2026-12-07T08:04:41.270Z",
+    "endedAt": "2026-12-07T08:17:31.395Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T08:17:31.395Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [
+    "PK-105",
+    "PK-104"
+   ],
+   "blockedBy": [],
+   "relatedTo": [
+    "PK-102",
+    "PK-45",
+    "PK-51",
+    "PK-111"
+   ]
+  },
+  "comments": [
+   {
+    "id": "765a8354-a43c-4a6c-a55c-285969eca427",
+    "body": "Story Session opened (parallel run, slot 4).\n- Branch: `feat/pk-100-ui-redesign-impeccable`\n- Worktree: `.claude/worktrees/PK-100`\n- Preview: http://localhost:5176",
+    "attachments": [],
+    "createdAt": "2026-12-07T08:17:37.058Z",
+    "updatedAt": "2026-12-07T08:17:37.034Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "2db156e2-c400-4f25-b62b-4cc7ae3da776",
+    "body": "Story Session started (Stage 7 — TDD).\n- Branch: `feat/pk-100-ui-redesign-impeccable` (worktree `.claude/worktrees/PK-100`)\n- Preview: http://localhost:5176 (local dev server)",
+    "attachments": [],
+    "createdAt": "2026-12-07T08:17:36.278Z",
+    "updatedAt": "2026-12-07T08:17:36.260Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "createdAt": "2026-12-07T09:01:48.306Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "**Stage 7 (implement) complete → Stage 8 (verify & browser)**\n\nBranch `feat/pk-100-ui-redesign-impeccable` @ `5976d79` (pushed). Preview (local): http://localhost:5176\n\n**Tests**\n- Before (RED): 3 unit tests failed, and 2 test files could not load because PlotPanel and stationProvenance did not exist yet.\n- After (GREEN): 107 test files, 1,730 tests pass. Typecheck and lint pass.\n- Browser (e2e) tests, full suite: 140 passed, 1 failed. The failure is `walk.spec` \"the session keeps the view\". It passed 12 of 12 times when rerun alone, so it looks like timing under load. The full browser-test run is owned by PK-45.\n\n**Built (AC1–AC7)**\n- **First load:** only the \"No plot yet\" card shows (Draw / Example / Find lot / Search). It also has a phone note and Undo/Redo after Clear. On short screens the search folds behind a button.\n- **Plot card:** floats top-left on the map and folds to a summary line (\"6,400 m² · พ.5 · 30 m road · Edit\"). It shares its spot with the Empty lots card. The rail is Cuts-only.\n- **Drawing toolbar:** Confirm, grouped Undo/Redo, a quiet Cancel, corner count and shape hint.\n- **Station 500 m:** says where the answer came from: Auto-detected (station named), Estimate, or Set by you.\n- **Drawers:** `clamp(500px, 38vw, 720px)`; translations at 16px.\n- **Sources:** one \"Official copy ↗\" link per document.\n- **Compare:** 15–16px text, 10/14px padding, \"most\" tag on the winner, max height 55vh.\n- DESIGN.md updated.\n\n**Open for review**\n- Should the Plot card fold itself after loading the example or confirming a plot? It folds only by hand today.\n- PK-51 corner-editing e2e tests now run at 1440×900.\n- `.impeccable/config.json` (outside touches) now ignores 2 false alarms from the design checker.\n\nNext: Stage 8 takes screenshots at 1440 and 375 px and writes the Review Checkpoint."
+   },
+   {
+    "createdAt": "2026-12-07T09:14:31.815Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "**Stage 8 checkpoint (verify & browser)**\n\n- typecheck ✓ · lint ✓ · Prettier (tracked files) ✓ · unit tests 1730/1730 ✓ · build ✓\n- Story e2e specs: 74/74 ✓\n- AC1–AC8 walked in the browser at 1440×900, 1280×800, 820×1180 and 375×812, with 0 px sideways overflow. Console has no errors and network has no 4xx/5xx.\n- Fixed: the zoomed-out \"พ.5 Commercial\" label ran under the floating Plot card while drawing. It now centres beside the card. New e2e test (red, then green).\n- Open for review: with Compare open at 1440×900, the 55vh table (AC7) lifts the dock over the top-right map controls.\n\nPreview: http://localhost:5176 · Review checkpoint: `docs/reviews/PK-100.md` · Screenshots: `docs/screenshots/PK-100/`"
+   },
+   {
+    "createdAt": "2026-12-07T09:19:43.900Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "**Stage 8 approved → Stage 9 (review & security)**\n\n- Review checkpoint approved: `docs/reviews/PK-100.md`. The Compare height stays at 55vh as AC7 specifies; the dock covering the top-right map controls at 1440×900 is accepted.\n- Commits on `feat/pk-100-ui-redesign-impeccable` (pushed): `c2320b0` zone-label fix + screenshots + checkpoint, `17640ac` approval/usage, `89f0a54` advance.\n- Screenshots: `docs/screenshots/PK-100/` · Preview: http://localhost:5176"
+   },
+   {
+    "createdAt": "2026-12-07T09:42:17.725Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "**Stage 9 review complete: fixes applied (user approved all recommended)**\n\nFour subagent reviews (spec convergence + UI practice, logic, silent failures, test coverage) and a security pass. Security was clean: UI-only, safe tab links, no secrets.\n\nFixed:\n- **Keyboard focus** no longer drops to the page when the \"No plot yet\" card and the Plot card swap.\n- **\"Rail station within 500 m\" is never labelled Auto-detected unless the station check actually ran for this plot.** A failed check, or a plot outside the BMA map, shows Estimate.\n- **The plot can always be edited.** A paused 3D view, or a crash in the stage or the Plot card, moves the Plot card back to the rail. The Plot card now has its own error boundary.\n- **Tablet:** Start over no longer leaves a scrim over the empty card.\n- The pill says \"what-if\" when the zone is unknown.\n- Undo/Redo are 44 px tall.\n- The first load has an h1.\n- No rail flash without WebGL2.\n- Dead code removed.\n- New e2e tests: focus, the tablet scrim, 1280 corner editing, the phone rail, drawer widths.\n\nChecks: typecheck ✓ · lint ✓ · format ✓ · unit tests 1736/1736 · story e2e specs 99/99.\n\nDecisions:\n- AC2 wording above was amended: the card folds when the user collapses it.\n- \"Official copy ↗\" stays on the archived PDF at page 1 (AC6).\n\nDetails: `docs/reviews/PK-100.md`."
+   },
+   {
+    "createdAt": "2026-12-07T09:43:52.156Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "**Stage 9 → 10: advanced**\n\n- Commit `2879ea0`, fix(PK-100): stage 9 review fixes (focus, station provenance, fallbacks), pushed to `feat/pk-100-ui-redesign-impeccable`.\n- Checks: typecheck ✓ · lint ✓ · format ✓ · unit tests 1736/1736 · story e2e specs 99/99 · gitleaks clean.\n- Preview: http://localhost:5176\n- Review Checkpoint and screenshots: `docs/reviews/PK-100.md`, `docs/screenshots/PK-100/`.\n\nNext: Stage 10, Commit, PR & Merge."
+   },
+   {
+    "createdAt": "2026-12-07T09:45:50.993Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "In Review: PR #80 https://github.com/prayushkale/general-machines-assignment/pull/80\n\n- `pnpm test` 1736/1736 · typecheck, lint, format:check and build clean · this story's e2e specs 99/99 · gitleaks clean\n- Review Checkpoint: docs/reviews/PK-100.md (approved 2026-12-07)\n- AC4 is partly done: there is no way to go back to the detected value after \"Set by you\" yet, because it needs `src/state` (logged in docs/ASSUMPTIONS.md)"
+   },
+   {
+    "createdAt": "2026-12-07T09:55:49.079Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "Merged: PR #80 https://github.com/prayushkale/general-machines-assignment/pull/80 (merge commit 79469be)\n\n- Rebased onto PK-101/102/103. Two e2e conflicts were resolved: PK-100's blank-load expectations were kept, and PK-102's `vacant.spec.ts` now closes Empty lots, where the lots stay on the map, then draws from the \"No plot yet\" card.\n- After the rebase: `pnpm test` 1780/1780; typecheck and lint clean; the 15 overlapping e2e specs 117/117."
+   }
+  ]
+ },
+ {
+  "id": "PK-101",
+  "uuid": "d66e3a62-611e-4bcd-bebc-7767d04ef825",
+  "title": "Default to \"Recommend one\" (building type and highest-floor-area feasible design card)",
+  "description": "Spec: `specs/004-post-review-polish/spec.md` §S2\n\n### Acceptance Criteria\n\n* **AC1:** Default `buildingType` to `\"recommend\"` in `EMPTY_SCENARIO` (`src/state/store.ts`) for all newly drawn / adopted plots **and** in `src/data/presets.json` for the Ratchadamri example.\n* **AC2:** When a new plot or example completes its initial evaluation, auto-select the highest-floor-area feasible design card (`Slab` / `Podium + tower` / `Stepped terraces`, tie-breaking on use-area after parking per `recommend.ts`) instead of hardcoding `podium-tower`.\n* **AC3:** Preserve explicit user typology clicks across subsequent what-if tweaks on the same plot (road width, assumptions, etc.).\n* **AC4:** Update affected unit tests and Playwright E2E specs; `pnpm typecheck && pnpm lint && pnpm test` green.\n\n### Touches\n\n`src/state/store.ts`, `src/data/presets.json`, `src/state/*.test.ts`, `src/data/presets.test.ts`, `tests/e2e/**`",
+  "priority": {
+   "name": "High"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-101/default-to-recommend-one-building-type-and-highest-floor-area-feasible",
+  "gitBranchName": "prayushkale/pk-101-default-to-recommend-one-building-type",
+  "createdAt": "2026-12-07T08:04:44.843Z",
+  "updatedAt": "2026-12-07T08:57:09.915Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T09:13:20.528Z",
+  "startedAt": "2026-12-07T08:17:23.861Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "started",
+  "labels": [
+   "agent: claude",
+   "Improvement"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "aefbd32c-41f3-4eb8-9035-99ee6ef28932",
+     "name": "Todo",
+     "type": "unstarted"
+    },
+    "startedAt": "2026-12-07T08:04:44.843Z",
+    "endedAt": "2026-12-07T08:17:23.894Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T08:17:23.894Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [],
+   "relatedTo": [
+    "PK-102"
+   ]
+  },
+  "comments": [
+   {
+    "id": "2bea14f9-bfd0-4e95-93cd-3b0a4faf7694",
+    "body": "**Checkpoint: Stage 8 (verify & browser) done → Stage 9 (review & security)**\n\n- Commits: `b7c2cb4` (stage 8 verification, review checkpoint, screenshots), `2809658` (advance), on branch `feat/pk-101-default-recommend-one` (pushed)\n- Fresh results: typecheck ✓ · lint ✓ · unit tests 1,727/1,727 ✓ · build ✓ · e2e `designs.spec.ts` + `session.spec.ts` 12/12 ✓ (including the new PK-101 test)\n- Browser check at 1440px and 375px: all 3 acceptance criteria pass; empty, loading, normal and failing states render; 0 console errors; 0 failed network responses\n- First result takes 1.5–1.7 s (2.9 s on a cold first load)\n- Review checkpoint: `docs/reviews/PK-101.md` (Approved: yes)\n- Screenshots: `docs/screenshots/PK-101/` (desktop, mobile, empty states, 8 m road failing designs)\n- Local preview: http://localhost:5180\n- PR: opened in Stage 10",
+    "attachments": [],
+    "createdAt": "2026-12-07T08:57:09.936Z",
+    "updatedAt": "2026-12-07T08:57:09.915Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "f0328a56-85c6-47dd-bffe-90a942f6d60c",
+    "body": "Advanced to **Stage 8: verification and browser audit**. Branch `feat/pk-101-default-recommend-one` is pushed (latest c8680d3; the feature commit is 4091ae5). Preview after Stage 8 starts the dev server: http://localhost:5173.",
+    "attachments": [],
+    "createdAt": "2026-12-07T08:33:43.711Z",
+    "updatedAt": "2026-12-07T08:33:43.680Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "6b49fe23-fbc6-45a0-9994-b219b50ccc09",
+    "body": "Stage 7 checkpoint: RED → GREEN on `feat/pk-101-default-recommend-one` (commit 4091ae5).\n\n- AC1: empty start and the Ratchadamri example default to **Recommend one**.\n- AC2: each result shows the feasible design with the most floor area (ties go to the most use area, through the shared `bestDesign` in `recommend.ts`). On the example at 30 m that's **Stepped terraces**; at 12 m it's **Slab**.\n- AC3: a clicked card stays through road width, assumption and building-type changes on the same plot. A new plot or adopted lot gets its own best card.\n- AC4: typecheck, lint and unit tests pass (1727/1727). The 6 affected e2e specs pass (25/25).\n\nOpen assumptions and limitations are logged in `docs/ASSUMPTIONS.md`. Next: Stage 8 (verification and preview).",
+    "attachments": [],
+    "createdAt": "2026-12-07T08:32:30.189Z",
+    "updatedAt": "2026-12-07T08:32:30.175Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "2ac74ebf-b058-4402-b151-7256131bae21",
+    "body": "Story Session opened (parallel run, slot 1).\n- Branch: `feat/pk-101-default-recommend-one`\n- Worktree: `.claude/worktrees/PK-101`\n- Preview: http://localhost:5173",
+    "attachments": [],
+    "createdAt": "2026-12-07T08:17:32.767Z",
+    "updatedAt": "2026-12-07T08:17:32.751Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "0ab03627-e3c0-4165-85c8-1eb9ef461183",
+    "body": "Story Session started. Branch `feat/pk-101-default-recommend-one`, preview http://localhost:5173. Stage 7 (TDD RED → GREEN) in progress.",
+    "attachments": [],
+    "createdAt": "2026-12-07T08:17:30.454Z",
+    "updatedAt": "2026-12-07T08:17:30.427Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "createdAt": "2026-12-07T09:07:35.537Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "**Stage 9 (review & security) complete → Stage 10 (commit, PR & merge)**\n\nSpec convergence check + independent code review (subagents). Security / React checks not applicable (no Worker, API, auth, input or UI source changes).\n\nFixed, each with a regression test that fails on the previous code:\n- **Critical C1:** a design card clicked while \"Recommend one\" (or a worker) was still evaluating was undone when the result arrived. Results now keep the card shown at that moment.\n- **Important I1:** every restored session (refresh / share link) counted as a user pick, so the card stopped following the best design. Now the saved card counts as a pick only when it differs from the best design.\n- **Important I2:** after an undo, a new plot could reuse an older plot's key and inherit its pick. The pick is now cleared whenever the plot changes.\n\nAccepted and logged in `docs/ASSUMPTIONS.md`: sessions saved before PK-101 keep the old Podium + tower card as a pick; a picked card stays across building-type changes even if it fails there; undo doesn't remember an earlier plot's pick.\n\nChecks: typecheck ✓ · lint ✓ · `pnpm test` 1,733 passed · story e2e (`designs.spec.ts`, `session.spec.ts`) 12 passed · gitleaks: no leaks.\n\nCommit: `fa509f3` on `feat/pk-101-default-recommend-one` · Review checkpoint: `docs/reviews/PK-101.md` · Preview: http://localhost:5180"
+   },
+   {
+    "createdAt": "2026-12-07T09:09:59.892Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "In Review. PR: https://github.com/prayushkale/general-machines-assignment/pull/78\n\n- New plots and the Ratchadamri example now start on Recommend one, and the highlighted card is the feasible design with the most floor area. A card the user clicks stays on that plot.\n- `pnpm test` 1,733 passed · typecheck, lint and build clean · story e2e 12/12 · browser checks at 1440/375 px with 0 console errors.\n- Review Checkpoint (approved): docs/reviews/PK-101.md · screenshots: docs/screenshots/PK-101/"
+   },
+   {
+    "createdAt": "2026-12-07T09:13:24.296Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "Merged: https://github.com/prayushkale/general-machines-assignment/pull/78 (squash commit `70d8825` on main). After rebasing onto the latest main, typecheck, lint and `pnpm test` passed (1,755/1,755)."
+   }
+  ]
+ },
+ {
+  "id": "PK-102",
+  "uuid": "21718478-09bb-4a0d-bd2e-114391a0adfb",
+  "title": "Map & 3D visibility fixes: opaque Satellite lots, hide lots on Draw, Neighbours Solid 100% / Ghost 50%",
+  "description": "Spec: `specs/004-post-review-polish/spec.md` §S3\n\n### Acceptance Criteria\n\n* **AC1 (Satellite empty-lot visibility):** When Satellite imagery is active (`baseLayer === \"satellite\"`), increase vacant-lot fill opacity & contrast (bright amber `#f59e0b` at `0.55` fill opacity + crisp `2.5 px` border) so empty lots are clearly visible over aerial photography; revert to subtle ochre styling in Map view.\n* **AC2 (Hide vacant lots while drawing):** Hide `vacant-lots-fill`, `vacant-lots-line`, and `vacant-lots-selected` whenever `draw.mode === \"drawing\"` so existing empty-lot polygons do not visually clutter or compete with placing corners; restore visibility when drawing confirms or cancels.\n* **AC3 (Neighbours Solid = 100%, Ghost = 50%):** Update `src/map/siteLayers.ts` so `Neighbours: Solid` uses `fill-extrusion-opacity: 1.0` (completely solid) and `Neighbours: Ghost` uses `fill-extrusion-opacity: 0.5` (what Solid currently renders) with footprint outlines; `Off` remains hidden.\n* **AC4 (Tests):** Unit tests in `siteLayers.test.ts` and `vacantLayers.test.ts` plus Playwright checks verifying all three behaviours.\n\n### Touches\n\n`src/map/siteLayers.ts`, `src/map/vacantLayers.ts`, `src/map/maplibre.ts`, `src/map/*.test.ts`, `src/ui/Stage.tsx`, `tests/e2e/**`",
+  "priority": {
+   "name": "High"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-102/map-and-3d-visibility-fixes-opaque-satellite-lots-hide-lots-on-draw",
+  "gitBranchName": "prayushkale/pk-102-map-3d-visibility-fixes-opaque-satellite",
+  "createdAt": "2026-12-07T08:04:47.952Z",
+  "updatedAt": "2026-12-07T08:17:28.881Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T09:42:57.811Z",
+  "startedAt": "2026-12-07T08:17:28.869Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "started",
+  "labels": [
+   "agent: claude",
+   "Improvement"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "aefbd32c-41f3-4eb8-9035-99ee6ef28932",
+     "name": "Todo",
+     "type": "unstarted"
+    },
+    "startedAt": "2026-12-07T08:04:47.952Z",
+    "endedAt": "2026-12-07T08:17:28.877Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T08:17:28.877Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [
+    "PK-106"
+   ],
+   "blockedBy": [],
+   "relatedTo": [
+    "PK-103",
+    "PK-101",
+    "PK-100"
+   ]
+  },
+  "comments": [
+   {
+    "id": "9b1f64e4-5b11-4b65-8f63-4815eb590359",
+    "body": "Story Session opened (parallel run, slot 3).\n- Branch: `feat/pk-102-map-visibility-fixes`\n- Worktree: `.claude/worktrees/PK-102`\n- Preview: http://localhost:5175",
+    "attachments": [],
+    "createdAt": "2026-12-07T08:17:35.697Z",
+    "updatedAt": "2026-12-07T08:17:35.669Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "62bc519d-1134-4df9-b624-fdc83976e21e",
+    "body": "Story Session started (Stage 7, TDD).\n- Branch: `feat/pk-102-map-visibility-fixes`\n- Preview: http://localhost:5175",
+    "attachments": [],
+    "createdAt": "2026-12-07T08:17:31.328Z",
+    "updatedAt": "2026-12-07T08:17:31.313Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "createdAt": "2026-12-07T09:06:38.412Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "Stage 7 (TDD) done → now Stage 8 (verify & browser).\n\n- Branch `feat/pk-102-map-visibility-fixes` pushed at `1cf1320`\n- Unit tests: 7 new failed first (RED), now passing; full suite 1721/1721\n- E2E tests: new `tests/e2e/vacant.spec.ts` (AC1, AC2), opacity checks in `neighbours.spec.ts` (AC3), plus the satellite and draw specs: 18/18\n- Typecheck, lint and format checks clean\n- What changed: amber `#f59e0b` lots at 0.55 with a solid 2.5 px border over Satellite; lots hidden while drawing; Neighbours Solid 1.0 and Ghost 0.5\n- Lint fix: `String()` on MapLibre's paint-value type made lint run for over 20 minutes. Now typed as `unknown`, and lint takes 10 s.\n- Open assumptions are logged in `docs/ASSUMPTIONS.md`\n- Preview (Stage 8): http://localhost:5175"
+   },
+   {
+    "createdAt": "2026-12-07T09:19:18.327Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "**Stage 8 (verify & live browser audit) done → Stage 9 (review & security)**\n\nReview Checkpoint approved by the user (2026-12-07): [docs/reviews/PK-102.md](https://github.com/prayushkale/general-machines-assignment/blob/feat/pk-102-map-visibility-fixes/docs/reviews/PK-102.md)\n\n**Automated checks (fresh run)**\n- `pnpm typecheck` ✓ · `pnpm lint` ✓ · `pnpm build` ✓\n- `pnpm test`: 105 files, 1721 tests passed\n- Story e2e (`vacant.spec.ts`, `neighbours.spec.ts`): 6/6 passed\n\n**Live browser (Chrome, 1440 px + 375 px), read back from the map's layers**\n- AC1: lots go ochre on Map, amber over Satellite, and back to ochre on Map\n- AC2: lots hidden while drawing, back on both Cancel and Confirm\n- AC3: Solid opacity 1, Ghost 0.5 with outlines, Off hidden\n- Console: no app errors (only the existing favicon 404 and OpenFreeMap shield warnings)\n\n**New limitation logged:** the Empty lots card stays open while drawing, even though its lot is hidden. This is outside AC2 and would be a possible follow-up `/feature`.\n\nScreenshots: [docs/screenshots/PK-102/](https://github.com/prayushkale/general-machines-assignment/tree/feat/pk-102-map-visibility-fixes/docs/screenshots/PK-102)\nCommits: `ea6a6c7` (stage 8 work), `cfb60a9` (advance) on `feat/pk-102-map-visibility-fixes`\nPreview: http://localhost:5175 (local)"
+   },
+   {
+    "createdAt": "2026-12-07T09:28:33.940Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "**Stage 9 (review & security) complete → Stage 10 (commit, PR & merge)**\n\n- Spec convergence: AC1–AC4 of spec 004 §S3 all met, no drift.\n- Independent review (code-reviewer + silent-failure-hunter): 0 Critical, 2 Important (test gaps), 4 Nits.\n- Security audit: not needed (no Worker/API/DB/auth/user-input changes).\n- Fixed (commit `9d23d02`):\n  - New e2e test: lots come back after **Confirm plot**. Shown to fail when the restore is broken.\n  - The lots read-back now checks the border colour/width and that all three layers exist (2 new unit tests).\n  - An unreadable neighbours opacity now reads `error`.\n  - The lots restyle has its own error guard in `drawSatellite`.\n- Accepted limitation: a rejected lot/neighbours style counts toward the basemap later-error limit. Pre-existing, not reachable today, and logged in docs/ASSUMPTIONS.md.\n- Checks: typecheck + lint exit 0 · `pnpm test` 1723/1723 · this story's e2e 7/7.\n- Branch: `feat/pk-102-map-visibility-fixes` @ `fbba0f2` (pushed) · Review Checkpoint: `docs/reviews/PK-102.md` · Preview (local): http://localhost:5175"
+   },
+   {
+    "createdAt": "2026-12-07T09:32:01.037Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "PR opened, now In Review: https://github.com/prayushkale/general-machines-assignment/pull/79\n\n- AC1–AC4 verified: 1,723 unit tests, 7/7 story e2e specs, and a live browser read-back at 1440 px and 375 px\n- The Review Checkpoint `docs/reviews/PK-102.md` is approved\n- Stage 9 review fixes are included; gitleaks found no leaks"
+   },
+   {
+    "createdAt": "2026-12-07T09:42:59.349Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "Merged to main: https://github.com/prayushkale/general-machines-assignment/pull/79\n\nAfter rebasing onto the latest main (which includes PK-101 and PK-103), `pnpm typecheck`, `pnpm lint` and `pnpm test` (105 files / 1,761 tests) all passed."
+   }
+  ]
+ },
+ {
+  "id": "PK-103",
+  "uuid": "5fb8ef7c-9782-4162-8ece-30351a790e7e",
+  "title": "Street-level walk: 3× faster movement (with Shift sprint) and click-and-drag mouse look (yaw & pitch)",
+  "description": "Spec: `specs/004-post-review-polish/spec.md` §S4\n\n### Acceptance Criteria\n\n* **AC1 (Faster movement + sprint):** Increase `WALK.speedMps` in `src/map/walk.ts` from `4` m/s to `12` m/s (3× faster) and add `Shift` sprint (`24` m/s), keeping zone bounds clamping (`clampToZone`).\n* **AC2 (Pitch & yaw pose):** Extend `WalkPose` with vertical `pitchDeg` (default `0°`, clamped cleanly e.g. `-35°` down to `+75°` up so users can look up at tall towers from street level).\n* **AC3 (Click-and-drag mouse look):** In Street-level walk mode, clicking and dragging on the canvas rotates `heading` (360° yaw) and `pitchDeg` (look up/down freely). Use MapLibre `FreeCameraOptions` (`lookAtPoint` / orientation) so looking upward above the horizon works smoothly beyond MapLibre's 85° ground-pitch cap.\n* **AC4 (HUD & accessibility):** Update `WalkPad` hints to document drag-to-look and `Shift` to move faster; keep WASD/Arrows and `Esc` exit intact.\n* **AC5 (Tests):** Unit tests in `src/map/walk.test.ts` and Playwright E2E test covering drag-to-look and faster street-level movement.\n\n### Touches\n\n`src/map/walk.ts`, `src/map/walk.test.ts`, `src/map/maplibre.ts`, `src/ui/WalkPad.tsx`, `src/ui/WalkPad.module.css`, `tests/e2e/**`",
+  "priority": {
+   "name": "High"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-103/street-level-walk-3-faster-movement-with-shift-sprint-and-click-and",
+  "gitBranchName": "prayushkale/pk-103-street-level-walk-3×-faster-movement-with",
+  "createdAt": "2026-12-07T08:04:51.197Z",
+  "updatedAt": "2026-12-07T08:58:35.832Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T09:02:41.632Z",
+  "startedAt": "2026-12-07T08:17:26.224Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "started",
+  "labels": [
+   "agent: claude",
+   "Improvement"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "aefbd32c-41f3-4eb8-9035-99ee6ef28932",
+     "name": "Todo",
+     "type": "unstarted"
+    },
+    "startedAt": "2026-12-07T08:04:51.197Z",
+    "endedAt": "2026-12-07T08:17:26.232Z"
+   },
+   {
+    "state": {
+     "id": "084a3124-bd5f-4e42-8701-719ad15fa25c",
+     "name": "In Progress",
+     "type": "started"
+    },
+    "startedAt": "2026-12-07T08:17:26.232Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [],
+   "relatedTo": [
+    "PK-63",
+    "PK-102"
+   ]
+  },
+  "comments": [
+   {
+    "id": "3bec28f9-709d-4fd1-a942-e0beff87b432",
+    "body": "**Stage 9 (review & security) complete → Stage 10 (commit, PR & merge)**\n\nBranch `feat/pk-103-walk-speed-mouse-look` · fix commit `3936a02`, advanced at `779939b`.\n\n- Convergence against spec 004 S4: AC1–AC5 met. AC3 uses MapLibre's `calculateCameraOptionsFromCameraLngLatAltRotation`, its equivalent of Mapbox's `FreeCameraOptions` (logged as a limitation).\n- Two review subagents ran (code review and test coverage). No Critical issues. Both Important issues fixed with the user's approval:\n  - A click or tap on a vacant lot while walking ended the walk. Lot clicks and lot hover are now ignored at street level.\n  - Tilt was drag-only (WCAG 2.5.7). Added R / F and PageUp / PageDown keys and on-screen Look up / Look down buttons.\n- Tests hardened:\n  - Esc after looking up restores the earlier view.\n  - The tilt holds through keyboard walking.\n  - The new tilt keys and buttons are tested.\n  - The sprint test compares measured speeds.\n- Nits fixed. One nit accepted: leaving via \"Clear plot\" after looking up snaps the tilt by up to 80°.\n- Security: not applicable. No Worker, API, database, auth or network change.\n- Verified: typecheck, lint and unit tests 1,739 / 1,739; `tests/e2e/walk.spec.ts` 10 / 10; Chrome checked at 1440 px and 375 px touch.\n- Review Checkpoint: `docs/reviews/PK-103.md` (new screenshots `docs/screenshots/PK-103/desktop-look-buttons.png` and `mobile-look-buttons.png`). Preview: http://localhost:5174",
+    "attachments": [],
+    "createdAt": "2026-12-07T08:58:35.851Z",
+    "updatedAt": "2026-12-07T08:58:35.832Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "f89ebc7d-9746-405f-b9ac-ac1390774426",
+    "body": "**Stage 8 (Verify & Browser) complete: Review Checkpoint approved by the user.** Next: Stage 9 (review & security).\n\n**Verified (fresh runs)**\n- `pnpm typecheck && pnpm lint && pnpm test`: 1,730 / 1,730 unit tests pass\n- Production build + `tests/e2e/walk.spec.ts`: 8 / 8 pass (2 new PK-103 tests: real mouse drag to look around and past the 85° pitch cap; walk vs. Shift-sprint distance)\n- Live Chrome check at 1440 px and 375 px touch: drag 120 px left / 220 px up turns −30° and looks up +55° (camera pitch 145°); Esc clears; no new console errors or WebGL warnings\n\n**Fixed in this stage:** a finger drag would have scrolled the page and cancelled the look (walk mode turns off MapLibre's drag handlers, which also removes their `touch-action: none`). The map now sets `touch-action: none` while walking. Failing e2e check added first, then the fix (commit 91c472a).\n\n**Links**\n- Branch: `feat/pk-103-walk-speed-mouse-look` @ fd3774b\n- Review Checkpoint: `docs/reviews/PK-103.md`\n- Screenshots: `docs/screenshots/PK-103/desktop.png`, `look-up.png`, `mobile.png`\n- Local preview: http://localhost:5174\n\n**Open limitations:** touch tested in phone emulation only, not on a real phone. The zone intro label from PK-63 covers the street-level controls until the first interaction; it was seen here but is outside this story.",
+    "attachments": [],
+    "createdAt": "2026-12-07T08:44:27.348Z",
+    "updatedAt": "2026-12-07T08:44:27.315Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "47266949-04c0-47b5-8a1d-719ad15fa25c",
+    "body": "Advanced to Stage 8 (Verify & Browser). Story branch `feat/pk-103-walk-speed-mouse-look` pushed (latest f6298c7; feature commit e49a0fa). Next: full verification, live Chrome check, screenshots at 1440px and 375px, and the Review Checkpoint. Preview: http://localhost:5174",
+    "attachments": [],
+    "createdAt": "2026-12-07T08:25:54.907Z",
+    "updatedAt": "2026-12-07T08:25:54.877Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "61b5ad4b-6363-47c5-8764-101062154160",
+    "body": "Stage 7 checkpoint: TDD RED → GREEN done on `feat/pk-103-walk-speed-mouse-look` (commit e49a0fa).\n- Walking is now 12 m/s, holding Shift makes it 24 m/s, and the walker stays clamped to the zone.\n- New `WalkPose.pitchDeg` is clamped to −35°…+75°. Dragging on the map turns the view (yaw) and tilts it up or down (pitch). The camera is placed from the eye position and its rotation, so looking up past level works.\n- The WalkPad hints now mention Shift and dragging to look.\n- Checks: typecheck, lint and format are clean, 1730/1730 unit tests pass, and all 8 tests in walk.spec.ts pass.\n- One limitation is logged: MapLibre has no `FreeCameraOptions`, so I used its equivalent, `calculateCameraOptionsFromCameraLngLatAltRotation`.\nPreview: http://localhost:5174",
+    "attachments": [],
+    "createdAt": "2026-12-07T08:23:13.727Z",
+    "updatedAt": "2026-12-07T08:23:13.716Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "7887ea17-73c8-4dc7-bdac-77fc7cc710c0",
+    "body": "Story Session started (Stage 7, TDD).\n- Branch: `feat/pk-103-walk-speed-mouse-look`\n- Preview: http://localhost:5174",
+    "attachments": [],
+    "createdAt": "2026-12-07T08:17:34.686Z",
+    "updatedAt": "2026-12-07T08:17:34.672Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "id": "f7d8e574-1daa-4d9a-8918-928df6634d5e",
+    "body": "Story Session opened (parallel run, slot 2).\n- Branch: `feat/pk-103-walk-speed-mouse-look`\n- Worktree: `.claude/worktrees/PK-103`\n- Preview: http://localhost:5174",
+    "attachments": [],
+    "createdAt": "2026-12-07T08:17:34.095Z",
+    "updatedAt": "2026-12-07T08:17:34.081Z",
+    "parentId": null,
+    "resolvedAt": null,
+    "quotedText": null,
+    "author": {
+     "id": "4436fea9-1955-421b-82af-fd7ea262e891",
+     "name": "Paryush Kale"
+    },
+    "onBehalfOf": null
+   },
+   {
+    "createdAt": "2026-12-07T09:00:42.210Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "Stage 10: PR opened → https://github.com/prayushkale/general-machines-assignment/pull/77\n\n- AC1–AC5 checked (AC3 via MapLibre's `calculateCameraOptionsFromCameraLngLatAltRotation`, the equivalent of Mapbox `FreeCameraOptions`)\n- `pnpm typecheck && pnpm lint && pnpm test` → 1,739 / 1,739; `tests/e2e/walk.spec.ts` → 10 / 10\n- gitleaks: no leaks · Review Checkpoint `docs/reviews/PK-103.md` approved by the user\n- CI is disabled for the parallel run, so no checks report; merge check runs locally via `story.sh merge`."
+   },
+   {
+    "createdAt": "2026-12-07T09:02:43.182Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "Merged → https://github.com/prayushkale/general-machines-assignment/pull/77\n\nRebased on the latest `origin/main`, then `pnpm typecheck && pnpm lint && pnpm test` re-ran: 105 files, 1,739 / 1,739 passed."
+   }
+  ]
+ },
+ {
+  "id": "PK-104",
+  "uuid": "234d01d2-34fa-48a3-85ac-9b2b078968dc",
+  "title": "Cut-row hover leader line and 3D envelope face highlight (DESIGN.md §2)",
+  "description": "Spec: `specs/004-post-review-polish/spec.md` §S5 · Depends on <issue id=\"8595eabc-9773-4cbc-a88c-c3d80a5883ff\" label=\"PK-100\" href=\"https://linear.app/pk-projects/issue/PK-100/ui-redesign-and-impeccable-polish-floating-plot-card-cuts-rail-wider\" />\n\n### Acceptance Criteria\n\n* **AC1 (Hover/focus state):** Hovering or keyboard-focusing any of the 4 geometric cut rows in `CutList` (`setback`, `height-plane`, `floor-area`, `open-space`) propagates the hovered cut key to the 3D stage.\n* **AC2 (3D face/geometry highlight):** Highlight the governed 3D envelope geometry in `src/map/threeLayer.ts` in `--limit` red emphasis (`setback` walls/strip, `height-plane` sloped roof, `floor-area` cap/top plane, `open-space` ground strip).\n* **AC3 (Live SVG leader line):** Draw a crisp 1 px `--limit` red SVG leader line (with anchor dots at both ends) from the right edge of the hovered cut row to the projected 2D screen centroid of the governed 3D face, updating every animation frame (`stageMap.onFrame`).\n* **AC4 (Non-geometric rows clean):** Hovering non-geometric test/settle rows (`road-frontage`, `use-in-zone`, `building-class`, `far-bonus`) keeps subtle row hover styling only and draws no leader line.\n* **AC5 (Motion & cleanup):** Honors `prefers-reduced-motion` (instant draw); clears cleanly on mouseleave / blur / drawer open / plot clear; `pointer-events: none` on the SVG overlay.\n* **AC6 (Tests):** Unit/component tests + Playwright E2E verifying the SVG leader line renders between hovered Cut row and stage.\n\n### Touches\n\n`src/ui/CutList.tsx`, `src/ui/Stage.tsx`, `src/ui/StageOverlays.tsx`, `src/map/threeLayer.ts`, `src/map/maplibre.ts`, `src/ui/App.tsx`, `tests/e2e/**`",
+  "priority": {
+   "name": "Urgent"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-104/cut-row-hover-leader-line-and-3d-envelope-face-highlight-designmd-2",
+  "gitBranchName": "prayushkale/pk-104-cut-row-hover-leader-line-and-3d-envelope",
+  "createdAt": "2026-12-07T08:05:11.688Z",
+  "updatedAt": "2026-12-07T08:05:12.350Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T10:30:05.089Z",
+  "startedAt": "2026-12-07T10:09:30.899Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "unstarted",
+  "labels": [
+   "agent: claude",
+   "Feature"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "aefbd32c-41f3-4eb8-9035-99ee6ef28932",
+     "name": "Todo",
+     "type": "unstarted"
+    },
+    "startedAt": "2026-12-07T08:05:11.688Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [
+    "PK-100"
+   ],
+   "relatedTo": [
+    "PK-108"
+   ]
+  },
+  "comments": [
+   {
+    "createdAt": "2026-12-07T10:30:06.823Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "Merged by autopilot: https://github.com/prayushkale/general-machines-assignment/pull/85\n\n- Review Checkpoint (self-approved by autopilot): `docs/reviews/PK-104.md`\n- Screenshots: `docs/screenshots/PK-104/`. Desktop shots for each cut (setback, height-plane, floor-area, open-space), a non-geometric row, the tablet rail sheet, and mobile.\n- Verification: typecheck, lint and 1824/1824 unit tests after rebase; `leader.spec.ts`, `envelope.spec.ts` and `rules.spec.ts` 15/15.\n- Stage 9 review: 0 Critical; 2 Important, both fixed (hover vs focus clash; tests for the highlight lifecycle).\n- For a human to look at: the highlight strength (38 %), and the leader crossing over the floating Plot card. Setback lights the walls; Floor-area on a high-rise plot lights the roof. On phones the leader hides, because the stage is off screen while the cuts are visible.\n- Follow-up: PK-108, a flaky Envelope.test.tsx test that fails under full-suite load. Not caused by this story."
+   }
+  ]
+ },
+ {
+  "id": "PK-105",
+  "uuid": "831f44e0-43cf-4ca5-8ade-c528686de716",
+  "title": "In-app Google Maps & Street View floating preview card (Maps Embed API + keyless fallback)",
+  "description": "Spec: `specs/004-post-review-polish/spec.md` §S6 · Depends on <issue id=\"8595eabc-9773-4cbc-a88c-c3d80a5883ff\" label=\"PK-100\" href=\"https://linear.app/pk-projects/issue/PK-100/ui-redesign-and-impeccable-polish-floating-plot-card-cuts-rail-wider\" />\n\n### Acceptance Criteria\n\n* **AC1 (Floating in-app preview card):** Clicking `Google Maps` or `Street View` on the stage opens a floating, closeable preview card anchored near the bottom-right/side of the stage (closed by default), directly on the chosen tab (`Satellite` or `Street View`).\n* **AC2 (Controls & auto-update):** Includes `[Satellite | Street View]` tab switch, compact/expanded size toggle (`360×280` ↔ `560×420`), `\"Open in new tab ↗\"` pop-out link, and Close (`×` / `Esc`). Auto-updates coordinates & street-facing heading whenever the plot changes.\n* **AC3 (Maps Embed API + fallback):** Uses Google Maps Embed API (`https://www.google.com/maps/embed/v1/view` & `/v1/streetview`, free unlimited tier) when `VITE_GOOGLE_MAPS_KEY` is set; gracefully falls back to direct new-tab links when unset (never a broken/blank iframe).\n* **AC4 (CSP, ADR & Human Action Card):** Add `frame-src https://www.google.com` to `public/_headers`, document `VITE_GOOGLE_MAPS_KEY` in `.env.example`, amend `docs/adr/001-static-client-only-app-on-cloudflare.md`, and write Human Action Card `docs/guides/google-maps-embed-key.md`.\n* **AC5 (Tests):** Unit tests for embed URL builders and card fallback state; Playwright E2E for open/switch/expand/close and keyless fallback.\n\n### Touches\n\n`src/ui/MapLinks.tsx`, `src/map/googleLinks.ts`, `src/ui/Stage.tsx`, `src/ui/Stage.module.css`, `public/_headers`, `.env.example`, `docs/adr/**`, `docs/guides/google-maps-embed-key.md`, `tests/e2e/**`",
+  "priority": {
+   "name": "High"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-105/in-app-google-maps-and-street-view-floating-preview-card-maps-embed",
+  "gitBranchName": "prayushkale/pk-105-in-app-google-maps-street-view-floating",
+  "createdAt": "2026-12-07T08:05:16.562Z",
+  "updatedAt": "2026-12-07T08:05:34.380Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T10:29:05.412Z",
+  "startedAt": "2026-12-07T10:09:42.066Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "unstarted",
+  "labels": [
+   "agent: claude",
+   "Feature"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "aefbd32c-41f3-4eb8-9035-99ee6ef28932",
+     "name": "Todo",
+     "type": "unstarted"
+    },
+    "startedAt": "2026-12-07T08:05:16.562Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [
+    "PK-106"
+   ],
+   "blockedBy": [
+    "PK-100"
+   ],
+   "relatedTo": [
+    "PK-110"
+   ]
+  },
+  "comments": [
+   {
+    "createdAt": "2026-12-07T10:09:43.657Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "Autopilot started this Story.\n- Branch: `feat/pk-105-google-maps-embed-card`\n- Preview: http://localhost:5174 (Stage 8)"
+   },
+   {
+    "createdAt": "2026-12-07T10:29:07.094Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "Merged by autopilot: https://github.com/prayushkale/general-machines-assignment/pull/84\n\n- Review Checkpoint: `docs/reviews/PK-105.md` (autopilot self-approval)\n- Screenshots: `docs/screenshots/PK-105/` (desktop.png, mobile.png, the expanded Satellite view, and keyless builds)\n- Evidence: typecheck, lint and build green; 1800 unit tests; e2e map-links + satellite 5/5; browser check at 1440 and 375 px with 0 console errors and 0 HTTP ≥ 400.\n- Stage 9: 0 Critical; 5 Important found and all fixed.\n\n**Human follow-up:** no real key exists yet, so the card stays hidden and the app shows the keyless links. To turn the card on, follow the Human Action Card `docs/guides/google-maps-embed-key.md`: create an Embed key locked to our websites and to the Maps Embed API, then add it to `.env.local` and to the `VITE_GOOGLE_MAPS_KEY` GitHub repository secret. After that, check Street View faces the plot's frontage. Also decide whether the 375 px card covering the control column is acceptable."
+   }
+  ]
+ },
+ {
+  "id": "PK-106",
+  "uuid": "be5218c2-dcc7-4a60-ade1-6e8d14048595",
+  "title": "Manual Empty-Lots Review & Curation Flow (?review-lots=1, triage, export & repo apply script)",
+  "description": "Spec: `specs/004-post-review-polish/spec.md` §S7 · Depends on <issue id=\"21718478-09bb-4a0d-bd2e-114391a0adfb\" label=\"PK-102\" href=\"https://linear.app/pk-projects/issue/PK-102/map-and-3d-visibility-fixes-opaque-satellite-lots-hide-lots-on-draw\" />, <issue id=\"831f44e0-43cf-4ca5-8ade-c528686de716\" label=\"PK-105\" href=\"https://linear.app/pk-projects/issue/PK-105/in-app-google-maps-and-street-view-floating-preview-card-maps-embed\" />\n\n### Acceptance Criteria\n\n* **AC1 (Hidden curation mode** `?review-lots=1`**):** Visiting the app with `?review-lots=1` opens a dedicated Empty-Lots Review workflow without cluttering the normal end-user UI.\n* **AC2 (Side-by-side visual verification):** Stepping to each of the 66 OSM lots automatically flies the map to the lot, switches the base layer to Satellite (when `VITE_ESRI_KEY` is set), and displays the Google Maps / Street View preview card (or link-outs when `VITE_GOOGLE_MAPS_KEY` is unset) beside the review controls.\n* **AC3 (Fast triage + persistence):** Buttons + keyboard shortcuts: Free (`Y`), Not free (`N`), Skip (`S`), Previous / Undo (`Backspace` / `←`), progress bar & counts (`Reviewed X / 66 · Y free · Z not free · W skipped`), quick filter (`Unreviewed` / `Free` / `Not free` / `All`), saved immediately in `localStorage` (`bb:lot-review:v1`).\n* **AC4 (Export & repo apply script):** `\"Export verified lots (GeoJSON)\"` downloads a valid `VacantLotCollection` containing only Free lots; includes `scripts/snapshot/applyVacantReview.ts` (`pnpm lots:apply <file>`) to validate, write `public/data/vacant-lots.geojson`, and update `public/data/manifest.json` (`featureCount`, `bytes`, `sha256`, `reviewedAt`).\n* **AC5 (Honest verified-lot label):** Once `manifest.json` / `vacant-lots.geojson` carries a review date, `LotFinderCard` updates its badge to `\"Checked on satellite/Street View (<date>); confirm on site\"`.\n* **AC6 (Tests):** Unit tests for review state, keyboard triage, export filter, and `applyVacantReview.ts` checksum update; Playwright E2E walking through `?review-lots=1` triage and reload persistence.\n\n### Touches\n\n`src/ui/LotReview.tsx`, `src/ui/LotReview.module.css`, `src/ui/LotFinder.tsx`, `src/ui/Stage.tsx`, `src/data/vacantLots.ts`, `scripts/snapshot/**`, `package.json`, `public/data/**`, `tests/e2e/**`",
+  "priority": {
+   "name": "High"
+  },
+  "url": "https://linear.app/pk-projects/issue/PK-106/manual-empty-lots-review-and-curation-flow-review-lots1-triage-export",
+  "gitBranchName": "prayushkale/pk-106-manual-empty-lots-review-curation-flow",
+  "createdAt": "2026-12-07T08:05:33.684Z",
+  "updatedAt": "2026-12-07T08:05:34.366Z",
+  "archivedAt": null,
+  "completedAt": "2026-12-07T10:58:17.880Z",
+  "startedAt": "2026-12-07T10:29:48.104Z",
+  "canceledAt": null,
+  "dueDate": null,
+  "slaStartedAt": null,
+  "slaMediumRiskAt": null,
+  "slaHighRiskAt": null,
+  "slaBreachesAt": null,
+  "status": "Done",
+  "statusType": "unstarted",
+  "labels": [
+   "agent: claude",
+   "Feature"
+  ],
+  "attachments": [],
+  "documents": [],
+  "stateHistory": [
+   {
+    "state": {
+     "id": "aefbd32c-41f3-4eb8-9035-99ee6ef28932",
+     "name": "Todo",
+     "type": "unstarted"
+    },
+    "startedAt": "2026-12-07T08:05:33.684Z",
+    "endedAt": null
+   }
+  ],
+  "createdBy": "Paryush Kale",
+  "createdById": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "assignee": "Paryush Kale",
+  "assigneeId": "4436fea9-1955-421b-82af-fd7ea262e891",
+  "project": "General Machines Assignment",
+  "projectId": "dbc5dd46-58f0-4a60-ade1-6e8d14048595",
+  "team": "Pk projects",
+  "teamId": "d733a3a6-8364-46d6-9cf5-687f7f29b827",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [
+    "PK-102",
+    "PK-105"
+   ],
+   "relatedTo": [
+    "PK-112",
+    "PK-111",
+    "PK-110"
+   ]
+  },
+  "comments": [
+   {
+    "createdAt": "2026-12-07T10:58:19.447Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "Merged by autopilot: https://github.com/prayushkale/general-machines-assignment/pull/86\n\n- Review Checkpoint (self-approved): `docs/reviews/PK-106.md`\n- Screenshots: `docs/screenshots/PK-106/` (desktop.png at 1440 px, mobile.png at 375 px, desktop-preview-card.png, desktop-filter-free.png)\n- Evidence:\n  - Typecheck, lint and build pass.\n  - 1862 unit tests pass after the rebase.\n  - e2e `lot-review.spec.ts` passes 4/4.\n  - `pnpm lots:apply` was run for real against the data, which was then restored.\n  - Stage 9 found 3 Important issues, all fixed: key auto-repeat, decisions now keyed by OSM way, and a visible message when saving fails.\n\n**Human follow-ups**\n1. Run the review itself:\n   - Open `/?review-lots=1` and triage the 66 lots.\n   - Export the result, then run `pnpm lots:apply <file>` and commit `public/data/`.\n   - Until then, the app still shows \"Possibly vacant (OpenStreetMap), not checked on site\".\n2. Check the panel's embedded preview with a real Maps Embed key. Only a dummy key and a stubbed embed were tested.\n3. Consider a follow-up: over Satellite, the opaque amber lot fill hides the ground. An outline-only look during review would fix that."
+   }
+  ]
+ },
+ {
+  "id": "PK-107",
+  "title": "Auto-deploy buildable-bangkok to Cloudflare on every push to main",
+  "status": "Done",
+  "priority": {
+   "name": "No priority"
+  },
+  "labels": [
+   "agent: claude"
+  ],
+  "gitBranchName": "prayushkale/pk-107-auto-deploy-buildable-bangkok-to",
+  "createdAt": "2026-12-07T09:49:28.062Z",
+  "startedAt": "2026-12-07T09:49:28.172Z",
+  "completedAt": "2026-12-07T09:51:43.261Z",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [],
+   "relatedTo": []
+  },
+  "description": "Every merge or push to `main` now builds the app and deploys it to Cloudflare Workers automatically, with no manual \"DEPLOY\" step.\n\nThis is a user decision (2026-12-07) that overrides the manual-deploy gate in CLAUDE.md §6 for pushes to `main`.\n\n**Scope**\n\n* Only `.github/workflows/deploy.yml` changes. It triggers on `push` to `main` plus a manual \"Run workflow\" with no confirmation prompt.\n* Steps: install → `pnpm exec vite build` (with `VITE_ESRI_KEY`) → `pnpm exec wrangler deploy`.\n* Typecheck, lint and tests stay out of GitHub. They run locally. `ci.yml` stays disabled.\n* `ANTHROPIC_API_KEY` stays a Cloudflare Worker secret and is not touched.\n\n**Done when**\n\n* The deploy run that the merge triggers succeeds.\n* [https://buildable-bangkok.prayushkale.workers.dev/](<https://buildable-bangkok.prayushkale.workers.dev/>) returns 200.\n* `/api/ai` still returns `{\"enabled\":true}`.",
+  "comments": [
+   {
+    "createdAt": "2026-12-07T09:51:41.093Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "Done and verified.\n\n- PR: https://github.com/prayushkale/general-machines-assignment/pull/81 (squash-merged as `dcc3012`)\n- Deploy run triggered by the push: https://github.com/prayushkale/general-machines-assignment/actions/runs/47794039052 (success: install, vite build, Wrangler deploy)\n- Worker version: `80736f60-fc2d-482d-9d97-c559d5779e2f`\n- https://buildable-bangkok.prayushkale.workers.dev/ → 200\n- `/api/ai` → `{\"enabled\":true}`\n- `ci.yml` is still disabled. `production` has no required reviewers and allows only `main`."
+   }
+  ]
+ },
+ {
+  "id": "PK-108",
+  "title": "Flaky unit test: Envelope.test.tsx \"shows a loading chip until the basemap and the city arrive, then the 3D view\" (update not yet called)",
+  "status": "Backlog",
+  "priority": {
+   "name": "Low"
+  },
+  "labels": [
+   "agent: claude",
+   "Bug"
+  ],
+  "gitBranchName": "prayushkale/pk-108-flaky-unit-test-envelopetesttsx-shows-a",
+  "createdAt": "2026-12-07T10:22:36.233Z",
+  "startedAt": null,
+  "completedAt": null,
+  "relations": {
+   "blocks": [],
+   "blockedBy": [],
+   "relatedTo": [
+    "PK-104"
+   ]
+  },
+  "description": "Seen while building PK-104. In the full `pnpm test` run, this test fails about 1 run in 4. It passes 12 out of 12 runs when the file runs alone.\n\nFailure: `expect(update).toHaveBeenCalled()` at `src/ui/Envelope.test.tsx:186`. The Recentre button can show up before Stage's passive effect calls `stageMap.update`, so `findByRole` can return too early when the machine is busy.\n\nLikely fix: wrap the assertion in `await waitFor(() => expect(update).toHaveBeenCalled())`.\n\n>>> Agent notes\n\nFound under load on branch feat/pk-104-cut-hover-leader-line. It looks like a timing race: React runs all passive effects together after the commit, so a DOM poll can land between the commit and those effects. Not caused by PK-104. That story only adds effects in StageOverlays (Leader), which don't touch `update`.\n\n>>>",
+  "comments": []
+ },
+ {
+  "id": "PK-109",
+  "title": "Lint: ignore the local .gemini/ folder so plain `pnpm lint` passes",
+  "status": "Backlog",
+  "priority": {
+   "name": "Low"
+  },
+  "labels": [
+   "agent: claude",
+   "Bug"
+  ],
+  "gitBranchName": "prayushkale/pk-109-lint-ignore-the-local-gemini-folder-so",
+  "createdAt": "2026-12-07T11:28:46.615Z",
+  "startedAt": null,
+  "completedAt": null,
+  "relations": {
+   "blocks": [],
+   "blockedBy": [],
+   "relatedTo": []
+  },
+  "description": "## Problem\n\n`pnpm lint` fails on main with 507 errors. Every error comes from `.gemini/skills/impeccable/`, a local folder that git does not track. It holds tool files, not app code.\n\nThe app itself is clean. Lint passes when that folder is skipped (`pnpm lint --ignore-pattern '.gemini/'`), and so do typecheck, the unit tests (1,862) and the build. This was checked on 2026-12-07 before the run-3 deploy.\n\n## Why it matters\n\nThe merge check before every story (`pnpm typecheck && pnpm lint && pnpm test`) fails on any machine that has a `.gemini/` folder. Autopilot would then park stories for a reason that has nothing to do with the story.\n\n## Fix\n\nAdd `.gemini/` to the ignore list in `eslint.config.js`, next to `.agents/`. Add it to `.prettierignore` as well, the same way. Consider also adding `.gemini/` to `.gitignore`.\n\n## Acceptance criteria\n\n- [ ] A plain `pnpm lint` passes on main while a `.gemini/` folder is present.\n- [ ] `pnpm format:check` does not look inside `.gemini/`.\n\n>>> Agent notes\n\n* Same fix as `.agents/` in PR #82 (`eslint.config.js` ignores block, `.prettierignore`).\n* Example errors: `no-undef` ('window', 'Worker', 'DOMMatrix'), `require-yield`, `no-useless-escape` in minified files under `.gemini/skills/impeccable`.\n* Small chore, touches only config files. Run through `/bug` or as a story on a `chore/` branch.\n\n>>>",
+  "comments": []
+ },
+ {
+  "id": "PK-110",
+  "title": "Apply the reviewed empty lots (25 Free of 66, reviewed 2026-12-07)",
+  "status": "Done",
+  "priority": {
+   "name": "No priority"
+  },
+  "labels": [
+   "agent: claude"
+  ],
+  "gitBranchName": "prayushkale/pk-110-apply-the-reviewed-empty-lots-25-free-of",
+  "createdAt": "2026-12-07T11:33:44.435Z",
+  "startedAt": "2026-12-07T11:33:44.476Z",
+  "completedAt": "2026-12-07T11:42:39.601Z",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [],
+   "relatedTo": [
+    "PK-106",
+    "PK-105",
+    "PK-111"
+   ]
+  },
+  "description": "## What\n\nThe user reviewed all 66 empty lots in `?review-lots=1` and exported the ones they marked Free, 25 lots in all (`verifiedAt` 2026-12-07T11:32:01Z). The app should show only those 25.\n\nThe file is applied exactly as exported, with no edits, using `pnpm lots:apply` (PK-106). The script replaces `public/data/vacant-lots.geojson` and updates that file's manifest entry (count, bytes, sha256, reviewedAt).\n\n## Acceptance criteria\n\n- [X] `public/data/vacant-lots.geojson` holds exactly the 25 exported lots, unchanged.\n- [X] The `manifest.json` entry for the lots file matches the new file.\n- [X] Typecheck, lint and unit tests pass.\n- [X] After the deploy, the live site lists 25 empty lots.\n\nMerged in PR #89 and deployed by [run 47812555662](<https://github.com/prayushkale/general-machines-assignment/actions/runs/47812555662>). Live check: `/data/vacant-lots.geojson` serves 25 lots, the review shows \"Lot 1 of 25\", the real Google satellite embed renders with the Maps key, and the console shows no errors.\n\nGoes out in the same deploy as the new `VITE_GOOGLE_MAPS_KEY` build secret (PK-105).",
+  "comments": [
+   {
+    "createdAt": "2026-12-07T11:43:09.389Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "Deployed and verified (2026-12-07).\n\n- Merged as PR #89 (commit 1666edb). The automatic \"Deploy to Cloudflare\" run 47812555662 passed in 40 s.\n- Live site: https://buildable-bangkok.prayushkale.workers.dev\n- Live `/data/vacant-lots.geojson` is byte-identical to main's copy: 25 lots, sha256 216a07432c4c…"
+   }
+  ]
+ },
+ {
+  "id": "PK-111",
+  "title": "Keep the reviewed empty-lots export in the repo (audit trail for PK-110)",
+  "status": "Done",
+  "priority": {
+   "name": "No priority"
+  },
+  "labels": [
+   "agent: claude"
+  ],
+  "gitBranchName": "prayushkale/pk-111-keep-the-reviewed-empty-lots-export-in",
+  "createdAt": "2026-12-07T11:44:52.095Z",
+  "startedAt": "2026-12-07T11:44:52.182Z",
+  "completedAt": "2026-12-07T11:47:42.978Z",
+  "relations": {
+   "blocks": [],
+   "blockedBy": [],
+   "relatedTo": [
+    "PK-44",
+    "PK-100",
+    "PK-106",
+    "PK-110"
+   ]
+  },
+  "description": "The `?review-lots=1` export from the 2026-12-07 review (`vacant-lots-reviewed-2026-12-07.geojson`) was applied in PK-110, but the file itself was never committed. This story commits it, so anyone can see what the review decided.\n\n## Done when\n\n* The export is committed at `docs/reviews/lots/vacant-lots-reviewed-2026-12-07.geojson`, unchanged.\n* The pull request is merged to main and the automatic Cloudflare deploy passes.\n\nThe app does not change. It still reads `public/data/vacant-lots.geojson`.",
+  "comments": [
+   {
+    "createdAt": "2026-12-07T11:47:46.674Z",
+    "author": {
+     "name": "Paryush Kale"
+    },
+    "body": "Merged and deployed (2026-12-07).\n\n- PR #90 was squash-merged as 1154f0d. Typecheck, lint and 1,862 unit tests passed after rebasing onto main.\n- The automatic \"Deploy to Cloudflare\" run 47813431073 passed in 43 s.\n- Live site: https://buildable-bangkok.prayushkale.workers.dev returns 200. Live `/data/vacant-lots.geojson` matches main (sha256 216a07432c4c…).\n- Old worktrees for PK-44, PK-100 and PK-110 are removed."
+   }
+  ]
+ },
+ {
+  "id": "PK-112",
+  "title": "Sync the public Linear board and keep its build kit in the repo",
+  "status": "In Progress",
+  "priority": {
+   "name": "No priority"
+  },
+  "labels": [
+   "agent: claude"
+  ],
+  "gitBranchName": "prayushkale/pk-112-sync-the-public-linear-board-and-keep-its",
+  "createdAt": "2026-12-07T11:57:11.896Z",
+  "startedAt": "2026-12-07T11:57:11.997Z",
+  "completedAt": null,
+  "relations": {
+   "blocks": [],
+   "blockedBy": [],
+   "relatedTo": [
+    "PK-99",
+    "PK-111",
+    "PK-106"
+   ]
+  },
+  "description": "The public read-only board (https://buildable-bangkok-board.prayushkale.workers.dev) is out of date. It stops at PK-106 and still shows PK-99 to PK-106 as In Progress or Todo. Its build script and data exist only in a temporary agent folder outside the repo.\n\n## Done when\n\n* The board kit lives in the repo at `tools/linear-board/`: build script, data batches, transcripts and the wrangler config. Data batches are redacted before they are committed.\n* A new data batch brings every issue changed since the last build up to date (status, dates, relations, new comments), and adds PK-107 to PK-112.\n* `index.html` is rebuilt, and the transcript pages are unchanged.\n* The PR is merged. The user runs the board deploy (the stage gate blocks agent deploys), and the live board shows the new data.\n\nThe app does not change.",
+  "comments": []
+ }
+]
