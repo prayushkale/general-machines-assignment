@@ -1,0 +1,39 @@
+{
+  "ticket": "PK-94",
+  "title": "Flaky unit test: Stage.test.tsx restored Neighbours setting",
+  "branch": "feat/pk-94-stage-neighbours-flaky",
+  "stage": "merged",
+  "status": "done",
+  "port": 5175,
+  "depends_on": [],
+  "touches": [
+    "src/ui/Stage.test.tsx",
+    "src/ui/Stage.tsx"
+  ],
+  "ui": false,
+  "attempts": 0,
+  "started": "2026-12-07T10:28:25",
+  "history": [
+    {
+      "at": "2026-12-07T10:28:25",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T10:32:33",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T10:41:32",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T10:41:34",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T10:42:59",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T10:42:59"
+}
