@@ -173,10 +173,12 @@ describe("the surrounding city in the app", () => {
       await screen.findByText("The surrounding city could not load; plot and results still work."),
     ).toBeTruthy();
     // The chip and the map draw are separate async steps (the map chunk is a lazy import that
-    // can land after the failed load), so wait for the map to be told "no city" too (PK-78).
+    // can land after the failed load), so wait for the map to arrive too (PK-78). It must only
+    // ever have been told "no city", whichever of the two came first.
     await vi.waitFor(() => {
-      expect(drawn.at(-1)).toBeNull();
+      expect(drawn.length).toBeGreaterThan(0);
     });
+    expect(drawn.every((s) => s === null)).toBe(true);
     expect(screen.getByRole("status", { name: "Result" })).toBeTruthy();
     expect(screen.queryByText(/Neighbour heights/)).toBeNull();
   });
