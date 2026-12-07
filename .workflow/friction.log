@@ -97,3 +97,5 @@
 2026-12-07 | 10-commit-pr-merge PK-100 | PK-100 Stage 7: prettier --check . flags the git-ignored .impeccable/hook.cache.json; it belongs in .prettierignore (outside story touches)
 2026-12-07 | 10-commit-pr-merge PK-100 | wf.py friction labels Story Session entries with the main state's stage (10-commit-pr-merge) instead of the story's own stage (07-implement-story)
 2026-12-07 | 10-commit-pr-merge PK-100 | PK-100 stage 8: chrome-devtools MCP browser profile already locked by another parallel story session; fell back to Playwright headless scripts
+2026-12-07 | 10-commit-pr-merge PK-100 | PK-100 stage 8: pnpm format:check fails on the git-ignored .impeccable/hook.cache.json (Prettier ignores .git/info/exclude); add it to .prettierignore in the kit
+2026-12-07 | 10-commit-pr-merge PK-100 | PK-100 stage 8: wf.py friction tags entries from a story worktree with main's state.json stage (logged '10-commit-pr-merge' instead of '08-verify-and-browser')
