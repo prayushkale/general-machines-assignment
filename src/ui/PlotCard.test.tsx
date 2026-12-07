@@ -191,6 +191,28 @@ describe("zone (AC2, AC7)", () => {
       ),
     ).toBeTruthy();
   });
+
+  it("Ratchadamri preset can be overridden to ย.10 and updates the zone chip and limits (PK-47 AC1)", () => {
+    const store = setup();
+    const select = card().getByRole<HTMLSelectElement>("combobox", { name: "Zone rules" });
+    expect(select.value).toBe("พ.5");
+    fireEvent.change(select, { target: { value: "ย.10" } });
+    fireEvent.click(card().getByRole("radio", { name: "Residential condominium" }));
+    expect(store.getState().scenario.zoneOverride).toBe("ย.10");
+    expect(card().getByText("ย.10 Residential")).toBeTruthy();
+    expect(card().getByText("This plot is in พ.5; showing ย.10 rules as a what-if.")).toBeTruthy();
+    const ev = store.getState().evaluation;
+    if (ev?.status !== "ok") throw new Error("expected ok");
+    expect(ev.limits.find((r) => r.key === "floor-area")?.permitted).toBe(51_200);
+    expect(ev.limits.find((r) => r.key === "open-space")?.permitted).toBe(2_048);
+  });
+
+  it("a drawn plot detected in ย.10 uses ย.10 rules with no what-if notice (PK-47)", () => {
+    const store = setup();
+    drawSquare(store, { zone: { status: "known", code: "ย.10" }, prefill: estimate });
+    expect(card().getByText("Zone").nextElementSibling?.textContent).toContain("ย.10");
+    expect(card().queryByText(/what-if/)).toBeNull();
+  });
 });
 
 describe("road (AC2, AC6, research R5)", () => {

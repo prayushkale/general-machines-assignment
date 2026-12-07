@@ -13,10 +13,10 @@ import {
 } from "./clauses.ts";
 
 describe("Sources clauses JSON (PK-72 AC1)", () => {
-  // ~30–40 at PK-72; PK-84 added the four EIA clauses.
-  it("holds the ~30–45 cited clauses, each with a unique id", () => {
+  // ~30–40 at PK-72; PK-84 added 4 EIA clauses; PK-47 added 8 ย.10 clauses (50 total).
+  it("holds the cited clauses, each with a unique id", () => {
     expect(CLAUSES.length).toBeGreaterThanOrEqual(30);
-    expect(CLAUSES.length).toBeLessThanOrEqual(45);
+    expect(CLAUSES.length).toBeLessThanOrEqual(60);
     expect(new Set(CLAUSES.map((c) => c.id)).size).toBe(CLAUSES.length);
   });
 

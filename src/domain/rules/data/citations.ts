@@ -344,4 +344,68 @@ export const CITES = {
     english:
       "A high-rise (23 m or taller) or extra-large building (10,000 m² or more on all floors, or on any one floor) needs an EIA report when, for the whole building or over a combined 10,000 m² or more, it is: 27.1 next to a listed river, the sea, Songkhla lake, a beach or a national or historical park; 27.2 a commercial building for retail or wholesale of daily goods or clothes, building materials, electrical goods or furniture, or a department store or shopping centre; 27.3 a private office; or 27.4 a mix of the 27.2 and 27.3 uses in one building.",
   },
+  // Story 11 (PK-47): zone ย.10 (Bangkok Comprehensive Plan B.E. 2556 ข้อ 17, pages 35–37).
+  ya10Zone: {
+    source: "bkk-plan-2556",
+    clause: "ข้อ 17 para 1",
+    page: 35,
+    thai: "ข้อ 17 ที่ดินประเภท ย.10 เป็นที่ดินประเภทที่อยู่อาศัยหนาแน่นมากที่มีวัตถุประสงค์เพื่อรองรับการอยู่อาศัยในบริเวณพื้นที่เขตเมืองชั้นในที่ต่อเนื่องกับย่านพาณิชยกรรมศูนย์กลางเมืองและเขตการให้บริการของระบบขนส่งมวลชน",
+    english:
+      "Land zone Yor.10 is a high-density residential zone whose purpose is to accommodate housing in the inner-city area adjoining the central business district and the mass-transit service area.",
+  },
+  ya10Far: {
+    source: "bkk-plan-2556",
+    clause: "ข้อ 17 para 3(1)",
+    page: 37,
+    thai: "(1) มีอัตราส่วนพื้นที่อาคารรวมต่อพื้นที่ดินไม่เกิน 8 : 1 ทั้งนี้ ที่ดินแปลงใดที่ได้ใช้ประโยชน์แล้ว หากมีการแบ่งแยกหรือแบ่งโอนไม่ว่าจะกี่ครั้งก็ตาม อัตราส่วนพื้นที่อาคารรวมต่อพื้นที่ดินของที่ดินแปลงที่เกิดจากการแบ่งแยกหรือแบ่งโอนทั้งหมดรวมกันต้องไม่เกิน 8 : 1",
+    english:
+      "In zone Yor.10 the FAR must not exceed 8:1, and for a plot already used and later subdivided or transferred, the combined FAR of all resulting plots must also not exceed 8:1.",
+  },
+  ya10Osr: {
+    source: "bkk-plan-2556",
+    clause: "ข้อ 17 para 3(2)",
+    page: 37,
+    thai: "(2) มีอัตราส่วนของที่ว่างต่อพื้นที่อาคารรวมไม่น้อยกว่าร้อยละสี่ แต่อัตราส่วนของที่ว่างต้องไม่ต่ำกว่าเกณฑ์ขั้นต่ำของที่ว่างอันปราศจากสิ่งปกคลุมตามกฎหมายว่าด้วยการควบคุมอาคาร",
+    english:
+      "In zone Yor.10 the OSR must be at least 4 percent, but never below the minimum uncovered open space required by the building-control law.",
+  },
+  ya10Permeable: {
+    source: "bkk-plan-2556",
+    clause: "ข้อ 17 para 3(2)",
+    page: 37,
+    thai: "และให้มีพื้นที่น้ำซึมผ่านได้เพื่อปลูกต้นไม้ไม่น้อยกว่าร้อยละห้าสิบของพื้นที่ว่าง",
+    english: "At least 50 percent of the open space must be permeable ground for planting trees.",
+  },
+  ya10Hotel: {
+    source: "bkk-plan-2556",
+    clause: "ข้อ 17 para 2(8)",
+    page: 36,
+    thai: "(8) โรงแรมตามกฎหมายว่าด้วยโรงแรมที่มีจำนวนห้องพักเกิน 80 ห้อง เว้นแต่ที่ตั้งอยู่ริมถนนสาธารณะที่มีขนาดเขตทางไม่น้อยกว่า 12 เมตร หรือตั้งอยู่ภายในระยะ 500 เมตร จากบริเวณโดยรอบสถานีรถไฟฟ้าขนส่งมวลชน",
+    english:
+      "In zone Yor.10 a hotel with more than 80 rooms is banned unless it fronts a public road with a right-of-way of at least 12 m, or lies within 500 m of a mass-transit station.",
+  },
+  ya10Retail5k: {
+    source: "bkk-plan-2556",
+    clause: "ข้อ 17 para 2(9)(ก)",
+    page: 36,
+    thai: "(ก) การประกอบพาณิชยกรรมที่มีพื้นที่ประกอบการเกิน 5,000 ตารางเมตร แต่ไม่เกิน 10,000 ตารางเมตร ที่ตั้งอยู่ริมถนนสาธารณะที่มีขนาดเขตทางไม่น้อยกว่า 12 เมตร หรือตั้งอยู่ภายในระยะ 500 เมตร จากบริเวณโดยรอบสถานีรถไฟฟ้าขนส่งมวลชน",
+    english:
+      "In zone Yor.10 commerce with more than 5,000 m² and up to 10,000 m² of business floor area is allowed only if it fronts a public road with a right-of-way of at least 12 m, or lies within 500 m of a mass-transit station.",
+  },
+  ya10Retail10k: {
+    source: "bkk-plan-2556",
+    clause: "ข้อ 17 para 2(9)(ข)",
+    page: 36,
+    thai: "(ข) การประกอบพาณิชยกรรมที่มีพื้นที่ประกอบการเกิน 10,000 ตารางเมตร ที่ตั้งอยู่ริมถนนสาธารณะที่มีขนาดเขตทางไม่น้อยกว่า 16 เมตร หรือตั้งอยู่ภายในระยะ 500 เมตร จากบริเวณโดยรอบสถานีรถไฟฟ้าขนส่งมวลชน",
+    english:
+      "In zone Yor.10 commerce with more than 10,000 m² of business floor area is allowed only if it fronts a public road with a right-of-way of at least 16 m, or lies within 500 m of a mass-transit station.",
+  },
+  ya10Office: {
+    source: "bkk-plan-2556",
+    clause: "ข้อ 17 para 2(10)",
+    page: 36,
+    thai: "(10) สำนักงานที่มีพื้นที่ประกอบการเกิน 10,000 ตารางเมตร เว้นแต่ที่ตั้งอยู่ริมถนนสาธารณะที่มีขนาดเขตทางไม่น้อยกว่า 12 เมตร หรือตั้งอยู่ภายในระยะ 500 เมตร จากบริเวณโดยรอบสถานีรถไฟฟ้าขนส่งมวลชน",
+    english:
+      "In zone Yor.10 an office with more than 10,000 m² of business floor area is banned unless it fronts a public road with a right-of-way of at least 12 m, or lies within 500 m of a mass-transit station.",
+  },
 } as const satisfies Record<string, Citation>;

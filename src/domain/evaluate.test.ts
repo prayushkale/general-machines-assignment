@@ -511,3 +511,49 @@ describe("viewFor: the envelope and rules table follow the selected design's cla
     expect(viewFor(r, null).limits).toBe(r.limits);
   });
 });
+
+describe("Story 11 (US6-1, PK-47): second zone ย.10 (Bangkok Plan ข้อ 17)", () => {
+  it("Ratchadamri as a condo in ย.10: FAR 8:1 (51,200 m²), OSR 4 % (≥ 2,048 m²), clauses cited", () => {
+    const result = evaluate(ratchadamri({ zone: RULESETS["ย.10"], buildingType: "condo" }));
+    if (result.status !== "ok") throw new Error("expected ok");
+    expect(result.zone.code).toBe("ย.10");
+
+    const floor = row(result.limits, "floor-area");
+    expect(floor.permitted).toBe(51_200);
+    expect(floor.ruleId).toBe("far");
+    expect(floor.governing).toBe(true);
+    expect(floor.note).toContain("FAR 8:1");
+    expect(clauses(floor)[0]).toBe("bkk-plan-2556 ข้อ 17 para 3(1)");
+
+    // OSR 4 % × 51,200 = 2,048 m² beats 30 % × 6,400 = 1,920 m².
+    const open = row(result.limits, "open-space");
+    expect(open.op).toBe("≥");
+    expect(open.permitted).toBe(2_048);
+    expect(open.ruleId).toBe("osr");
+    expect(open.note).toContain("OSR 4 %");
+    expect(clauses(open)[0]).toBe("bkk-plan-2556 ข้อ 17 para 3(2)");
+
+    // Half of required open space = 1,024 m², citing ข้อ 17 para 3(2) (not พ.5's ข้อ 22).
+    const perm = row(result.limits, "permeable");
+    expect(perm.op).toBe("≥");
+    expect(perm.permitted).toBe(1_024);
+    expect(clauses(perm)).toEqual(["bkk-plan-2556 ข้อ 17 para 3(2)"]);
+
+    // FAR bonus: 8 × 1.2 = 9.6:1 stays within MR 33's 10:1 cap (no conflict), still off pending approval.
+    const bonus = row(result.limits, "far-bonus");
+    expect(bonus.note).toMatch(/FAR 9\.6:1/);
+    expect(bonus.note).toMatch(/stays within MR 33/);
+
+    // Every design's floor area stays within 51,200 m² and checklist cites ข้อ 17.
+    for (const d of result.designs) {
+      expect(d.gfaCapM2).toBe(51_200);
+      expect(d.totalGfaM2).toBeLessThanOrEqual(51_200 + 1e-6);
+      const floorItem = d.checklist.find((i) => i.key === "floor-area");
+      expect(floorItem?.citations[0]?.clause).toBe("ข้อ 17 para 3(1)");
+      const openItem = d.checklist.find((i) => i.key === "open-space");
+      expect(openItem?.citations[0]?.clause).toBe("ข้อ 17 para 3(2)");
+      const permItem = d.checklist.find((i) => i.key === "permeable");
+      expect(permItem?.citations.map((c) => c.clause)).toEqual(["ข้อ 17 para 3(2)"]);
+    }
+  });
+});

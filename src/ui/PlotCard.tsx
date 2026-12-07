@@ -37,8 +37,18 @@ const BUILDING_TYPES: readonly BuildingType[] = [...RECOMMENDABLE, "recommend"];
 /** How long a field filled from the description stays highlighted (= the CSS animation). */
 const FLASH_MS = 1200;
 
-const ZONE_WHATIF = "This zone's rules aren't loaded; showing พ.5 rules as a what-if.";
-const OUTSIDE = "This plot is outside the Bangkok plan area; showing พ.5 rules as a what-if.";
+function zoneWhatIfNotice(
+  zone: ZoneDetection,
+  resolved: { code: string; outside: boolean },
+): string {
+  if (resolved.outside) {
+    return `This plot is outside the Bangkok plan area; showing ${resolved.code} rules as a what-if.`;
+  }
+  if (zone.status === "known" && hasRules(zone.code)) {
+    return `This plot is in ${zone.code}; showing ${resolved.code} rules as a what-if.`;
+  }
+  return `This zone's rules aren't loaded; showing ${resolved.code} rules as a what-if.`;
+}
 
 function zoneSource(zone: ZoneDetection): string {
   switch (zone.status) {
@@ -318,36 +328,38 @@ export function PlotCard({
                       : (scenario.zoneOverride ?? "–")}
                 </span>
                 <span className={styles["sub"]}>
-                  {drawn ? zoneSource(zone) : "Set by the example."}
+                  {drawn
+                    ? zoneSource(zone)
+                    : resolved.whatIf
+                      ? "Overridden by you."
+                      : "Set by the example."}
                 </span>
               </dd>
             </div>
           </dl>
 
-          {drawn && (
-            <label className={styles["field"]}>
-              <span className={styles["fieldLabel"]}>Zone rules</span>
-              <select
-                className={styles["select"]}
-                value={scenario.zoneOverride ?? ""}
-                onChange={(e) => {
-                  rollIn(e.currentTarget);
-                  const code = e.target.value;
-                  if (code === "") st.setZoneOverride(null);
-                  else if (hasRules(code)) st.setZoneOverride(code);
-                }}
-              >
-                <option value="">Detected zone</option>
-                {Object.keys(RULESETS).map((code) => (
-                  <option key={code} value={code}>
-                    {code}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {resolved.whatIf && drawn && !zoneHeld && (
-            <p className={styles["notice"]}>{resolved.outside ? OUTSIDE : ZONE_WHATIF}</p>
+          <label className={styles["field"]}>
+            <span className={styles["fieldLabel"]}>Zone rules</span>
+            <select
+              className={styles["select"]}
+              value={scenario.zoneOverride ?? ""}
+              onChange={(e) => {
+                rollIn(e.currentTarget);
+                const code = e.target.value;
+                if (code === "") st.setZoneOverride(null);
+                else if (hasRules(code)) st.setZoneOverride(code);
+              }}
+            >
+              {drawn && <option value="">Detected zone</option>}
+              {Object.keys(RULESETS).map((code) => (
+                <option key={code} value={code}>
+                  {code}
+                </option>
+              ))}
+            </select>
+          </label>
+          {resolved.whatIf && !zoneHeld && (
+            <p className={styles["notice"]}>{zoneWhatIfNotice(zone, resolved)}</p>
           )}
 
           <div className={styles["field"]} data-flash={flash("roadWidthM")}>

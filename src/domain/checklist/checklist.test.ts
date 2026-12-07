@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { evaluate, type EvaluationInput } from "../evaluate.ts";
 import { toLocal } from "../geometry/projection.ts";
 import { PA5 } from "../rules/data/pa5.ts";
+import { YA10 } from "../rules/data/ya10.ts";
 import { SOURCES } from "../rules/sources.ts";
 import type { Citation } from "../rules/types.ts";
 import { DEFAULT_ASSUMPTIONS } from "../scenario/assumptions.ts";
@@ -955,5 +956,55 @@ describe("EIA row: says when a report is required (PK-84)", () => {
         );
       }
     }
+  });
+});
+
+describe("ย.10 checklist: tiered retail tests and FAR bonus (PK-47)", () => {
+  const evalYa10 = (roadWidthM: number, buildingType: BuildingType, nearStation = false) => {
+    const p = preset("ratchadamri");
+    const r = evaluate({
+      plotLocal: toLocal(p.plot).local,
+      frontageEdge: p.frontageEdge,
+      roadWidthM,
+      zone: YA10,
+      zoneIsWhatIf: true,
+      nearStation,
+      buildingType,
+      assumptions: DEFAULT_ASSUMPTIONS,
+    });
+    if (r.status !== "ok") throw new Error("expected ok");
+    return r;
+  };
+
+  it("emits one unique use-retail row and cites ข้อ 17 (5,000 m² on 11 m road, 10,000 m² on 12 m road)", () => {
+    const r11 = evalYa10(11, "retail-leisure");
+    for (const d of r11.designs) {
+      const retailRows = d.checklist.filter((i) => i.key === "use-retail");
+      expect(retailRows).toHaveLength(1);
+      expect(new Set(d.checklist.map((i) => i.key)).size).toBe(d.checklist.length);
+      expect(retailRows[0]?.verdict).toBe("pass");
+      expect(retailRows[0]?.permitted).toBe(5_000);
+      expect(retailRows[0]?.note).toContain("Capped at 5,000 m² by ข้อ 17");
+      expect(retailRows[0]?.citations[0]?.clause).toBe("ข้อ 17 para 2(9)(ก)");
+    }
+
+    const r12 = evalYa10(12, "retail-leisure");
+    for (const d of r12.designs) {
+      const retailRows = d.checklist.filter((i) => i.key === "use-retail");
+      expect(retailRows).toHaveLength(1);
+      expect(retailRows[0]?.verdict).toBe("pass");
+      expect(retailRows[0]?.permitted).toBe(10_000);
+      expect(retailRows[0]?.note).toContain("Capped at 10,000 m² by ข้อ 17");
+      expect(retailRows[0]?.citations[0]?.clause).toBe("ข้อ 17 para 2(9)(ข)");
+    }
+  });
+
+  it("notes that FAR 9.6:1 stays within MR 33's 10:1 cap (no conflict, pending approval)", () => {
+    const r = evalYa10(30, "condo");
+    const bonus = byKey(r.designs[0], "far-bonus");
+    expect(bonus?.verdict).toBe("to-settle");
+    expect(bonus?.readings?.[0]).toContain("FAR 9.6:1");
+    expect(bonus?.readings?.[1]).toContain("stays within the 10:1 cap");
+    expect(bonus?.note).toContain("needs approval");
   });
 });

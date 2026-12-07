@@ -3,6 +3,7 @@
 // public/evidence/; the table below is written by that script.
 import { CITES } from "./data/citations.ts";
 import { PA5, RULES } from "./data/pa5.ts";
+import { YA10 } from "./data/ya10.ts";
 import type { Citation, Evidence, ZoneRules } from "./types.ts";
 
 export type CiteKey = keyof typeof CITES;
@@ -31,11 +32,15 @@ function zoneCitations(zone: ZoneRules): Citation[] {
 }
 
 /**
- * Every CITES key that a rule drawer can show, derived from the rule data (pa5.ts). A function,
- * not a constant, so its throw runs only in the crop script and tests, never in the app.
+ * Every CITES key that a rule drawer can show, derived from the rule data (pa5.ts, ya10.ts). A
+ * function, not a constant, so its throw runs only in the crop script and tests, never in the app.
  */
 export function ruleCitationKeys(): CiteKey[] {
-  const all = [...Object.values(RULES).flatMap((r) => r.citations), ...zoneCitations(PA5)];
+  const all = [
+    ...Object.values(RULES).flatMap((r) => r.citations),
+    ...zoneCitations(PA5),
+    ...zoneCitations(YA10),
+  ];
   return [
     ...new Set(
       all.map((c) => {
@@ -157,6 +162,12 @@ export const EVIDENCE: Readonly<Partial<Record<CiteKey, EvidenceEntry>>> = {
     height: 246,
     manual: false,
   },
+  farBonusCap: {
+    src: "/evidence/farBonusCap.webp",
+    width: 1023,
+    height: 214,
+    manual: false,
+  },
   farBonus: {
     src: "/evidence/farBonus.webp",
     width: 1024,
@@ -167,12 +178,6 @@ export const EVIDENCE: Readonly<Partial<Record<CiteKey, EvidenceEntry>>> = {
     src: "/evidence/farBonusPublic.webp",
     width: 1024,
     height: 343,
-    manual: false,
-  },
-  farBonusCap: {
-    src: "/evidence/farBonusCap.webp",
-    width: 1023,
-    height: 214,
     manual: false,
   },
   bcaS9: {
@@ -221,6 +226,54 @@ export const EVIDENCE: Readonly<Partial<Record<CiteKey, EvidenceEntry>>> = {
     src: "/evidence/pa5Office.webp",
     width: 1022,
     height: 268,
+    manual: false,
+  },
+  ya10Far: {
+    src: "/evidence/ya10Far.webp",
+    width: 1023,
+    height: 252,
+    manual: false,
+  },
+  ya10Osr: {
+    src: "/evidence/ya10Osr.webp",
+    width: 1022,
+    height: 214,
+    manual: false,
+  },
+  ya10Permeable: {
+    src: "/evidence/ya10Permeable.webp",
+    width: 1013,
+    height: 176,
+    manual: false,
+  },
+  ya10Zone: {
+    src: "/evidence/ya10Zone.webp",
+    width: 1022,
+    height: 259,
+    manual: false,
+  },
+  ya10Hotel: {
+    src: "/evidence/ya10Hotel.webp",
+    width: 1022,
+    height: 259,
+    manual: false,
+  },
+  ya10Retail5k: {
+    src: "/evidence/ya10Retail5k.webp",
+    width: 1023,
+    height: 255,
+    manual: false,
+  },
+  ya10Retail10k: {
+    src: "/evidence/ya10Retail10k.webp",
+    width: 1022,
+    height: 256,
+    manual: false,
+  },
+  ya10Office: {
+    src: "/evidence/ya10Office.webp",
+    width: 1023,
+    height: 256,
     manual: false,
   },
 };

@@ -133,6 +133,24 @@ describe("resolveZone (AC7)", () => {
       outside: false,
     });
   });
+
+  it("ย.10 is loaded: detected ย.10 uses its own rules; overriding พ.5 to ย.10 is a what-if (PK-47)", () => {
+    expect(resolveZone({ code: "ย.10" }, null)).toEqual({
+      code: "ย.10",
+      whatIf: false,
+      outside: false,
+    });
+    expect(resolveZone({ code: "พ.5" }, "ย.10")).toEqual({
+      code: "ย.10",
+      whatIf: true,
+      outside: false,
+    });
+    expect(resolveZone({ code: "ย.10" }, "ย.10")).toEqual({
+      code: "ย.10",
+      whatIf: false,
+      outside: false,
+    });
+  });
 });
 
 function roads(

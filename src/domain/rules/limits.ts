@@ -121,6 +121,8 @@ export interface UseCap {
 /**
  * Use-in-zone road tests as caps (FR-015, research R9): a use over its threshold needs a wide
  * enough road or a station within 500 m, so without either the generator stops at the threshold.
+ * When a zone sets several tiers for one use (e.g. ย.10 retail at 5,000 and 10,000 m²), the
+ * strictest (lowest) failed tier governs.
  */
 export function useCaps(
   zone: ZoneRules,
@@ -131,24 +133,20 @@ export function useCaps(
   if (nearStation) return caps;
   for (const t of zone.useTests) {
     if (roadWidthM >= t.minRoadM) continue;
-    caps[t.use] = {
-      ...("rooms" in t.threshold
-        ? { maxRooms: t.threshold.rooms }
-        : { maxGfaM2: t.threshold.gfaM2 }),
-      minRoadM: t.minRoadM,
-      citation: t.citation,
-    };
+    const prev = caps[t.use];
+    if ("rooms" in t.threshold) {
+      if (prev?.maxRooms !== undefined && prev.maxRooms <= t.threshold.rooms) continue;
+      caps[t.use] = { maxRooms: t.threshold.rooms, minRoadM: t.minRoadM, citation: t.citation };
+    } else {
+      if (prev?.maxGfaM2 !== undefined && prev.maxGfaM2 <= t.threshold.gfaM2) continue;
+      caps[t.use] = { maxGfaM2: t.threshold.gfaM2, minRoadM: t.minRoadM, citation: t.citation };
+    }
   }
   return caps;
 }
 
 function rule(id: RuleId) {
   return RULES[id];
-}
-
-/** Drop repeated citations (a zone and a general rule can share the same citation object). */
-function unique(cites: readonly Citation[]): Citation[] {
-  return cites.filter((c, i) => cites.indexOf(c) === i);
 }
 
 export function computeLimits(input: LimitInput): LimitRow[] {
@@ -295,7 +293,7 @@ export function computeLimits(input: LimitInput): LimitRow[] {
     unit: "m²",
     governing: false,
     status: "in-force",
-    citations: unique([...zone.permeableCitations, ...rule("permeable").citations]),
+    citations: zone.permeableCitations,
     note: `${fmt(zone.permeableShareOfOpen * 100)} % of the required open space, planted on natural ground.`,
   };
 
