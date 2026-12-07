@@ -2,7 +2,7 @@
   "ticket": "PK-105",
   "title": "In-app Google Maps & Street View floating preview card (Maps Embed API + keyless fallback)",
   "branch": "feat/pk-105-google-maps-embed-card",
-  "stage": "07-implement-story",
+  "stage": "08-verify-and-browser",
   "status": "in_progress",
   "port": 5174,
   "depends_on": [
@@ -26,6 +26,10 @@
     {
       "at": "2026-12-07T15:39:20",
       "event": "start"
+    },
+    {
+      "at": "2026-12-07T15:47:24",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
     }
   ]
 }
