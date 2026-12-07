@@ -130,3 +130,4 @@
 | 2026-12-07 | Stages 7–10 · PK-98 (autopilot) | Antigravity CLI (Gemini 4 Neon High) | n/a (no status-line snapshot in autopilot) | n/a | n/a | n/a |
 | 2026-12-07 | Stage 7 · PK-50 (autopilot, parked) | Antigravity CLI (Gemini 4 Neon High) | n/a (no status-line snapshot in autopilot) | n/a | n/a | n/a |
 | 2026-12-07 | Stages 7–10 · PK-50 (autopilot) | Antigravity CLI (Gemini 4 Neon High) | n/a (no status-line snapshot in autopilot) | n/a | n/a | n/a |
+| 2026-12-07 | Stage 7 · PK-103 | Opus 5.5 | 35% | 5% | 45% | $2.00 |

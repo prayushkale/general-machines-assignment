@@ -75,3 +75,4 @@
 2026-12-07 | 10-commit-pr-merge PK-97 | Stage 8 instructions suggest 'npm run dev -- --port <port>', which fails under pnpm 11 ('pnpm dev -- --port 5175' passes literal '--' to vite so it ignores --port); had to use 'pnpm exec vite --port 5175 --strictPort'.
 2026-12-07 | 10-commit-pr-merge PK-45 | PK-45: Linear MCP is not configured in Antigravity CLI, so Linear issue status and comments had to be noted as a limitation rather than updated automatically.
 2026-12-07 | 10-commit-pr-merge PK-45 | PK-45: Default Playwright webServer port 4173 collided across parallel worktree lanes; added E2E_PORT env override in playwright.config.ts.
+2026-12-07 | 10-commit-pr-merge PK-103 | PK-103 Stage 7: E2E RED is hard to get once unit tests are RED, because Playwright's webServer runs full tsc (incl. test files) before vite build; had to set the new unit tests aside temporarily to see the E2E fail against old code
