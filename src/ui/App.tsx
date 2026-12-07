@@ -40,6 +40,7 @@ import { usePlotAnswers } from "./usePlotAnswers.ts";
 import { useNarration } from "./useNarration.ts";
 import { useUndoKeys } from "./useUndoKeys.ts";
 import { useSite } from "./useSite.ts";
+import { useStageAnchoring } from "./useStageAnchoring.ts";
 import { BlurIn, SetSquareMark } from "./craft/primitives.tsx";
 
 /** The committed snapshot; module-level so `useSite`'s effect sees a stable function. */
@@ -113,6 +114,7 @@ export function App({
   const [sfx] = useState(() => givenSfx ?? browserSfx(narrator));
   const [missions] = useState(() => givenMissions ?? createMissions(browserStorage()));
   const stageSection = useRef<HTMLElement>(null);
+  const rail = useRef<HTMLElement>(null);
   const evaluation = useStore(store, (s) => s.evaluation);
   const noPlot = useStore(store, (s) => s.scenario.plot.length === 0);
   const lastValid = useStore(store, (s) => s.lastValid);
@@ -134,6 +136,7 @@ export function App({
   usePlotAnswers(store, site, loadPlan);
   useUndoKeys(store);
   useNarration(store, narrator);
+  useStageAnchoring(stageSection, rail);
 
   useEffect(() => {
     let live = true;
@@ -173,7 +176,7 @@ export function App({
         </div>
       </header>
 
-      <aside className={styles["rail"]} aria-label="Plot and rules">
+      <aside ref={rail} className={styles["rail"]} aria-label="Plot and rules">
         <ErrorBoundary panel="Rail">
           <h1 className={styles["title"]}>
             <BlurIn text="Your plot" />

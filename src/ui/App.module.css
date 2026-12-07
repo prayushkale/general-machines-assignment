@@ -141,4 +141,14 @@
     place-items: normal;
     padding: 0;
   }
+
+  /* PK-76: the rail sits under the stage here but comes first in the DOM, so scroll anchoring
+     picks it even when the user is looking at the stage. When the design list between them
+     grows (a plot loads), the page scrolled down after the rail, off the 3D view. While the stage
+     is in the top half of the screen (useStageAnchoring.ts) the rail opts out, so the stage keeps
+     its place; otherwise the rail stays the anchor. (On `html` this did not stop the jump in
+     Chromium.) */
+  .rail[data-stage-in-view] {
+    overflow-anchor: none;
+  }
 }
