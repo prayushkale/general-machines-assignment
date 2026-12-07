@@ -610,6 +610,53 @@ describe("parking row breakdown (PK-89)", () => {
     expect(row?.note).toBe("Spaces per use, each use rounded up.");
   });
 
+  it("shows enough decimals that the m² divided by the rate rounds up to the count shown", () => {
+    const d = ratchadamriB();
+    const odd: Design = {
+      ...d,
+      totalGfaM2: 64_080.2,
+      parking: {
+        ...d.parking,
+        byUse: { residential: 0, hotel: 0, retail: 449, office: 50 },
+        byUseM2: { retail: 8_960.3, office: 2_959.8 },
+        largeBuildingMin: 535,
+        governs: "large-building",
+      },
+    };
+    const row = buildChecklist(odd, ctxOf("ratchadamri")).find((i) => i.key === "parking");
+    expect(row?.breakdown?.[0]).toBe(
+      "By use: retail 449 (8,960.3 m² ÷ 20) + office 50 (2,960 m² ÷ 60) = 499",
+    );
+    expect(row?.breakdown?.[1]).toBe(
+      "Large-building minimum: 535 (64,080.2 m² ÷ 120); it governs over the per-use total",
+    );
+  });
+
+  it("when the large-building minimum governs, the note says so (with no reading open)", () => {
+    const d = ratchadamriB();
+    const condo: Design = {
+      ...d,
+      units: 100,
+      parking: {
+        ...d.parking,
+        byUse: { residential: 100, hotel: 0, retail: 0, office: 0 },
+        byUseM2: { retail: 0, office: 0 },
+        largeBuildingMin: 534,
+        governs: "large-building",
+      },
+    };
+    const row = buildChecklist(condo, ctxOf("ratchadamri")).find((i) => i.key === "parking");
+    expect(row?.note).toBe("The large-building minimum (1 space per 120 m²) governs.");
+  });
+
+  it("when the large-building minimum governs, the readings are named for the per-use total", () => {
+    const d = run("ratchadamri", 30, "hotel-retail").designs.find((x) => x.typology === "slab");
+    if (!d) throw new Error("no slab");
+    expect(parkingRow(d).note).toBe(
+      "The large-building minimum (1 space per 120 m²) governs. Readings used for the per-use total: the whole retail floor counts at 1 space per 20 m², and hotel spaces follow ข้อ 84(2).",
+    );
+  });
+
   it("a hotel-only design names only the hotel reading", () => {
     const d = ratchadamriB();
     const hotelOnly: Design = {
@@ -634,6 +681,7 @@ describe("parking row breakdown (PK-89)", () => {
     expect(row?.verdict).toBe("to-settle");
     expect(row?.readings).toHaveLength(2);
     expect(row?.breakdown).toHaveLength(3);
+    expect(row?.breakdown?.[1]).toMatch(/^Large-building minimum \(parking floors counted\): /);
     expect(row?.note).toBe(
       "The stricter reading applies: the parking count does not settle. Readings used: the whole retail floor counts at 1 space per 20 m², and hotel spaces follow ข้อ 84(2).",
     );
