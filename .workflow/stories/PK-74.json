@@ -2,8 +2,8 @@
   "ticket": "PK-74",
   "title": "Flaky property test: print fast-check seeds, fix 'larger setbacks never add area'",
   "branch": "feat/pk-74-property-seed",
-  "stage": "10-commit-pr-merge",
-  "status": "in_progress",
+  "stage": "merged",
+  "status": "done",
   "port": 5174,
   "depends_on": [
     "PK-77"
@@ -31,6 +31,11 @@
     {
       "at": "2026-12-07T07:57:16",
       "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T08:02:51",
+      "event": "merge"
     }
-  ]
+  ],
+  "merged_at": "2026-12-07T08:02:51"
 }
