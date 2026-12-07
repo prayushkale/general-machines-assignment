@@ -2,7 +2,12 @@
 // the stage until the first drag. The OSMF Attribution Guidelines §1.5.2 allow them to fold away
 // "automatically after five seconds" (docs/research/tech/osmf-attribution-autocollapse.md).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { autoCollapseCredits, CREDITS_COLLAPSE_MS, CREDITS_NARROW_MAX_PX } from "./credits.ts";
+import {
+  autoCollapseCredits,
+  CREDITS_COLLAPSE_MS,
+  CREDITS_NARROW_MAX_PX,
+  CREDITS_SHORT_MAX_PX,
+} from "./credits.ts";
 
 const SHOW = "maplibregl-compact-show";
 
@@ -32,27 +37,30 @@ function openLikeMapLibre(el: HTMLElement): void {
 /** MutationObserver callbacks run as microtasks. */
 const flush = () => Promise.resolve();
 
-describe("map credits fold away after five seconds on a phone (PK-53)", () => {
+describe("map credits fold away after five seconds on a narrow or short map (PK-53, PK-92)", () => {
   let width = 375;
-  const widthNow = () => width;
+  let height = 812;
+  const sizeNow = () => ({ width, height });
 
   beforeEach(() => {
     vi.useFakeTimers();
     width = 375;
+    height = 812;
   });
   afterEach(() => {
     vi.useRealTimers();
     document.body.replaceChildren();
   });
 
-  it("follows the OSMF guideline: five seconds, on maps up to 640 px wide", () => {
+  it("follows the OSMF guideline: five seconds, on maps up to 640 px wide or 480 px tall", () => {
     expect(CREDITS_COLLAPSE_MS).toBe(5_000);
     expect(CREDITS_NARROW_MAX_PX).toBe(640);
+    expect(CREDITS_SHORT_MAX_PX).toBe(480);
   });
 
   it("keeps the credits open for five seconds, then folds them to the ⓘ button", () => {
     const { el } = credits(true);
-    autoCollapseCredits(el, widthNow);
+    autoCollapseCredits(el, sizeNow);
 
     vi.advanceTimersByTime(CREDITS_COLLAPSE_MS - 1);
     expect(el.classList.contains(SHOW)).toBe(true);
@@ -65,7 +73,7 @@ describe("map credits fold away after five seconds on a phone (PK-53)", () => {
   it("collapses at exactly 640 px", () => {
     width = CREDITS_NARROW_MAX_PX;
     const { el } = credits(true);
-    autoCollapseCredits(el, widthNow);
+    autoCollapseCredits(el, sizeNow);
     vi.advanceTimersByTime(CREDITS_COLLAPSE_MS);
     expect(el.classList.contains(SHOW)).toBe(false);
   });
@@ -73,15 +81,43 @@ describe("map credits fold away after five seconds on a phone (PK-53)", () => {
   it("leaves wider maps as they are", () => {
     width = CREDITS_NARROW_MAX_PX + 1;
     const { el } = credits(true);
-    autoCollapseCredits(el, widthNow);
+    autoCollapseCredits(el, sizeNow);
     vi.advanceTimersByTime(CREDITS_COLLAPSE_MS * 3);
     expect(el.classList.contains(SHOW)).toBe(true);
+  });
+
+  // PK-92: a phone held sideways (844×390) has a wide but only ~200 px tall map, and the
+  // "No plot yet" card covers the middle of the open credits line.
+  it("also folds on a short map, however wide (PK-92)", () => {
+    width = 844;
+    height = 200;
+    const { el } = credits(true);
+    autoCollapseCredits(el, sizeNow);
+    vi.advanceTimersByTime(CREDITS_COLLAPSE_MS - 1);
+    expect(el.classList.contains(SHOW)).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(el.classList.contains(SHOW)).toBe(false);
+  });
+
+  it("collapses a wide map at exactly 480 px tall, not at 481 px (PK-92)", () => {
+    width = 1440;
+    height = CREDITS_SHORT_MAX_PX;
+    const short = credits(true).el;
+    autoCollapseCredits(short, sizeNow);
+    vi.advanceTimersByTime(CREDITS_COLLAPSE_MS);
+    expect(short.classList.contains(SHOW)).toBe(false);
+
+    height = CREDITS_SHORT_MAX_PX + 1;
+    const tall = credits(true).el;
+    autoCollapseCredits(tall, sizeNow);
+    vi.advanceTimersByTime(CREDITS_COLLAPSE_MS * 3);
+    expect(tall.classList.contains(SHOW)).toBe(true);
   });
 
   it("counts the five seconds from when the credits first open, not from map creation", async () => {
     // The credits stay empty (and closed) until a source with attribution loads.
     const { el } = credits(false);
-    autoCollapseCredits(el, widthNow);
+    autoCollapseCredits(el, sizeNow);
     vi.advanceTimersByTime(CREDITS_COLLAPSE_MS * 2);
 
     openLikeMapLibre(el);
@@ -94,7 +130,7 @@ describe("map credits fold away after five seconds on a phone (PK-53)", () => {
 
   it("does not reopen credits a drag already folded away", () => {
     const { el } = credits(true);
-    autoCollapseCredits(el, widthNow);
+    autoCollapseCredits(el, sizeNow);
     // MapLibre's _updateCompactMinimize on the first drag.
     el.classList.remove(SHOW);
     vi.advanceTimersByTime(CREDITS_COLLAPSE_MS);
@@ -104,7 +140,7 @@ describe("map credits fold away after five seconds on a phone (PK-53)", () => {
 
   it("never folds credits the user opened again with ⓘ", async () => {
     const { el, button } = credits(true);
-    autoCollapseCredits(el, widthNow);
+    autoCollapseCredits(el, sizeNow);
     // A drag folds them, then the user taps ⓘ to read them, before the five seconds are up.
     vi.advanceTimersByTime(1_000);
     el.classList.remove(SHOW);
@@ -118,7 +154,7 @@ describe("map credits fold away after five seconds on a phone (PK-53)", () => {
   it("still folds after a tap on the credits text or a link (only ⓘ hands them to the user)", () => {
     // Review finding: on a phone the open credits are a big target, easy to tap by mistake.
     const { el, link } = credits(true);
-    autoCollapseCredits(el, widthNow);
+    autoCollapseCredits(el, sizeNow);
     link.click();
     el.click();
     vi.advanceTimersByTime(CREDITS_COLLAPSE_MS);
@@ -127,7 +163,7 @@ describe("map credits fold away after five seconds on a phone (PK-53)", () => {
 
   it("starts only one timer: a later reopen is left to the user", async () => {
     const { el } = credits(true);
-    autoCollapseCredits(el, widthNow);
+    autoCollapseCredits(el, sizeNow);
     vi.advanceTimersByTime(CREDITS_COLLAPSE_MS);
     expect(el.classList.contains(SHOW)).toBe(false);
 
@@ -140,7 +176,7 @@ describe("map credits fold away after five seconds on a phone (PK-53)", () => {
 
   it("stops watching and timing when disposed", async () => {
     const closed = credits(false).el;
-    const disposeClosed = autoCollapseCredits(closed, widthNow);
+    const disposeClosed = autoCollapseCredits(closed, sizeNow);
     disposeClosed();
     openLikeMapLibre(closed);
     await flush();
@@ -148,7 +184,7 @@ describe("map credits fold away after five seconds on a phone (PK-53)", () => {
     expect(closed.classList.contains(SHOW)).toBe(true);
 
     const open = credits(true).el;
-    const disposeOpen = autoCollapseCredits(open, widthNow);
+    const disposeOpen = autoCollapseCredits(open, sizeNow);
     disposeOpen();
     vi.advanceTimersByTime(CREDITS_COLLAPSE_MS);
     expect(open.classList.contains(SHOW)).toBe(true);
@@ -157,7 +193,7 @@ describe("map credits fold away after five seconds on a phone (PK-53)", () => {
 
   it("does nothing without a credits control", () => {
     expect(() => {
-      autoCollapseCredits(null, widthNow)();
+      autoCollapseCredits(null, sizeNow)();
     }).not.toThrow();
   });
 });

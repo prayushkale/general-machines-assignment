@@ -1,0 +1,43 @@
+{
+  "ticket": "PK-92",
+  "title": "Bug: short landscape phone: No plot yet card covers the map credits",
+  "branch": "feat/pk-92-landscape-card-credits",
+  "stage": "merged",
+  "status": "done",
+  "port": 5176,
+  "depends_on": [],
+  "touches": [
+    "src/ui/EmptyStage.tsx",
+    "src/ui/EmptyStage.test.tsx",
+    "src/ui/Stage.module.css",
+    "src/map/credits.ts",
+    "src/map/credits.test.ts",
+    "tests/e2e/landscape.spec.ts"
+  ],
+  "ui": true,
+  "attempts": 0,
+  "started": "2026-12-07T09:41:13",
+  "history": [
+    {
+      "at": "2026-12-07T09:41:13",
+      "event": "start"
+    },
+    {
+      "at": "2026-12-07T09:43:59",
+      "event": "stage 07-implement-story -> 08-verify-and-browser"
+    },
+    {
+      "at": "2026-12-07T09:45:17",
+      "event": "stage 08-verify-and-browser -> 09-review-and-security"
+    },
+    {
+      "at": "2026-12-07T09:49:42",
+      "event": "stage 09-review-and-security -> 10-commit-pr-merge"
+    },
+    {
+      "at": "2026-12-07T09:51:05",
+      "event": "merge"
+    }
+  ],
+  "merged_at": "2026-12-07T09:51:05"
+}

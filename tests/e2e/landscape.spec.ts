@@ -77,3 +77,40 @@ for (const [width, height] of [
     await expect(card(page)).toBeHidden();
   });
 }
+
+// PK-92: below 1024 px wide the "No plot yet" card sits at the bottom of the stage, and on a
+// short map (a phone held sideways: 844 px wide, about 200 px tall) the map credits line runs
+// behind its middle. PK-53 only folded them on maps up to 640 px wide; they now also fold on maps
+// up to 480 px tall, five seconds after they open (OSMF Attribution Guidelines §1.5.2), leaving
+// the ⓘ button clear. 1000×820 is the tallest measured overlap (map 426 px).
+for (const [width, height] of [
+  [844, 390],
+  [932, 430],
+  [800, 640],
+  [1000, 700],
+  [1000, 820],
+] as const) {
+  test(`${String(width)}×${String(height)}: the map credits fold to ⓘ, clear of the "No plot yet" card`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await offlineBasemap(page);
+    await page.goto("/");
+    await expect(stage(page).locator("[data-status]")).toHaveAttribute("data-status", "ready");
+    const credits = stage(page).locator(".maplibregl-ctrl-attrib");
+    await expect(credits).toHaveClass(/maplibregl-compact-show/);
+    await expect(credits).not.toHaveClass(/maplibregl-compact-show/, { timeout: 8_000 });
+    await expect(credits.locator(".maplibregl-ctrl-attrib-inner")).toBeHidden();
+
+    // The folded ⓘ is clear of the card and takes a tap, which shows the credits again.
+    const info = credits.locator(".maplibregl-ctrl-attrib-button");
+    const i = await box(info);
+    const c = await box(card(page));
+    expect(i.right <= c.left || i.left >= c.right || i.bottom <= c.top || i.top >= c.bottom).toBe(
+      true,
+    );
+    expect(await tappable(info)).toBe(true);
+    await info.click();
+    await expect(credits).toHaveClass(/maplibregl-compact-show/);
+  });
+}
