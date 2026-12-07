@@ -26,7 +26,8 @@ test.describe("envelope in 3D", () => {
     await expect(stage(page).locator("canvas")).toBeVisible();
     await expect(stage(page).getByText("72 m at the street-side line")).toBeVisible();
     await expect(stage(page).getByText("208 m at the back")).toBeVisible();
-    await expect(stage(page).getByText("Ratchadamri Rd")).toBeVisible();
+    // Exact: the floating Plot card on the stage (PK-100) also says "Road: Ratchadamri Rd".
+    await expect(stage(page).getByText("Ratchadamri Rd", { exact: true })).toBeVisible();
     // 68 m × 68 m inset (6 m on every side).
     await expect(stage(page).locator("[data-envelope-area]")).toHaveAttribute(
       "data-envelope-area",
@@ -83,7 +84,8 @@ test.describe("envelope in 3D", () => {
     });
     const mapChunk = page.waitForRequest(/\/assets\/maplibre-[^/]+\.js$/);
     await page.goto("/");
-    await expect(page.getByText("Draw a plot to see what the law allows")).toBeVisible();
+    // PK-100 AC1: on a blank first load the rail is rendered but hidden until there is a plot.
+    await expect(page.getByText("Draw a plot to see what the law allows")).toBeAttached();
     await mapChunk;
     // A resource-timing entry appears once the response has finished.
     const chunkStart = async () =>
@@ -136,7 +138,8 @@ test.describe("envelope in 3D", () => {
       ext.loseContext();
     });
     await expect(status).toHaveAttribute("data-status", "context-lost");
-    await expect(stage(page).getByRole("status")).toHaveText("3D view paused; restoring…");
+    // PK-100: the floating Plot card adds its own status regions to the stage; find the message.
+    await expect(stage(page).getByText("3D view paused; restoring…")).toBeVisible();
     await expect(stage(page).getByText(/isn't available in this browser/)).toHaveCount(0);
     await page.getByRole("button", { name: "Narrower road" }).click();
     await expect(page.getByRole("spinbutton", { name: "Road width (m)" })).toHaveValue("29");

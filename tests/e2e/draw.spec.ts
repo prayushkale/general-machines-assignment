@@ -207,7 +207,10 @@ test.describe("draw your own plot", () => {
   test("the 'Best on a laptop' note shows below 768 px only (DESIGN §6, Stage 8 defect D5)", async ({
     page,
   }) => {
-    const note = plotCard(page).getByText("Best on a laptop: drawing a plot needs a mouse");
+    // PK-100: on a first load the "No plot yet" card is the only place to act, so it says so.
+    const note = page
+      .getByRole("region", { name: "No plot yet" })
+      .getByText("Best on a laptop: drawing a plot needs a mouse");
     await page.goto("/");
     await expect(note).toBeHidden();
     await page.setViewportSize({ width: 375, height: 812 });
@@ -282,6 +285,9 @@ test.describe("draw your own plot", () => {
     async function editableL(page: Page) {
       // Drawing, the site reads, the build and a zoom come before any editing.
       test.slow();
+      // PK-100: the design target (DESIGN §1). At 1280×720 the zoomed-in L's west corners sit under
+      // the floating Plot panel (the map frames the plot centred, docs/ASSUMPTIONS.md).
+      await page.setViewportSize({ width: 1440, height: 900 });
       await stubPhoton(page);
       await page.goto("/");
       await tryExample(page);
